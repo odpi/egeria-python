@@ -6,6 +6,5 @@
 """
 
 from my_egeria.my_profile import MyProfileApp, MyEgeriaApp
-from my_egeria.my_egeria_app import MyEgeria
 
-__all__ = ["MyProfileApp", "MyEgeriaApp", "MyEgeria"]
+__all__ = ["MyProfileApp", "MyEgeriaApp"]

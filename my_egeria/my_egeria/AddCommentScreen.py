@@ -26,6 +26,7 @@ class AddCommentScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, table_name, element_guid, *args, **kwargs):
+        """Set up the screen for the element (from table_name) whose GUID is element_guid, reading the Egeria connection details from the app config."""
         super().__init__(*args, **kwargs)
         self.table_name = table_name
         self.element_guid = element_guid or None
@@ -40,6 +41,7 @@ class AddCommentScreen(ModalScreen):
         self.comment_type = ""
 
     def on_mount(self):
+        """Set the screen heading; dismiss with 400 if no element GUID was supplied (no row selected on the main screen)."""
         set_screen_heading(self, "Add Comment")
         if self.element_guid == None:
             self.notify(f"A row must be selected from a table on the main screen before adding a comment")
@@ -61,16 +63,21 @@ class AddCommentScreen(ModalScreen):
         yield Footer()
 
     def action_quit(self):
+        """Leave the screen without adding a comment (returns 200)."""
         self.dismiss(200)
 
     def action_cancel(self):
+        """Escape key: leave the screen without adding a comment (returns 200)."""
         self.dismiss(200)
 
     @on(Button.Pressed, "#add_comment_button")
     def handle_button_pressed(self):
+        """Submit button pressed: submit the comment, as Ctrl+S does."""
         self.action_add_comment()
 
     def action_add_comment(self):
+        """Return [comment, comment type, element GUID] to the caller, which creates the comment.
+        Stays open with a warning if the comment or its type is still empty."""
         if self.comment and self.comment_type:
             self.comment_data = [self.comment, self.comment_type, self.element_guid]
             # self.log(f"Comment data: {self.comment_data} being returned from screen")
@@ -79,6 +86,7 @@ class AddCommentScreen(ModalScreen):
             self.notify("Please enter both a comment and comment type, before submitting")
 
     def on_input_changed(self, event: Input.Changed):
+        """Record the comment text or comment type as the user types in either input."""
         # self.log(f"Input detected: {event.input.id}, {event.input.value}")
         if  event.input.id == "add_comment_input":
                 self.comment = event.value

@@ -30,6 +30,7 @@ class TeamRolesMixin:
     """Mixin class providing Team and Roles interactions for MyProfileApp."""
 
     def __init__(self, *args, **kwargs) -> None:
+        """Initialise the mixin, filling in the Egeria user and server settings from the app config if not already set."""
         try:
             super().__init__(*args, **kwargs)
         except Exception:
@@ -182,6 +183,7 @@ class TeamRolesMixin:
         return [team_members_list, team_display_name, team_qualified_name, team_category, team_description]
 
     def my_team_callback(self, status: Any) -> None:
+        """Called when the My Team screen is dismissed; returns to the main screen whatever the status."""
         # self.log(f"Callback received with status: {status}")
         if status == 200:
             pass
@@ -192,6 +194,11 @@ class TeamRolesMixin:
         self._show_main_screen()
 
     def search_for_term_callback(self, status: Any) -> None:
+        """Called when the Search for Term screen is dismissed.
+
+        200 returns to the main screen, 201 reopens Shop for Data (reloading its tables),
+        anything else shows an error status screen.
+        """
         # self.log(f"Callback received with status: {status}")
         if status == 200:
             # self.log("Search for term screen completed successfully")

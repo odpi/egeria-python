@@ -1,3 +1,9 @@
+"""
+   PDX-License-Identifier: Apache-2.0
+   Copyright Contributors to the ODPi Egeria project.
+
+   Sample request body for initiating the Create Subscription governance action process (experimental reference).
+"""
 ###
 # @name initiateGovernanceActionProcess (Create Subscription)
 # Using the named governance action process as a template, initiate a chain of engine actions.

@@ -69,6 +69,11 @@ class VaultExporter:
     """Manages synchronization of recording artifacts to the pdr-vault repository."""
 
     def __init__(self, vault_path: Path, dry_run: bool = False, all_assets: bool = False):
+        """Set the vault root and its videos/audio/slides/episodes subdirectories.
+
+        dry_run only reports what would be copied; all_assets also exports per-scene audio,
+        slides and captures, not just the master MP4s.
+        """
         self.vault_path = vault_path
         self.dry_run = dry_run
         self.all_assets = all_assets
@@ -359,6 +364,7 @@ def export_to_vault(vault_path: Optional[str] = None, all_assets: bool = False, 
 
 
 def parse_args():
+    """Parse the --vault-path, --all-assets and --dry-run command-line options."""
     parser = argparse.ArgumentParser(description="Export Egeria Coco Pharmaceuticals video media to pdr-vault")
     parser.add_argument(
         "--vault-path",
@@ -383,6 +389,7 @@ def parse_args():
 
 
 def main():
+    """Command-line entry point: export the recording media to the vault using the parsed options."""
     args = parse_args()
     export_to_vault(vault_path=args.vault_path, all_assets=args.all_assets, dry_run=args.dry_run)
 

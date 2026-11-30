@@ -33,6 +33,7 @@ class MainScreen(Screen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, *args, **kwargs):
+        """Set up the main screen, with no table or row selected yet, reading the user name from the app config."""
         super().__init__(id="main_screen", *args, **kwargs)
         self.title = "Egeria"
         self.other_function_list: OptionList = OptionList(id="other_function_list")
@@ -43,6 +44,7 @@ class MainScreen(Screen):
         self.user_name = app_user.user_name or "garygeeke"
 
     def on_mount(self) -> None:
+        """Set the screen heading when the main screen is first shown."""
         # The app sets the heading again once the profile, and so the karma points, have loaded
         set_screen_heading(self)
         # self.log needs a running app, so it can't be called from __init__
@@ -50,6 +52,8 @@ class MainScreen(Screen):
         # self.log(f"User Profile: {settings.User_Profile}")
 
     def compose(self) -> ComposeResult:
+        """Lay out the main screen: the associations, collections, roles, teams, blogs, journal, to-do,
+        identity and projects tables, plus the Other Functions list."""
         # place widgets into grid on screen, note sequence determines position!
         yield Header(show_clock=True, id="main_header")
 
@@ -166,6 +170,7 @@ class MainScreen(Screen):
         # self.log(f"Header Selected Table: {self.selected_table}")
 
     def get_focused_table(self) -> DataTable | None:
+        """Return the DataTable that currently has focus on this screen, or None if focus is elsewhere."""
         focused_widget = self.screen.focused
 
         # Check if the focused widget is a DataTable
