@@ -1,36 +1,90 @@
 ___
 
-## Create Subscription Type
-> Add a subscription type to a digital product: a one-time, periodic or ongoing-update way to subscribe. Creates the product's notification type and returns the governance action process that Initiate Subscription runs to provision a subscription of this type. Safe to re-run: an existing subscription type is brought into line with the request rather than duplicated.
+## Update Assessment
+> Update one Assessment relationship: by its Assessment GUID, or else by Element + Decision + Label (+ Assessment Time when more than one matches), resolved through the decision's assessed inputs. Zero or several matches are refused, listing the candidates. Needs Egeria 6.4.
 
-### Digital Product
->	**Input Required**: True
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The digital product the subscription type is added to (name, qualified name or GUID).
-
-
-### Subscription Kind
->	**Input Required**: True
-
->	**Attribute Type**: Valid Value
-
->	**Description**: How often subscribers are notified, and so how often the product's data is delivered: ONE_TIME (a single delivery, typically to evaluate the product), PERIODIC (every Minimum Notification Interval minutes) or ONGOING_UPDATE (when a Monitored Resource changes, but no more often than every Minimum Notification Interval minutes).
-
->	**Valid Values**: ONE_TIME,PERIODIC,ONGOING_UPDATE
-
->	**Default Value**: ONE_TIME
-
-
-### Display Name
->	**Input Required**: True
+### Assessment GUID
+>	**Input Required**: False
 
 >	**Attribute Type**: Simple
 
->	**Description**: The common name of an element.
+>	**Description**: The GUID of the Assessment relationship, as Link Assessment writes it into the processed document. Identifies one assessment exactly: the same element can be assessed for a decision many times.
 
->	**Alternative Labels**: "Term Name"
+
+### Element
+>	**Input Required**: False
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The element at the other end of the relationship (any Referenceable): its qualified name, display name or GUID. For an assessment, the element that was assessed.
+
+>	**Alternative Labels**: Assessed Element
+
+
+### Decision
+>	**Input Required**: False
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The decision: its qualified name, display name or GUID.
+
+
+### Label
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: A label used to identify or categorise a relationship link.
+
+>	**Alternative Labels**: Wire Label
+
+
+### Assessor
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Who or what made the assessment (a name or GUID).
+
+
+### Assessor Type Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The type name of the assessor element.
+
+
+### Assessor Property Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The property of the assessor element that identifies it (e.g. qualifiedName).
+
+
+### Assessment Time
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Date/time of the assessment, ISO 8601 with a zone (e.g. 2026-11-21T10:00:00Z); a time with no zone is refused. With Element, Decision and Label it can pick one assessment when no Assessment GUID is given.
+
+
+### Expiry Time
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Date/time (ISO 8601) after which the decision or assessment no longer applies.
+
+
+### Notes
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Notes and observations about the element.
 
 
 ### Journal Entry
@@ -67,24 +121,6 @@ ___
 >	**Description**: A unique qualified name for the element. Generated using the qualified name pattern  if not user specified.
 
 
-### Minimum Notification Interval
->	**Input Required**: False
-
->	**Attribute Type**: Simple Int
-
->	**Description**: Minimum minutes between notifications. For a Notification Type with no monitored resources it is the period between notifications; with monitored resources it throttles how often notifications are sent. For a Subscription Type it is the delivery interval of a PERIODIC subscription and the minimum interval of an ONGOING_UPDATE one. In MINUTES.
-
->	**Alternative Labels**: Subscription Notification Interval
-
-
-### Monitored Resources
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name List
-
->	**Description**: For an ONGOING_UPDATE subscription: the elements whose changes trigger a notification -- typically the product's asset.
-
-
 ### Version Identifier
 >	**Input Required**: False
 
@@ -95,6 +131,16 @@ ___
 >	**Alternative Labels**: Version
 
 >	**Default Value**: 1.0
+
+
+### Identifier
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: role identifier
+
+>	**Alternative Labels**: ID
 
 
 ### GUID
@@ -187,38 +233,16 @@ ___
 >	**Description**: A user provided or system generated request id for a conversation.
 
 
-### Identifier
+### Additional Properties
 >	**Input Required**: False
 
->	**Attribute Type**: Simple
+>	**Attribute Type**: Dictionary
 
->	**Description**: An identier
+>	**Description**: Additional Properties  allow arbitrary properties not defined in the type definitions to be added to any referenceable element.
 
->	**Alternative Labels**: ID
-
-
-### Subscription Manager
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The integration connector that notifies subscribers. Defaults to the Baudot Digital Product Subscription Manager from the digital products content pack.
-
-
-### Subscription License Type
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The license type granted to a subscriber's asset. Defaults to the first license type the product is governed by.
-
-
-### Subscription Service Level Objective
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The service level objective the subscription offers. Defaults to the first service level objective the product is governed by.
+>	| Parameter Name | Parameter Value |
+>	|---|---|
+>	| example_key | example_value |
 
 
 ### Status
@@ -227,6 +251,8 @@ ___
 >	**Attribute Type**: Valid Value
 
 >	**Description**: The status of the digital product. There is a list of valid values that this conforms to.
+
+>	**Valid Values**: ACTIVE; DELETED; INVALID; OTHER; UNKNOWN
 
 >	**Default Value**: ACTIVE
 
@@ -319,18 +345,6 @@ ___
 >	**Alternative Labels**: Merge
 
 >	**Default Value**: True
-
-
-### Additional Properties
->	**Input Required**: False
-
->	**Attribute Type**: Dictionary
-
->	**Description**: Additional user defined values organized as name value pairs in a dictionary.
-
->	| Parameter Name | Parameter Value |
->	|---|---|
->	| example_key | example_value |
 
 
 ### Supplementary Properties

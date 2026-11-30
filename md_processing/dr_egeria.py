@@ -154,6 +154,10 @@ def register_solution_architect_processors(register_processor: Callable[[str, Ty
         # Determine processor class
         if base_name.split(" ", 1)[0] in link_verbs:
             processor_cls = SolutionLinkProcessor
+        elif "Boundary" in base_name:
+            # Create Solution Boundary / Create Design Model Boundary (odpi/egeria#9465). Members are added with the
+            # existing Collection Membership command, so the boundary needs no member sync of its own.
+            processor_cls = SolutionArchitectProcessor
         elif "Blueprint" in base_name:
             processor_cls = BlueprintProcessor
         elif "Component" in base_name and "Link" not in base_name:
@@ -418,6 +422,20 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
     reg("Update Certification", GovernanceLinkProcessor)
     reg("Update License", GovernanceLinkProcessor)
 
+    # Egeria 6.4 Decisions (odpi/egeria#9463): Decision, Outcome and Assessment have their own
+    # GovernanceOfficer requests, so override the family walker's GovernanceProcessor/
+    # GovernanceLinkProcessor routing above. Each command is gated on Egeria 6.4 (md_processing/v2/egeria_6_4.py).
+    from md_processing.v2.decisions import register_decision_processors
+    register_decision_processors(reg)
+
+    # Egeria 6.4 Data Values (odpi/egeria#9463, 0208): the Data Engineer family.
+    from md_processing.v2.data_values import register_data_value_processors
+    register_data_value_processors(reg)
+
+    # Egeria 6.4: Project Target (Projects), Supported Variable Type (Schema Maker), Branch (Devops Pipeline).
+    from md_processing.v2.egeria_6_4_other import register_other_6_4_processors
+    register_other_6_4_processors(reg)
+
     # Lineage Linker -- a dedicated Link/Update command pair per relationship
     # type (2026-09-16 split from one generic selector-attribute command triple
     # -- see lineage_linker.py's module docstring for why), plus one shared
@@ -452,7 +470,6 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
         reg(f"{_verb} Instance", InstanceClassificationProcessor)
 
     # Digital Products: subscription types and ODCS/ODPS Bitol documents (product_manager.py)
-    reg("Create Subscription Type", SubscriptionTypeProcessor)
     for _bitol_verb in ("Import", "Publish"):
         for _bitol_doc in ("Data Contract", "Data Product"):
             reg(f"{_bitol_verb} {_bitol_doc}", BitolDocumentProcessor)
