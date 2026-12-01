@@ -861,9 +861,11 @@ class AsyncBaseCommandProcessor(ABC):
             self.parsed_output["display_name"] = display_name
 
         # 1a. Ensure qualified_name is derived early if possible
+        self._qualified_name_was_derived = False
         if self.supports_target_element_lookup() and not self.parsed_output.get("qualified_name"):
             qn = self.derive_qualified_name(attributes)
             if qn:
+                self._qualified_name_was_derived = True
                 self.parsed_output["qualified_name"] = qn
                 # Inject into attributes for consistency with legacy prop body helpers
                 if "Qualified Name" not in attributes:
@@ -924,6 +926,8 @@ class AsyncBaseCommandProcessor(ABC):
         # (where an element sees itself in 'planned' and skips the Egeria lookup)
         if self.supports_target_element_lookup():
             self.as_is_element = self._ignore_memento(await self.fetch_as_is())
+            if self.as_is_element is None:
+                self.as_is_element = await self._fetch_as_is_with_default_version(attributes)
         else:
             self.as_is_element = None
 
@@ -1561,6 +1565,67 @@ class AsyncBaseCommandProcessor(ABC):
             return (f"{what} returned no GUID, so Egeria's element cannot be named or read back and the write is "
                     f"not confirmed.")
         return ""
+
+    def _spec_attribute_default(self, name: str) -> Optional[str]:
+        """The command spec's non-empty default_value for attribute `name`, or None."""
+        spec = self.get_command_spec() or {}
+        attrs = spec.get("Attributes", spec.get("attributes", [])) or []
+        items = attrs.items() if isinstance(attrs, dict) else []
+        if isinstance(attrs, list):
+            for attr_obj in attrs:
+                if not isinstance(attr_obj, dict) or not attr_obj:
+                    continue
+                if "name" in attr_obj and "variable_name" in attr_obj:
+                    items = [*items, (attr_obj["name"], attr_obj)]
+                else:
+                    items = [*items, next(iter(attr_obj.items()))]
+        for canonical_name, details in items:
+            if canonical_name == name and isinstance(details, dict):
+                value = details.get("default_value")
+                if value is not None and str(value).strip():
+                    return str(value).strip()
+        return None
+
+    async def _fetch_as_is_with_default_version(self, attributes: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+        """Issue #613: an Update that names its element by Display Name only finds nothing when Create added the
+        default Version Identifier to the qualified name (defaults aren't applied to updates), and the Update was then
+        rewritten to a Create, making a duplicate.
+
+        When the lookup found nothing, the verb is Update/Modify/Upsert, the user gave no GUID, Qualified Name or
+        Version Identifier, and the command has a default Version Identifier, look up once more with that default.
+        The default is used for the lookup only: it is removed again, so the update stays sparse. This goes through the
+        command's own fetch_as_is, so it never matches another type. Returns the element, or None with every change
+        undone (and the usual Update -> Create rewrite then applies)."""
+        if self.command.verb not in ("Update", "Modify", "Upsert") or not getattr(self, "_qualified_name_was_derived", False):
+            return None
+        if any((attributes.get(a) or {}).get("value") for a in ("GUID", "Version Identifier")):
+            return None
+        default_vi = self._spec_attribute_default("Version Identifier")
+        if not default_vi:
+            return None
+        first_qn = self.parsed_output.get("qualified_name")
+        qn_attr = attributes.get("Qualified Name")
+        attributes["Version Identifier"] = {"value": default_vi, "valid": True, "exists": True, "status": "INFO"}
+        try:
+            qn = self.derive_qualified_name(attributes)
+        finally:
+            del attributes["Version Identifier"]
+        if not qn or qn == first_qn:
+            return None
+        self.parsed_output["qualified_name"] = qn
+        if isinstance(qn_attr, dict):
+            qn_attr["value"] = qn
+        element = self._ignore_memento(await self.fetch_as_is())
+        if isinstance(element, dict) and element:
+            note = (f"{self.command.verb} {self.command.object_type}: matched '{qn}' by the default Version Identifier "
+                    f"{default_vi} (no Version Identifier, Qualified Name or GUID was given)")
+            logger.info(note)
+            self._add_warning(note)
+            return element
+        self.parsed_output["qualified_name"] = first_qn
+        if isinstance(qn_attr, dict):
+            qn_attr["value"] = first_qn
+        return None
 
     def derive_qualified_name(self, attributes: Optional[Dict[str, Any]] = None) -> str:
         """
