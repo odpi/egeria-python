@@ -129,6 +129,7 @@ class EnvironmentConfig(BaseModel):
     egeria_kafka_endpoint: str = Field(default="localhost:9192", alias="Egeria Kafka Endpoint")
     egeria_kroki_url: str = Field(default="", alias="Egeria Kroki URL")
     egeria_mermaid_folder: str = Field(default="egeria-outbox/mermaid-graphs", alias="Egeria Mermaid Folder")
+    egeria_mermaid_asset_base_url: str = Field(default="", alias="Egeria Mermaid Asset Base URL")
     egeria_normalize_mermaid: bool = Field(default=True, alias="Egeria Normalize Mermaid")
     egeria_metadata_store: str = Field(default="qs-metadata-store", alias="Egeria Metadata Store")
     egeria_platform_url: str = Field(default="https://localhost:9443", alias="Egeria Platform URL")
@@ -392,6 +393,10 @@ def load_app_config(env_file: str | None = None):
         "EGERIA_MERMAID_FOLDER",
         env.get("Egeria Mermaid Folder", "egeria-outbox/mermaid-graphs"),
     )
+    # Where generated Mermaid HTML loads mermaid and svg-pan-zoom from; empty keeps the public CDNs (issue #616).
+    env["Egeria Mermaid Asset Base URL"] = os.getenv(
+        "EGERIA_MERMAID_ASSET_BASE_URL", env.get("Egeria Mermaid Asset Base URL", "")
+    )
     env["Egeria Normalize Mermaid"] = _parse_bool_value(
         os.getenv(
             "PYEGERIA_NORMALIZE_MERMAID",
@@ -639,6 +644,7 @@ def pretty_print_config(env_file: str | None = None, safe: bool = True, to_conso
         ("Environment", "Egeria Jupyter"): "EGERIA_JUPYTER",
         ("Environment", "Egeria Kafka Endpoint"): "EGERIA_KAFKA",
         ("Environment", "Egeria Mermaid Folder"): "EGERIA_MERMAID_FOLDER",
+        ("Environment", "Egeria Mermaid Asset Base URL"): "EGERIA_MERMAID_ASSET_BASE_URL",
         ("Environment", "Egeria Normalize Mermaid"): "PYEGERIA_NORMALIZE_MERMAID",
         ("Environment", "Egeria Metadata Store"): "EGERIA_METADATA_STORE",
         ("Environment", "Egeria Platform URL"): "EGERIA_PLATFORM_URL",

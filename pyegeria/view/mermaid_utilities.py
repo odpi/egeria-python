@@ -156,13 +156,48 @@ def parse_mermaid_code(mermaid_code):
     return title, guid, mermaid_code
 
 
-def construct_mermaid_web(mermaid_str: str) -> str:
+# The asset URLs generated pages use today. With an asset base URL (the asset_base_url argument, or
+# EGERIA_MERMAID_ASSET_BASE_URL / "Egeria Mermaid Asset Base URL"), each is replaced by <base>/<package>@<major>/<file>,
+# the layout the Egeria Portal serves under /vendor/ (issue #616). Without one, pages are unchanged.
+_MERMAID_ASSET_DEFAULTS = {
+    "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs": "mermaid@11/mermaid.esm.min.mjs",
+    "https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js": "mermaid@11/mermaid.min.js",
+    "https://bumbu.me/svg-pan-zoom/dist/svg-pan-zoom.min.js": "svg-pan-zoom@3/svg-pan-zoom.min.js",
+    "https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.1/dist/svg-pan-zoom.min.js": "svg-pan-zoom@3/svg-pan-zoom.min.js",
+}
+
+
+def _mermaid_asset_base(asset_base_url: str | None = None) -> str:
+    """The asset base to use: the argument, else the configured one; "" means the public CDNs.
+
+    Accepts an absolute http(s) URL or a root-relative path such as "/vendor"; a trailing slash is dropped."""
+    base = asset_base_url if asset_base_url is not None else (getattr(app_config, "egeria_mermaid_asset_base_url", "") or "")
+    base = str(base).strip()
+    if not base:
+        return ""
+    if not (base.startswith(("http://", "https://")) or (base.startswith("/") and not base.startswith("//"))):
+        raise ValueError(f"Mermaid asset base URL must be an absolute http(s) URL or a root-relative path like "
+                         f"'/vendor', not {base!r}")
+    return base.rstrip("/")
+
+
+def _apply_mermaid_asset_base(html: str, asset_base_url: str | None = None) -> str:
+    """`html` with every default asset URL pointed at the asset base, or unchanged when there is none."""
+    base = _mermaid_asset_base(asset_base_url)
+    if not base:
+        return html
+    for default, path in _MERMAID_ASSET_DEFAULTS.items():
+        html = html.replace(default, f"{base}/{path}")
+    return html
+
+
+def construct_mermaid_web(mermaid_str: str, asset_base_url: str | None = None) -> str:
     """Function to display a HTML code in a Jupyter notebook"""
     title_label, guid, mermaid_code = parse_mermaid_code(mermaid_str)
-    return _build_mermaid_client_html(title_label, guid, mermaid_code)
+    return _build_mermaid_client_html(title_label, guid, mermaid_code, asset_base_url)
 
 
-def _build_mermaid_client_html(title_label, guid, mermaid_code) -> str:
+def _build_mermaid_client_html(title_label, guid, mermaid_code, asset_base_url: str | None = None) -> str:
     """Full standalone HTML document that renders `mermaid_code` client-side
     via mermaid.js, with pan/zoom. Takes already-parsed title/guid/code
     (rather than the raw ``---`` delimited string) so callers that have
@@ -286,9 +321,10 @@ def _build_mermaid_client_html(title_label, guid, mermaid_code) -> str:
         </body>    
     """
 
-    return html_section1 + html_section2 + html_section3 + mermaid_code + html_section4
+    return _apply_mermaid_asset_base(html_section1 + html_section2 + html_section3 + mermaid_code + html_section4,
+                                     asset_base_url)
 
-def construct_mermaid_jup(mermaid_str: str) -> str:
+def construct_mermaid_jup(mermaid_str: str, asset_base_url: str | None = None) -> str:
     """Function to display a HTML code in a Jupyter notebook
 
     Constructs HTML for a single Mermaid graph with pan and zoom support.
@@ -429,7 +465,7 @@ def construct_mermaid_jup(mermaid_str: str) -> str:
         </script>
 
     """
-    return html_content
+    return _apply_mermaid_asset_base(html_content, asset_base_url)
 
 
 
@@ -846,27 +882,28 @@ def not_working_construct_mermaid_html(mermaid_str: str) -> str:
 
 
 def save_mermaid_html(
-    title: str, mermaid_str: str, folder: str = EGERIA_MERMAID_FOLDER
+    title: str, mermaid_str: str, folder: str = EGERIA_MERMAID_FOLDER, asset_base_url: str | None = None
 ):
     """Save a Mermaid diagram to a file"""
     if not os.path.exists(folder):
         os.makedirs(folder)
     mermaid_file = os.path.join(folder, title + ".html")
 
-    payload = construct_mermaid_web(mermaid_str)
+    payload = construct_mermaid_web(mermaid_str, asset_base_url)
 
     with open(mermaid_file, "w") as f:
         f.write(payload)
     return mermaid_file
 
 
-def save_mermaid_graph(title, mermaid_str, folder: str = EGERIA_MERMAID_FOLDER):
+def save_mermaid_graph(title, mermaid_str, folder: str = EGERIA_MERMAID_FOLDER, asset_base_url: str | None = None):
     """Save a Mermaid diagram to a file"""
     if not os.path.exists(folder):
         os.makedirs(folder)
     mermaid_file = os.path.join(folder, title + ".html")
 
-    title, mermaid_code = parse_mermaid_code(mermaid_str)
+    # parse_mermaid_code returns (title, guid, code); this used to unpack two and failed on every call.
+    _parsed_title, _guid, mermaid_code = parse_mermaid_code(mermaid_str)
 
     html_prefix = """
     <html>
@@ -977,7 +1014,7 @@ def save_mermaid_graph(title, mermaid_str, folder: str = EGERIA_MERMAID_FOLDER):
         </body>    
     """
 
-    payload = html_prefix + mermaid_code + html_postfix
+    payload = _apply_mermaid_asset_base(html_prefix + mermaid_code + html_postfix, asset_base_url)
 
     with open(mermaid_file, "w") as f:
         f.write(payload)
