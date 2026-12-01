@@ -835,9 +835,30 @@ class UpdateWithTemplateRequestBody(RequestBody):
 
 
 class UpdatePropertiesRequestBody(RequestBody):
+    """Body for the Metadata Expert update-properties calls (element, classification and relationship).
+
+    ``merge_update`` is the field Egeria reads (``mergeUpdate``, from ``UpdateOptions``): True merges the supplied
+    properties into the existing ones, False replaces them all. Unset, it isn't sent and Egeria merges.
+
+    ``replace_properties`` is accepted on input for existing callers and mapped to ``merge_update``
+    (``replace_properties=True`` is ``merge_update=False``). It is never sent: Egeria doesn't read
+    ``replaceProperties`` and ignored it, so a replace used to merge. A contradicting pair is refused.
+    """
     class_: Annotated[Literal["UpdatePropertiesRequestBody"], Field(alias="class")]
     properties: dict | None = None
-    replace_properties: bool | None = False
+    merge_update: bool | None = None
+    replace_properties: bool | None = Field(default=None, exclude=True)
+
+    @model_validator(mode="after")
+    def _replace_properties_to_merge_update(self):
+        if self.replace_properties is not None:
+            merge = not self.replace_properties
+            if self.merge_update is None:
+                self.merge_update = merge
+            elif self.merge_update != merge:
+                raise ValueError(f"replaceProperties={self.replace_properties} contradicts "
+                                 f"mergeUpdate={self.merge_update}; send mergeUpdate only")
+        return self
 
 
 class MetadataSourceRequestBody(RequestBody):
