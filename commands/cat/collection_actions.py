@@ -163,7 +163,7 @@ def update_collection(collection_guid, name, description, category, server, url,
           "class" : "UpdateElementRequestBody",
           "properties": {
             "class" : "CollectionProperties",
-            "name" : name,
+            "displayName" : name,
             "description" : description,
             "category": category
           },

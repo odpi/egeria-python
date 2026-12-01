@@ -11,6 +11,7 @@ import asyncio
 from typing import Annotated, Literal, Optional
 
 from pydantic import Field
+from pyegeria.models.models import renamed_field
 
 from loguru import logger
 
@@ -43,22 +44,16 @@ from pyegeria.core.egeria_6_4_bodies import checked_body, e64_url  # the shared 
 
 class SchemaTypeProperties(ReferenceableProperties):
     class_: Annotated[Literal["SchemaTypeProperties"], Field(alias="class")]
-    is_deprecated: Optional[bool] = None
-    author: Optional[str] = None
     usage: Optional[str] = None
     encoding_standard: Optional[str] = None
-    namespace: Optional[str] = None
+    namespace_path: Optional[str] = renamed_field("namespace_path", "namespace")
 
 
 class SchemaAttributeProperties(ReferenceableProperties):
     class_: Annotated[Literal["SchemaAttributeProperties"], Field(alias="class")]
-    element_position: Optional[int] = None
-    min_cardinality: Optional[int] = None
-    max_cardinality: Optional[int] = None
     allows_duplicate_values: Optional[bool] = None
-    is_ordered_values: Optional[bool] = None
+    ordered_values: Optional[bool] = renamed_field("ordered_values", "is_ordered_values")
     default_value_override: Optional[str] = None
-    anchor_guid: Optional[str] = None
 
 
 class DisplayDataContainerProperties(SchemaAttributeProperties):

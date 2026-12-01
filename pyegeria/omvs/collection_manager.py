@@ -23,7 +23,7 @@ from pyegeria.core._exceptions import (PyegeriaBadRequestException, PyegeriaInva
 from pyegeria.core._globals import NO_ELEMENTS_FOUND, NO_GUID_RETURNED
 from pyegeria.view.base_report_formats import select_report_spec, get_report_spec_match
 from pyegeria.models import (SearchStringRequestBody, FilterRequestBody, GetRequestBody, NewElementRequestBody,
-                             ReferenceableProperties, InitialClassifications, TemplateRequestBody,
+                             ReferenceableProperties, InitialClassifications, ClassificationBeanProperties, renamed_field, TemplateRequestBody,
                              UpdateElementRequestBody, NewRelationshipRequestBody,
                              DeleteElementRequestBody, DeleteRelationshipRequestBody, UpdateRelationshipRequestBody,
                              ResultsRequestBody, NewRelatedElementsRequestBody, OpenMetadataDeleteRequestBody,
@@ -147,10 +147,11 @@ class ReferenceListProperties(CollectionProperties):
 class AgreementProperties(CollectionProperties):
     class_: Annotated[Literal["AgreementProperties"], Field(alias="class")]
     identifier: str | None = None
-    user_defined_status: str | None = None
+    user_defined_content_status: str | None = renamed_field("user_defined_content_status", "user_defined_status")
 
 
-class DataSharingAgreementProperties(AgreementProperties):
+class DataSharingAgreementProperties(ClassificationBeanProperties):
+    """Egeria's DataSharingAgreementProperties is a classification with no properties of its own."""
     class_: Annotated[Literal["DataSharingAgreementProperties"], Field(alias="class")]
 
 class DigitalSubscriptionProperties(AgreementProperties):
@@ -161,26 +162,25 @@ class DigitalSubscriptionProperties(AgreementProperties):
 
 class DigitalProductProperties(CollectionProperties):
     class_: Annotated[Literal["DigitalProductProperties"], Field(alias="class")]
-    user_defined_status: str | None = None
+    user_defined_content_status: str | None = renamed_field("user_defined_content_status", "user_defined_status")
     product_name: str | None = None
     identifier: str | None = None
     introduction_date: datetime | None = None
     maturity: str | None = None
-    current_version: str | None = None
     service_life: str | None = None
     next_version_date: datetime | None = None
-    withdrawal_date: datetime | None = None
+    withdraw_date: datetime | None = renamed_field("withdraw_date", "withdrawal_date")
 
 class DigitalProductFamilyProperties(CollectionProperties):
     class_: Annotated[Literal["DigitalProductFamilyProperties"], Field(alias="class")]
-    user_defined_status: str | None = None
+    user_defined_content_status: str | None = renamed_field("user_defined_content_status", "user_defined_status")
     product_name: str | None = None
     identifier: str | None = None
     introduction_date: datetime | None = None
     maturity: str | None = None
     service_life: str | None = None
     next_version_date: datetime | None = None
-    withdrawal_date: datetime | None = None
+    withdraw_date: datetime | None = renamed_field("withdraw_date", "withdrawal_date")
 
 
 class DigitalProductCatalogProperties(CollectionProperties):
@@ -1647,7 +1647,7 @@ class CollectionManager(ServerClient):
                 "class": "NewElementRequestBody",
                 "isOwnAnchor": True,
                 "initialClassifications": initial_classifications_dict,
-                "properties": collection_properties.model_dump()
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True)
             }
             validated_body = NewElementRequestBody.model_validate(body)
         else:
@@ -2152,7 +2152,7 @@ class CollectionManager(ServerClient):
                 "class" :"NewElementRequestBody",
                 "isOwnAnchor": True,
                 "initialClassifications": initial_classification_dict,
-                "properties": collection_properties.model_dump()
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True)
                 }
             validated_body = NewElementRequestBody.model_validate(body)
         else:
@@ -2361,7 +2361,7 @@ class CollectionManager(ServerClient):
                 "class" :"NewElementRequestBody",
                 "isOwnAnchor": True,
                 "initialClassifications": initial_classification_dict,
-                "properties": collection_properties.model_dump()
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True)
                 }
             validated_body = NewElementRequestBody.model_validate(body)
         else:
@@ -2543,7 +2543,7 @@ class CollectionManager(ServerClient):
             body = {
                 "class": "NewElementRequestBody",
                 "isOwnAnchor": True,
-                "properties": spec_properties.model_dump(exclude_none=True),
+                "properties": spec_properties.model_dump(exclude_none=True, by_alias=True),
             }
             validated_body = NewElementRequestBody.model_validate(body)
         else:
@@ -2615,7 +2615,7 @@ class CollectionManager(ServerClient):
             body = {
                 "class": "NewElementRequestBody",
                 "isOwnAnchor": True,
-                "properties": collection_properties.model_dump(),
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True),
             }
             validated_body = NewElementRequestBody.model_validate(body)
         else:
@@ -3066,7 +3066,7 @@ class CollectionManager(ServerClient):
                 "class" :"NewElementRequestBody",
                 "isOwnAnchor": True,
                 "initialClassifications": initial_classification_dict,
-                "properties": collection_properties.model_dump()
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True)
                 }
             validated_body = NewElementRequestBody.model_validate(body)
 
@@ -3272,7 +3272,7 @@ class CollectionManager(ServerClient):
                 "class": "NewElementRequestBody",
                 "isOwnAnchor": True,
                 "initialClassifications": initial_classification_dict,
-                "properties": collection_properties.model_dump()
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True)
             }
             validated_body = NewElementRequestBody.model_validate(body)
 
@@ -3426,7 +3426,7 @@ class CollectionManager(ServerClient):
                 "class": "NewElementRequestBody",
                 "isOwnAnchor": True,
                 "initialClassifications": initial_classification_dict,
-                "properties": collection_properties.model_dump()
+                "properties": collection_properties.model_dump(exclude_none=True, by_alias=True)
             }
             validated_body = NewElementRequestBody.model_validate(body)
 
@@ -6864,7 +6864,6 @@ class CollectionManager(ServerClient):
            "properties" : {
               "class" : "CollectionMembershipProperties",
               "membershipRationale": "xxx",
-              "createdBy": "user id here",
               "expression": "expression that described why the element is a part of this collection",
               "confidence": 100,
               "status": "PROPOSED",
@@ -6930,7 +6929,6 @@ class CollectionManager(ServerClient):
            "properties" : {
               "class" : "CollectionMembershipProperties",
               "membershipRationale": "xxx",
-              "createdBy": "user id here",
               "expression": "expression that described why the element is a part of this collection",
               "confidence": 100,
               "status": "PROPOSED",
@@ -6996,7 +6994,6 @@ class CollectionManager(ServerClient):
           "properties" : {
             "class": "CollectionMembershipProperties",
             "membershipRationale": "xxx",
-            "createdBy": "user id here",
             "expression": "expression that described why the element is a part of this collection",
             "confidence": 100,
             "membershipStatus": "PROPOSED",
@@ -7059,7 +7056,6 @@ class CollectionManager(ServerClient):
           "properties" : {
             "class": "CollectionMembershipProperties",
             "membershipRationale": "xxx",
-            "createdBy": "user id here",
             "expression": "expression that described why the element is a part of this collection",
             "confidence": 100,
             "membershipStatus": "PROPOSED",

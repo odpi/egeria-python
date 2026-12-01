@@ -12272,7 +12272,6 @@ class ClassificationExplorer(ServerClient):
              "description" : "add value here",
              "termAssignmentStatus" : "VALIDATED",
              "confidence" : 100,
-             "createdBy" : "add value here",
              "steward" : "add value here",
              "source" : "add value here"
           },
@@ -12339,7 +12338,6 @@ class ClassificationExplorer(ServerClient):
              "description" : "add value here",
              "termAssignmentStatus" : "VALIDATED",
              "confidence" : 100,
-             "createdBy" : "add value here",
              "steward" : "add value here",
              "source" : "add value here"
           },

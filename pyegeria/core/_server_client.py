@@ -3955,7 +3955,6 @@ class ServerClient(BaseServerClient):
                 "class": "NewElementRequestBody",
                 "properties": {
                     "class": "InformalTagProperties",
-                    "name": display_name,
                     "displayName": display_name,
                     "qualifiedName" : qualified_name,
                     "description": description

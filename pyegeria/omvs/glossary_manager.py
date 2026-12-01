@@ -14,6 +14,7 @@ from typing import List, Annotated, Literal, Optional
 
 from loguru import logger
 from pydantic import Field
+from pyegeria.models.models import renamed_field
 
 from typing import Unpack
 from pyegeria.core._route_all import routes_all_to
@@ -46,16 +47,8 @@ class GlossaryTermProperties(ReferenceableProperties):
     abbreviation: str = None
     examples: str = None
     usage: str = None
-    user_defined_status: str = None
+    user_defined_content_status: str | None = renamed_field("user_defined_content_status", "user_defined_status")
     aliases: list[str] | None = None
-    publishVersionIdentifier: str = None
-    contextDescription: str = None
-    contextScope: str = None
-    isAbstractConcept: bool = False
-    isActivityDescription: bool = False
-    isContext: bool = False
-    isDataValue: bool = False
-    termActivityType: str = None
 
 
 class GlossaryManager(CollectionManager):
@@ -1008,7 +1001,7 @@ class GlossaryManager(CollectionManager):
                                 "abbreviation": abbrev,
                                 "examples": examples,
                                 "usage": usage,
-                                "publishVersionIdentifier": version,
+                                "versionIdentifier": version,
                                 },
                             })
                         await self._async_update_glossary_term(term_guid, update_body)
@@ -1039,7 +1032,7 @@ class GlossaryManager(CollectionManager):
                         "abbreviation": abbrev,
                         "examples": examples,
                         "usage": usage,
-                        "publishVersionIdentifier": version,
+                        "versionIdentifier": version,
                         "contentStatus": status,
                         },
                     })

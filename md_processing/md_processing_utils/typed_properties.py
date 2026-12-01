@@ -5,7 +5,8 @@ Typed Egeria property bodies from Dr.Egeria dictionaries, and a sentence for eve
 
 Egeria's RelationshipProperties, ClassificationProperties and EntityProperties are polymorphic: a value
 sent without a "class" is a 400 (InvalidTypeIdException) that loses the whole create, and a property the
-named class doesn't declare is silently ignored. So a Dr.Egeria dictionary aimed at one of them
+named class doesn't declare is a 400 too (OPEN-METADATA-400-028, strict by default since Egeria 298e4ec1;
+silently ignored before). So a Dr.Egeria dictionary aimed at one of them
 (Parent Relationship Attributes, Generic Initial Classifications, Initial Classifications, Template
 Properties) goes through here:
 
