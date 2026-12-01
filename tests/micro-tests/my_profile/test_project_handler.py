@@ -250,6 +250,13 @@ class TestProjectsMixin:
         guid = app.create_project("New Trial", "Trial Description", "Goal 1", "Leader", "Project")
         assert guid == "new-proj-guid"
         assert getattr(app, "projects_changed", False) is True
+        properties = client.create_project.call_args.kwargs["body"]["properties"]
+        assert properties["mission"] == "Goal 1" and "plannedResults" not in properties
+
+    def test_create_project_without_mission_sends_none(self, client):
+        client.create_project.return_value = "new-proj-guid"
+        DummyApp().create_project("New Trial", "Trial Description", "", "", "Project")
+        assert "mission" not in client.create_project.call_args.kwargs["body"]["properties"]
 
     def test_join_and_leave_project(self, client):
         app = DummyApp()

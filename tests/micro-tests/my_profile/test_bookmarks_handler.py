@@ -103,6 +103,8 @@ class TestBookmarksMixin:
         assert body["isOwnAnchor"] is False
         assert body["parentRelationshipTypeName"] == "ResourceList"
         assert body["parentRelationshipProperties"]["resourceUse"] == "Bookmarks"
+        assert body["parentRelationshipProperties"]["description"] == "Private bookmarks for garygeeke"
+        assert "resourceUseDescription" not in body["parentRelationshipProperties"]
         client.add_to_collection.assert_called_once_with(collection_guid="new-coll-guid", element_guid="asset-1")
 
     def test_add_looks_up_profile_guid_when_not_known(self, client):

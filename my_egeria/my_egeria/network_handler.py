@@ -150,12 +150,11 @@ class NetworkMixin:
             "class": "NewRelationshipRequestBody",
             "properties": {
                 "class": "PeerProperties",
-                "peer_relationship_name": nickname,
                 "description": description,
-                "effective_from": None,
-                "effective_to": None,
             }
         }
+        if nickname:
+            body["properties"]["label"] = nickname
         client = None
         try:
             client = self._network_client()
