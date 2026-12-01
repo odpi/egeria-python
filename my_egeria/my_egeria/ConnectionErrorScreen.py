@@ -43,10 +43,11 @@ class ConnectionErrorScreen(ModalScreen):
         self.attempts = 0
         self.countdown = RETRY_INTERVAL
         load_app_config()
-        self.user_name = settings.User_Profile.user_name
-        self.user_password = settings.User_Profile.user_pwd
-        self.view_server = settings.Environment.egeria_view_server
-        self.platform_url = settings.Environment.egeria_platform_url
+        # Same defaults as MyProfileApp, so the retry signs in as the user the app is using
+        self.user_name = settings.User_Profile.user_name or "garygeeke"
+        self.user_password = settings.User_Profile.user_pwd or "secret"
+        self.view_server = settings.Environment.egeria_view_server or "qs-view-server"
+        self.platform_url = settings.Environment.egeria_platform_url or "https://127.0.0.1:9443"
 
     def compose(self) -> ComposeResult:
         """Build the error card: connection details, the latest error, retry status and Retry/Change User/Quit buttons."""

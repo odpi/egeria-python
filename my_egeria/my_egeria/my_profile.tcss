@@ -594,7 +594,10 @@ SplashScreen {
     background: transparent; /* Invisible structural spacer */
 }
 
+/* layout: vertical overrides ModalScreen's 3-column grid, which squeezed the 72-wide card
+   into one column and clipped its text */
 ConnectionErrorScreen, ChangeUserScreen {
+    layout: vertical;
     align: center middle;
     background: rgba(30, 30, 46, 0.7);
 }
@@ -615,6 +618,10 @@ ConnectionErrorScreen, ChangeUserScreen {
     width: 72;
     max-width: 90%;
     height: auto;
+}
+/* A Label is as wide as its text unless given a width, so without this long lines ran off the card */
+#connection_error_text, #change_user_text {
+    width: 100%;
 }
 #connection_error_reason {
     color: $error;
