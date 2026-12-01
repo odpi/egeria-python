@@ -26,7 +26,7 @@ from loguru import logger
 
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import (
-    set_create_body, set_element_prop_body, update_element_dictionary,
+    drop_unread_keys, set_create_body, set_element_prop_body, update_element_dictionary,
 )
 
 
@@ -69,6 +69,8 @@ class EmbeddedProcessProcessor(AsyncBaseCommandProcessor):
         props["class"] = "EmbeddedProcessProperties"
         props["typeName"] = "EmbeddedProcess"
         props.update(_embedded_process_extra_properties(attributes))
+        # the class changed after the builder's filter: drop what EmbeddedProcessProperties doesn't read
+        props = drop_unread_keys(props, attributes)
 
         if self.as_is_element:
             guid = self.as_is_element["elementHeader"]["guid"]
