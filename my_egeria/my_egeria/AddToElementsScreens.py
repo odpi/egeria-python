@@ -45,6 +45,12 @@ class BaseAddScreen(ModalScreen):
     LINK_LABEL: str | None = None
 
     def __init__(self, selected_table, user_GUID, *args, **kwargs):
+        """Store the calling table and user's profile GUID and load the Egeria connection settings.
+
+        selected_table is the main-screen table the add was launched from; user_GUID is the
+        GUID of the user's profile, used by link_element(). The link switch starts on when
+        the form has one.
+        """
         super().__init__(id=self.SCREEN_ID, *args, **kwargs)
         self.selected_table = selected_table
         self.user_guid = user_GUID
@@ -59,6 +65,7 @@ class BaseAddScreen(ModalScreen):
         self.created_guids: list[str] = []
 
     def compose(self) -> ComposeResult:
+        """Build the form: an intro, one labelled Input per FIELDS entry, the optional link switch and the Add/Quit buttons."""
         yield Static(f"Add {self.ELEMENT_NAME} Screen")
         widgets = [Static(
             f"{self.INTRO_TEXT}"
@@ -97,10 +104,12 @@ class BaseAddScreen(ModalScreen):
         raise NotImplementedError
 
     def _read_values(self) -> dict[str, str]:
+        """Return the form's current values keyed by input id, with surrounding whitespace stripped."""
         return {field_id: self.query_one(f"#{field_id}", Input).value.strip()
                 for field_id, _, _ in self.FIELDS}
 
     def _clear_inputs(self) -> None:
+        """Clear every input field on the form."""
         for field_id, _, _ in self.FIELDS:
             self.query_one(f"#{field_id}", Input).clear()
 
@@ -152,9 +161,11 @@ class BaseAddScreen(ModalScreen):
 
     @on(Switch.Changed, "#link_to_profile")
     def handle_link_to_profile_changed(self, event: Switch.Changed):
+        """Record whether the new element should be linked to the user's profile when the link switch is toggled."""
         self.link_to_profile = event.switch.value
 
     def action_quit(self):
+        """Close the screen, dismissing with 200 (bound to Escape and the Quit button)."""
         self.dismiss(200)
 
     @on(Button.Pressed, "#add_button")
@@ -182,11 +193,13 @@ class AddTodoScreen(BaseAddScreen):
         ]
 
     def validate(self, values: dict[str, str]) -> str | None:
+        """Reject a priority that is not a whole number."""
         if values["todo_priority"] and not values["todo_priority"].isdigit():
             return "Priority must be a whole number"
         return None
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create the To-Do for the current user with status REQUESTED and return its GUID."""
         return client.create_my_todo(
             todo_name=values["todo_name"],
             description=values["todo_description"],
@@ -210,11 +223,13 @@ class AddAssociationScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, selected_table, user_GUID, *args, **kwargs):
+        """Store the calling table and the user's profile GUID."""
         super().__init__(id="add_association_screen", *args, **kwargs)
         self.selected_table = selected_table
         self.user_guid = user_GUID
 
     def compose(self) -> ComposeResult:
+        """Build the screen with Project, Community and Quit buttons."""
         yield Static("Add Association Screen")
         yield ScrollableContainer(
             Static("Which kind of association do you want to add?"),
@@ -228,14 +243,17 @@ class AddAssociationScreen(ModalScreen):
         yield Footer()
 
     def action_quit(self):
+        """Close the screen, dismissing with 200 (bound to Escape, q and the Quit button)."""
         self.dismiss(200)
 
     @on(Button.Pressed, "#choose_project_button")
     def handle_choose_project(self, event: Button.Pressed):
+        """Dismiss with "project" when the Project button is pressed."""
         self.dismiss("project")
 
     @on(Button.Pressed, "#choose_community_button")
     def handle_choose_community(self, event: Button.Pressed):
+        """Dismiss with "community" when the Community button is pressed."""
         self.dismiss("community")
 
     @on(Button.Pressed, "#quit_button")
@@ -257,6 +275,7 @@ class AddBlogEntryScreen(BaseAddScreen):
         ]
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a BlogEntry attached to the user's own blog and return its GUID."""
         name = values["blog_entry_name"]
         body = {
             "class": "NewAttachmentRequestBody",
@@ -285,6 +304,7 @@ class AddCommunityScreen(BaseAddScreen):
         ]
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a self-anchored Community and return its GUID."""
         name = values["community_display_name"]
         body = {
             "class": "NewElementRequestBody",
@@ -313,6 +333,7 @@ class AddJournalEntryScreen(BaseAddScreen):
         ]
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a JournalEntry attached to the user's own journal and return its GUID."""
         title = values["journal_entry_title"]
         body = {
             "class": "NewAttachmentRequestBody",
@@ -348,6 +369,7 @@ class AddProjectScreen(BaseAddScreen):
     LINK_LABEL = "To not add the project team to your profile click on the switch to move it to the off position"
 
     def validate(self, values: dict[str, str]) -> str | None:
+        """Check the kind of project is one of PROJECT_CLASSIFICATIONS and that any dates are YYYY-MM-DD."""
         kind = values["project_classification"]
         if kind and kind not in PROJECT_CLASSIFICATIONS:
             return f"Kind of project must be one of: {', '.join(PROJECT_CLASSIFICATIONS)}"
@@ -360,6 +382,7 @@ class AddProjectScreen(BaseAddScreen):
         return None
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a self-anchored project of the chosen kind (default Project) and return its GUID."""
         return client.create_project(
             display_name=values["project_name"],
             description=values["project_description"],
@@ -371,6 +394,7 @@ class AddProjectScreen(BaseAddScreen):
             )
 
     def link_element(self, client: Egeria, guid: str) -> None:
+        """Add the user to the new project's team."""
         client.add_to_project_team(project_guid=guid, actor_guid=self.user_guid)
 
 
@@ -387,6 +411,7 @@ class AddRoleScreen(BaseAddScreen):
     LINK_LABEL = "To not appoint yourself to this role click on the switch to turn it off"
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a self-anchored PersonRole and return its GUID."""
         name = values["role_name"]
         body = {
             "class": "NewElementRequestBody",
@@ -402,6 +427,7 @@ class AddRoleScreen(BaseAddScreen):
         return client.create_actor_role(body=body)
 
     def link_element(self, client: Egeria, guid: str) -> None:
+        """Appoint the user's profile to the new role."""
         # self.log(f"link person role, GUID: {guid}")
         # self.log(f"link person role, user GUID: {self.user_guid}")
         client.link_person_role_to_profile(person_role_guid=guid, person_profile_guid=self.user_guid)
@@ -420,6 +446,7 @@ class AddTeamScreen(BaseAddScreen):
     LINK_LABEL = "to not join this team click on the switch to turn it off"
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create the Team as a self-anchored actor profile and return its GUID."""
         name = values["team_name"]
         # A Team is an actor profile in Egeria
         body = {
@@ -436,6 +463,11 @@ class AddTeamScreen(BaseAddScreen):
         return client.create_actor_profile(body=body)
 
     def link_element(self, client: Egeria, guid: str) -> None:
+        """Make the user a member of the new team.
+
+        Creates a TeamMember role, appoints the user's profile to it and scopes it to the
+        team with an AssignmentScope relationship.
+        """
         # Team membership in Egeria: a TeamMember role (a PersonRole subtype), appointed
         # to the person and scoped to the team by an AssignmentScope relationship
         team_name = self.last_values["team_name"]
@@ -467,6 +499,7 @@ class AddCollectionScreen(BaseAddScreen):
         ]
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a self-anchored Collection and return its GUID."""
         # With no body, create_collection builds a self-anchored collection and its qualified name
         return client.create_collection(
             display_name=values["collection_name"],
@@ -489,6 +522,7 @@ class AddUserIdentityScreen(BaseAddScreen):
     LINK_LABEL = " To not link this User Identity to your profile click on the switch to turn it off"
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
+        """Create a self-anchored UserIdentity (display name defaults to the user ID) and return its GUID."""
         user_id = values["user_identity_user_id"]
         body = {
             "class": "NewElementRequestBody",
@@ -505,5 +539,6 @@ class AddUserIdentityScreen(BaseAddScreen):
         return client.create_user_identity(body=body)
 
     def link_element(self, client: Egeria, guid: str) -> None:
+        """Link the new user identity to the user's profile."""
         client.link_identity_to_profile(user_identity_guid=guid, actor_profile_guid=self.user_guid)
 

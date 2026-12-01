@@ -25,12 +25,6 @@ ALLOWED = {
     "pyegeria/core/_server_client.py": "note-log by-name wrapper (definition side)",
     "pyegeria/view/egeria_spec_cache.py": "label lookup: paged with paging_for; 'not found' only on a confirmed end",
 }
-#: Prototype screens that don't use the SDK's by-name read at all (they pass a GUID to a manager stub); not a
-#: get-or-create guard and not a display of a name lookup, so no disposition applies. Revisit if they are finished.
-PROTOTYPES = {
-    "my_egeria/my_egeria/services/governance_officer_service.py",
-    "my_egeria/my_egeria/screens/GovernanceOfficer/governance_officer_browser.py",
-}
 
 
 def _callers():
@@ -47,7 +41,7 @@ def _callers():
 
 
 def test_every_unpaged_by_name_call_site_has_a_disposition():
-    unexpected = {m: lines for m, lines in _callers().items() if m not in ALLOWED and m not in PROTOTYPES}
+    unexpected = {m: lines for m, lines in _callers().items() if m not in ALLOWED}
     assert not unexpected, (
         "a get_*_by_name call with no disposition (an exact qualified name -> pyegeria.core.unique_name; a label "
         f"-> paging_for, 'not found' only on a confirmed end): {unexpected}")
@@ -55,5 +49,5 @@ def test_every_unpaged_by_name_call_site_has_a_disposition():
 
 def test_the_table_has_no_stale_rows():
     seen = _callers()
-    stale = [m for m in list(ALLOWED) + sorted(PROTOTYPES) if m not in seen]
+    stale = [m for m in ALLOWED if m not in seen]
     assert not stale, f"in the disposition table but no longer calling a by-name read: {stale}"

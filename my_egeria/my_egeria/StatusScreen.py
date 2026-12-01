@@ -34,6 +34,7 @@ class StatusScreen(ModalScreen):
         self.status_message = status_message
 
     def on_mount(self) -> None:
+        """Set the screen heading when the screen is mounted."""
         set_screen_heading(self, "Status")
 
     def compose(self) -> ComposeResult:

@@ -17,6 +17,7 @@ payload = None
 
 
 def demo_service_init():
+    """Create the module-level EgeriaTech client from get_config() and reset the payload."""
     global client, payload
     client = EgeriaTech(
         view_server=get_config()[1],
@@ -28,6 +29,11 @@ def demo_service_init():
 
 
 def get_config():
+    """Return the Egeria connection settings from the environment as a list.
+
+    Order: [platform_url, view_server, user, password, token_ttl_seconds]. The first four
+    are one-element tuples because of the trailing commas on their assignments.
+    """
     platform_url = os.getenv("EGERIA_PLATFORM_URL", "https: // localhost: 9443"),
     view_server = os.getenv("EGERIA_VIEW_SERVER", "qs-view-server"),
     user = os.getenv("EGERIA_USER", "erinoverview"),
@@ -43,6 +49,10 @@ def get_config():
     return Egeria_config
 
 def access_egeria(self, payload) -> bool:
+    """Create an EgeriaTech client on the calling object and authenticate if the token has expired.
+
+    Written to be called with an app object as `self`; returns True on success, False on any failure.
+    """
     # put in a timer and every 15 minutes (900 seconds) refresh the token.
     self.payload = payload
     try:
@@ -79,10 +89,12 @@ def token_expired(self) -> bool:
     return (time.time() - self._last_auth_ts) >= self.config.token_ttl_seconds
 
 def close_egeria_connection(self):
+    """Close the Egeria session of the caller's client, if one exists."""
     if self.client:
         self.client.close_session()
 
 def authenticate(self) -> None:
+    """Create a bearer token on the caller's client and record the time; clear the client if it cannot authenticate."""
     if self.client and hasattr(self.client, "create_egeria_bearer_token"):
         self.client.create_egeria_bearer_token(self.config.user, self.config.password)
         self._last_auth_ts = time.time()
@@ -90,9 +102,11 @@ def authenticate(self) -> None:
         self._client = None
 
 def refresh_token(self) -> None:
+    """Refresh the bearer token by re-authenticating."""
     self.authenticate()
 
 def find_collections(self) -> dict:
+    """Return the collection list, connecting to Egeria first if the caller has no client yet."""
     if self.client and not self.token_expired():
         return self.get_collection_list()
     elif self.client:
@@ -104,6 +118,7 @@ def find_collections(self) -> dict:
         return self.client.get_collection_list()
 
 def egeria_login(self, payload) -> bool:
+    """Store the login payload on the caller and connect to Egeria; returns True if the connection succeeded."""
     self.payload = payload
     result = access_egeria(self, payload=self.payload)
     return result

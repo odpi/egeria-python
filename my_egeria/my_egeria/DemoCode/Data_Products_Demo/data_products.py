@@ -43,6 +43,7 @@ class SplashScreen(ModalScreen):
         pass
 
     def __init__(self) -> None:
+        """Set the app title, version/build metadata and welcome text shown on the splash screen."""
         super().__init__()
         self.app_title = "My Egeria"
         self.subtitle = "Data Products"
@@ -64,6 +65,7 @@ class SplashScreen(ModalScreen):
         )
 
     def compose(self):
+        """Read the connection settings and lay out the header, connection info, title row, welcome panel and Continue button."""
         cfg = get_config()
         self.view_server = cfg[1]
         self.platform_url = cfg[0]
@@ -103,6 +105,7 @@ class SplashScreen(ModalScreen):
         yield Footer()
 
     async def on_mount(self):
+        """On mount, apply inline styles to the splash widgets and vertically centre the welcome text."""
         # Place content in top half, center horizontally
         top = self.query_one("#splash_top", Container)
 
@@ -156,6 +159,7 @@ class SplashScreen(ModalScreen):
 
 
 class DataProducts(App):
+    """Data Products demo app: browse Data Product catalogs in Egeria, drill into their members and view member details."""
 
     SCREENS = {
         "splash": SplashScreen,
@@ -170,6 +174,11 @@ class DataProducts(App):
     CSS_PATH = ["data_products.tcss"]
 
     def __init__(self):
+        """Set the hard-wired QuickStart connection settings and check the required report specs are available.
+
+        Exits with code 400 if the Digital-Product-Catalog-MyE or Digital-Products-MyE report spec
+        cannot be found. Also builds (but does not register) a catalog-explorer FormatSet.
+        """
         super().__init__()
         self.Egeria_config = ["https://127.0.0.1:9443", "qs-view-server", "erinoverview", "secret"]
         self.platform_url = self.Egeria_config[0]
@@ -241,6 +250,7 @@ class DataProducts(App):
         # explorer_set = select_report_spec("ExploreStructure", "DICT")
 
     def on_mount(self):
+        """On app mount, show the splash screen."""
         self.log(f"on_mount event triggered")
         self.log(f"Getting default screen: SplashScreen")
         self.push_screen("splash")
@@ -282,6 +292,11 @@ class DataProducts(App):
         self.refresh_main_screen()
 
     def refresh_main_screen(self):
+        """Fetch the Data Product catalogs from Egeria and show them in the catalog DataTable.
+
+        Runs the Digital-Product-Catalog-MyE report spec; errors and unparsable responses are shown
+        as rows in the table. Mounts the table, or refreshes it if it is already mounted.
+        """
         try:
             self.collections = [{}]
             response = exec_format_set(
@@ -398,6 +413,7 @@ class DataProducts(App):
         self.on_splash_screen_splash_continue()
 
     async def on_button_pressed(self, event: Button.Pressed):
+        """On any button press, exit the app with code 200 for Quit; other buttons are only logged."""
         if event.button.id == "quit":
             """ Quit the application gracefully with a "good" return code (200) """
             self.log(f"Quit button clicked")
@@ -410,6 +426,12 @@ class DataProducts(App):
 
     @on(DataTable.RowSelected, "#collection_datatable")
     def handle_catalog_table_row_selected(self, message: DataTable.RowSelected):
+        """When a catalog row is selected, list its contained members in a member DataTable.
+
+        Re-runs the catalog report spec for the selected qualified name, collects the names in its
+        "Containing Members" values, looks each one up with the ExploreStructure spec and replaces
+        the catalog table with the member table.
+        """
         self.log(f"Row Selected, Processing selection")
         self.row_selected = message.row_key
         self.row_selected_data = self.collection_datatable.get_row(message.row_key)
@@ -863,6 +885,7 @@ class DataProducts(App):
         return payload
 
     async def action_back(self) -> None:
+        """On the Back binding (Escape), return to the catalog list by refreshing the main screen."""
     #     """ Return to the Display Available Catalogs display """
         self.log(f"Back requested")
         self.refresh_main_screen()

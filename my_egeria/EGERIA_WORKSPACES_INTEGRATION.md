@@ -3,15 +3,14 @@
 Design notes for what needs to be implemented in the egeria-workspaces repo
 to host my_egeria Textual apps as browser-accessible tools via the portal.
 
-> **Per-app hand-offs:** for the concrete, copy-paste steps to wire a specific
-> app, see the `HANDOFF_egeria_workspaces_*.md` files. The main MyEgeria app is
-> in `HANDOFF_egeria_workspaces_my_egeria.md`.
+> The older MyEgeria glossary/collection browser (`serve_my_egeria`, port 8021) was
+> retired on 2026-11-30; My Profile is the only app now served.
 
 ---
 
 ## How it works
 
-`serve_my_profile` / `serve_my_egeria` use the `textual-serve` library (installed
+`serve_my_profile` uses the `textual-serve` library (installed
 with pyegeria) to turn the Textual app into a browser app — each WebSocket
 connection gets its own isolated app instance. The portal button simply links
 to the app's URL (new tab or iframe). No code difference between terminal and
@@ -77,7 +76,6 @@ quickstart `.env` file so the persona is baked in at stack startup.
 | App             | Port | Serve entry point   |
 |-----------------|------|---------------------|
 | my_profile      | 8020 | `serve_my_profile`  |
-| my_egeria       | 8021 | `serve_my_egeria`   |
 | *(next app)*    | 8022 |                     |
 
 ---

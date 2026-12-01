@@ -15,6 +15,9 @@ from profile_utils import set_screen_heading
 
 
 class CreateSubscriptionRequestScreen(ModalScreen):
+    """Collect the details of a new digital subscription to the selected data item.
+
+    Dismisses with a dict of the entered values (see action_create_subscription), or 200 if abandoned."""
 
     BINDINGS = [
         ("escape", "quit", "Back"),
@@ -24,6 +27,7 @@ class CreateSubscriptionRequestScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, selected_item: str = "", *args, **kwargs):
+        """Set up the screen for selected_item (the GUID of the item being subscribed to), with DRAFT as the default status."""
         super().__init__(*args, **kwargs)
         self.selected_item = selected_item
         self.display_name = ""
@@ -44,6 +48,7 @@ class CreateSubscriptionRequestScreen(ModalScreen):
                              "OTHER"]
 
     def compose(self) -> ComposeResult:
+        """Lay out the inputs for display name, description, identifier and status."""
         yield Header(show_clock=True)
         yield Static(classes="empty")
         yield ScrollableContainer(
@@ -61,31 +66,39 @@ class CreateSubscriptionRequestScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the screen heading."""
         set_screen_heading(self, "Create Subscription Request")
 
     def action_quit(self):
+        """Escape key: leave the screen without creating a subscription (returns 200)."""
         # self.log("Quitting Create Subscription Request screen")
         self.dismiss(200)
 
     @on(Input.Changed, "#sub_display_name")
     def handle_subscription_name_change(self, event):
+        """Record the display name as the user types it."""
         self.display_name = event.value
 
     @on(Input.Changed, "#sub_status")
     def handle_subscription_status_change(self, event):
+        """Record the status as the user types it, falling back to DRAFT while it isn't a valid status."""
         self.status = event.value
         if self.status not in self.valid_status:
             self.status = "DRAFT"
 
     @on(Input.Changed, "#sub_description")
     def handle_description_change(self, event):
+        """Record the description as the user types it."""
         self.description = event.value or ""
 
     @on(Input.Changed, "#sub_ID")
     def handle_subscription_id_change(self, event):
+        """Record the identifier as the user types it."""
         self.identifier = event.value
 
     def action_create_subscription(self):
+        """Ctrl+S: dismiss with the entered values (GUID of the selected item, displayName, Status,
+        description, identifier, each only when set) and return the same dict."""
         # self.log("Creating subscription request")
         self.response: dict = {}
         if self.selected_item:

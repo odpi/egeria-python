@@ -2,16 +2,15 @@
 SPDX-License-Identifier: Apache-2.0
 Copyright Contributors to the ODPi Egeria project.
 
-Entry points for running the my_egeria Textual apps in a browser.
+Entry point for running the My Profile Textual app in a browser.
 
 Local browser mode (textual-serve): each browser connection gets its own app process.
-  serve_my_egeria / serve_my_profile
-  MY_EGERIA_HOST        (default: 0.0.0.0)   -- shared by all served apps
-  MY_EGERIA_PORT        (default: 8021)      -- main MyEgeria app
-  MY_PROFILE_PORT       (default: 8020)      -- my_profile demo app
-  MY_EGERIA_PUBLIC_URL / MY_PROFILE_PUBLIC_URL (optional) -- where the app is published
+  serve_my_profile
+  MY_EGERIA_HOST        (default: 0.0.0.0)   -- host to listen on
+  MY_PROFILE_PORT       (default: 8020)      -- port to listen on
+  MY_PROFILE_PUBLIC_URL / MY_EGERIA_PUBLIC_URL (optional) -- where the app is published
                         behind a reverse proxy, e.g. https://example.com/my-egeria;
-                        MY_EGERIA_PUBLIC_URL applies to either app if the app's own isn't set
+                        MY_EGERIA_PUBLIC_URL is used if MY_PROFILE_PUBLIC_URL isn't set
 
 The page's asset and WebSocket URLs follow the address each browser actually used, so
 the same container works whatever hostname it is reached by (localhost, the machine's
@@ -31,12 +30,12 @@ _VALID_HOST = re.compile(r"^(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Z
 
 APPS = {
     # name: (module run with `python -m`, port env var, default port, public URL env var)
-    "My Egeria": ("my_egeria.main", "MY_EGERIA_PORT", "8021", "MY_EGERIA_PUBLIC_URL"),
     "My Profile": ("my_egeria.my_profile", "MY_PROFILE_PORT", "8020", "MY_PROFILE_PUBLIC_URL"),
 }
 
 
 def _command(module: str) -> str:
+    """Shell command that runs the given module with this interpreter (`python -m module`)."""
     return f'"{sys.executable}" -m {module}'
 
 
@@ -68,16 +67,22 @@ def public_url_for_request(scheme: str, host: str, headers, configured_public_ur
 
 
 def _server_class():
+    """Build and return a textual-serve Server subclass that sets public_url per request.
+
+    Defined lazily so textual_serve is only imported when serving.
+    """
     from textual_serve.server import Server
 
     class _RequestAwareServer(Server):
         """textual-serve Server whose page URLs follow the address the browser used."""
 
         def __init__(self, *args, **kwargs):
+            """Create the server, remembering the configured public_url for per-request rewriting."""
             super().__init__(*args, **kwargs)
             self._configured_public_url = kwargs.get("public_url")
 
         async def handle_index(self, request):
+            """Serve the index page with public_url temporarily set from the request's scheme, host and proxy headers."""
             # Server.handle_index builds every URL from self.public_url synchronously
             # (no await while building), so swapping it per request can't interleave
             # with another request.
@@ -93,6 +98,7 @@ def _server_class():
 
 
 def _serve(name: str) -> None:
+    """Serve the named app from APPS in the browser, taking host, port and public URL from the environment."""
     module, port_env, default_port, public_url_env = APPS[name]
     _server_class()(
         _command(module),
@@ -100,14 +106,12 @@ def _serve(name: str) -> None:
         port=int(os.getenv(port_env, default_port)),
         title=name,
         # MY_EGERIA_PUBLIC_URL is what egeria-workspaces' my-profile container sets
-        # (one app per container), so honour it for either app.
+        # (one app per container), so honour it as a fallback.
         public_url=os.getenv(public_url_env) or os.getenv("MY_EGERIA_PUBLIC_URL") or None,
     ).serve()
 
 
 def serve_my_profile() -> None:
+    """Console entry point: serve the My Profile app in the browser (port MY_PROFILE_PORT, default 8020)."""
     _serve("My Profile")
 
-
-def serve_my_egeria() -> None:
-    _serve("My Egeria")

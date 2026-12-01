@@ -27,6 +27,7 @@ class ViewSubscriptionsScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, *args, **kwargs):
+        """Set up the screen, reading the user and Egeria connection details from the app config."""
         super().__init__(id="view_subscriptions_screen", *args, **kwargs)
         load_app_config()
         app_config = settings.Environment
@@ -37,6 +38,7 @@ class ViewSubscriptionsScreen(ModalScreen):
         self.platform_url = app_config.egeria_platform_url or "https://127.0.0.1:9443"
 
     def compose(self) -> ComposeResult:
+        """Lay out the subscriptions table."""
         yield Header(show_clock=True)
         yield ScrollableContainer(
             Static("Your digital subscriptions. Press Escape to go back.", id="view_subsciptions_static"),
@@ -46,6 +48,8 @@ class ViewSubscriptionsScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self):
+        """Set the heading and fill the table with the user's subscriptions, saying so when there are none
+        (or none confirmed); nothing is shown if they could not be read."""
         set_screen_heading(self, "My Subscriptions")
         table = self.query_one("#subscriptions_table", DataTable)
         table.add_columns("Name", "Status", "Description", "GUID")
@@ -72,6 +76,7 @@ class ViewSubscriptionsScreen(ModalScreen):
             eclient.create_egeria_bearer_token(self.user_name, self.user_password)
             # Every subscription is read (paged to Egeria's end), then filtered here by creator
             def fetch(start: int, size: int):
+                """Read one page of DigitalSubscription collections, from start, of size rows."""
                 return eclient.find_collections(
                     search_string="*",
                     metadata_element_type_name="DigitalSubscription",
@@ -102,4 +107,5 @@ class ViewSubscriptionsScreen(ModalScreen):
         return paged_rows(rows, read, "of your digital subscriptions")
 
     def action_quit(self):
+        """Escape or q: close the screen (returns 200)."""
         self.dismiss(200)

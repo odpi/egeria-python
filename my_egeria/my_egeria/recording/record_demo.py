@@ -125,11 +125,13 @@ def sanitize_svg(svg_content: str) -> str:
 
     # 5. Semantic text colorization for rich visual elements
     def colorize_text_element(match):
+        """re.sub callback for an SVG <text> element: give it a palette class based on its content (borders, titles, headings, status badges, hotkeys, buttons, table headers), or return it unchanged."""
         full_tag = match.group(0)
         attrs = match.group(1)
         content = match.group(2)
 
         def replace_class(target_class):
+            """Rebuild the matched <text> element with its class attribute set to target_class."""
             if 'class="' in attrs:
                 new_attrs = re.sub(r'class="[^"]*"', f'class="{target_class}"', attrs)
             else:
@@ -387,6 +389,7 @@ async def run_full_recording(target_scene: int | None, output_dir: Path) -> None
 
 
 def main() -> None:
+    """Command-line entry point: record screen captures for one scene (--scene) or all scenes into --output-dir."""
     parser = argparse.ArgumentParser(description="Automated Video Demo Pilot Recorder for My Profile")
     parser.add_argument("--scene", type=int, choices=[2, 3, 4, 5, 6], default=None,
                         help="Record a specific scene (default: all scenes)")

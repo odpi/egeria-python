@@ -44,9 +44,11 @@ class CreateProjectScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, *args, **kwargs):
+        """Create the screen with its fixed id."""
         super().__init__(*args, **kwargs, id="create_project_screen")
 
     def compose(self) -> ComposeResult:
+        """Build the form: name, description, project type, the user's part in it, mission text and Create/Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Create Project", classes="span-3", id="create_project_title")
         yield ScrollableContainer(
@@ -71,10 +73,12 @@ class CreateProjectScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading and focus the name input when the screen is mounted."""
         set_screen_heading(self, "Projects - Create Project")
         self.query_one("#project_name_input", Input).focus()
 
     def action_submit(self) -> None:
+        """Dismiss with the project's details, or warn if the name or description is empty (Ctrl+S or the Create button)."""
         name = self.query_one("#project_name_input", Input).value.strip()
         description = self.query_one("#project_description_input", Input).value.strip()
         if not name or not description:
@@ -87,14 +91,17 @@ class CreateProjectScreen(ModalScreen):
                       "assignment_type": self.query_one("#project_creator_assignment_type", Select).value})
 
     def action_cancel(self) -> None:
+        """Dismiss with None (Escape or the Cancel button)."""
         self.dismiss(None)
 
     @on(Button.Pressed, "#submit_create_project_btn")
     def handle_submit_button(self, event: Button.Pressed) -> None:
+        """Submit the project when the Create button is pressed."""
         self.action_submit()
 
     @on(Button.Pressed, "#cancel_create_project_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """Cancel when the Cancel button is pressed."""
         self.action_cancel()
 
 
@@ -109,10 +116,12 @@ class ConfirmLeaveProjectScreen(ModalScreen[bool]):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, project_name: str, *args, **kwargs):
+        """Store the name of the project the user is leaving."""
         super().__init__(*args, **kwargs, id="confirm_leave_project_screen")
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
+        """Build the prompt with Leave and Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Leave Project", classes="span-3", id="confirm_leave_project_title")
         yield ScrollableContainer(
@@ -127,18 +136,22 @@ class ConfirmLeaveProjectScreen(ModalScreen[bool]):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading and focus Cancel, so leaving needs a deliberate choice."""
         set_screen_heading(self, f"Projects - Leave {self.project_name}")
         self.query_one("#cancel_leave_project_btn", Button).focus()
 
     def action_cancel(self) -> None:
+        """Dismiss with False when Escape is pressed."""
         self.dismiss(False)
 
     @on(Button.Pressed, "#submit_leave_project_btn")
     def handle_submit_button(self, event: Button.Pressed) -> None:
+        """Dismiss with True when the Leave button is pressed."""
         self.dismiss(True)
 
     @on(Button.Pressed, "#cancel_leave_project_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """Dismiss with False when the Cancel button is pressed."""
         self.dismiss(False)
 
 
@@ -164,6 +177,11 @@ class ProjectsScreen(ModalScreen):
 
     def __init__(self, my_projects: list[tuple[str, str, str, str, str]], focus_search: bool = False,
                  *args, **kwargs):
+        """Store the user's projects and whether to start with the search input focused.
+
+        my_projects holds (name, assignment type, linked through, description, GUID) rows,
+        as returned by the app's list_my_projects.
+        """
         super().__init__(id="projects_screen", *args, **kwargs)
         self.my_projects_data = my_projects or []
         self.focus_search = focus_search
@@ -171,6 +189,7 @@ class ProjectsScreen(ModalScreen):
         self.last_active_table: str = "projects_found_table" if focus_search else "my_projects_table"
 
     def compose(self) -> ComposeResult:
+        """Build the user's projects list with its buttons, and the find-projects search, results and join controls."""
         yield Header(show_clock=True)
         yield Static("Projects", classes="span-3", id="projects_title")
         yield ScrollableContainer(
@@ -205,6 +224,7 @@ class ProjectsScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading, add the tables' columns, fill the user's projects and run the initial '*' search."""
         set_screen_heading(self, "Projects")
         self.query_one("#my_projects_table", DataTable).add_columns(
             "Name", "Assignment Type", "Linked Through", "Description", "GUID")
@@ -216,6 +236,7 @@ class ProjectsScreen(ModalScreen):
             self.query_one("#project_search_input", Input).focus()
 
     def _fill_my_table(self) -> None:
+        """Fill the user's projects table, notifying them if they belong to none."""
         table = self.query_one("#my_projects_table", DataTable)
         table.clear()
         for row in self.my_projects_data:
@@ -245,6 +266,7 @@ class ProjectsScreen(ModalScreen):
             self.notify(found.note, timeout=10, severity="warning")
 
     def _reload(self) -> None:
+        """Re-read the user's projects from Egeria, refill their table and re-run the search."""
         rows = self.app.list_my_projects()
         if rows is not None:
             self.my_projects_data = rows
@@ -253,6 +275,7 @@ class ProjectsScreen(ModalScreen):
 
     @staticmethod
     def _highlighted(table: DataTable) -> list | None:
+        """The row under the table's cursor, or None if the table is empty."""
         if table.row_count == 0:
             return None
         return table.get_row_at(table.cursor_row)
@@ -264,9 +287,11 @@ class ProjectsScreen(ModalScreen):
     # --- opening a project ------------------------------------------------
 
     def _open(self, project_guid: str, project_name: str) -> None:
+        """Open a Project screen for the project, handling its result when it closes."""
         project_screen = ProjectScreen(project_guid, project_name)
 
         def on_close(result) -> None:
+            """Go on to the main screen if the Project screen asked to (210); reload if the user joined from it."""
             # q on the project screen goes on to the main screen
             if result == 210:
                 self.dismiss(200)
@@ -290,6 +315,7 @@ class ProjectsScreen(ModalScreen):
             self._open_mine()
 
     def _open_mine(self) -> None:
+        """Open the project highlighted in the user's projects list, or warn if there is none."""
         row = self._highlighted(self.query_one("#my_projects_table", DataTable))
         if row is None:
             self.notify("You don't belong to any projects to select", timeout=5, severity="warning")
@@ -297,6 +323,7 @@ class ProjectsScreen(ModalScreen):
         self._open(row[4], row[0])
 
     def _open_found(self) -> None:
+        """Open the project highlighted in the found list, or warn if there is none."""
         row = self._highlighted(self.query_one("#projects_found_table", DataTable))
         if row is None:
             self.notify("There are no projects found to select", timeout=5, severity="warning")
@@ -305,28 +332,34 @@ class ProjectsScreen(ModalScreen):
 
     @on(Button.Pressed, "#open_my_project_btn")
     def handle_open_mine_button(self, event: Button.Pressed) -> None:
+        """Open the highlighted project of the user's when its Open Project button is pressed."""
         self._open_mine()
 
     @on(Button.Pressed, "#open_found_project_btn")
     def handle_open_found_button(self, event: Button.Pressed) -> None:
+        """Open the highlighted found project when its Open Project button is pressed."""
         self._open_found()
 
     @on(DataTable.RowSelected, "#my_projects_table")
     def handle_my_project_selected(self, event: DataTable.RowSelected) -> None:
+        """Open a project of the user's when its row is selected."""
         self._open_mine()
 
     @on(DataTable.RowSelected, "#projects_found_table")
     def handle_found_project_selected(self, event: DataTable.RowSelected) -> None:
+        """Open a found project when its row is selected."""
         self._open_found()
 
     # --- finding and joining -------------------------------------------------
 
     @on(Input.Changed, "#project_search_input")
     def handle_search_changed(self, event: Input.Changed) -> None:
+        """Keep the search string in step with the search input ('*' when empty)."""
         self.search_string = event.value.strip() or "*"
 
     @on(Input.Submitted, "#project_search_input")
     def handle_search_submitted(self, event: Input.Submitted) -> None:
+        """Run the search when return is pressed in the search input."""
         self.search_string = event.value.strip() or "*"
         self._search()
 
@@ -335,6 +368,7 @@ class ProjectsScreen(ModalScreen):
         self._join_found()
 
     def _join_found(self) -> None:
+        """Join the highlighted found project with the selected assignment type, reloading the lists on success."""
         row = self._highlighted(self.query_one("#projects_found_table", DataTable))
         if row is None:
             self.notify("Please select a project to join from the list below", timeout=5, severity="warning")
@@ -345,12 +379,15 @@ class ProjectsScreen(ModalScreen):
 
     @on(Button.Pressed, "#join_project_btn")
     def handle_join_button(self, event: Button.Pressed) -> None:
+        """Join the highlighted found project when the Join Project button is pressed."""
         self._join_found()
 
     # --- creating ------------------------------------------------------------
 
     def action_create_project(self) -> None:
+        """Open the Create Project screen and create the project it returns (Ctrl+T or the Create Project button)."""
         def on_create(project_data: dict | None) -> None:
+            """Create the project via the app and reload the lists if it succeeded."""
             if not project_data:
                 return
             if self.app.create_project(project_data["name"], project_data["description"],
@@ -362,11 +399,16 @@ class ProjectsScreen(ModalScreen):
 
     @on(Button.Pressed, "#create_project_btn")
     def handle_create_button(self, event: Button.Pressed) -> None:
+        """Open the Create Project screen when the Create Project button is pressed."""
         self.action_create_project()
 
     # --- leaving -------------------------------------------------------------
 
     def action_leave_project(self) -> None:
+        """Leave the highlighted project after confirmation (Ctrl+D or the Leave Project button).
+
+        Only a direct membership can be left here; one held through a role is refused with a warning.
+        """
         row = self._highlighted(self.query_one("#my_projects_table", DataTable))
         if row is None:
             self.notify("Please select a project to leave", timeout=5, severity="warning")
@@ -377,6 +419,7 @@ class ProjectsScreen(ModalScreen):
             return
 
         def on_confirm(proceed: bool) -> None:
+            """Leave the project via the app once confirmed, and reload the lists if it succeeded."""
             if proceed and self.app.leave_project(row[4]):
                 self._reload()
 
@@ -384,4 +427,5 @@ class ProjectsScreen(ModalScreen):
 
     @on(Button.Pressed, "#leave_project_btn")
     def handle_leave_button(self, event: Button.Pressed) -> None:
+        """Leave the highlighted project when the Leave Project button is pressed."""
         self.action_leave_project()

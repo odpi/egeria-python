@@ -43,6 +43,7 @@ def slugify(text: str) -> str:
 
 @dataclass
 class SceneSpec:
+    """One scene of the My Profile video: its dialogue, scene type (camera, slide or terminal), source video and optional slide text/callouts."""
     number: int
     title: str
     dialogue: str
@@ -220,11 +221,13 @@ class VoiceoverSynthesizer:
     """Handles text-to-speech synthesis using edge-tts or macOS say."""
 
     def __init__(self, backend: str = "auto", voice: Optional[str] = None, rate: str = "+0%"):
+        """Resolve the TTS backend and pick its default voice unless one is given; rate is an edge-tts rate adjustment such as '+5%'."""
         self.backend = self._resolve_backend(backend)
         self.voice = voice or (DEFAULT_EDGE_VOICE if self.backend == "edge" else DEFAULT_SAY_VOICE)
         self.rate = rate
 
     def _resolve_backend(self, backend: str) -> str:
+        """Map a backend name to 'edge' or 'say'; for 'auto', prefer edge-tts if importable, else macOS say if present, else edge."""
         if backend in ("edge", "edge-tts"):
             return "edge"
         if backend in ("say", "macos"):
@@ -240,6 +243,7 @@ class VoiceoverSynthesizer:
             return "edge"
 
     async def synthesize(self, text: str, output_path: Path) -> Path:
+        """Synthesize text to output_path with the configured backend, creating the parent directory; returns output_path."""
         output_path.parent.mkdir(parents=True, exist_ok=True)
         if self.backend == "edge":
             await self._synthesize_edge(text, output_path)
@@ -248,6 +252,7 @@ class VoiceoverSynthesizer:
         return output_path
 
     async def _synthesize_edge(self, text: str, output_path: Path) -> None:
+        """Synthesize with the edge_tts library, or with the edge-tts CLI if the library cannot be imported."""
         try:
             import edge_tts
 
@@ -269,6 +274,7 @@ class VoiceoverSynthesizer:
             subprocess.run(cmd, check=True, capture_output=True)
 
     def _synthesize_say(self, text: str, output_path: Path) -> None:
+        """Synthesize with macOS `say` into an AIFF file, convert it to MP3 at output_path with ffmpeg, then delete the AIFF."""
         aiff_path = output_path.with_suffix(".aiff")
         cmd_say = ["say", "-v", self.voice, "-o", str(aiff_path), text]
         subprocess.run(cmd_say, check=True)
@@ -310,6 +316,7 @@ def render_slide_image(scene: SceneSpec, output_png: Path) -> Path:
 
     # Helper to load system fonts
     def get_font(size: int, mono: bool = False, bold: bool = False):
+        """Return the first available system font (monospace, bold or regular) at the given size, or Pillow's default font."""
         font_candidates = []
         if mono:
             font_candidates = [
@@ -393,6 +400,7 @@ class MediaProcessor:
     """Handles audio/video alignment, padding, title card creation, and multi-scene assembly."""
 
     def __init__(self, output_dir: Path):
+        """Set up and create the audio, videos, narrated-videos and slides directories under output_dir."""
         self.output_dir = output_dir
         self.audio_dir = output_dir / "audio"
         self.videos_dir = output_dir / "videos"
@@ -684,6 +692,7 @@ async def generate_all_audio(
     print(f"\n>>> Generating Voiceover Audio using [{synthesizer.backend.upper()}] voice: '{synthesizer.voice}'...", flush=True)
 
     async def synth_scene(num: int) -> tuple[int, Path]:
+        """Synthesize one scene's dialogue to its MP3 file; returns (scene number, audio path)."""
         scene = SCENES[num]
         audio_file = processor.audio_dir / f"scene{num}_{slugify(scene.title)}.mp3"
         print(f"  [Synthesizing Scene {num}] {scene.title} ...", flush=True)
@@ -785,6 +794,7 @@ def assemble_full_episode(processor: MediaProcessor, narrated_clips: List[Path])
 
 
 async def main_async() -> None:
+    """Parse the command line and run the voiceover pipeline: synthesize (or load) scene audio, build narrated videos, optionally assemble the full episode and export to the vault."""
     parser = argparse.ArgumentParser(description="Generate voiceover audio and assemble narrated videos for My Profile.")
     parser.add_argument(
         "--tts",
@@ -883,6 +893,7 @@ async def main_async() -> None:
 
 
 def main() -> None:
+    """Command-line entry point; runs main_async()."""
     asyncio.run(main_async())
 
 

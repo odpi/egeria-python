@@ -24,6 +24,7 @@ class SplashScreen(Screen):
         pass
 
     def __init__(self) -> None:
+        """Set the app title, version/build metadata and welcome text shown on the splash screen."""
         super().__init__()
         self.app_title = "My Egeria"
         self.app_version = "6.0.0"
@@ -44,6 +45,7 @@ class SplashScreen(Screen):
         )
 
     def compose(self):
+        """Read the connection settings and lay out the header, connection info, title row, welcome panel and Continue button."""
         cfg = get_config()
         self.view_server=cfg[1]
         self.platform_url=cfg[0]
@@ -83,6 +85,7 @@ class SplashScreen(Screen):
         yield Footer()
 
     async def on_mount(self):
+        """On mount, apply inline styles to the splash widgets and vertically centre the welcome text in its TextArea."""
 
         # Place content in top half, center horizontally
         top = self.query_one("#splash_top", Container)

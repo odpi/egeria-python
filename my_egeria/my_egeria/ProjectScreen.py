@@ -35,10 +35,12 @@ class NewProjectBlogPostScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, project_name: str, *args, **kwargs):
+        """Store the name of the project the post is for."""
         super().__init__(*args, **kwargs, id="new_project_blog_post_screen")
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
+        """Build the form with a title input, a text area for the post and Post/Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("New Blog Post", classes="span-3", id="new_project_blog_post_title")
         yield ScrollableContainer(
@@ -56,10 +58,12 @@ class NewProjectBlogPostScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading and focus the title input when the screen is mounted."""
         set_screen_heading(self, "Projects - New Blog Post")
         self.query_one("#project_blog_post_title_input", Input).focus()
 
     def action_submit(self) -> None:
+        """Dismiss with the post's title and text, or warn if either is empty (Ctrl+S or the Post button)."""
         title = self.query_one("#project_blog_post_title_input", Input).value.strip()
         text = self.query_one("#project_blog_post_text", TextArea).text.strip()
         if not title or not text:
@@ -69,14 +73,17 @@ class NewProjectBlogPostScreen(ModalScreen):
         self.dismiss({"title": title, "text": text})
 
     def action_cancel(self) -> None:
+        """Dismiss with None (Escape or the Cancel button)."""
         self.dismiss(None)
 
     @on(Button.Pressed, "#submit_project_blog_post_btn")
     def handle_submit_button(self, event: Button.Pressed) -> None:
+        """Submit the post when the Post button is pressed."""
         self.action_submit()
 
     @on(Button.Pressed, "#cancel_project_blog_post_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """Cancel when the Cancel button is pressed."""
         self.action_cancel()
 
 
@@ -94,10 +101,12 @@ class AddProjectCommentScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, project_name: str, *args, **kwargs):
+        """Store the name of the project the comment is for."""
         super().__init__(*args, **kwargs, id="add_project_comment_screen")
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
+        """Build the form with a comment-type selector, a text area for the comment and Add/Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Add Comment", classes="span-3", id="add_project_comment_title")
         yield ScrollableContainer(
@@ -116,10 +125,12 @@ class AddProjectCommentScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading and focus the comment text area when the screen is mounted."""
         set_screen_heading(self, "Projects - Add Comment")
         self.query_one("#project_comment_text", TextArea).focus()
 
     def action_submit(self) -> None:
+        """Dismiss with the comment's text and type, or warn if the text is empty (Ctrl+S or the Add Comment button)."""
         text = self.query_one("#project_comment_text", TextArea).text.strip()
         if not text:
             self.notify("Please enter a comment", timeout=5, severity="warning")
@@ -127,14 +138,17 @@ class AddProjectCommentScreen(ModalScreen):
         self.dismiss({"text": text, "comment_type": self.query_one("#project_comment_type", Select).value})
 
     def action_cancel(self) -> None:
+        """Dismiss with None (Escape or the Cancel button)."""
         self.dismiss(None)
 
     @on(Button.Pressed, "#submit_project_comment_btn")
     def handle_submit_button(self, event: Button.Pressed) -> None:
+        """Submit the comment when the Add Comment button is pressed."""
         self.action_submit()
 
     @on(Button.Pressed, "#cancel_project_comment_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """Cancel when the Cancel button is pressed."""
         self.action_cancel()
 
 
@@ -162,6 +176,7 @@ class ProjectScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, project_guid: str, project_name: str, *args, **kwargs):
+        """Store the GUID and name of the project to show."""
         super().__init__(id="project_screen", *args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
@@ -173,6 +188,7 @@ class ProjectScreen(ModalScreen):
         self.last_active_table: str = "project_posts_table"
 
     def compose(self) -> ComposeResult:
+        """Build the blog posts, members (with join controls), resources and comments sections."""
         yield Header(show_clock=True)
         yield Static(self.project_name, classes="span-3", id="project_title")
         yield ScrollableContainer(
@@ -214,6 +230,7 @@ class ProjectScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading, add each table's columns and load the project's members, posts, resources and comments."""
         set_screen_heading(self, f"Project - {self.project_name}")
         self.query_one("#project_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
         self.query_one("#project_members_table", DataTable).add_columns(
@@ -228,6 +245,11 @@ class ProjectScreen(ModalScreen):
         self._load_comments()
 
     def _load_members(self) -> None:
+        """Fill the members table and work out whether the user is a member.
+
+        Shows how the user takes part, or offers the join controls if they are
+        not a member. If the members could not be read the join controls are hidden.
+        """
         members = self.app.get_project_members(self.project_guid)
         if members is None:
             self.query_one("#project_join_controls", Vertical).display = False
@@ -247,6 +269,10 @@ class ProjectScreen(ModalScreen):
             self.query_one("#project_membership_text", Static).update("You are not a member of this project")
 
     def _load_posts(self) -> None:
+        """Fill the posts table with the project's latest blog posts and show the newest one's text.
+
+        With no posts, says so, or that the list may be incomplete when Egeria didn't confirm the end.
+        """
         posts = self.app.get_project_blog_posts(self.project_guid)
         if posts is None:
             return
@@ -264,6 +290,7 @@ class ProjectScreen(ModalScreen):
                 "No posts on the blog yet" if is_complete(posts) else none_words("blog posts", complete=False))
 
     def _load_resources(self) -> None:
+        """Fill the resources table, notifying the user if the project has none."""
         resources = self.app.get_project_resources(self.project_guid)
         if resources is None:
             return
@@ -275,6 +302,7 @@ class ProjectScreen(ModalScreen):
             self.notify("This project has no resources listed or scoped to it", timeout=5)
 
     def _load_comments(self) -> None:
+        """Fill the comments table with the project's comments."""
         comments = self.app.get_project_comments(self.project_guid)
         if comments is None:
             return
@@ -297,20 +325,25 @@ class ProjectScreen(ModalScreen):
 
     @on(DataTable.RowSelected, "#project_posts_table")
     def handle_posts_table_selected(self, event: DataTable.RowSelected) -> None:
+        """Open feedback on a blog post when its row is selected."""
         self.action_post_feedback()
 
     @on(DataTable.RowSelected, "#project_resources_table")
     def handle_resources_table_selected(self, event: DataTable.RowSelected) -> None:
+        """Open feedback on a resource when its row is selected."""
         self.action_resource_feedback()
 
     @on(DataTable.RowSelected, "#project_comments_table")
     def handle_comments_table_selected(self, event: DataTable.RowSelected) -> None:
+        """Open the Add Comment screen when a comment row is selected."""
         self.action_add_comment()
 
     # --- blog -----------------------------------------------------------------
 
     def action_new_blog_post(self) -> None:
+        """Open the New Blog Post screen and post the result to the project's blog."""
         def on_post(post_data: dict | None) -> None:
+            """Add the post to the project's blog and reload the posts if it succeeded."""
             if not post_data:
                 return
             if self.app.add_project_blog_post(self.project_guid, self.project_name,
@@ -321,9 +354,11 @@ class ProjectScreen(ModalScreen):
 
     @on(Button.Pressed, "#new_project_blog_post_btn")
     def handle_new_post_button(self, event: Button.Pressed) -> None:
+        """Open the New Blog Post screen when the New Blog Post button is pressed."""
         self.action_new_blog_post()
 
     def action_post_feedback(self) -> None:
+        """Open the feedback screen for the highlighted blog post, or warn if there are none."""
         table = self.query_one("#project_posts_table", DataTable)
         if table.row_count == 0:
             self.notify("There are no blog posts on this project yet", timeout=5, severity="warning")
@@ -333,11 +368,16 @@ class ProjectScreen(ModalScreen):
 
     @on(Button.Pressed, "#project_post_feedback_btn")
     def handle_post_feedback_button(self, event: Button.Pressed) -> None:
+        """Open feedback on the highlighted post when the Feedback on Post button is pressed."""
         self.action_post_feedback()
 
     # --- joining --------------------------------------------------------------
 
     def action_join(self) -> None:
+        """Join the project with the selected assignment type and reload the members (Ctrl+W or the Join button).
+
+        Warns instead if the user is already a member.
+        """
         if self.is_member:
             self.notify("You are already a member of this project", timeout=5, severity="warning")
             return
@@ -348,11 +388,13 @@ class ProjectScreen(ModalScreen):
 
     @on(Button.Pressed, "#project_join_btn")
     def handle_join_button(self, event: Button.Pressed) -> None:
+        """Join the project when the Join Project button is pressed."""
         self.action_join()
 
     # --- resources ------------------------------------------------------------
 
     def action_resource_feedback(self) -> None:
+        """Open the feedback screen for the highlighted resource, or warn if there are none."""
         table = self.query_one("#project_resources_table", DataTable)
         if table.row_count == 0:
             self.notify("This project has no resources listed or scoped to it", timeout=5, severity="warning")
@@ -362,12 +404,15 @@ class ProjectScreen(ModalScreen):
 
     @on(Button.Pressed, "#project_resource_feedback_btn")
     def handle_resource_feedback_button(self, event: Button.Pressed) -> None:
+        """Open feedback on the highlighted resource when the Feedback on Resource button is pressed."""
         self.action_resource_feedback()
 
     # --- comments -------------------------------------------------------------
 
     def action_add_comment(self) -> None:
+        """Open the Add Comment screen and attach the result to the project."""
         def on_comment(comment: dict | None) -> None:
+            """Add the comment to the project and reload the comments if it succeeded."""
             if not comment:
                 return
             if self.app.add_project_comment(self.project_guid, comment["text"], comment["comment_type"]):
@@ -377,6 +422,7 @@ class ProjectScreen(ModalScreen):
 
     @on(Button.Pressed, "#add_project_comment_btn")
     def handle_add_comment_button(self, event: Button.Pressed) -> None:
+        """Open the Add Comment screen when the Add Comment button is pressed."""
         self.action_add_comment()
 
     # --- general actions (bindings) -------------------------------------------
@@ -398,6 +444,7 @@ class ProjectScreen(ModalScreen):
             self.action_new_blog_post()
 
     def action_back(self) -> None:
+        """Escape goes back to the projects list, dismissing with 200."""
         self.dismiss(200)
 
     def action_quit(self) -> None:

@@ -53,6 +53,7 @@ class PagedRows(list):
 
     def __init__(self, rows: Iterable[Any] = (), *, complete: bool = True, reached_end: bool | None = None,
                  note: str | None = None):
+        """Hold rows with how the read ended; reached_end defaults to complete and is always True when complete is."""
         super().__init__(rows)
         self.complete = complete
         self.reached_end = complete if reached_end is None else (reached_end or complete)
@@ -170,19 +171,24 @@ class UniqueName:
 
     @property
     def found(self) -> bool:
+        """True when Egeria returned the element."""
         return self.answer == "found"
 
     @property
     def guid(self) -> str:
+        """The found element's GUID."""
         return element_guid(self.element)
 
 
 def _type_names(element: dict) -> list[str]:
+    """Return the element's type name followed by its supertype names, from its elementHeader."""
     t = (element.get("elementHeader") or {}).get("type") or {}
     return [n for n in (t.get("typeName"), *(t.get("superTypeNames") or [])) if n]
 
 
 def _unique_answer(result: Any, qualified_name: str, type_name: str | None) -> UniqueName:
+    """Turn a unique-name read's result into a UniqueName: absent for Egeria's NO_ELEMENTS_FOUND, found for
+    an element (of type_name, if given), unknown for anything else."""
     if result == NO_ELEMENTS_FOUND:
         return UniqueName("absent", qualified_name)
     element = result if isinstance(result, dict) and result.get("elementHeader") else (
@@ -197,6 +203,8 @@ def _unique_answer(result: Any, qualified_name: str, type_name: str | None) -> U
 
 
 def _unique_failed(exc: BaseException, qualified_name: str) -> UniqueName:
+    """Turn an exception from a unique-name read into a UniqueName: absent for Egeria's specific
+    not-found, unknown for any other error."""
     if isinstance(exc, PyegeriaNotFoundException):
         return UniqueName("absent", qualified_name)
     return UniqueName("unknown", qualified_name, reason=f"the unique-name read failed: {type(exc).__name__}")
