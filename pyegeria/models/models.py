@@ -145,26 +145,50 @@ class ClassificationBeanProperties(PyegeriaModel):
     extended_properties: dict | None = None
 
 
-class ReferenceableProperties(OpenMetadataRootProperties):
+def renamed_field(new: str, *old: str, default=None):
+    """A model field renamed to the property Egeria declares (strict property validation, Egeria 298e4ec1).
+
+    The old names are still accepted on input (deprecated) so existing callers' values reach the right Egeria
+    property; only the Egeria name (`to_camel_case(new)`, via the model's alias generator) is serialized.
+    """
+    names = [new, to_camel_case(new)]
+    for o in old:
+        names += [o, to_camel_case(o)]
+    return Field(default=default, validation_alias=AliasChoices(*dict.fromkeys(names)))
+
+
+class ReferenceableCoreProperties(OpenMetadataRootProperties):
+    """The properties Egeria's ReferenceableProperties declares.
+
+    Egeria rejects a property its class doesn't declare (OPEN-METADATA-400-028, strict by default since 298e4ec1),
+    even when the value is null. Models for classes that extend Referenceable without AuthoredReferenceable
+    (Connection, ConnectorType, Endpoint, ContextEvent) extend this class; the rest extend ReferenceableProperties.
+    """
     class_: str| None =  Field(alias="class"),
     qualified_name: str
     display_name: str
     version_identifier: str | None = None
     description: str | None = None
     category: str | None = None
-    authors: list[str] | None = None
-    usage: str | None = None
     url: str | None = None
-    content_status: str | None = None
     additional_properties: dict | None = None
+
+
+class ReferenceableProperties(ReferenceableCoreProperties):
+    """ReferenceableCoreProperties plus `authors` and `content_status`, which Egeria declares on AuthoredReferenceable.
+
+    `usage` is not here: Egeria declares it only on some classes (Glossary, GlossaryTerm, GovernanceDefinition,
+    GovernanceControl, SchemaType, SubjectArea, DesignPattern), so those models declare it themselves.
+    """
+    authors: list[str] | None = None
+    content_status: str | None = None
 
 
 class GovernanceControlProperties(ReferenceableProperties):
     class_: Annotated[Literal["GovernanceControlProperties"], Field(alias="class")]
     domain_identifier: int | None = None
-    document_identifier: str | None = None
-    title: str | None = None
     summary: str | None = None
+    usage: str | None = None
     scope: str | None = None
     importance: str | None = None
     outcomes: list[str] | None = None
@@ -200,6 +224,7 @@ class DataProcessingTargetProperties(PyegeriaModel):
 class DesignPatternProperties(ReferenceableProperties):
     class_: Annotated[Literal["DesignPatternProperties"], Field(alias="class")]
     identifier: str | None = None
+    usage: str | None = None
     legal: str | None = None
     context: str | None = None
     problem_statement: str | None = None
@@ -603,20 +628,20 @@ class OpenMetadataUserAccount(PyegeriaModel):
     secrets: dict[str, str] | None = None
 
 
-class ConnectionProperties(ReferenceableProperties):
+class ConnectionProperties(ReferenceableCoreProperties):
     class_: Annotated[Literal["ConnectionProperties"], Field(alias="class")]
     user_id: str | None = Field(default=None, alias="userId")
     configuration_properties: dict | None = Field(default=None, alias="configurationProperties")
 
 
-class ConnectorTypeProperties(ReferenceableProperties):
+class ConnectorTypeProperties(ReferenceableCoreProperties):
     class_: Annotated[Literal["ConnectorTypeProperties"], Field(alias="class")]
     connector_provider_class_name: str | None = Field(default=None, alias="connectorProviderClassName")
-    supported_asset_type: str | None = Field(default=None, alias="supportedAssetType")
+    supported_asset_type_name: str | None = renamed_field("supported_asset_type_name", "supported_asset_type")
     supported_deployed_implementation_type: str | None = Field(default=None, alias="supportedDeployedImplementationType")
 
 
-class EndpointProperties(ReferenceableProperties):
+class EndpointProperties(ReferenceableCoreProperties):
     class_: Annotated[Literal["EndpointProperties"], Field(alias="class")]
     network_address: str | None = Field(default=None, alias="networkAddress")
     protocol: str | None = None

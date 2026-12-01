@@ -14,6 +14,7 @@ from typing import Dict, List, Optional
 
 from loguru import logger
 from pydantic import Field
+from pyegeria.models.models import renamed_field
 
 from typing import Unpack
 from pyegeria.core._route_all import routes_all_to
@@ -87,10 +88,7 @@ class GovernanceDefinitionProperties(ReferenceableProperties):
     implications: list[str] | None = None
     outcomes: list[str] | None = None
     results: list[str] | None = None
-    entitlements: list[str] | None = None
-    obligations: list[str] | None = None
-    restrictions: list[str] | None = None
-    userDefinedStatus: str | None = None
+    user_defined_content_status: str | None = renamed_field("user_defined_content_status", "user_defined_status", "userDefinedStatus")
 
 
 class GovernanceOfficer(ServerClient):
