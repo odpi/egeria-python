@@ -4,8 +4,10 @@
 """Audit the request bodies our code BUILDS for a `properties.class` that silently loses data.
 
 Egeria deserialises RelationshipProperties / ClassificationProperties / EntityProperties (and the
-other framework Properties beans) with `ignoreUnknown=true`. A body whose `"class"` names a class
-that doesn't declare a key we send loses that key with no error: TR-89 sent `libraryType` under
+other framework Properties beans) strictly since Egeria 298e4ec1: a key the named class doesn't declare
+is a 400 (OPEN-METADATA-400-028) unless the request sets `strictPropertyValidation` false. Before that it
+was `ignoreUnknown=true`, and a body whose `"class"` names a class that doesn't declare a key we send lost
+that key with no error: TR-89 sent `libraryType` under
 `SoftwareCapabilityProperties`, and only `SourceControlLibraryProperties` reads it. A wrong,
 unrelated class is already rejected loudly by Egeria (`handleInvalidPropertiesObject`), so this
 audit hunts the quiet cases only.

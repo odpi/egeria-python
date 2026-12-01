@@ -168,7 +168,7 @@ CASES = [
     Case("agreement-actor", _processor(CollectionLinkProcessor, "Link", "Agreement Actor", {
         "Agreement Name": {"guid": "agreement"}, "Actors": {"guid": "actor"},
         "Actor Name": {"value": "buyer"}}),
-        ("agreement", "actor"), {"actorRole": "buyer"},
+        ("agreement", "actor"), {"agreementPartyName": "buyer"},
         "_async_link_agreement_actor", None),
 ]
 

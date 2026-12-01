@@ -14,7 +14,7 @@ from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import complete_bundle_properties, update_element_dictionary
 from md_processing.md_processing_utils.typed_properties import (type_declares_property, classification_map, entity_properties, long_value,
                                                                   parent_relationship_properties,
-                                                                  record_not_applied)
+                                                                  record_not_applied, typed_properties)
 
 
 def _v(attributes: dict, name: str, default=None):
@@ -304,7 +304,19 @@ class SchemaLinkProcessor(AsyncBaseCommandProcessor):
                 props["label"] = label
             if desc is not None:
                 props["description"] = desc
-            body = {"class": "NewRelationshipRequestBody", "properties": props} if props else None
+            # `properties` needs the relationship's own class (a 400 without one), and only the keys that
+            # class reads (strictPropertyValidation, 298e4ec1): most schema relationships read neither
+            # label nor description, and those are reported as not applied instead of sent.
+            typed: Dict[str, Any] = {}
+            for key, attribute in (("label", "Link Label"), ("description", "Link Description")):
+                if key in props:  # typed per attribute, so each note lands on the attribute it is about
+                    one, one_notes = typed_properties("relationship", om_type, {key: props[key]}, attribute)
+                    record_not_applied(attributes, attribute, one_notes)
+                    typed.update(one or {})
+            typed = typed or None
+            if typed is not None and len(typed) == 1:  # only "class": nothing this relationship reads
+                typed = None
+            body = {"class": "NewRelationshipRequestBody", "properties": typed} if typed else None
             await getattr(self.client.schema_maker, link_method)(end1, end2, body)
             verb_word = "Linked"
         else:
