@@ -122,11 +122,13 @@ def sanitize_svg(svg_content: str) -> str:
 
     # 5. Semantic text colorization for rich visual elements
     def colorize_text_element(match):
+        """re.sub callback for an SVG <text> element: give it a palette class based on its content (borders, titles, headings, status badges, hotkeys, buttons, table headers), or return it unchanged."""
         full_tag = match.group(0)
         attrs = match.group(1)
         content = match.group(2)
 
         def replace_class(target_class):
+            """Rebuild the matched <text> element with its class attribute set to target_class."""
             if 'class="' in attrs:
                 new_attrs = re.sub(r'class="[^"]*"', f'class="{target_class}"', attrs)
             else:
@@ -207,6 +209,7 @@ class EpisodeHeadlessRecorder:
     """Headless driver executing scene workflows for each business value episode."""
 
     def __init__(self, output_base: Path = OUTPUT_BASE_DIR):
+        """Use output_base as the root directory for per-episode captures."""
         self.output_base = output_base
 
     async def _dismiss_splash_if_active(self, pilot: Pilot, app: MyProfileApp):
@@ -225,6 +228,10 @@ class EpisodeHeadlessRecorder:
     # Episode 1: Faith Broker (Data Privacy & GDPR)
     # --------------------------------------------------------------------------
     async def record_episode1(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 1 (Faith Broker, data privacy): capture the dashboard, privacy roles and team, Shop for Data, My Network lineage, bookmarks and feedback screens.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP1] Faith Broker - Data Privacy & GDPR Workflows...")
         await self._dismiss_splash_if_active(pilot, app)
         
@@ -282,6 +289,10 @@ class EpisodeHeadlessRecorder:
     # Episode 2: Peter Profile (Zero-Touch Stewardship)
     # --------------------------------------------------------------------------
     async def record_episode2(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 2 (Peter Profile, zero-touch stewardship): capture the stewardship dashboard, table-edit dialog, comments, bookmarks and housekeeping/karma screens.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP2] Peter Profile - Zero-Touch Stewardship Workflows...")
         await self._dismiss_splash_if_active(pilot, app)
 
@@ -334,6 +345,10 @@ class EpisodeHeadlessRecorder:
     # Episode 3: Dr. Tessa Tube (Clinical Data Provenance & Subscriptions)
     # --------------------------------------------------------------------------
     async def record_episode3(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 3 (Dr. Tessa Tube, clinical data provenance): capture the data products catalog, sample data preview, subscription contract, active subscriptions and lineage graph.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP3] Dr. Tessa Tube - Clinical Data Provenance Workflows...")
         await self._dismiss_splash_if_active(pilot, app)
 
@@ -388,6 +403,10 @@ class EpisodeHeadlessRecorder:
     # Episode 4: Stew Faster (Supply Chain & ESG Sustainability)
     # --------------------------------------------------------------------------
     async def record_episode4(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 4 (Stew Faster, supply chain and ESG): capture the technology types, supply chain catalog, sustainability community and feedback screens.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP4] Stew Faster - Supply Chain & ESG Sustainability Workflows...")
         await self._dismiss_splash_if_active(pilot, app)
 
@@ -432,6 +451,10 @@ class EpisodeHeadlessRecorder:
     # Episode 5: Erin Overview (Glossaries & Architecture)
     # --------------------------------------------------------------------------
     async def record_episode5(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 5 (Erin Overview, information architecture): capture business glossaries, term search and the cross-domain network graph.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP5] Erin Overview - Information Architecture & Glossaries...")
         await self._dismiss_splash_if_active(pilot, app)
 
@@ -470,6 +493,10 @@ class EpisodeHeadlessRecorder:
     # Episode 6: Sidney Seeker (Forensic Auditing & Fraud)
     # --------------------------------------------------------------------------
     async def record_episode6(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 6 (Sidney Seeker, forensic auditing): capture the forensic dashboard, financial lineage in My Network and incident feedback.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP6] Sidney Seeker - Forensic Data Auditing & Lineage...")
         await self._dismiss_splash_if_active(pilot, app)
 
@@ -500,6 +527,10 @@ class EpisodeHeadlessRecorder:
     # Episode 7: Jules Keeper (Executive Cockpit & Governance ROI)
     # --------------------------------------------------------------------------
     async def record_episode7(self, pilot: Pilot, app: MyProfileApp, out_dir: Path):
+        """Drive episode 7 (Jules Keeper, executive cockpit): capture the executive dashboard and team, karma leaderboard and governance engine telemetry.
+
+        Errors in the scripted steps are caught and printed as warnings so the rest of the episode still runs.
+        """
         print("    [EP7] Jules Keeper - Executive Cockpit & Governance ROI...")
         await self._dismiss_splash_if_active(pilot, app)
 
@@ -543,6 +574,10 @@ class EpisodeHeadlessRecorder:
     # Master Dispatcher
     # --------------------------------------------------------------------------
     async def record_episode_by_id(self, episode_id: str) -> None:
+        """Run My Profile headlessly as the episode's persona and call its record_<episode_id> method to capture its screens.
+
+        Captures go to <output_base>/<episode_id>/captures; unknown episodes are reported and skipped.
+        """
         if episode_id not in EPISODES:
             print(f"[ERROR] Unknown episode: {episode_id}")
             return
@@ -572,11 +607,13 @@ class EpisodeHeadlessRecorder:
         print(f"✓ Completed headless captures for Episode {ep.episode_number} in {ep_dir}")
 
     async def record_all(self) -> None:
+        """Record episodes 1 to 7 in turn."""
         for ep_id in ["episode1", "episode2", "episode3", "episode4", "episode5", "episode6", "episode7"]:
             await self.record_episode_by_id(ep_id)
 
 
 def parse_args():
+    """Parse the --episode option (one episode id or 'all')."""
     parser = argparse.ArgumentParser(description="Record Headless Episode Terminal Screens for Egeria Video Series")
     parser.add_argument(
         "--episode",
@@ -588,6 +625,7 @@ def parse_args():
 
 
 def main():
+    """Command-line entry point: record the selected episode, or all of them, headlessly."""
     args = parse_args()
     recorder = EpisodeHeadlessRecorder()
     if args.episode == "all":

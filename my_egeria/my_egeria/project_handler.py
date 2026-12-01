@@ -69,6 +69,7 @@ LIKE_EMOJI = "👍"
 
 
 def _type_name(element: dict) -> str:
+    """The type name from an element's header, or "" if it has none."""
     return ((element.get("elementHeader") or {}).get("type") or {}).get("typeName") or ""
 
 
@@ -87,10 +88,12 @@ def _is_project(element: dict) -> bool:
 
 
 def _guid(element: dict) -> str:
+    """The GUID from an element's header, or "" if it has none."""
     return (element.get("elementHeader") or {}).get("guid") or ""
 
 
 def _name(properties: dict) -> str:
+    """A display name from an element's properties: displayName, else fullName, identifier, name or qualifiedName."""
     return (properties.get("displayName") or properties.get("fullName") or properties.get("identifier")
             or properties.get("name") or properties.get("qualifiedName") or "")
 
@@ -110,6 +113,7 @@ class ProjectsMixin:
     """Mixin class providing the Work with Projects feature for MyProfileApp."""
 
     def _project_client(self) -> Egeria:
+        """An Egeria client for the app's user, with a bearer token already created; callers close its session."""
         client = Egeria(view_server=self.view_server, platform_url=self.platform_url,
                         user_id=self.user_name, user_pwd=self.user_password)
         client.create_egeria_bearer_token(self.user_name, self.user_password)
@@ -181,6 +185,7 @@ class ProjectsMixin:
         self.push_screen(ProjectsScreen(my_projects, focus_search=find), callback=self.projects_callback)
 
     def projects_callback(self, result: Any) -> None:
+        """Called when the Work with Projects screen closes; refreshes the main screen if projects changed."""
         self._refresh_if_projects_changed()
 
     def open_project_row(self, table, row_key) -> None:
@@ -200,6 +205,7 @@ class ProjectsMixin:
         self.push_screen(ProjectScreen(guid, name), callback=self.project_callback)
 
     def project_callback(self, result: Any) -> None:
+        """Called when a Project screen opened from the main screen closes; refreshes the main screen if projects changed."""
         self._refresh_if_projects_changed()
 
     def _projects_changed(self) -> None:
@@ -207,6 +213,7 @@ class ProjectsMixin:
         self.projects_changed = True
 
     def _refresh_if_projects_changed(self) -> None:
+        """Schedule a main-screen refresh if a project was joined, left or created, and clear the flag."""
         if getattr(self, "projects_changed", False):
             self.projects_changed = False
             self.call_later(self.action_refresh)
@@ -222,6 +229,7 @@ class ProjectsMixin:
             search = search_string or "*"
 
             def fetch(start: int, size: int):
+                """Read one page of projects matching the search."""
                 return client.find_projects(search_string=search, ignore_case=True, output_format="JSON",
                                             graph_query_depth=0, start_from=start, page_size=size)
 
@@ -369,6 +377,7 @@ class ProjectsMixin:
                     continue
 
                 def fetch(start: int, size: int, log_guid=log_guid):
+                    """Read one page of the BlogEntry notes in this note log."""
                     return client.get_notes_for_note_log(log_guid, metadata_element_type_name="BlogEntry",
                                                          graph_query_depth=0, start_from=start, page_size=size)
 
@@ -400,6 +409,7 @@ class ProjectsMixin:
     def _read_note_logs(self, client: Egeria, project_guid: str):
         """Every note log attached to the project, paged to Egeria's end (a PageResult)."""
         def fetch(start: int, size: int):
+            """Read one page of the note logs attached to the project."""
             return client.get_attached_note_logs(project_guid, graph_query_depth=0, start_from=start,
                                                  page_size=size)
 
@@ -476,6 +486,7 @@ class ProjectsMixin:
     def _read_attached(client: Egeria, method: str, element_guid: str):
         """Every comment, like or rating on an element, paged to Egeria's end (a PageResult)."""
         def fetch(start: int, size: int):
+            """Read one page of the element's attachments using the named client method."""
             return getattr(client, method)(element_guid, graph_query_depth=0, start_from=start, page_size=size)
 
         return read_all(fetch, method=method, client=client)

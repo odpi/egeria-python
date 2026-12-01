@@ -35,6 +35,11 @@ class UserIdentitiesScreen(ModalScreen):
         *args,
         **kwargs,
     ):
+        """Record the user name, password, karma points and the user identities to display.
+
+        user_identities is a list of dicts keyed by display column names (e.g. 'Display Name', 'GUID');
+        if not given, it is taken from the app when the screen mounts.
+        """
         super().__init__(*args, **kwargs)
         load_app_config()
         app_user = settings.User_Profile
@@ -44,6 +49,10 @@ class UserIdentitiesScreen(ModalScreen):
         self.user_identities = user_identities
 
     def on_mount(self) -> None:
+        """Fill in identities and karma points from the app if not supplied, then replace the placeholder.
+
+        Shows a DataTable with one row per user identity, or a message if there are none.
+        """
         if self.user_identities is None and hasattr(self, "app"):
             self.user_identities = getattr(self.app, "user_identities", None)
         if self.karma_points == 0 and hasattr(self, "app"):
@@ -108,6 +117,7 @@ class UserIdentitiesScreen(ModalScreen):
             container.mount(Static("No User Identities Data found for this user"))
 
     def compose(self) -> ComposeResult:
+        """Build the screen with a placeholder container that on_mount fills with the identities table."""
         yield Header()
         yield ScrollableContainer(
             Placeholder("Placeholder", id="user_identities_placeholder"),
@@ -116,4 +126,5 @@ class UserIdentitiesScreen(ModalScreen):
         yield Footer()
 
     def action_exit_screen(self) -> None:
+        """Exit-screen action: pop this screen off the app's screen stack."""
         self.app.pop_screen()

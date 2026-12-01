@@ -29,12 +29,14 @@ class ConfirmDeleteScreen(ModalScreen[bool]):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, label: str, guid: str, context: str = "", *args, **kwargs):
+        """Store the label and GUID of the element to delete, plus optional context for the heading."""
         super().__init__(*args, **kwargs, id="confirm_delete_screen")
         self.label = label
         self.guid = guid
         self.context = context
 
     def compose(self) -> ComposeResult:
+        """Build the prompt showing the element's label and GUID with Delete and Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Confirm Deletion", classes="span-3", id="confirm_delete_title")
         yield ScrollableContainer(
@@ -52,17 +54,21 @@ class ConfirmDeleteScreen(ModalScreen[bool]):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the screen heading, including the context (e.g. the edit screen's title) when given, once mounted."""
         set_screen_heading(self, f"Confirm Deletion{f' - {self.context}' if self.context else ''}")
 
     @on(Button.Pressed, "#confirm_delete_btn")
     def handle_confirm_button(self, event: Button.Pressed) -> None:
+        """Dismiss with True when the Delete button is pressed."""
         self.dismiss(True)
 
     @on(Button.Pressed, "#cancel_delete_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """Dismiss with False when the Cancel button is pressed."""
         self.dismiss(False)
 
     def action_cancel(self) -> None:
+        """Dismiss with False when Escape is pressed."""
         self.dismiss(False)
 
 
@@ -105,6 +111,12 @@ class BaseEditScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, columns=None, rows_with_keys=None, *args, **kwargs):
+        """Create the screen's DataTable and store the columns and rows to show.
+
+        columns is the list of column labels and rows_with_keys a list of
+        (row_key, row_values) pairs; when either is empty, on_mount copies them from
+        SOURCE_TABLE on the main screen.
+        """
         super().__init__(*args, **kwargs, id=self.SCREEN_ID)
         self.columns = columns or []
         self.rows_with_keys = rows_with_keys or []
@@ -118,6 +130,7 @@ class BaseEditScreen(ModalScreen):
             setattr(self, self.TABLE_ATTR, self.table)
 
     def compose(self) -> ComposeResult:
+        """Build the title, the key-help line and the empty container the table is mounted into."""
         yield Header(show_clock=True)
         yield Static(self.TITLE_TEXT, classes="span-3", id=self.TITLE_ID)
         yield Static(
@@ -129,6 +142,11 @@ class BaseEditScreen(ModalScreen):
         yield Footer()
 
     async def on_mount(self) -> None:
+        """Fill the table and mount it into the container when the screen is mounted.
+
+        Missing columns or rows are read from SOURCE_TABLE on the main screen. If the
+        container cannot be found the screen dismisses with 400.
+        """
         set_screen_heading(self, self.TITLE_TEXT)
 
         if (not self.columns or not self.rows_with_keys) and self.SOURCE_TABLE:
@@ -238,6 +256,10 @@ class BaseEditScreen(ModalScreen):
         label = self._row_label()
 
         async def on_confirm(confirmed: bool | None) -> None:
+            """Delete the element via the app once confirmed, then remove its row from the table.
+
+            The row is kept if the delete was cancelled or failed, so the display keeps matching Egeria.
+            """
             if not confirmed:
                 self.notify("Delete cancelled.", timeout=4)
                 return
@@ -378,6 +400,12 @@ class EditProfileScreen(ModalScreen[Any]):
         *args,
         **kwargs,
     ):
+        """Store the Egeria connection details and the profile being edited.
+
+        Arguments left as None fall back to the app config (and then to built-in
+        defaults); user_profile is the My-User-MD DICT of the profile, user_GUID its
+        GUID and profile_element the raw Person element from get_my_profile.
+        """
         super().__init__(id="edit_profile_screen", *args, **kwargs)
         load_app_config()
         app_config = settings.Environment
@@ -396,6 +424,7 @@ class EditProfileScreen(ModalScreen[Any]):
         print("View Server:", self.view_server)
 
     def on_mount(self) -> None:
+        """Fill in any profile, GUID or karma points not passed in from the app, and set the heading."""
         if not self.user_profile and hasattr(self, "app"):
             self.user_profile = getattr(self.app, "user_profile", {})
         if not self.user_GUID and hasattr(self, "app"):
@@ -406,6 +435,11 @@ class EditProfileScreen(ModalScreen[Any]):
         # retrieve person profile details
 
     def compose(self) -> ComposeResult:
+        """Build the profile form, pre-filled from the raw Person element's properties.
+
+        Falls back to the app's profile data, and to the My-User-MD DICT for job title and
+        employee number, when values were not passed in.
+        """
         if not self.user_profile and hasattr(self, "app"):
             self.user_profile = getattr(self.app, "user_profile", {})
         if not self.user_GUID and hasattr(self, "app"):
@@ -577,10 +611,12 @@ class EditProfileScreen(ModalScreen[Any]):
             return (401)
 
     def action_quit(self) -> int:
+        """Close the screen without saving, dismissing with 200 (bound to Escape)."""
         self.dismiss(200)
         return(200)
 
     def action_Edit_communities(self) -> str:
+        """Dismiss with "community" so the app opens the Edit Communities screen (Ctrl+G)."""
         #base code from which tyo build
         # ========================================================
         # token = client.create_egeria_bearer_token()  # uses env vars; or pass (user, password) explicitly
@@ -608,12 +644,15 @@ class EditProfileScreen(ModalScreen[Any]):
         self.dismiss("community")
 
     def action_Edit_identities(self) -> str:
+        """Dismiss with "identity" so the app opens the Edit Identities screen (Ctrl+L)."""
         self.dismiss("identity")
 
     def action_Edit_roles(self) -> str:
+        """Dismiss with "role" so the app opens the Edit Roles screen (Ctrl+R)."""
         self.dismiss("role")
 
     def action_Edit_teams(self) -> str:
+        """Dismiss with "team" so the app opens the Edit Teams screen (Ctrl+T)."""
         self.dismiss("team")
 
 

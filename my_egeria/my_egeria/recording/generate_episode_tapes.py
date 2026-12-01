@@ -15,6 +15,7 @@ OUTPUT_BASE_DIR = Path(__file__).parent / "output"
 
 
 def build_tape_content(ep_id: str, episode) -> str:
+    """Return the VHS tape script for one episode: a shared 1080p terminal header that launches My Profile as the episode's persona, followed by that episode's scripted key presses."""
     ep_num = episode.episode_number
     username = episode.persona_username
     output_mp4 = OUTPUT_BASE_DIR / f"episode{ep_num}" / "videos" / f"episode_{ep_num}_walkthrough.mp4"
@@ -348,6 +349,7 @@ Sleep 3s
 
 
 def generate_all_tapes():
+    """Write a VHS tape file for every episode into the tapes directory."""
     print("Generating VHS Tape scripts for Episodes 1 through 7...")
     for ep_id, ep in EPISODES.items():
         tape_path = TAPES_DIR / f"{ep_id}_walkthrough.tape"
@@ -357,6 +359,10 @@ def generate_all_tapes():
 
 
 def run_vhs(ep_id: str = "all"):
+    """Record the walkthrough MP4 for one episode (or all) by running `vhs` on its tape, generating a missing tape first.
+
+    Returns False if the vhs CLI is not installed, otherwise True (individual failures are only printed).
+    """
     if not shutil.which("vhs"):
         print("[ERROR] 'vhs' CLI is not installed. Please install with 'brew install vhs'.")
         return False

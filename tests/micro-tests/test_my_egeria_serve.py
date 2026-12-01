@@ -1,5 +1,5 @@
 """
-serve_my_profile / serve_my_egeria: the page's asset and WebSocket URLs follow the
+serve_my_profile: the page's asset and WebSocket URLs follow the
 address each browser used, so one container works whatever hostname it is reached by.
 
 textual-serve builds every URL in the page from one fixed public_url. When the portal

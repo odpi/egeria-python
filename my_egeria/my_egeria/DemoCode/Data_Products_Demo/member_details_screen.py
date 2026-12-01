@@ -31,14 +31,21 @@ class MemberDetailsScreen(ModalScreen):
     class QuitRequested(Message):
         """ Message to terminate application gracefully """
         def __init__(self):
+            """Create the message; it carries no data."""
             super().__init__()
 
     class BackRequested(Message):
         """ Message to terminate application gracefully """
         def __init__(self):
+            """Create the message; it carries no data."""
             super().__init__()
 
     def __init__(self, table_data: list = None):
+        """Store the hard-wired QuickStart connection settings and the member's details.
+
+        table_data is a list of [display name, qualified name, categories, description,
+        status, type name, contained members, member details].
+        """
         super().__init__()
         self.Egeria_config = ["https://127.0.0.1:9443", "qs-view-server", "erinoverview", "secret"]
         self.platform_url = self.Egeria_config[0]

@@ -19,6 +19,10 @@ from profile_utils import set_screen_heading
 
 class SearchForTermScreen(ModalScreen):
 
+    """Modal screen to search Egeria for glossary terms and show the matches as markdown.
+
+    Dismisses with 200 on quit or 201 when the user goes back.
+    """
     BINDINGS = [("escape", "go_back", "Back"),
                 ]
 
@@ -33,6 +37,7 @@ class SearchForTermScreen(ModalScreen):
         *args,
         **kwargs,
     ):
+        """Record the user, password, view server and platform URL, falling back to the app config and then to demo defaults."""
         super().__init__(*args, **kwargs)
         load_app_config()
         app_config = settings.Environment
@@ -44,9 +49,11 @@ class SearchForTermScreen(ModalScreen):
         self.platform_url = platform_url or app_config.egeria_platform_url or "https://127.0.0.1:9443"
 
     def on_mount(self):
+        """Set the screen heading when the screen is mounted."""
         set_screen_heading(self, "Search for Term")
 
     def compose(self) -> ComposeResult:
+        """Build the search input and button alongside a result area that starts as a placeholder."""
         yield Header(show_clock=True)
         yield (Horizontal
             (
@@ -67,20 +74,27 @@ class SearchForTermScreen(ModalScreen):
 
     def action_quit(self) -> None:
         # self.log("User requested quit")
+        """Quit action: dismiss the screen with 200."""
         self.dismiss(200)
 
     def action_go_back(self) -> None:
         # self.log("User requested go back")
+        """Escape key: dismiss the screen with 201 to go back."""
         self.dismiss(201)
 
     @on(Input.Changed, "#search_term_input")
     def handle_search_term_input_changed(self, event: Input.Changed) -> None:
+        """Search input changed: remember the current value as the search term."""
         self.search_term = event.value
         # self.log(f"Search term input changed: {self.search_term}")
 
     @on(Button.Pressed, "#search_term_btn")
     async def handle_search_term(self) -> None:
         # self.log("User requested search term")
+        """Search button pressed: run the search and replace the result area with the markdown it returns.
+
+        With no search term, shows a "No Content Found" heading instead.
+        """
         if self.search_term:
             # search for the term
             search_result = self.search_for_the_term(self.search_term)

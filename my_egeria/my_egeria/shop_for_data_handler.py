@@ -55,6 +55,7 @@ def find_data_set(client: Any, search_string: str):
     paging.Exists: found (``matches[0]`` is the DICT row), absent (the read reached Egeria's end) or unknown.
     Paged per Egeria's contract, so an empty or filtered first page is not read as "none"."""
     def fetch(start: int, size: int):
+        """Read one page of tabular data sets matching search_string, from start, of size rows, as a list."""
         page = client.find_tabular_data_sets(search_string=search_string, start_from=start, page_size=size,
                                              graph_query_depth=0,  # only the GUID of the first row is used
                                              output_format="DICT")
@@ -87,6 +88,8 @@ class ShopForDataMixin():
     collections: Any = []
 
     def __init__(self, app_instance: Any = None, *args, **kwargs) -> None:
+        """Set up the mixin, optionally bound to app_instance, with connection details from the app config and
+        empty Shop for Data state."""
         try:
             super().__init__(*args, **kwargs)
         except Exception:
@@ -118,6 +121,7 @@ class ShopForDataMixin():
 
     @app.setter
     def app(self, value: Any) -> None:
+        """Bind the mixin to an app instance."""
         self._app_instance = value
 
     def show_main_screen(self) -> None:
@@ -375,6 +379,7 @@ class ShopForDataMixin():
 
     @work(thread=True, exclusive=False, group="glossary_group")
     async def get_glossary_data(self):
+        """Worker: read all glossaries with the Glossaries report spec; on error the result is a "No Data" list."""
         # glossaries
         try:
             self.glossary_data = exec_report_spec(
@@ -397,6 +402,8 @@ class ShopForDataMixin():
 
     @work(thread=True, exclusive=False, group="product_group")
     async def get_digital_product_data(self):
+        """Worker: read all digital product catalogs with the Digital-Product-Catalog-MyE report spec; on error
+        the result is a "No Data" list."""
         # digital product catalog
         try:
             self.digital_product_catalog_data = exec_report_spec(
@@ -420,6 +427,8 @@ class ShopForDataMixin():
 
     @work(thread=True, exclusive=False, group="dictionary_group")
     async def get_data_dictionary_data(self):
+        """Worker: read all data dictionaries with the Data-Dictionaries report spec; on error the result is a
+        "No Data" list."""
         # data dictionary
         try:
             self.data_dictionary_data = exec_report_spec(
@@ -440,6 +449,8 @@ class ShopForDataMixin():
 
     @work(thread=True, exclusive=False, group="domain_group")
     async def get_business_domain_data(self):
+        """Worker: read all business domains with the BusinessCapabilities report spec; on error the result is a
+        "No Data" list."""
         # Business Domains
         try:
             self.business_domain_data = exec_report_spec(
@@ -460,6 +471,8 @@ class ShopForDataMixin():
 
     @work(thread=True, exclusive=False, group="root_group")
     async def get_root_collection_data(self):
+        """Worker: read the root collections with the BasicCollections report spec; on error the result is a
+        list holding one error row."""
         # Root Collections
         try:
             self.collections = exec_report_spec(

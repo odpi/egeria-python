@@ -150,6 +150,11 @@ class TechTypesMixin:
         return 200
 
     async def tech_type_options_callback(self, result: Any) -> int:
+        """Act on the Technology Type Options screen's result.
+
+        An [option, selection] result opens the Templates or Processes screen for "template" or "process";
+        "back" reopens the technology types tree; empty, 200 or anything unexpected returns to the main screen;
+        any other integer exits the app with 415, and an unknown option with 416."""
         # self.log(f"Technology Type Options screen returned: {result}")
         self.selected_t_option = None
         self.selected_t_option_selected = None
@@ -237,6 +242,8 @@ class TechTypesMixin:
         return 200
 
     async def fetch_technology_types(self) -> int:
+        """Read the technology type hierarchy from Egeria into tech_type_list; returns 200, or exits the
+        app with 416 if Egeria can't be reached."""
         self.tech_type_list = [{}]
         try:
             self.autoc = AutomatedCuration(self.view_server, self.platform_url, self.user_name, self.user_password)

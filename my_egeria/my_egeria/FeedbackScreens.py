@@ -31,12 +31,14 @@ class FeedbackScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, screen_name: str, screen_title: str = "", *args, **kwargs):
+        """Set up the form for feedback on screen_name (with its title, if any), defaulting the category to Suggestion."""
         super().__init__(*args, **kwargs)
         self.screen_name = screen_name
         self.screen_title = screen_title
         self.category = FEEDBACK_CATEGORIES[1]
 
     def on_mount(self):
+        """Set the screen heading and put the cursor in the feedback text area."""
         set_screen_heading(self, "Leave Feedback")
         self.query_one("#feedback_text", TextArea).focus()
 
@@ -67,9 +69,12 @@ class FeedbackScreen(ModalScreen):
 
     @on(Select.Changed, "#feedback_category")
     def handle_category_changed(self, event: Select.Changed):
+        """Record the category picked from the Category drop-down."""
         self.category = str(event.value)
 
     def action_submit(self):
+        """Ctrl+S: dismiss with a dict of screen, screen_title, category and text for the caller to record.
+        Stays open with a warning if no feedback text was entered."""
         feedback_text = self.query_one("#feedback_text", TextArea).text.strip()
         if not feedback_text:
             self.notify("Please enter some feedback before submitting", timeout=5, severity="warning")
@@ -84,14 +89,17 @@ class FeedbackScreen(ModalScreen):
         self.dismiss(feedback_data)
 
     def action_cancel(self):
+        """Escape key: leave without recording any feedback (returns None)."""
         self.dismiss(None)
 
     @on(Button.Pressed, "#submit_feedback_button")
     def handle_submit_button(self):
+        """Submit button pressed: submit the feedback, as Ctrl+S does."""
         self.action_submit()
 
     @on(Button.Pressed, "#cancel_feedback_button")
     def handle_cancel_button(self):
+        """Cancel button pressed: leave without recording any feedback."""
         self.action_cancel()
 
 
@@ -106,6 +114,8 @@ class FeedbackLogScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, feedback_entries: list[dict[str, Any]], *args, **kwargs):
+        """Set up the screen for feedback_entries (dicts of date, submitted_by, category, screen and text),
+        noting whether Egeria confirmed they are all of them."""
         super().__init__(*args, **kwargs)
         self.feedback_entries = feedback_entries or []
         # False when Egeria didn't confirm these are all the entries (paging_support.PagedRows)
@@ -113,6 +123,8 @@ class FeedbackLogScreen(ModalScreen):
         self.count_text = count_text(feedback_entries if feedback_entries is not None else [])
 
     def on_mount(self):
+        """Set the heading with the entry count and fill the table with one row per feedback entry, or a
+        single "none" row whose wording depends on whether the list is known to be complete."""
         set_screen_heading(self, f"Feedback Log ({self.count_text} entries)")
         table = self.query_one("#feedback_log_table", DataTable)
         table.add_columns("Date", "Submitted By", "Category", "Screen", "Feedback")
@@ -142,4 +154,5 @@ class FeedbackLogScreen(ModalScreen):
         yield Footer()
 
     def action_quit(self):
+        """Escape or q: close the feedback log (returns 200)."""
         self.dismiss(200)

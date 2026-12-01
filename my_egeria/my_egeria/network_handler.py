@@ -40,6 +40,10 @@ class NetworkMixin:
     """Mixin class providing the My Network feature for MyProfileApp."""
 
     def _network_client(self) -> Egeria:
+        """Return a new Egeria client for the current user, with a bearer token already created.
+
+        Callers are responsible for closing its session.
+        """
         client = Egeria(view_server=self.view_server, platform_url=self.platform_url,
                         user_id=self.user_name, user_pwd=self.user_password)
         client.create_egeria_bearer_token(self.user_name, self.user_password)
@@ -86,6 +90,7 @@ class NetworkMixin:
     def _peers_fetch(self, client: Egeria):
         """fetch(start, size) for the user's Peer-related elements (paging goes into the body: 6.2.36+)."""
         def fetch(start: int, size: int):
+            """Read one page of the user's Peer-related elements."""
             return client.get_related_elements(element_guid=self.user_GUID, relationship_type=PEER_RELATIONSHIP,
                                                body=dict(PEERS_BODY), start_from=start, page_size=size)
         return fetch
@@ -102,6 +107,7 @@ class NetworkMixin:
         self.push_screen(MyNetworkScreen(peers), callback=self.my_network_callback)
 
     def my_network_callback(self, result: Any) -> None:
+        """Called when the My Network screen is dismissed; nothing needs to be done."""
         pass
         # self.log(f"My Network screen returned: {result}")
 
@@ -113,6 +119,7 @@ class NetworkMixin:
             client = self._network_client()
 
             def fetch(start: int, size: int):
+                """Read one page of actor profiles matching search_string, always returned as a list."""
                 page = client.find_actor_profiles(search_string=search_string, ignore_case=True,
                                                   output_format="DICT", report_spec="User-Identities",
                                                   query_depth=0, start_from=start, page_size=size)

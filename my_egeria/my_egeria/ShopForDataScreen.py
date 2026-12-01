@@ -45,6 +45,8 @@ class ShopForDataScreen(Screen):
         *args,
         **kwargs,
     ):
+        """Set up the screen with the five data source tables, creating an empty table for any not supplied.
+        Connection details default to the app config."""
         super().__init__(*args, **kwargs)
 
         load_app_config()
@@ -108,6 +110,7 @@ class ShopForDataScreen(Screen):
 
 
     def on_mount(self) -> None:
+        """Set the headings and add columns, row cursor and zebra stripes to each table this screen created itself."""
         set_screen_heading(self, "Shop for Data")
         self.header = f"Egeria Data Sources for user {self.user_name}"
         self.sub_header = "Shop for Data"
@@ -143,6 +146,7 @@ class ShopForDataScreen(Screen):
 
     @on(DataTable.RowSelected, "#glossary_table")
     def handle_glossary_table_selection(self, event: DataTable.RowSelected):
+        """A glossary row was selected: dismiss with ["glossary", qualified name, display name]."""
         row_selected = event.row_key
         row_values = self.glossary_table.get_row(row_selected)
         row_display_name = row_values[0]
@@ -153,6 +157,7 @@ class ShopForDataScreen(Screen):
 
     @on(DataTable.RowSelected, "#digital_product_catalog_table")
     def handle_digital_product_catalog_table_selection(self, event: DataTable.RowSelected):
+        """A digital product catalog row was selected: dismiss with ["catalog", qualified name, display name, GUID]."""
         row_selected = event.row_key
         # self.log(f"Digital product row selected: {row_selected}, event: {event}")
         row_values = self.query_one("#digital_product_catalog_table", DataTable).get_row(event.row_key)
@@ -166,6 +171,7 @@ class ShopForDataScreen(Screen):
 
     @on(DataTable.RowSelected, "#data_dictionary_table")
     def handle_data_dictionary_table_selection(self, event: DataTable.RowSelected):
+        """A data dictionary row was selected: dismiss with ["dictionary", qualified name, display name]."""
         row_selected = event.row_key
         row_values = self.query_one("#data_dictionary_table", DataTable).get_row(event.row_key)
         row_display_name = row_values[0]
@@ -176,6 +182,7 @@ class ShopForDataScreen(Screen):
 
     @on(DataTable.RowSelected, "#business_domain_table")
     def handle_business_domain_table_selection(self, event: DataTable.RowSelected):
+        """A business domain row was selected: dismiss with ["domain", name, type name]."""
         row_selected = event.row_key
         row_values = self.query_one("#business_domain_table", DataTable).get_row(event.row_key)
         row_qualified_name = row_values[0]
@@ -186,6 +193,7 @@ class ShopForDataScreen(Screen):
 
     @on (DataTable.RowSelected, "#root_collection_table")
     def handle_root_collection_table_selection(self, event: DataTable.RowSelected):
+        """A root collection row was selected: dismiss with ["collection", name, description]."""
         row_selected = event.row_key
         row_values = self.query_one("#root_collection_table", DataTable).get_row(event.row_key)
         row_qualified_name = row_values[0]

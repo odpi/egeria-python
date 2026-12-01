@@ -172,6 +172,8 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
     }
 
     def __init__(self, *args, **kwargs):
+        """Set up the app: read the user and Egeria connection details from the app config and give every
+        profile attribute an empty default, so compose() works before any data has loaded."""
         super().__init__(*args, **kwargs)
 
         self.contribution_record = None
@@ -228,6 +230,7 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         self.load_error: str | None = None  # why the last profile load could not reach Egeria
 
     def compose(self) -> ComposeResult:
+        """Lay out the app's base screen: just a header and footer (the content is on the main screen)."""
         yield Header(show_clock=True)
         yield Footer()
 
@@ -286,7 +289,7 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         await self._load_or_create_profile()
 
     async def change_user_callback(self, result: Any) -> None:
-        """Return from the Change User screen: a [user, password] list, or 200 if cancelled."""
+        """Return from the Change User screen: a [user, password] list, or 200 if canceled."""
         if isinstance(result, list):
             await self.change_user(result[0], result[1])
         elif self.load_error:
@@ -487,6 +490,7 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
             # Every collection is read (paged to Egeria's end), then filtered here by creator: one page of
             # all collections was shown as the whole list before.
             def fetch(start: int, size: int):
+                """Read one page of all collections, from start, of size rows."""
                 return eclient.find_collections(search_string="*", output_format="JSON", graph_query_depth=0,
                                                 start_from=start, page_size=size)
 
@@ -707,12 +711,15 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         self.associations_table.loading = False
 
     async def _populate_tables(self) -> Any:
+        """Async wrapper for _populate_tables_sync: fill the main screen's tables from the loaded profile."""
         return self._populate_tables_sync()
 
     def action_quit(self) -> Any:
+        """ Exit app with good (200) return code"""
         self.exit(200)
 
     async def action_refresh(self) -> None:
+        """ Refresh user data from Egeria """
         # self.log("Refreshing data...")
         await self._load_or_create_profile()
         await self._populate_tables()
@@ -720,6 +727,7 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
 
     @on(OptionList.OptionSelected, "#other_function_list")
     async def handle_option_selected(self, event: OptionList.OptionSelected) -> None:
+        """ Handle option selected (from Additional Functions list) event """
         selected_option = event.option.prompt.strip("[] ")
         selected_option_id = event.option.id
         # self.log(f"Selected option: {selected_option} ({selected_option_id})")
@@ -774,7 +782,6 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
     @on(DataTable.RowSelected, "#roles_table")
     def _on_roles_row_selected(self, event: DataTable.RowSelected) -> None:
         """Open the team roster for a TeamLeader/TeamMember role.
-
         Registered here rather than on TeamRolesMixin: Textual only collects @on
         handlers from its own classes, so a decorator on the plain mixin never fires.
         """
@@ -783,7 +790,6 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
     @on(DataTable.RowSelected, "#associations_table")
     def _on_associations_row_selected(self, event: DataTable.RowSelected) -> None:
         """Open the community in a User Associations row: its members, blog, resources and comments.
-
         Registered here rather than on CommunitiesMixin, for the same reason as the roles handler.
         """
         self.open_community_row(event.data_table, event.row_key)
@@ -791,7 +797,6 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
     @on(DataTable.RowSelected, "#projects_table")
     def _on_projects_row_selected(self, event: DataTable.RowSelected) -> None:
         """Open the project in a Projects row: its team, blog/notes, resources and comments.
-
         Registered here rather than on ProjectsMixin, for the same reason as the roles and associations handlers.
         """
         self.open_project_row(event.data_table, event.row_key)
@@ -872,6 +877,10 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         return 200
 
     def add_comment(self, table_name, table_row):
+        """Open the Add Comment screen for row table_row of the main screen's table_name table.
+
+        The element is identified by the row's GUID column, or failing that its Qualified Name column;
+        returns 400 if neither can be read. add_comment_callback creates the comment."""
         self.table_name = table_name
         self.table_row = table_row
         main_screen = self.get_screen("main")
@@ -983,18 +992,23 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
 
     # Compatibility wrappers delegating to profile_utils
     def clean_structure(self, data: Any, target: str = "specificationMermaidGraph") -> Any:
+        """Compatibility wrapper for profile_utils.clean_structure."""
         return clean_structure(data, target)
 
     def bools_to_strings(self, data: Any) -> Any:
+        """Compatibility wrapper for profile_utils.bools_to_strings."""
         return bools_to_strings(data)
 
     def truncate_at_sequence(self, data: Any, target: str = "specificationMermaidGraph") -> tuple[Any, bool]:
+        """Compatibility wrapper for profile_utils.truncate_at_sequence."""
         return truncate_at_sequence(data, target)
 
     def extract_glossary_terms(self, text: str) -> list[str]:
+        """Compatibility wrapper for profile_utils.extract_glossary_terms."""
         return extract_glossary_terms(text)
 
     async def get_guid_for_qualified_name(self, qname: str) -> str:
+        """Return the GUID Egeria holds for the element named qname."""
         eclient=Egeria(
                         self.view_server,
                         self.platform_url,

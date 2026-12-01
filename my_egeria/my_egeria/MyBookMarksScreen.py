@@ -31,6 +31,8 @@ class MyBookMarksScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, my_bookmarks, *args, target_guid: str | None = None, **kwargs):
+        """Set up the screen with the user's bookmark rows of (name, type, GUID); target_guid, if given,
+        pre-fills the GUID when adding a new bookmark."""
         super().__init__(id="bookmark_screen", *args, **kwargs)
         # Rows of (name, type, GUID)
         self.my_bookmarks_data = list(my_bookmarks or [])
@@ -40,6 +42,7 @@ class MyBookMarksScreen(ModalScreen):
         self.target_guid = target_guid or ""
 
     def compose(self) -> ComposeResult:
+        """Lay out the bookmarks table and an empty container for the add-bookmark inputs."""
         yield Header(show_clock=True)
         yield ScrollableContainer(
             Static("Your bookmarks. Ctrl+N adds one by GUID; Ctrl+D removes the highlighted one."),
@@ -50,12 +53,14 @@ class MyBookMarksScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the heading, add the table columns and show the bookmarks."""
         set_screen_heading(self, "My Bookmarks")
         table = self.query_one("#my_bookmark_table", DataTable)
         table.add_columns("Name", "Type", "GUID")
         self._fill_table()
 
     def _fill_table(self) -> None:
+        """Refill the table from my_bookmarks_data, saying so when there are none (or none confirmed)."""
         table = self.query_one("#my_bookmark_table", DataTable)
         table.clear()
         for name, element_type, guid in self.my_bookmarks_data:
@@ -67,6 +72,7 @@ class MyBookMarksScreen(ModalScreen):
                 self.notify(none_words("bookmarks", complete=False), timeout=10, severity="warning")
 
     def _reload(self) -> None:
+        """Re-read the user's bookmarks from Egeria and refill the table; leaves it as is if the read failed."""
         rows = self.app.list_my_bookmarks()
         if rows is not None:
             self.my_bookmarks_data = rows
@@ -92,6 +98,7 @@ class MyBookMarksScreen(ModalScreen):
 
     @on(Button.Pressed, "#add_new_bookmark")
     def handle_add_new_bookmark(self, event: Button.Pressed) -> None:
+        """Add New Bookmark pressed: bookmark the GUID entered, then close the inputs and reload the table."""
         input_guid = self.query_one("#add_bookmark_guid", Input).value.strip()
         if not input_guid:
             self.notify("You must provide the GUID of the item you want to bookmark before you press the button!",
@@ -103,6 +110,7 @@ class MyBookMarksScreen(ModalScreen):
 
     @on(Button.Pressed, "#cancel_add_bookmark")
     def handle_cancel_add_bookmark(self, event: Button.Pressed) -> None:
+        """Cancel pressed: remove the add-bookmark inputs without adding anything."""
         self.query_one("#action_bookmark_container", Container).remove_children()
 
     def action_remove_bookmark(self) -> None:

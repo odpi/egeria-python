@@ -25,10 +25,12 @@ class ConfirmRemovePeerScreen(ModalScreen[bool]):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, peer_name: str, *args, **kwargs):
+        """Remember the name of the person whose removal is being confirmed."""
         super().__init__(*args, **kwargs, id="confirm_remove_peer_screen")
         self.peer_name = peer_name
 
     def compose(self) -> ComposeResult:
+        """Lay out the confirmation question with Remove and Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Confirm Removal", classes="span-3", id="confirm_remove_peer_title")
         yield ScrollableContainer(
@@ -43,17 +45,21 @@ class ConfirmRemovePeerScreen(ModalScreen[bool]):
         yield Footer()
 
     def on_mount(self) -> None:
+        """When the screen is mounted, set the screen heading."""
         set_screen_heading(self, "My Network - Confirm Removal")
 
     @on(Button.Pressed, "#confirm_remove_peer_btn")
     def handle_confirm_button(self, event: Button.Pressed) -> None:
+        """On the Remove button, dismiss with True so the removal goes ahead."""
         self.dismiss(True)
 
     @on(Button.Pressed, "#cancel_remove_peer_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """On the Cancel button, dismiss with False so nothing is removed."""
         self.dismiss(False)
 
     def action_cancel(self) -> None:
+        """On escape, dismiss with False so nothing is removed."""
         self.dismiss(False)
 
 
@@ -74,6 +80,11 @@ class MyNetworkScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, my_peers, *args, **kwargs):
+        """Store the user's peers and reset the add-person and details-panel state.
+
+        my_peers holds rows of (qualified name, display name, full name, pronouns, GUID, description);
+        a PagedRows list is kept as is so its completeness can still be checked.
+        """
         super().__init__(id="my_network_screen", *args, **kwargs)
         # Rows of (qualified name, display name, full name, pronouns, GUID, description)
         self.my_peers_data = my_peers if isinstance(my_peers, list) else list(my_peers or [])  # keeps PagedRows.complete
@@ -83,6 +94,7 @@ class MyNetworkScreen(ModalScreen):
         self.details_peer_guid = None
 
     def compose(self) -> ComposeResult:
+        """Lay out the network table, the people search panel and the (initially hidden) peer details panel."""
         yield Header(show_clock=True)
         yield Static("My Network", classes="span-3", id="my_network_title")
         yield ScrollableContainer(
@@ -113,6 +125,7 @@ class MyNetworkScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """When the screen is mounted, add the table columns, hide the details panel and fill the network table."""
         set_screen_heading(self, "My Network")
         self.query_one("#my_network_table", DataTable).add_columns(
             "Qualified Name", "Display Name", "Full Name", "Pronouns", "GUID", "Description")
@@ -125,6 +138,7 @@ class MyNetworkScreen(ModalScreen):
         self._fill_table()
 
     def _fill_table(self) -> None:
+        """Refill the network table from my_peers_data, telling the user if it is empty or incomplete."""
         table = self.query_one("#my_network_table", DataTable)
         table.clear()
         for row in self.my_peers_data:
@@ -136,6 +150,7 @@ class MyNetworkScreen(ModalScreen):
                 self.notify(none_words("people in your network", complete=False), timeout=10, severity="warning")
 
     def _reload(self) -> None:
+        """Re-read the user's peers from Egeria and refill the network table."""
         rows = self.app.list_my_peers()
         if rows is not None:
             self.my_peers_data = rows
@@ -156,6 +171,7 @@ class MyNetworkScreen(ModalScreen):
 
     @on(Button.Pressed, "#peer_details_btn")
     def handle_peer_details_button(self, event: Button.Pressed) -> None:
+        """On the Person Details button, show the highlighted peer's details."""
         self.action_view_details()
 
     def action_view_details(self) -> None:
@@ -194,6 +210,7 @@ class MyNetworkScreen(ModalScreen):
 
     @on(Button.Pressed, "#remove_peer_btn")
     def handle_remove_peer_button(self, event: Button.Pressed) -> None:
+        """On the Remove from Network button, start removing the highlighted peer."""
         self.action_remove_peer()
 
     def action_remove_peer(self) -> None:
@@ -204,6 +221,7 @@ class MyNetworkScreen(ModalScreen):
         peer_name, peer_guid = peer
 
         def on_confirm(confirmed: bool | None) -> None:
+            """Called when the removal confirmation closes; unlinks the peer if confirmed and reloads the network."""
             if not confirmed:
                 self.notify(f"{peer_name} was not removed from your network", timeout=5)
                 return
@@ -218,6 +236,7 @@ class MyNetworkScreen(ModalScreen):
 
     @on(Input.Submitted, "#people_search_input")
     def handle_people_search(self, event: Input.Submitted) -> None:
+        """When a name is submitted in the search box, list matching people not already in the network."""
         search_string = event.value.strip()
         if not search_string:
             self.notify("Enter a (partial) name to search for", timeout=5, severity="warning")
@@ -245,6 +264,7 @@ class MyNetworkScreen(ModalScreen):
 
     @on(DataTable.RowSelected, "#people_found_table")
     def handle_person_selected(self, event: DataTable.RowSelected) -> None:
+        """When a found person is selected, show the inputs for adding them to the network."""
         name, guid, qualified_name = event.data_table.get_row(event.row_key)
         self.selected_person = (name, guid)
         container = self.query_one("#add_peer_container", Container)
@@ -262,6 +282,7 @@ class MyNetworkScreen(ModalScreen):
 
     @on(Button.Pressed, "#add_peer_btn")
     def handle_add_peer_button(self, event: Button.Pressed) -> None:
+        """On the Add to Network button, link the selected person as a peer and reload the network."""
         if not self.selected_person:
             return
         nickname = self.query_one("#peer_nickname_input", Input).value.strip()
@@ -272,10 +293,12 @@ class MyNetworkScreen(ModalScreen):
 
     @on(Button.Pressed, "#cancel_add_peer_btn")
     def handle_cancel_add_peer_button(self, event: Button.Pressed) -> None:
+        """On the Cancel button of the add panel, discard the selected person."""
         self.query_one("#add_peer_container", Container).remove_children()
         self.selected_person = None
 
     def _clear_search(self) -> None:
+        """Clear the add panel, the search results and the search box."""
         self.query_one("#add_peer_container", Container).remove_children()
         self.query_one("#people_found_table", DataTable).clear()
         self.query_one("#people_search_input", Input).clear()

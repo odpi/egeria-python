@@ -38,6 +38,7 @@ from textual.widgets import Static, Button, DataTable, Header, Footer, Input, Tr
 
 
 class MyApp(App):
+    """Experimental report-spec browser: pick a pyegeria report spec from a tree, fill in its parameters and run it."""
     CSS_PATH = "my_reports.tcss"
 
     BINDINGS = [
@@ -47,6 +48,7 @@ class MyApp(App):
         ]
 
     def __init__(self, **kwargs):
+        """Set the hard-wired QuickStart connection settings and initialise the selection and input-tracking state."""
         super().__init__(**kwargs)
         self.Egeria_config = ["https://127.0.0.1:9443", "qs-view-server", "erinoverview", "secret"]
         self.platform_url = self.Egeria_config[0]
@@ -66,6 +68,7 @@ class MyApp(App):
         self.selected_name: str = ""
 
     def compose(self):
+        """Lay out the report-spec tree, spec details table, parameter input area and report output table."""
         # compose the main screen (_default)
         self.title = "My_Egeria"
         self.sub_title = "Report Specification Details"
@@ -93,6 +96,7 @@ class MyApp(App):
         yield Footer()
 
     def on_mount(self):
+        """On app mount, load pyegeria's report spec list and populate the tree, one node per family with its specs beneath."""
         # Import the report specifications list function here after path is set
         try:
             from pyegeria.view.base_report_formats import report_spec_list
@@ -149,6 +153,10 @@ class MyApp(App):
     # @on(Tree.NodeSelected, "#spec_tree")
     # when the user clicks on a node in the tree
     async def on_tree_node_selected(self, event: Tree.NodeSelected):
+        """When a tree node is selected, clear previous inputs and show the selected report spec's details and parameter fields.
+
+        Ignores the root node; for a node with no label, falls back to its parent.
+        """
         logger.debug(f"Node Selected: {event.node.label} {event.node.data}")
         self.log(f"Node Selected: {event.node.label} {event.node.data}")
         # capture the event data
@@ -640,6 +648,7 @@ class MyApp(App):
     async def populate_input_fields(self, key, value):
         """Create interactive input rows for required/optional params."""
         def safe_id(s: str) -> str:
+            """Replace any character not valid in a Textual widget id with an underscore."""
             # inner function to create a safe id from a string
             return re.sub(r"[^0-9a-zA-Z_-]", "_", s)
         # create working copies of provided variables
@@ -797,15 +806,18 @@ class MyApp(App):
 
     @on(Button.Pressed, "#quit")
     def handle_quit(self, event: Button.Pressed) -> None:
+        """When the Quit button is pressed, exit the app with code 200."""
         # if quit button exit gracefully, - return code 200 is a good return code in Egeria
         self.exit(200)
 
     def action_quit(self):
+        """On the q binding, exit the app with code 200."""
         # if quit hot key (see bindings), exit gracefully, - return code 200 is a good return code in Egeria
         self.exit(200)
 
     @on(Tree.NodeCollapsed)
     def handle_tree_node_collapsed(self, event: Tree.NodeCollapsed) -> None:
+        """When a tree node is collapsed, record its id and mark the tree state as collapsed."""
         # handle the twisty to close a node in the tree
         logger.debug(f"TreeNodeCollapsed: {event.node.id}")
         self.node_id = str(event.node.id)
@@ -813,12 +825,14 @@ class MyApp(App):
 
     @on(Tree.NodeExpanded)
     def handle_tree_node_expanded(self, event: Tree.NodeExpanded) -> None:
+        """When a tree node is expanded, record its id and mark the tree state as expanded."""
         # handle the twisty to open a node in the tree
         logger.debug(f"TreeNodeExpanded: {event.node.id}")
         self.node_id = str(event.node.id)
         self.node_status = "expanded"
 
     def action_expand(self):
+        """On the expand binding, expand every tree node if the last state was collapsed, otherwise collapse them all."""
         # handle the hot key to expand/collapse all nodes in the tree (see bindings)
         self.spec_tree = self.query_one("#spec_tree", Tree)
         if self.node_status == "collapsed":
@@ -919,6 +933,7 @@ class MyApp(App):
 
 # program start up cast this way to enable integration with hey_egeria
 def start_exp2():
+    """Run the report-spec browser app (entry point for hey_egeria integration)."""
     app = MyApp()
     app.run()
 

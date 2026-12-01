@@ -71,6 +71,7 @@ LIKE_EMOJI = "👍"
 
 
 def _type_name(element: dict) -> str:
+    """The type name from an element's header, or "" if it has none."""
     return ((element.get("elementHeader") or {}).get("type") or {}).get("typeName") or ""
 
 
@@ -81,10 +82,12 @@ def _is_role(element: dict) -> bool:
 
 
 def _guid(element: dict) -> str:
+    """The GUID from an element's header, or "" if it has none."""
     return (element.get("elementHeader") or {}).get("guid") or ""
 
 
 def _name(properties: dict) -> str:
+    """A display name for an element from its properties: display name, full name, identifier or qualified name."""
     # Some roles have only an identifier, such as "Community Leader of Data Science special interest group"
     return (properties.get("displayName") or properties.get("fullName") or properties.get("identifier")
             or properties.get("qualifiedName") or "")
@@ -105,6 +108,10 @@ class CommunitiesMixin:
     """Mixin class providing the Work with Communities feature for MyProfileApp."""
 
     def _community_client(self) -> Egeria:
+        """Return a new Egeria client for the current user, with a bearer token already created.
+
+        Callers are responsible for closing its session.
+        """
         client = Egeria(view_server=self.view_server, platform_url=self.platform_url,
                         user_id=self.user_name, user_pwd=self.user_password)
         client.create_egeria_bearer_token(self.user_name, self.user_password)
@@ -165,6 +172,7 @@ class CommunitiesMixin:
         self.push_screen(CommunitiesScreen(communities, focus_search=find), callback=self.communities_callback)
 
     def communities_callback(self, result: Any) -> None:
+        """Called when the Communities screen is dismissed; refreshes the main screen if memberships changed."""
         # self.log(f"Communities screen returned: {result}")
         self._refresh_if_communities_changed()
 
@@ -181,6 +189,9 @@ class CommunitiesMixin:
         self.push_screen(CommunityScreen(community_guid, community_name), callback=self.community_callback)
 
     def community_callback(self, result: Any) -> None:
+        """Called when a Community screen opened from the main screen is dismissed; refreshes the main screen if
+        memberships changed.
+        """
         # self.log(f"Community screen returned: {result}")
         self._refresh_if_communities_changed()
 
@@ -189,6 +200,7 @@ class CommunitiesMixin:
         self.communities_changed = True
 
     def _refresh_if_communities_changed(self) -> None:
+        """If the user's memberships changed, clear the flag and schedule a refresh of the main screen."""
         if getattr(self, "communities_changed", False):
             self.communities_changed = False
             self.call_later(self.action_refresh)
@@ -201,6 +213,7 @@ class CommunitiesMixin:
             client = self._community_client()
             # Depth 0: only the communities' own properties are listed; members are fetched on request
             def fetch(start: int, size: int):
+                """Read one page of communities matching search_string."""
                 return client.find_communities(search_string=search_string or "*", ignore_case=True,
                                                output_format="JSON", graph_query_depth=0,
                                                start_from=start, page_size=size)
@@ -341,6 +354,7 @@ class CommunitiesMixin:
                     continue
 
                 def fetch(start: int, size: int, log_guid=log_guid):
+                    """Read one page of the BlogEntry notes in the note log log_guid."""
                     return client.get_notes_for_note_log(log_guid, metadata_element_type_name="BlogEntry",
                                                          graph_query_depth=0, start_from=start, page_size=size)
 
@@ -373,6 +387,7 @@ class CommunitiesMixin:
     def _read_note_logs(self, client: Egeria, community_guid: str):
         """Every note log attached to the community, paged to Egeria's end (a PageResult)."""
         def fetch(start: int, size: int):
+            """Read one page of the note logs attached to the community."""
             return client.get_attached_note_logs(community_guid, graph_query_depth=0, start_from=start,
                                                  page_size=size)
 
@@ -452,6 +467,7 @@ class CommunitiesMixin:
         """Every comment, like or rating (method get_attached_comments/likes/ratings) on an element, paged
            to Egeria's end (a PageResult)."""
         def fetch(start: int, size: int):
+            """Read one page of the element's comments, likes or ratings using the named client method."""
             return getattr(client, method)(element_guid, graph_query_depth=0, start_from=start, page_size=size)
 
         return read_all(fetch, method=method, client=client)
@@ -555,6 +571,10 @@ class CommunitiesMixin:
         }
 
     def _feedback_call(self, action, done: str, failed: str) -> bool:
+        """Run action(client) with a fresh Egeria client, notifying done on success or failed with the error.
+
+        Returns True on success, False if Egeria raised an error.
+        """
         client = None
         try:
             client = self._community_client()
