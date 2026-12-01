@@ -111,8 +111,14 @@ class TestNetworkMixin:
         owner, peer, body = client.link_peer_person.call_args.args
         assert (owner, peer) == ("profile-guid", "tanya-guid")
         assert body["properties"]["class"] == "PeerProperties"
-        assert body["properties"]["peer_relationship_name"] == "Tan"
+        assert body["properties"]["label"] == "Tan"
         assert body["properties"]["description"] == "Met at the summit"
+        assert set(body["properties"]) == {"class", "label", "description"}
+
+    def test_link_peer_without_nickname_sends_no_label(self, client):
+        assert DummyApp().link_peer("tanya-guid") is True
+        body = client.link_peer_person.call_args.args[2]
+        assert "label" not in body["properties"]
 
     def test_link_peer_error(self, client):
         client.link_peer_person.side_effect = PyegeriaException("boom")

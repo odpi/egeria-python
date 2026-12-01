@@ -93,7 +93,7 @@ class BookmarksMixin:
             "parentRelationshipProperties": {
                 "class": "ResourceListProperties",
                 "resourceUse": BOOKMARKS_RESOURCE_USE,
-                "resourceUseDescription": f"Private bookmarks for {self.user_name}",
+                "description": f"Private bookmarks for {self.user_name}",
                 },
             "properties": {
                 "class": "CollectionProperties",
