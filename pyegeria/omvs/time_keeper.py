@@ -23,7 +23,7 @@ from pyegeria.models import (
     FilterRequestBody,
     SearchStringRequestBody,
     GetRequestBody,
-    ReferenceableProperties,
+    ReferenceableCoreProperties,
     RelationshipBeanProperties,
 )
 from pyegeria.view.output_formatter import (
@@ -35,7 +35,7 @@ from pyegeria.core.utils import dynamic_catch
 from pyegeria.core.async_runner import run_sync
 
 
-class ContextEventProperties(ReferenceableProperties):
+class ContextEventProperties(ReferenceableCoreProperties):
     class_: Annotated[Literal["ContextEventProperties"], Field(alias="class")]
     url: Optional[str] = None
     event_effect: Optional[str] = None
@@ -79,14 +79,12 @@ class ContextEventImpactProperties(RelationshipBeanProperties):
     class_: Annotated[Literal["ContextEventImpactProperties"], Field(alias="class")]
     label: Optional[str] = None
     description: Optional[str] = None
-    status_identifier: Optional[int] = None
 
 
 class ContextEventForTimelineEffectsProperties(RelationshipBeanProperties):
     class_: Annotated[Literal["ContextEventForTimelineEffectsProperties"], Field(alias="class")]
     label: Optional[str] = None
     description: Optional[str] = None
-    status_identifier: Optional[int] = None
 
 
 class TimeKeeper(ServerClient):
