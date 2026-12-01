@@ -467,8 +467,12 @@ def update_properties_body(properties: Optional[Dict[str, Any]], class_name: str
     props = element_properties(properties, class_name, declared, type_name)
     if not props:
         raise PyegeriaException("At least one property is required.")
-    return {"class": "UpdatePropertiesRequestBody", "properties": props,
-            "replaceProperties": bool(_bool(_v(attributes, "Replace Properties")))}
+    body = {"class": "UpdatePropertiesRequestBody", "properties": props}
+    replace = _bool(_v(attributes, "Replace Properties"))
+    if replace is not None:
+        # Egeria reads mergeUpdate (UpdateOptions); replaceProperties is ignored there. Absent: Egeria merges.
+        body["mergeUpdate"] = not replace
+    return body
 
 
 def related_elements_body(attributes: Dict[str, Any], declared: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
