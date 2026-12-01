@@ -41,6 +41,7 @@ class FeedbackMixin:
     """Mixin class providing the app-wide feedback mechanism for MyProfileApp."""
 
     def _feedback_client(self) -> Egeria:
+        """Return an Egeria client for the current user, with a bearer token already set."""
         client = Egeria(self.view_server, self.platform_url, self.user_name, self.user_password)
         client.create_egeria_bearer_token(self.user_name, self.user_password)
         return client
@@ -83,6 +84,8 @@ class FeedbackMixin:
                 client.close_session()
 
     def _build_feedback_note(self, log_guid: str, feedback: dict) -> dict:
+        """Build the NoteProperties body for a feedback note in the log log_guid: titled by category and
+        screen, with the feedback text as its description and the details in additionalProperties."""
         timestamp = datetime.now().isoformat(timespec="seconds")
         return {
             "class": "NoteProperties",
@@ -167,6 +170,7 @@ class FeedbackMixin:
         log_guid = found.guid
 
         async def fetch(start: int, size: int):
+            """Read one page of the notes in the feedback log, from start, of size rows."""
             return await client._async_get_notes_for_note_log(log_guid, metadata_element_type_name="Note",
                                                               graph_query_depth=0, output_format="JSON",
                                                               start_from=start, page_size=size)

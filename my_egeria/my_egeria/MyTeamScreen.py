@@ -32,6 +32,12 @@ class MyTeam(ModalScreen):
         *args,
         **kwargs,
     ):
+        """Store the team members and team properties to display.
+
+        my_team holds rows of (name, role, GUID), or a single ("Selection Error...", description)
+        row; my_team_properties is (display name, qualified name, category, description), padded
+        to four entries. leader_name defaults to the configured user.
+        """
         super().__init__(*args, **kwargs)
         load_app_config()
         app_user = settings.User_Profile
@@ -47,6 +53,7 @@ class MyTeam(ModalScreen):
         self.team_table: DataTable = DataTable(id="team_table")
 
     def on_mount(self) -> None:
+        """When the screen is mounted, fill the team table with the members, or with an error row if there are none."""
         set_screen_heading(self, "My Team")
         if self.my_team:
             if "Selection Error" in self.my_team[0][0]:
@@ -71,6 +78,7 @@ class MyTeam(ModalScreen):
         self.team_table.refresh()
 
     def compose(self) -> ComposeResult:
+        """Lay out the header, the team summary line and the team members table."""
         yield Header()
         yield ScrollableContainer(
             Static(f"Team Members of: {self.my_team_display_name}, {self.my_team_qualified_name}, {self.my_team_category}, {self.my_team_description}"),
@@ -79,9 +87,11 @@ class MyTeam(ModalScreen):
         yield Footer()
 
     def action_quit(self) -> None:
+        """On 'q', close the screen with "200" to return to the main menu."""
         self.dismiss("200")
 
     def action_back(self) -> None:
+        """On escape, close the screen with "201" to go back."""
         self.dismiss(
             "201")
 

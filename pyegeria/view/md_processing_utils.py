@@ -1490,7 +1490,10 @@ def process_term_upsert_command(egeria_client: EgeriaTech, txt: str, directive: 
                     "class": "ReferenceableRequestBody", "elementProperties": { "displayName": term_name,
                         "class": "GlossaryTermProperties", "qualifiedName": known_q_name, "aliases": alias_list, "summary": summary,
                         "description": description, "abbreviation": abbreviation, "examples": examples, "usage": usage,
-                        "publishVersionIdentifier": version, "status": status
+                        "versionIdentifier": version
+                        # GlossaryTermProperties has no "status" (contentStatus takes a ContentStatus enum
+                        # name, and Status here is free text), so it isn't sent: Egeria always dropped it,
+                        # and with strictPropertyValidation (298e4ec1) it is a 400.
                         }, "updateDescription": update_description
                     }
                 egeria_client.update_term(known_guid, body_slimmer(body), is_merge_update=False)
@@ -1530,7 +1533,7 @@ def process_term_upsert_command(egeria_client: EgeriaTech, txt: str, directive: 
                         "class": "ReferenceableRequestBody", "elementProperties": {
                             "class": "GlossaryTermProperties", "qualifiedName": known_q_name, "displayName": term_name,
                             "aliases": alias_list, "summary": summary, "description": description, "abbreviation": abbreviation,
-                            "examples": examples, "usage": usage, "publishVersionIdentifier": version
+                            "examples": examples, "usage": usage, "versionIdentifier": version
                             # "additionalProperties":
                             #     {
                             #         "propertyName1": "xxxx",

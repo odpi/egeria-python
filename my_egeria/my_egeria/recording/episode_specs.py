@@ -11,6 +11,7 @@ from typing import List, Optional, Dict
 
 @dataclass
 class SceneSpec:
+    """One scene of an episode: narrator, TTS voice, dialogue, optional slide text/callouts and the terminal cue to show."""
     number: int
     title: str
     speaker: str
@@ -25,6 +26,7 @@ class SceneSpec:
 
 @dataclass
 class EpisodeSpec:
+    """One video episode: titles, lead persona, business driver, narrator voice profile and its ordered scenes."""
     id: str
     episode_number: int
     title: str

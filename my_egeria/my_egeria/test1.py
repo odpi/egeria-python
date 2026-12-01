@@ -1,3 +1,9 @@
+"""
+   PDX-License-Identifier: Apache-2.0
+   Copyright Contributors to the ODPi Egeria project.
+
+   Scratch Textual app that lists the comment-related methods available on an EgeriaTech client.
+"""
 from textual.app import App
 
 from pyegeria import EgeriaTech
@@ -6,8 +12,13 @@ import os
 from pyegeria import Egeria, PyegeriaException, EgeriaTech
 
 class Test1App(App):
+    """Scratch Textual app used to probe the installed pyegeria client."""
 
     def __init___(self):
+        """Connect to Egeria from environment settings and print every EgeriaTech method whose name contains 'comment'.
+
+        Note the name has three trailing underscores, so it is not the real constructor and is never called automatically.
+        """
         # 1. Initialize the Egeria environment variables
         view_server = os.environ.get("VIEW_SERVER", "view-server")
         url = os.environ.get("EGERIA_VIEW_SERVER_URL", "https://localhost:7443")

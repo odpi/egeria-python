@@ -28,6 +28,7 @@ class CreateProfileScreen(ModalScreen[int]):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, user: str | None = None, password: str | None = None, view_server: str | None = None, platform_url: str | None = None, *args, **kwargs):
+        """Record the user, password, view server and platform URL, falling back to the app config and then to demo defaults."""
         super().__init__(*args, **kwargs)
         load_app_config()
         app_config = settings.Environment
@@ -42,9 +43,11 @@ class CreateProfileScreen(ModalScreen[int]):
         print("View Server:", self.view_server)
 
     def on_mount(self) -> None:
+        """Set the screen heading when the screen is mounted."""
         set_screen_heading(self, "Create Profile")
 
     def compose(self) -> ComposeResult:
+        """Build the profile form: one Input per person property and a Create Profile button."""
         yield Header(show_clock=True)
         yield Static("Create a new profile in Egeria", classes="span-3", id="create_profile_title")
         yield Static()
@@ -116,5 +119,6 @@ class CreateProfileScreen(ModalScreen[int]):
             return(401)
 
     def action_quit(self) -> int:
+        """Escape key: dismiss the screen with 200 without creating a profile."""
         self.dismiss(200)
         return(200)

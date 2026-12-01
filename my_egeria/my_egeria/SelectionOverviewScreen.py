@@ -60,6 +60,10 @@ class SelectionOverviewScreen(ModalScreen):
         *args,
         **kwargs,
     ):
+        """Set up the overview for a Shop for Data category (glossary, catalog, dictionary, domain or collection).
+
+        Uses data_tree if given, otherwise the app's tree for that category, otherwise a new empty tree;
+        data_samples holds any sample data to show. Connection details default to the app config."""
         super().__init__(*args, **kwargs)
         load_app_config()
         app_config = settings.Environment
@@ -91,6 +95,7 @@ class SelectionOverviewScreen(ModalScreen):
             self.data_tree = Tree(f"{self.category.capitalize()} Details")
 
     def on_mount(self) -> None:
+        """Set the screen heading to show the category being browsed."""
         set_screen_heading(self, f"Shop for Data - Category: {self.category}")
 
     def compose(self) -> ComposeResult:
@@ -123,6 +128,8 @@ class SelectionOverviewScreen(ModalScreen):
 
     @on(Tree.NodeSelected)
     def handle_tree_node_selected(self, event: Tree.NodeSelected):
+        """A tree node was selected: show the details of that element, using the display method for the
+        screen's category. The node's data, or failing that its label, identifies the element."""
         # Modify to handle for each tree?
         self.node_selected = event.node
         self.tree_selected = event.node.parent

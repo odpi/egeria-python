@@ -8,8 +8,9 @@ or other, from the root of its superclass chain) and the JSON property names it 
 ones included.
 
 Egeria's RelationshipProperties, ClassificationProperties and EntityProperties are polymorphic
-(`@JsonTypeInfo(property="class")`): a value sent without a "class" is a 400, and a property the
-named class doesn't declare is silently ignored (`ignoreUnknown=true`). Dr.Egeria uses this table to
+(`@JsonTypeInfo(property="class")`): a value sent without a "class" is a 400, and since Egeria 298e4ec1
+a property the named class doesn't declare is a 400 too (OPEN-METADATA-400-028, `strictPropertyValidation`
+defaults to true; before that it was silently ignored). Dr.Egeria uses this table to
 build the typed bodies (parent relationship properties, initial/replacement classifications,
 template replacement properties) and to report every key it can't send.
 
@@ -46,6 +47,11 @@ _CLASS = re.compile(r"\bpublic\s+(?:(?:abstract|final)\s+)*class\s+(\w+)(?:\s*<[
 _SETTER = re.compile(r"\bpublic\s+(?:(?:final|synchronized)\s+)*void\s+set(\w+)\s*\(")
 _JSON_PROPERTY = re.compile(r"@JsonProperty\s*\(\s*(?:value\s*=\s*)?\"([^\"]*)\"")
 _JSON_IGNORE = re.compile(r"@JsonIgnore\b(?!Properties)")
+#: Public setters that are not metadata properties. Egeria 298e4ec1 gave EntityProperties,
+#: ClassificationProperties and RelationshipProperties a `setUnrecognizedProperties` (plus the
+#: `@JsonAnySetter` that fills it) to collect unknown keys for strict validation; sending it would only
+#: be rejected, so it is not a key a body may carry.
+_NOT_PROPERTIES = frozenset({"unrecognizedProperties"})
 
 
 def git(egeria: str, *args, stdin: bytes | None = None) -> bytes:
@@ -273,7 +279,9 @@ def parse(src: str) -> dict | None:
         if _JSON_IGNORE.search(annotations) or not _one_argument(src, s.end() - 1):
             continue
         renamed = _JSON_PROPERTY.search(annotations)
-        keys.append(renamed.group(1) if renamed else _jackson_name(s.group(1)))
+        key = renamed.group(1) if renamed else _jackson_name(s.group(1))
+        if key not in _NOT_PROPERTIES:
+            keys.append(key)
     return {"package": package, "explicit": explicit, "wildcards": wildcards, "name": m.group(1),
             "extends": m.group(2), "keys": list(dict.fromkeys(keys))}
 
@@ -360,6 +368,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--egeria", default=os.path.expanduser("~/localGit/egeria-v6/egeria"))
     ap.add_argument("--ref", default="origin/main")
+    ap.add_argument("--note", help="text added to the generated docstring, e.g. what changed since the last ref")
     args = ap.parse_args()
     warn = lambda m: print(f"warning: {m}", file=sys.stderr)  # noqa: E731
     sources = read_sources(args.egeria, args.ref)
@@ -387,6 +396,7 @@ def main():
         "relationship (RelationshipProperties), classification (ClassificationProperties), entity",
         "(EntityProperties) or other. Keys are the public setters (what Jackson binds) through the whole",
         "superclass chain, root first.",
+        *([""] + [line for line in args.note.splitlines()] if args.note else []),
         '"""',
         "",
         "PROPERTIES_CLASS_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {",

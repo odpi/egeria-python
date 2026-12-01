@@ -29,6 +29,7 @@ class ChangeUserScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Load the app configuration and record the current user, view server and platform URL."""
         super().__init__(*args, **kwargs)
         load_app_config()
         self.user_name = settings.User_Profile.user_name
@@ -36,6 +37,7 @@ class ChangeUserScreen(ModalScreen):
         self.platform_url = settings.Environment.egeria_platform_url
 
     def compose(self) -> ComposeResult:
+        """Build the change-user card: current user label, user name and password inputs, and Submit/Cancel buttons."""
         yield Header(show_clock=True)
         with Vertical(id="change_user_card"):
             yield Label(f"Currently logged in as: {self.user_name}\n"
@@ -50,23 +52,32 @@ class ChangeUserScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the screen heading when the screen is mounted and put focus on the user name input."""
         set_screen_heading(self, "Change User")
         self.query_one("#new_user_name", Input).focus()
 
     def action_cancel(self) -> None:
+        """Escape key: dismiss the screen with 200 without changing user."""
         self.dismiss(200)
 
     @on(Button.Pressed, "#cancel_change_user")
     def handle_cancel(self) -> None:
+        """Cancel button pressed: dismiss the screen with 200 without changing user."""
         self.dismiss(200)
 
     @on(Input.Submitted, "#new_user_name")
     def handle_user_name_submitted(self) -> None:
+        """Enter pressed in the user name input: move focus to the password input."""
         self.query_one("#new_user_password", Input).focus()
 
     @on(Input.Submitted, "#new_user_password")
     @on(Button.Pressed, "#submit_new_user")
     def handle_submit_new_user(self) -> None:
+        """Submit pressed (or Enter in the password input): check the new credentials against Egeria.
+
+        Notifies an error and stays on the screen if either field is empty or Egeria rejects
+        the credentials; otherwise dismisses with [user_name, password].
+        """
         new_user = self.query_one("#new_user_name", Input).value.strip()
         new_password = self.query_one("#new_user_password", Input).value
         if not new_user or not new_password:

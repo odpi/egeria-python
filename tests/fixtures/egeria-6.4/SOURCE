@@ -1,5 +1,6 @@
-odpi/egeria main at the #9465 merge (SolutionBoundary, DesignModelBoundary)
-head: 2e22b1e85b952bbe490ff19b8dcdc9f28ec260ed
-merged: 2e22b1e85b on odpi/egeria main, 2026-11-25
-files: the five Egeria-api-*.http collections at the head, copied unchanged with git show <sha>:<path>; byte-identical
-to the earlier source, odpi/egeria#9463 head 0dbf468774c7f3dc102dd677b720b670ed6a8e09 (merged as 90232870b2)
+odpi/egeria main at the #9478 merge (strict property validation, 298e4ec1, and file matching, 459ffd14)
+head: 35dd41699b96d0bdce71e8bd58dcf9bceccd39b3
+merged: 35dd41699b on odpi/egeria main, 2026-12-01
+files: the five Egeria-api-*.http collections at the head, copied unchanged with git show <sha>:<path>. Earlier
+source: 2e22b1e85b (the #9465 merge), whose collections were byte-identical to odpi/egeria#9463 head
+0dbf468774c7f3dc102dd677b720b670ed6a8e09 (merged as 90232870b2)

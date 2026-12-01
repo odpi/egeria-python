@@ -374,7 +374,8 @@ class CollectionLinkProcessor(AsyncBaseCommandProcessor):
                     "class": "AgreementItemProperties",
                     "typeName": "AgreementItem",
                     "agreementItemId": attributes.get("Agreement Item Id", {}).get("value"),
-                    "agreementItemTypeName": attributes.get("Agreement Item Type", {}).get("value"),
+                    # "Agreement Item Type" isn't sent: AgreementItemProperties has no such property, so
+                    # Egeria always dropped it, and with strictPropertyValidation (298e4ec1) it is a 400.
                     "agreementStart": attributes.get("Agreement Start Date", {}).get("value"),
                     "agreementEnd": attributes.get("Agreement End Date", {}).get("value"),
                     "restrictions": attributes.get("Restrictions", {}).get("value"),
@@ -405,27 +406,24 @@ class CollectionLinkProcessor(AsyncBaseCommandProcessor):
                 actor_data = attributes.get('Actors', {})
                 actor_guids = actor_data.get('guid_list') or ([actor_data.get('guid')] if actor_data.get('guid') else [])
 
+                # AgreementActorProperties reads only agreementPartyName (plus effectivity). The dates,
+                # restrictions, obligations, entitlements and usage measurements belong to AgreementItem;
+                # Egeria always dropped them here, and with strictPropertyValidation (298e4ec1) they are a 400.
                 body['properties'] = {
                     "class": "AgreementActorProperties",
                     "typeName": "AgreementActor",
-                    "actorRole": attributes.get("Actor Name", {}).get("value"),
-                    "agreementStart": attributes.get("Agreement Start Date", {}).get("value"),
-                    "agreementEnd": attributes.get("Agreement End Date", {}).get("value"),
-                    "restrictions": attributes.get("Restrictions", {}).get("value"),
-                    "obligations": attributes.get("Obligations", {}).get("value"),
-                    "entitlements": attributes.get("Entitlements", {}).get("value"),
-                    "usageMeasurements": attributes.get("Usage Measurements", {}).get("value"),
+                    "agreementPartyName": attributes.get("Actor Name", {}).get("value"),
                     "effectiveFrom": attributes.get("Effective From", {}).get("value"),
                     "effectiveTo": attributes.get("Effective To", {}).get("value")
                 }
                 # AgreementActor is MULTI_LINK -- same reasoning as AgreementItem above.
                 # Egeria has no AgreementActor update endpoint, so a re-run reuses the
-                # actor link with the same actorRole unchanged rather than duplicating it.
+                # actor link with the same agreementPartyName unchanged rather than duplicating it.
                 for guid_ac in actor_guids:
                     if guid_ac:
                         rel_guid, created = await async_link_or_update(
                             self.client, "AgreementActor", guid_ag, guid_ac,
-                            {"actorRole": body['properties']['actorRole']},
+                            {"agreementPartyName": body['properties']['agreementPartyName']},
                             create=lambda: self.client._async_link_agreement_actor(guid_ag, guid_ac, body))
                         if not created:
                             logger.warning(f"AgreementActor {rel_guid} already exists; its other properties "

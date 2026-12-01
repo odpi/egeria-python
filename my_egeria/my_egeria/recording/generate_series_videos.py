@@ -53,10 +53,12 @@ class AudioSynthesizer:
     """Generates speech audio using Microsoft Azure Neural TTS (via edge-tts) or macOS say."""
 
     def __init__(self, audio_dir: Path):
+        """Use audio_dir for synthesized audio, creating it if needed."""
         self.audio_dir = audio_dir
         self.audio_dir.mkdir(parents=True, exist_ok=True)
 
     async def _synth_edge_tts(self, text: str, voice: str, output_path: Path):
+        """Synthesize text with the given edge-tts voice and save it to output_path."""
         communicate = edge_tts.Communicate(text, voice)
         await communicate.save(str(output_path))
 
@@ -71,6 +73,7 @@ class AudioSynthesizer:
             self._synth_macos_say(scene.dialogue, episode.offline_say_voice, output_path)
 
     def _synth_macos_say(self, text: str, voice: str, output_path: Path):
+        """Offline fallback: speak text with macOS `say` into an AIFF file, convert it to MP3 at output_path with ffmpeg, then delete the AIFF."""
         aiff_path = output_path.with_suffix(".aiff")
         subprocess.run(["say", "-v", voice, "-o", str(aiff_path), text], check=True)
         subprocess.run(
@@ -191,11 +194,13 @@ def sanitize_svg(svg_content: str) -> str:
 
     # 5. Semantic text colorization for rich visual elements
     def colorize_text_element(match):
+        """re.sub callback for an SVG <text> element: give it a palette class based on its content (borders, titles, headings, status badges, hotkeys, buttons, table headers), or return it unchanged."""
         full_tag = match.group(0)
         attrs = match.group(1)
         content = match.group(2)
 
         def replace_class(target_class):
+            """Rebuild the matched <text> element with its class attribute set to target_class."""
             if 'class="' in attrs:
                 new_attrs = re.sub(r'class="[^"]*"', f'class="{target_class}"', attrs)
             else:
@@ -255,10 +260,12 @@ class SlideRenderer:
     """Renders 1080p high-resolution slide cards with Catppuccin Mocha aesthetic."""
 
     def __init__(self, slides_dir: Path):
+        """Use slides_dir for rendered slide PNGs, creating it if needed."""
         self.slides_dir = slides_dir
         self.slides_dir.mkdir(parents=True, exist_ok=True)
 
     def _get_font(self, size: int, bold: bool = False):
+        """Return the first available macOS system font (bold or regular) at the given size, or Pillow's default font."""
         font_names = (
             [
                 "/System/Library/Fonts/SFPro-Bold.ttf",
@@ -554,6 +561,7 @@ class MediaProcessor:
     """FFmpeg wrapper for duration alignment, video-audio merging, and episode assembly."""
 
     def __init__(self, output_dir: Path):
+        """Remember the directory used for intermediate and assembled media."""
         self.output_dir = output_dir
 
     def get_duration(self, file_path: Path) -> float:
@@ -890,6 +898,7 @@ class EpisodeBuilder:
     """Coordinates generation of audio, slides, recordings, and assembled video for an episode."""
 
     def __init__(self, episode: EpisodeSpec):
+        """Create the episode's output directories (slides, audio, videos, narrated videos) and its synthesizer, renderer and media processor."""
         self.episode = episode
         self.ep_dir = OUTPUT_DIR / episode.id
         self.slides_dir = self.ep_dir / "slides"
@@ -1053,6 +1062,7 @@ class EpisodeBuilder:
 
 
 def parse_args():
+    """Parse the episode selection, --audio-only/--slides-only/--list-episodes and vault-export options."""
     parser = argparse.ArgumentParser(description="Generate Coco Pharmaceuticals Business Value Video Series")
     parser.add_argument(
         "--episode",
@@ -1079,6 +1089,7 @@ def parse_args():
 
 
 def print_episode_roster():
+    """Print every episode's title, persona, team, business driver, voice and scene count."""
     print("\n" + "=" * 80)
     print("COCO PHARMACEUTICALS BUSINESS VALUE VIDEO SERIES - EPISODE ROSTER")
     print("=" * 80)
@@ -1094,6 +1105,10 @@ def print_episode_roster():
 
 
 def main():
+    """Command-line entry point: build the selected episodes (fully, or audio/slides only) and optionally export the results to the vault.
+
+    Vault export runs when --export-vault is given or PDR_VAULT_PATH is set, and not for audio-only or slides-only runs.
+    """
     args = parse_args()
 
     if args.list_episodes:

@@ -39,6 +39,8 @@ class ShowCommentsScreen(ModalScreen):
         selected_comment_guid: str | None = None,
         **kwargs,
     ):
+        """Set up the screen for the element in row table_row of the main screen's table_name table, or, when
+        selected_comment_guid is given, for the responses to that comment."""
         super().__init__(*args, **kwargs)
         load_app_config()
         # The comment whose responses this screen shows (None = show an element's comments)
@@ -135,6 +137,10 @@ class ShowCommentsScreen(ModalScreen):
         container.mount(Static("Ctrl+O on a highlighted comment to view and add responses to it"))
 
     def extract_backend_identifier(self, table_name, row_key):
+        """Return the GUID of row row_key in the table_name table, from its GUID column (main screen first,
+        then the current screen), or None if the table, a GUID/Qualified Name column or the row can't be found.
+
+        A table with only a Qualified Name column has the GUID looked up with the Search-Keywords report spec."""
         try:
             # Query the table from the current active screen (MainScreen)
             # We look for the screen with id 'main_screen' if it's not the current one
@@ -188,6 +194,8 @@ class ShowCommentsScreen(ModalScreen):
 
 
     def compose(self) -> ComposeResult:
+        """Lay out the heading (the element's table, or the comment whose responses are shown); the comments
+        table is mounted later, once its rows are loaded."""
         if self.selected_comment_guid:
             heading = f"Responses to comment: {self.selected_comment_guid}"
         else:
@@ -223,6 +231,7 @@ class ShowCommentsScreen(ModalScreen):
             self.notify("Highlight a comment in the table first, to respond to it", severity="warning")
 
     def on_input_changed(self, event: Input.Changed):
+        """Record the comment text or comment type as the user types in the add-comment inputs."""
         # self.log(f"Input detected: {event.input.id}, {event.input.value}")
         if event.input.id == "add_comment_input":
             # self.log(f"Input changed: {event.input.value}")
@@ -248,6 +257,8 @@ class ShowCommentsScreen(ModalScreen):
             return
 
     def add_comment(self):
+        """Add the entered comment, of the entered type, to the selected element in Egeria, then dismiss with 200.
+        Stays open with a notification if anything is missing or Egeria fails."""
         if not self.comment_text or not self.comment_type or not self.backend_id:
             self.notify("A row must be selected and Both comment text and comment type are required!")
             return
@@ -286,11 +297,13 @@ class ShowCommentsScreen(ModalScreen):
 
     @on(DataTable.RowHighlighted, "#show_comments_dt")
     def on_row_highlighted(self, event: DataTable.RowHighlighted):
+        """A comment row was highlighted: remember its GUID as the target for Ctrl+O."""
         # self.log(f"Row highlighted: {event.row_key}")
         self._track_comment_row(event.row_key)
 
     @on(DataTable.RowSelected, "#show_comments_dt")
     def on_row_selected(self, event: DataTable.RowSelected):
+        """A comment row was selected: remember its GUID as the target for Ctrl+O."""
         # self.log(f"Row selected: {event.row_key}")
         self._track_comment_row(event.row_key)
 
@@ -307,4 +320,5 @@ class ShowCommentsScreen(ModalScreen):
         self.comment_guid = self.highlighted_comment_guid or ""
         
     def action_quit(self):
+        """Escape or q: close the screen (returns 200)."""
         self.app.pop_screen()

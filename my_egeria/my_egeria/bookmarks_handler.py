@@ -48,6 +48,7 @@ class BookmarksMixin:
     """Mixin class providing the bookmarks feature for MyProfileApp."""
 
     def _bookmarks_client(self) -> Egeria:
+        """Return an Egeria client for the current user, with a bearer token already set."""
         client = Egeria(view_server=self.view_server, platform_url=self.platform_url,
                         user_id=self.user_name, user_pwd=self.user_password)
         client.create_egeria_bearer_token(self.user_name, self.user_password)
@@ -111,6 +112,7 @@ class BookmarksMixin:
         ``complete`` False (and a note) when Egeria didn't confirm there are no more."""
         # Depth 0: rows show name/type/guid only (a 30s timeout at the default depth 3 vs ~0.3s).
         def fetch(start: int, size: int) -> Any:
+            """Read one page of the bookmarks collection's members, from start, of size rows."""
             return client.get_collection_members(collection_guid=collection_guid, output_format="JSON",
                                                  graph_query_depth=0, start_from=start, page_size=size)
 
@@ -125,6 +127,7 @@ class BookmarksMixin:
     def _is_bookmarked(self, client: Egeria, collection_guid: str, target_guid: str) -> Exists:
         """Whether target_guid is already a member of the bookmarks collection (found / absent / unknown)."""
         def fetch(start: int, size: int) -> Any:
+            """Read one page of the bookmarks collection's members, from start, of size rows."""
             return client.get_collection_members(collection_guid=collection_guid, output_format="JSON",
                                                  graph_query_depth=0, start_from=start, page_size=size)
 
@@ -165,6 +168,7 @@ class BookmarksMixin:
         self.push_screen(MyBookMarksScreen(bookmarks, target_guid=target_guid), callback=self.my_bookmarks_callback)
 
     def my_bookmarks_callback(self, result: Any) -> None:
+        """Called when the bookmarks screen is dismissed; nothing needs doing."""
         pass
         # self.log(f"Bookmarks screen returned: {result}")
 

@@ -1008,7 +1008,7 @@ class GlossaryManager(CollectionManager):
                                 "abbreviation": abbrev,
                                 "examples": examples,
                                 "usage": usage,
-                                "publishVersionIdentifier": version,
+                                "versionIdentifier": version,
                                 },
                             })
                         await self._async_update_glossary_term(term_guid, update_body)
@@ -1039,7 +1039,7 @@ class GlossaryManager(CollectionManager):
                         "abbreviation": abbrev,
                         "examples": examples,
                         "usage": usage,
-                        "publishVersionIdentifier": version,
+                        "versionIdentifier": version,
                         "contentStatus": status,
                         },
                     })

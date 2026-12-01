@@ -37,6 +37,7 @@ class ConnectionErrorScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, error_message: str, *args: Any, **kwargs: Any) -> None:
+        """Record the connection error message, reset the retry counters and load the current connection settings."""
         super().__init__(*args, **kwargs)
         self.error_message = error_message
         self.attempts = 0
@@ -48,6 +49,7 @@ class ConnectionErrorScreen(ModalScreen):
         self.platform_url = settings.Environment.egeria_platform_url
 
     def compose(self) -> ComposeResult:
+        """Build the error card: connection details, the latest error, retry status and Retry/Change User/Quit buttons."""
         yield Header(show_clock=True)
         with Vertical(id="connection_error_card"):
             yield Label(
@@ -70,14 +72,17 @@ class ConnectionErrorScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """Set the screen heading when mounted and start the one-second countdown timer that drives the retries."""
         set_screen_heading(self, "Unable to connect to Egeria")
         self.retry_timer = self.set_interval(1, self._tick)
 
     def _status_text(self) -> str:
+        """Return the retry status line, including the number of attempts once there has been at least one."""
         attempts = f"Attempts so far: {self.attempts}.  " if self.attempts else ""
         return f"{attempts}Retrying in {self.countdown} seconds..."
 
     def _tick(self) -> None:
+        """Timer callback, run every second: count down and retry the connection when the countdown reaches zero."""
         self.countdown -= 1
         if self.countdown <= 0:
             self.retry_connection()
@@ -100,24 +105,30 @@ class ConnectionErrorScreen(ModalScreen):
         self.query_one("#connection_retry_status", Static).update(self._status_text())
 
     def action_retry_now(self) -> None:
+        """R key: retry the connection immediately."""
         self.retry_connection()
 
     def action_change_user(self) -> None:
+        """U key: stop retrying and dismiss with 201 so the user can change user."""
         self.retry_timer.stop()
         self.dismiss(201)
 
     def action_quit_app(self) -> None:
+        """Q key: stop retrying and dismiss with 402 so the app quits."""
         self.retry_timer.stop()
         self.dismiss(402)
 
     @on(Button.Pressed, "#retry_now")
     def handle_retry_now(self) -> None:
+        """Retry Now button pressed: retry the connection immediately."""
         self.action_retry_now()
 
     @on(Button.Pressed, "#change_user")
     def handle_change_user(self) -> None:
+        """Change User button pressed: stop retrying and dismiss with 201."""
         self.action_change_user()
 
     @on(Button.Pressed, "#quit_app")
     def handle_quit(self) -> None:
+        """Quit button pressed: stop retrying and dismiss with 402."""
         self.action_quit_app()

@@ -31,6 +31,7 @@ class SplashScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Load the app configuration and record the current user, password, view server and platform URL."""
         super().__init__(*args, **kwargs)
         load_app_config()
         app_config = settings.Environment
@@ -41,9 +42,11 @@ class SplashScreen(ModalScreen):
         self.platform_url = app_config.egeria_platform_url
 
     def on_mount(self) -> None:
+        """Set the screen heading when the screen is mounted."""
         set_screen_heading(self, "Welcome to my_egeria")
 
     def compose(self) -> ComposeResult:
+        """Build the welcome card with the Continue to App and Change User buttons."""
         yield Header(show_clock=True, id="splash")
         # 1. Define multi-line layout with line breaks
         splash_content = (
@@ -66,14 +69,17 @@ class SplashScreen(ModalScreen):
         yield Footer()
 
     def action_continue_to_app(self):
+        """Escape, Enter or Space: dismiss the splash screen and continue to the app."""
         self.dismiss()
 
     @on(Button.Pressed, "#continue")
     def handle_continue(self):
+        """Continue to App button pressed: dismiss the splash screen."""
         self.dismiss()
 
     @on(Button.Pressed, "#change_user")
     def handle_change_user(self):
+        """Change User button pressed: push the ChangeUserScreen, handing its result to change_user_callback."""
         self.app.push_screen(ChangeUserScreen(), callback=self.change_user_callback)
 
     def change_user_callback(self, result: Any) -> None:

@@ -43,9 +43,11 @@ class CreateCommunityScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, *args, **kwargs):
+        """Create the screen with its fixed id."""
         super().__init__(*args, **kwargs, id="create_community_screen")
 
     def compose(self) -> ComposeResult:
+        """Lay out the name, description, assignment type and mission inputs with Create and Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Create Community", classes="span-3", id="create_community_title")
         yield ScrollableContainer(
@@ -68,10 +70,12 @@ class CreateCommunityScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """When the screen is mounted, set the screen heading and focus the name input."""
         set_screen_heading(self, "Communities - Create Community")
         self.query_one("#community_name_input", Input).focus()
 
     def action_submit(self) -> None:
+        """On ctrl+s (or the Create button), dismiss with the entered details if a name and description were given."""
         name = self.query_one("#community_name_input", Input).value.strip()
         description = self.query_one("#community_description_input", Input).value.strip()
         if not name or not description:
@@ -83,14 +87,17 @@ class CreateCommunityScreen(ModalScreen):
                       "assignment_type": self.query_one("#creator_assignment_type", Select).value})
 
     def action_cancel(self) -> None:
+        """On escape (or the Cancel button), dismiss with None."""
         self.dismiss(None)
 
     @on(Button.Pressed, "#submit_create_community_btn")
     def handle_submit_button(self, event: Button.Pressed) -> None:
+        """On the Create button, submit the details."""
         self.action_submit()
 
     @on(Button.Pressed, "#cancel_create_community_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """On the Cancel button, cancel creation."""
         self.action_cancel()
 
 
@@ -105,10 +112,12 @@ class ConfirmLeaveCommunityScreen(ModalScreen[bool]):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, community_name: str, *args, **kwargs):
+        """Remember the name of the community the user is confirming they will leave."""
         super().__init__(*args, **kwargs, id="confirm_leave_community_screen")
         self.community_name = community_name
 
     def compose(self) -> ComposeResult:
+        """Lay out the confirmation question with Leave and Cancel buttons."""
         yield Header(show_clock=True)
         yield Static("Confirm Leaving", classes="span-3", id="confirm_leave_community_title")
         yield ScrollableContainer(
@@ -123,17 +132,21 @@ class ConfirmLeaveCommunityScreen(ModalScreen[bool]):
         yield Footer()
 
     def on_mount(self) -> None:
+        """When the screen is mounted, set the screen heading."""
         set_screen_heading(self, "Communities - Confirm Leaving")
 
     @on(Button.Pressed, "#confirm_leave_community_btn")
     def handle_confirm_button(self, event: Button.Pressed) -> None:
+        """On the Leave button, dismiss with True so the user leaves the community."""
         self.dismiss(True)
 
     @on(Button.Pressed, "#cancel_leave_community_btn")
     def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """On the Cancel button, dismiss with False so the user stays."""
         self.dismiss(False)
 
     def action_cancel(self) -> None:
+        """On escape, dismiss with False so the user stays."""
         self.dismiss(False)
 
 
@@ -159,6 +172,11 @@ class CommunitiesScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, my_communities, *args, focus_search: bool = False, **kwargs):
+        """Store the user's communities and the initial search state.
+
+        my_communities holds rows of (name, assignment type, linked through, description, GUID);
+        focus_search starts the user in the search box instead of their own list.
+        """
         super().__init__(id="communities_screen", *args, **kwargs)
         # Rows of (name, assignment type, linked through, description, GUID)
         self.my_communities_data = list(my_communities or [])
@@ -169,6 +187,7 @@ class CommunitiesScreen(ModalScreen):
         self.last_active_table: str = "communities_found_table" if focus_search else "my_communities_table"
 
     def compose(self) -> ComposeResult:
+        """Lay out the user's communities table with its buttons and the find-and-join panel."""
         yield Header(show_clock=True)
         yield Static("Communities", classes="span-3", id="communities_title")
         yield ScrollableContainer(
@@ -203,6 +222,7 @@ class CommunitiesScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
+        """When the screen is mounted, add the table columns, fill both tables and focus the search box if asked to."""
         set_screen_heading(self, "Communities")
         self.query_one("#my_communities_table", DataTable).add_columns(
             "Name", "Assignment Type", "Linked Through", "Description", "GUID")
@@ -214,6 +234,7 @@ class CommunitiesScreen(ModalScreen):
             self.query_one("#community_search_input", Input).focus()
 
     def _fill_my_table(self) -> None:
+        """Refill the user's communities table from my_communities_data."""
         table = self.query_one("#my_communities_table", DataTable)
         table.clear()
         for row in self.my_communities_data:
@@ -243,6 +264,7 @@ class CommunitiesScreen(ModalScreen):
             self.notify(found.note, timeout=10, severity="warning")
 
     def _reload(self) -> None:
+        """Re-read the user's communities from Egeria, refill their table and repeat the last search."""
         rows = self.app.list_my_communities()
         if rows is not None:
             self.my_communities_data = rows
@@ -251,6 +273,7 @@ class CommunitiesScreen(ModalScreen):
 
     @staticmethod
     def _highlighted(table: DataTable) -> list | None:
+        """Return the highlighted row of table, or None if the table is empty."""
         if table.row_count == 0:
             return None
         return table.get_row_at(table.cursor_row)
@@ -262,9 +285,11 @@ class CommunitiesScreen(ModalScreen):
     # --- opening a community ----------------------------------------------
 
     def _open(self, community_guid: str, community_name: str) -> None:
+        """Open the Community screen for the given community."""
         community_screen = CommunityScreen(community_guid, community_name)
 
         def on_close(result) -> None:
+            """Called when the Community screen closes; goes on to the main screen on 'q', or reloads if the user joined."""
             # q on the community screen goes on to the main screen
             if result == 210:
                 self.dismiss(200)
@@ -288,6 +313,7 @@ class CommunitiesScreen(ModalScreen):
             self._open_mine()
 
     def _open_mine(self) -> None:
+        """Open the highlighted community from the user's own list."""
         row = self._highlighted(self.query_one("#my_communities_table", DataTable))
         if row is None:
             self.notify("You don't belong to any communities to select", timeout=5, severity="warning")
@@ -295,6 +321,7 @@ class CommunitiesScreen(ModalScreen):
         self._open(row[4], row[0])
 
     def _open_found(self) -> None:
+        """Open the highlighted community from the search results."""
         row = self._highlighted(self.query_one("#communities_found_table", DataTable))
         if row is None:
             self.notify("There are no communities found to select", timeout=5, severity="warning")
@@ -303,24 +330,29 @@ class CommunitiesScreen(ModalScreen):
 
     @on(Button.Pressed, "#open_my_community_btn")
     def handle_open_mine_button(self, event: Button.Pressed) -> None:
+        """On the Open Community button under the user's list, open the highlighted community."""
         self._open_mine()
 
     @on(Button.Pressed, "#open_found_community_btn")
     def handle_open_found_button(self, event: Button.Pressed) -> None:
+        """On the Open Community button under the search results, open the highlighted community."""
         self._open_found()
 
     @on(DataTable.RowSelected, "#my_communities_table")
     def handle_my_community_selected(self, event: DataTable.RowSelected) -> None:
+        """When a row of the user's communities is selected, open that community."""
         self._open_mine()
 
     @on(DataTable.RowSelected, "#communities_found_table")
     def handle_found_community_selected(self, event: DataTable.RowSelected) -> None:
+        """When a row of the search results is selected, open that community."""
         self._open_found()
 
     # --- finding and joining -------------------------------------------------
 
     @on(Input.Submitted, "#community_search_input")
     def handle_community_search(self, event: Input.Submitted) -> None:
+        """When a search term is submitted, rerun the search ('*' if blank) and focus the results."""
         self.search_string = event.value.strip() or "*"
         self._search()
         found_table = self.query_one("#communities_found_table", DataTable)
@@ -329,6 +361,7 @@ class CommunitiesScreen(ModalScreen):
 
     @on(Button.Pressed, "#join_community_btn")
     def handle_join_button(self, event: Button.Pressed) -> None:
+        """On the Join Community button, join the highlighted found community."""
         self.action_join_community()
 
     def action_join_community(self) -> None:
@@ -345,11 +378,13 @@ class CommunitiesScreen(ModalScreen):
 
     @on(Button.Pressed, "#create_community_btn")
     def handle_create_button(self, event: Button.Pressed) -> None:
+        """On the Create Community button, start creating a community."""
         self.action_create_community()
 
     def action_create_community(self) -> None:
         """ The user creates a new community, joining it unless they chose not to """
         def on_details(details: dict | None) -> None:
+            """Called when the Create Community screen closes; creates the community, reloads and highlights it."""
             if not details:
                 return
             community_guid = self.app.create_community(details["name"], details["description"],
@@ -371,6 +406,7 @@ class CommunitiesScreen(ModalScreen):
 
     @on(Button.Pressed, "#leave_community_btn")
     def handle_leave_button(self, event: Button.Pressed) -> None:
+        """On the Leave Community button, start leaving the highlighted community."""
         self.action_leave_community()
 
     def action_leave_community(self) -> None:
@@ -386,6 +422,7 @@ class CommunitiesScreen(ModalScreen):
             return
 
         def on_confirm(confirmed: bool | None) -> None:
+            """Called when the leave confirmation closes; leaves the community if confirmed and reloads."""
             if not confirmed:
                 self.notify(f"You are still a member of {community_name}", timeout=5)
                 return

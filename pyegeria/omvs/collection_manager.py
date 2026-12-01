@@ -6864,7 +6864,6 @@ class CollectionManager(ServerClient):
            "properties" : {
               "class" : "CollectionMembershipProperties",
               "membershipRationale": "xxx",
-              "createdBy": "user id here",
               "expression": "expression that described why the element is a part of this collection",
               "confidence": 100,
               "status": "PROPOSED",
@@ -6930,7 +6929,6 @@ class CollectionManager(ServerClient):
            "properties" : {
               "class" : "CollectionMembershipProperties",
               "membershipRationale": "xxx",
-              "createdBy": "user id here",
               "expression": "expression that described why the element is a part of this collection",
               "confidence": 100,
               "status": "PROPOSED",
@@ -6996,7 +6994,6 @@ class CollectionManager(ServerClient):
           "properties" : {
             "class": "CollectionMembershipProperties",
             "membershipRationale": "xxx",
-            "createdBy": "user id here",
             "expression": "expression that described why the element is a part of this collection",
             "confidence": 100,
             "membershipStatus": "PROPOSED",
@@ -7059,7 +7056,6 @@ class CollectionManager(ServerClient):
           "properties" : {
             "class": "CollectionMembershipProperties",
             "membershipRationale": "xxx",
-            "createdBy": "user id here",
             "expression": "expression that described why the element is a part of this collection",
             "confidence": 100,
             "membershipStatus": "PROPOSED",

@@ -437,6 +437,7 @@ class TechnologyTypesScreen(ModalScreen):
         self.node_status = "expanded"
 
     def on_mount(self) -> None:
+        """Set the screen heading."""
         set_screen_heading(self, "Technology Types")
 
     def compose(self) -> ComposeResult:
@@ -478,6 +479,7 @@ class TechnologyTypesScreen(ModalScreen):
 
     @on(Tree.NodeCollapsed)
     def handle_tree_node_collapsed(self, event: Tree.NodeCollapsed) -> None:
+        """A tree node was collapsed: remember it, and that the tree is now collapsed (see action_expand)."""
         # handle the twisty to close a node in the tree
         # logger.debug(f"TreeNodeCollapsed: {event.node.id}")
         self.node_id = str(event.node.id)
@@ -485,12 +487,14 @@ class TechnologyTypesScreen(ModalScreen):
 
     @on(Tree.NodeExpanded)
     def handle_tree_node_expanded(self, event: Tree.NodeExpanded) -> None:
+        """A tree node was expanded: remember it, and that the tree is now expanded (see action_expand)."""
         # handle the twisty to open a node in the tree
         # logger.debug(f"TreeNodeExpanded: {event.node.id}")
         self.node_id = str(event.node.id)
         self.node_status = "expanded"
 
     def action_expand(self):
+        """Hot key: expand every node if the last twisty used collapsed one, otherwise collapse every node."""
         # handle the hot key to expand/collapse all nodes in the tree (see bindings)
         self.tech_type_tree = self.query_one("#technology_types_tree", Tree)
         if self.node_status == "collapsed":
