@@ -75,7 +75,7 @@ crc64
         "qualifiedName": "DataValue::Retry limit B2-plain", "description": "How many times a step retries.",
         "dataFormat": "integer", "length": 3, "dataType": "int", "usage": "Process configuration.",
         "fingerprint": "ab12", "fingerprintAlgorithm": "simhash", "hash": 1234567890123,
-        "hashAlgorithm": "crc64"}}
+        "hashAlgorithm": "crc64", "contentStatus": "ACTIVE"}}
 
 
 @pytest.mark.asyncio
@@ -92,7 +92,7 @@ async def test_a_literal_value_list_or_map_makes_a_literal_data_value(monkeypatc
     [create] = _creates(fake)
     assert create["body"] == {**CREATE_BASE, "properties": {
         "class": "LiteralDataValueProperties", "typeName": "LiteralDataValue", "displayName": name,
-        "qualifiedName": f"DataValue::{name}", "dataType": "string", **expected}}
+        "qualifiedName": f"DataValue::{name}", "dataType": "string", **expected, "contentStatus": "ACTIVE"}}
 
 
 def _existing(qn, guid, type_name):
