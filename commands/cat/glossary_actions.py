@@ -136,7 +136,7 @@ def create_term(server, url, userid, password, glossary_name, term_name, summary
                 "abbreviation": abbrev,
                 "examples": examples,
                 "usage": usage,
-                "publishVersionIdentifier": version,
+                "versionIdentifier": version,
                 "contentStatus": status,
             },
         }
@@ -186,7 +186,7 @@ def update_term(server, url, userid, password, term_name, summary, description, 
                 "abbreviation": abbrev,
                 "examples": examples,
                 "usage": usage,
-                "publishVersionIdentifier": version,
+                "versionIdentifier": version,
             },
         }
 
