@@ -19,8 +19,10 @@ from typing import Any, Dict, Optional
 
 from pyegeria.core.egeria_6_4_gate import async_egeria_6_4_status, is_missing_6_4_endpoint, needs_6_4_words
 from pyegeria.core.utils import body_slimmer
+from loguru import logger
+
 from md_processing.md_processing_utils.common_md_utils import (
-    set_delete_rel_request_body, set_rel_prop_body, set_rel_request_body)
+    is_spec_default, set_delete_rel_request_body, set_rel_prop_body, set_rel_request_body)
 from md_processing.md_processing_utils.typed_properties import record_not_applied
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 
@@ -47,7 +49,10 @@ def read_keys_only(props: dict, attributes: Dict[str, Any], attribute_of: Dict[s
         dropped = props.pop(key)
         attribute = attribute_of.get(key)
         if attribute and dropped not in EMPTY:
-            record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+            if is_spec_default(attributes, attribute):
+                logger.debug(f"dropped default: {attribute}: {cls} has no {key} property")
+            else:
+                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
     return props
 
 

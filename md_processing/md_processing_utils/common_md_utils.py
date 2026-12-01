@@ -557,6 +557,17 @@ ONE_OFF_REPORTED = {
 KEY_RENAMES = {"withdrawalDate": "withdrawDate", "nextVersion": "nextVersionDate", "headcount": "headCount"}
 
 
+def is_spec_default(attributes: dict, attribute: str) -> bool:
+    """True when the parser filled the attribute from its spec default_value (it marks those `is_default`), so the
+    document didn't give it. A default the class can't take is dropped silently, not reported "not applied"; an
+    entry without the mark (a written value, or `attributes` built by a caller) is treated as given."""
+    return bool((attributes.get(attribute) or {}).get("is_default"))
+
+
+def _drop_default_quietly(attribute: str, cls: str, key: str) -> None:
+    logger.debug(f"dropped default: {attribute}: {cls} has no {key} property")
+
+
 def complete_bundle_properties(props: dict, attributes: dict) -> dict:
     """Fill in the bundle attributes a processor that builds its own properties left out (F-B group 5).
 
@@ -573,7 +584,10 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if fields is not None and key not in fields:
             # Egeria ignores a key its class doesn't declare: don't send it, and say so if it was given
             if props.pop(key, None) not in (None, "", [], {}) or value not in (None, "", [], {}):
-                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+                if is_spec_default(attributes, attribute):
+                    _drop_default_quietly(attribute, cls, key)
+                else:
+                    record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
             continue
         if value in (None, "", [], {}) or props.get(key) not in (None, "", [], {}):
             continue
@@ -589,7 +603,10 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if value in (None, "", [], {}) or props.get(key) not in (None, "", [], {}):
             continue
         if fields is not None and key not in fields:
-            record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+            if is_spec_default(attributes, attribute):
+                _drop_default_quietly(attribute, cls, key)
+            else:
+                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
         else:
             props[key] = value
     for attribute, key in BUNDLE_OPTIONAL.items():  # filled where the type declares them
@@ -597,7 +614,10 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if fields is not None and key not in fields:
             # a processor put it in a body whose class doesn't declare it: Egeria would ignore it
             if props.pop(key, None) not in (None, "", [], {}):
-                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+                if is_spec_default(attributes, attribute):
+                    _drop_default_quietly(attribute, cls, key)
+                else:
+                    record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
             continue
         if value not in (None, "", [], {}) and props.get(key) in (None, "", [], {}):
             props[key] = value
@@ -647,7 +667,10 @@ def drop_unread_keys(props: dict, attributes: dict) -> dict:
         value = props.pop(key)
         if value not in (None, "", [], {}):
             attribute = labels.get(key, key)
-            record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+            if is_spec_default(attributes, attribute):
+                _drop_default_quietly(attribute, cls, key)
+            else:
+                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
     return props
 
 
