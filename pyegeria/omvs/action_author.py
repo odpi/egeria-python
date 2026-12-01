@@ -45,7 +45,6 @@ class GovernanceActionProcessFlowProperties(RelationshipBeanProperties):
     class_: Annotated[Literal["GovernanceActionProcessFlowProperties"], Field(alias="class")]
     guard: Optional[str] = None
     request_parameters: Optional[dict] = None
-    mandatory_guard: Optional[bool] = None
 
 
 class NextGovernanceActionProcessStepProperties(RelationshipBeanProperties):
