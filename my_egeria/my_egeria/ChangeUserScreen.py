@@ -32,9 +32,10 @@ class ChangeUserScreen(ModalScreen):
         """Load the app configuration and record the current user, view server and platform URL."""
         super().__init__(*args, **kwargs)
         load_app_config()
-        self.user_name = settings.User_Profile.user_name
-        self.view_server = settings.Environment.egeria_view_server
-        self.platform_url = settings.Environment.egeria_platform_url
+        # Same defaults as MyProfileApp
+        self.user_name = settings.User_Profile.user_name or "garygeeke"
+        self.view_server = settings.Environment.egeria_view_server or "qs-view-server"
+        self.platform_url = settings.Environment.egeria_platform_url or "https://127.0.0.1:9443"
 
     def compose(self) -> ComposeResult:
         """Build the change-user card: current user label, user name and password inputs, and Submit/Cancel buttons."""

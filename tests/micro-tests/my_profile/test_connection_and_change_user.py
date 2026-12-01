@@ -259,3 +259,60 @@ class TestAppConnectionAndUserChange:
         await app.handle_option_selected(event)
         assert isinstance(app.push_screen.call_args[0][0], ChangeUserScreen)
         assert app.push_screen.call_args.kwargs["callback"] == app.change_user_callback
+
+
+class TestStartupScreensWithUnsetConfig:
+    """With no EGERIA_USER etc. set, the splash, connection error and change user screens use MyProfileApp's
+    defaults, not None: the splash said "Welcome ... None!", and the connection error screen showed
+    "User: None" and retried with no user or password, so it could never get back in."""
+
+    @staticmethod
+    def _unset_settings():
+        unset = MagicMock()
+        unset.User_Profile.user_name = None
+        unset.User_Profile.user_pwd = None
+        unset.Environment.egeria_view_server = None
+        unset.Environment.egeria_platform_url = None
+        return unset
+
+    @pytest.mark.parametrize("module, screen_class", [
+        ("SplashScreen", SplashScreen),
+        ("ConnectionErrorScreen", lambda: ConnectionErrorScreen("Unable to connect")),
+        ("ChangeUserScreen", ChangeUserScreen),
+    ])
+    def test_defaults_match_the_app(self, module, screen_class):
+        with patch(f"{module}.load_app_config"), patch(f"{module}.settings", self._unset_settings()):
+            screen = screen_class()
+        assert screen.user_name == "garygeeke"
+        assert screen.view_server == "qs-view-server"
+        assert screen.platform_url == "https://127.0.0.1:9443"
+        if hasattr(screen, "user_password"):
+            assert screen.user_password == "secret"
+
+    async def test_retry_signs_in_with_the_default_user(self):
+        with patch("ConnectionErrorScreen.load_app_config"), \
+                patch("ConnectionErrorScreen.settings", self._unset_settings()), \
+                patch("ConnectionErrorScreen.check_egeria_access", return_value="down") as check:
+            app = HostApp(lambda: ConnectionErrorScreen("Unable to connect"))
+            async with app.run_test() as pilot:
+                await pilot.pause()
+                app.target_screen.action_retry_now()
+                await pilot.pause()
+        check.assert_called_with("qs-view-server", "https://127.0.0.1:9443", "garygeeke", "secret")
+
+
+class TestDialogCardsAreFullWidth:
+    """ModalScreen's CSS is a 3-column grid; these screens must override it (layout: vertical), or the 72-wide
+    card is squeezed into one column and its text is clipped."""
+
+    @pytest.mark.parametrize("screen_factory, card_id", [
+        (lambda: ConnectionErrorScreen("Unable to connect to the Egeria platform at https://localhost:9443."),
+         "#connection_error_card"),
+        (ChangeUserScreen, "#change_user_card"),
+    ])
+    @patch("ConnectionErrorScreen.check_egeria_access", return_value="down")
+    async def test_card_is_72_wide(self, _check, screen_factory, card_id):
+        app = HostApp(screen_factory)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            assert app.target_screen.query_one(card_id).region.width == 72

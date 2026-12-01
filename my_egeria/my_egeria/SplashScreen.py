@@ -36,10 +36,11 @@ class SplashScreen(ModalScreen):
         load_app_config()
         app_config = settings.Environment
         app_user = settings.User_Profile
-        self.user_name = app_user.user_name
-        self.user_password = app_user.user_pwd
-        self.view_server = app_config.egeria_view_server
-        self.platform_url = app_config.egeria_platform_url
+        # Same defaults as MyProfileApp
+        self.user_name = app_user.user_name or "garygeeke"
+        self.user_password = app_user.user_pwd or "secret"
+        self.view_server = app_config.egeria_view_server or "qs-view-server"
+        self.platform_url = app_config.egeria_platform_url or "https://127.0.0.1:9443"
 
     def on_mount(self) -> None:
         """Set the screen heading when the screen is mounted."""
