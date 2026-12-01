@@ -114,7 +114,7 @@ def test_related_and_update_bodies():
         related_elements_body({"Relationship Type Name": {"value": "X"}, "Element 1 GUID": {"value": "a"}})
     upd = update_properties_body({"qualifiedName": "v"}, "RelationshipElementProperties",
                                  {"Replace Properties": {"value": "true"}}, DECLARED, "Thing")
-    assert upd["replaceProperties"] is True
+    assert upd["mergeUpdate"] is False and "replaceProperties" not in upd
     with pytest.raises(PyegeriaException):
         update_properties_body({}, "EntityElementProperties", {})
 
@@ -272,15 +272,16 @@ def test_hard_delete_needs_the_echo_too():
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("replace, expected", [("true", True), ("false", False), (None, False)])
+@pytest.mark.parametrize("replace, expected", [("true", False), ("false", True), (None, None)])
 async def test_update_instance_replace_properties(replace, expected):
+    """Replace Properties maps to Egeria's mergeUpdate (replace = not merge); absent, mergeUpdate isn't sent."""
     attributes = {"Metadata Element GUID": GUID, "Instance Properties": "versionIdentifier: 007"}
     if replace is not None:
         attributes["Replace Properties"] = replace
     result, calls = await _run("Update", "Instance", attributes)
     assert result["status"] == "success", result
     [(_, args, _)] = _writes(calls)
-    assert args[1]["replaceProperties"] is expected
+    assert args[1].get("mergeUpdate") is expected and "replaceProperties" not in args[1]
     # the string property keeps its leading zeros
     assert args[1]["properties"]["propertyValueMap"]["versionIdentifier"]["primitiveValue"] == "007"
 
