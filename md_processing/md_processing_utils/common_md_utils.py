@@ -605,6 +605,49 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if props.get(key) in (None, ""):
             props[key] = value
     report_status_not_applied(cls, attributes)
+    return drop_unread_keys(props, attributes)
+
+
+#: Properties-class names Egeria accepts as aliases (its @JsonSubTypes `names`) and the class each one is.
+PROPERTIES_CLASS_ALIASES = {
+    "RetentionClassificationProperties": "RetentionProperties",
+    "SecurityGroupMembershipProperties": "SecurityListMembershipProperties",
+    "AssociatedSecurityGroupProperties": "AssociatedSecurityListProperties",
+    "ReferenceCodeMappingProperties": "ReferenceCodeMappingTableProperties",
+    "AssetSchemaTypeProperties": "SchemaProperties",
+    "GovernanceClassificationBase": "GovernedDataClassificationBase",
+}
+
+#: Document attributes for the keys the generic body (set_element_prop_body) proposes and the bundle lists
+#: don't name, so a dropped key can be reported under the attribute the user wrote.
+_GENERIC_ATTRIBUTES = {
+    "displayName": "Display Name", "qualifiedName": "Qualified Name", "extendedProperties": "Extended Properties",
+    "supportLevel": "Support Level", "serviceLevels": "Service Levels",
+}
+
+
+def drop_unread_keys(props: dict, attributes: dict) -> dict:
+    """Remove every key the properties class doesn't read; report the ones the document gave a value for.
+
+    Strict Egeria (298e4ec1) rejects a body with a property its class doesn't declare, even a null one
+    (OPEN-METADATA-400-028), so a key the class can't read is never sent. An empty value is a builder default and
+    goes silently; a given one is reported "not applied: <attribute>: <class> has no <key> property". `class` is
+    always kept. A class outside PROPERTIES_CLASS_FIELDS is left as it is. Callers that change `props["class"]`
+    after the builder returns call this again once the class is final.
+    """
+    from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
+    cls = props.get("class") or ""
+    fields = (PROPERTIES_CLASS_FIELDS.get(PROPERTIES_CLASS_ALIASES.get(cls, cls)) or ("", None))[1]
+    if fields is None:
+        return props
+    labels = {key: attribute for table in (BUNDLE_PROPERTIES, BUNDLE_OPTIONAL, ONE_OFF_REPORTED)
+              for attribute, key in table.items()}
+    labels.update(_GENERIC_ATTRIBUTES)
+    for key in [k for k in props if k != "class" and k not in fields]:
+        value = props.pop(key)
+        if value not in (None, "", [], {}):
+            attribute = labels.get(key, key)
+            record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
     return props
 
 
