@@ -73,7 +73,8 @@ def display_archive_list(
         metadata_element_type_name = None
         property_value = "omarchive"
         property_names = ["fileExtension"]
-        archives = c_client.get_elements_by_property_value(property_value, property_names, metadata_element_type_name)
+        archives = c_client.get_elements_by_property_value(property_value, property_names, metadata_element_type_name,
+                                                       starts_with=False, ends_with=False, ignore_case=True)
 
         if type(archives) != list:
             raise ValueError("--> No archives found")
