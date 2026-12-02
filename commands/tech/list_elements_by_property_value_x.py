@@ -61,7 +61,8 @@ def find_elements_by_prop_value_x(
         )
         sys.exit(1)
     elements = c_client.find_elements_by_property_value(
-        property_value, property_names, om_type
+        property_value, property_names, om_type,
+        starts_with=False, ends_with=False, ignore_case=True,
     )
 
     def generate_table() -> Table:

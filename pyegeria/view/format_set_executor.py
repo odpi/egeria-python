@@ -730,6 +730,25 @@ def _bind_search_parameter(func: Any, call_params: Dict[str, Any]) -> Dict[str, 
     return call_params
 
 
+#: The property-value find searches whose request carries starts_with / ends_with / ignore_case to Egeria.
+_MATCH_OPTION_FINDERS = ("find_elements_by_property_value", "find_elements_by_classification_with_property_value",
+                         "find_related_elements_with_property_value")
+
+
+def _default_match_options(func_decl: str, call_params: Dict[str, Any]) -> Dict[str, Any]:
+    """A report spec that runs one of the property-value find searches and was given none of the three match options
+    asks for "contains, ignoring case", which is what those searches matched before the options were sent. A value
+    from the caller or the spec is kept. A call with a technology or a qualified-name prefix builds its own query
+    from the options, so it is left as it is."""
+    name = str(func_decl).rsplit(".", 1)[-1]
+    if name.removeprefix("_async_") not in _MATCH_OPTION_FINDERS:
+        return call_params
+    technology = call_params.get("deployed_implementation_type") or call_params.get("default_deployed_implementation_type")
+    if (technology and technology != "*") or call_params.get("qualified_name_prefix"):
+        return call_params
+    return {"starts_with": False, "ends_with": False, "ignore_case": True, **call_params}
+
+
 def _canonical_param_names(params: Dict[str, Any]) -> Dict[str, Any]:
     """Rename deprecated filter spellings (metadata_element_type_name, ...) to the canonical
     names, quietly: a report spec or Dr.Egeria parameter list is not the caller's code, so it
@@ -1048,6 +1067,7 @@ async def _async_run_report_impl(
         call_params = _merge_signature_params(func, params, call_params)
         call_params = _add_lifecycle_filters(report_name, func, params, call_params)
         call_params = _bind_search_parameter(func, call_params)
+        call_params = _default_match_options(func_decl, call_params)
         _warn_dropped_params(report_name, params, call_params,
                              [*required_params, *optional_params, *spec_params])
         # Only (re)create a bearer token if one is not already set on the client.
@@ -1977,6 +1997,7 @@ def _exec_report_spec_impl(
         call_params = _add_request_options(func, params, call_params)
         call_params = _add_lifecycle_filters(format_set_name, func, params, call_params)
         call_params = _bind_search_parameter(func, call_params)
+        call_params = _default_match_options(func_decl, call_params)
         _warn_dropped_params(format_set_name, params, call_params,
                              [*required_params, *optional_params, *spec_params])
         plan = _find_plan(func, call_params, output_format, method_name, page_to)
