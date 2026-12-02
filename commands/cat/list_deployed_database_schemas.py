@@ -111,7 +111,8 @@ def list_deployed_database_schemas(
             # get the guid for the database or catalog and then all schemas anchored on that catalog
             db_guid = c_client.get_guid_for_name(db_name)
             dbs = c_client.get_elements_by_classification_with_property_value(
-                "Anchors", db_guid, ["anchorGUID"], om_type
+                "Anchors", db_guid, ["anchorGUID"], om_type,
+                starts_with=True, ends_with=True, ignore_case=False
             )
         # Now we should have a list of Database/Catalog Schemas
 

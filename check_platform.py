@@ -14,7 +14,8 @@ async def main():
     
     elements = await client._async_get_elements_by_property_value(
         PLATFORM_NAME, 
-        ["displayName", "qualifiedName", "resourceName"]
+        ["displayName", "qualifiedName", "resourceName"],
+        starts_with=False, ends_with=False, ignore_case=True,
     )
     print(elements)
 

@@ -105,7 +105,8 @@ def list_deployed_catalogs(
         else:
             server_guid = c_client.get_guid_for_name(catalog_server)
             cats = c_client.get_elements_by_classification_with_property_value(
-                "Anchors", server_guid, ["anchorGUID"], "DataAccessManager"
+                "Anchors", server_guid, ["anchorGUID"], "DataAccessManager",
+                starts_with=True, ends_with=True, ignore_case=False
             )
         if type(cats) is list:
             for cat in cats:
@@ -135,7 +136,8 @@ def list_deployed_catalogs(
                 el_props_out = Markdown(el_props_md)
 
                 schemas = c_client.get_elements_by_classification_with_property_value(
-                    "Anchors", el_guid, ["anchorGUID"], "DeployedDatabaseSchema"
+                    "Anchors", el_guid, ["anchorGUID"], "DeployedDatabaseSchema",
+                    starts_with=True, ends_with=True, ignore_case=False
                 )
                 schemas_md = ""
                 if type(schemas) is list:

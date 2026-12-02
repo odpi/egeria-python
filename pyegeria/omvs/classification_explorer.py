@@ -3655,7 +3655,9 @@ class ClassificationExplorer(ServerClient):
         PyegeriaException
         """
 
-        elements = await self._async_get_elements_by_property_value(name, property_name, type_name, **kwargs)
+        elements = await self._async_get_elements_by_property_value(
+            name, property_name, type_name,
+            **{"starts_with": False, "ends_with": False, "ignore_case": True, **kwargs})
 
         if type(elements) is list:
             if len(elements) == 0:
