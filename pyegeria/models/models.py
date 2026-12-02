@@ -1038,6 +1038,9 @@ class FindPropertyNamesRequestBody(ResultsRequestBody):
     class_: Annotated[Literal["FindPropertyNamesProperties"], Field(alias="class")]
     property_value: str | None = None
     property_names: list[str] | None = None
+    starts_with: bool | None = Field(None, alias="startsWith")
+    ends_with: bool | None = Field(None, alias="endsWith")
+    ignore_case: bool | None = Field(None, alias="ignoreCase")
 
 
 class DeploymentStatusSearchString(SearchStringRequestBody):
