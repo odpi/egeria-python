@@ -118,5 +118,12 @@ async def test_data_designer_create_keeps_defaults(cls, om_type, create_method):
     await proc.apply_changes()
 
     props = getattr(client.data_designer, create_method).call_args.args[0]["properties"]
+    # A default is sent where the class reads the key; strict Egeria (298e4ec1) refuses one it doesn't
+    # (DataValueSpecificationProperties has no allowsDuplicateValues, isNullable, ...: only DataClassProperties).
+    from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
+    reads = set(PROPERTIES_CLASS_FIELDS[props["class"]][1])
     for key, default in DV_DEFAULTED.items():
-        assert props[key] == default, key
+        if key in reads:
+            assert props[key] == default, key
+        else:
+            assert key not in props, key

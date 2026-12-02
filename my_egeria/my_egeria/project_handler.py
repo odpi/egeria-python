@@ -531,7 +531,7 @@ class ProjectsMixin:
             "description": description,
         }
         if mission:
-            properties["plannedResults"] = mission
+            properties["mission"] = mission
         client = None
         try:
             client = self._project_client()

@@ -557,6 +557,17 @@ ONE_OFF_REPORTED = {
 KEY_RENAMES = {"withdrawalDate": "withdrawDate", "nextVersion": "nextVersionDate", "headcount": "headCount"}
 
 
+def is_spec_default(attributes: dict, attribute: str) -> bool:
+    """True when the parser filled the attribute from its spec default_value (it marks those `is_default`), so the
+    document didn't give it. A default the class can't take is dropped silently, not reported "not applied"; an
+    entry without the mark (a written value, or `attributes` built by a caller) is treated as given."""
+    return bool((attributes.get(attribute) or {}).get("is_default"))
+
+
+def _drop_default_quietly(attribute: str, cls: str, key: str) -> None:
+    logger.debug(f"dropped default: {attribute}: {cls} has no {key} property")
+
+
 def complete_bundle_properties(props: dict, attributes: dict) -> dict:
     """Fill in the bundle attributes a processor that builds its own properties left out (F-B group 5).
 
@@ -573,7 +584,10 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if fields is not None and key not in fields:
             # Egeria ignores a key its class doesn't declare: don't send it, and say so if it was given
             if props.pop(key, None) not in (None, "", [], {}) or value not in (None, "", [], {}):
-                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+                if is_spec_default(attributes, attribute):
+                    _drop_default_quietly(attribute, cls, key)
+                else:
+                    record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
             continue
         if value in (None, "", [], {}) or props.get(key) not in (None, "", [], {}):
             continue
@@ -589,7 +603,10 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if value in (None, "", [], {}) or props.get(key) not in (None, "", [], {}):
             continue
         if fields is not None and key not in fields:
-            record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+            if is_spec_default(attributes, attribute):
+                _drop_default_quietly(attribute, cls, key)
+            else:
+                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
         else:
             props[key] = value
     for attribute, key in BUNDLE_OPTIONAL.items():  # filled where the type declares them
@@ -597,7 +614,10 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if fields is not None and key not in fields:
             # a processor put it in a body whose class doesn't declare it: Egeria would ignore it
             if props.pop(key, None) not in (None, "", [], {}):
-                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
+                if is_spec_default(attributes, attribute):
+                    _drop_default_quietly(attribute, cls, key)
+                else:
+                    record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
             continue
         if value not in (None, "", [], {}) and props.get(key) in (None, "", [], {}):
             props[key] = value
@@ -605,6 +625,52 @@ def complete_bundle_properties(props: dict, attributes: dict) -> dict:
         if props.get(key) in (None, ""):
             props[key] = value
     report_status_not_applied(cls, attributes)
+    return drop_unread_keys(props, attributes)
+
+
+#: Properties-class names Egeria accepts as aliases (its @JsonSubTypes `names`) and the class each one is.
+PROPERTIES_CLASS_ALIASES = {
+    "RetentionClassificationProperties": "RetentionProperties",
+    "SecurityGroupMembershipProperties": "SecurityListMembershipProperties",
+    "AssociatedSecurityGroupProperties": "AssociatedSecurityListProperties",
+    "ReferenceCodeMappingProperties": "ReferenceCodeMappingTableProperties",
+    "AssetSchemaTypeProperties": "SchemaProperties",
+    "GovernanceClassificationBase": "GovernedDataClassificationBase",
+}
+
+#: Document attributes for the keys the generic body (set_element_prop_body) proposes and the bundle lists
+#: don't name, so a dropped key can be reported under the attribute the user wrote.
+_GENERIC_ATTRIBUTES = {
+    "displayName": "Display Name", "qualifiedName": "Qualified Name", "extendedProperties": "Extended Properties",
+    "supportLevel": "Support Level", "serviceLevels": "Service Levels",
+}
+
+
+def drop_unread_keys(props: dict, attributes: dict) -> dict:
+    """Remove every key the properties class doesn't read; report the ones the document gave a value for.
+
+    Strict Egeria (298e4ec1) rejects a body with a property its class doesn't declare, even a null one
+    (OPEN-METADATA-400-028), so a key the class can't read is never sent. An empty value is a builder default and
+    goes silently; a given one is reported "not applied: <attribute>: <class> has no <key> property". `class` is
+    always kept. A class outside PROPERTIES_CLASS_FIELDS is left as it is. Callers that change `props["class"]`
+    after the builder returns call this again once the class is final.
+    """
+    from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
+    cls = props.get("class") or ""
+    fields = (PROPERTIES_CLASS_FIELDS.get(PROPERTIES_CLASS_ALIASES.get(cls, cls)) or ("", None))[1]
+    if fields is None:
+        return props
+    labels = {key: attribute for table in (BUNDLE_PROPERTIES, BUNDLE_OPTIONAL, ONE_OFF_REPORTED)
+              for attribute, key in table.items()}
+    labels.update(_GENERIC_ATTRIBUTES)
+    for key in [k for k in props if k != "class" and k not in fields]:
+        value = props.pop(key)
+        if value not in (None, "", [], {}):
+            attribute = labels.get(key, key)
+            if is_spec_default(attributes, attribute):
+                _drop_default_quietly(attribute, cls, key)
+            else:
+                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
     return props
 
 

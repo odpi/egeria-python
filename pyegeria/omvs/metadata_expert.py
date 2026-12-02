@@ -253,7 +253,7 @@ class MetadataExpert(ServerClient):
               }
             }
           },
-          "replaceProperties" : false
+          "mergeUpdate" : true
         }
         """
         url = f"{self.command_root}/metadata-elements/{metadata_element_guid}/update-properties"
