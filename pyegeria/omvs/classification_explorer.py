@@ -5432,7 +5432,8 @@ class ClassificationExplorer(ServerClient):
                                               sequencing_order=sequencing_order,
                                               sequencing_property=sequencing_property, output_format=output_format,
                                               report_spec=report_spec, start_from=start_from, page_size=page_size,
-                                              property_names=property_names, body=body, **{"search_string": property_value, "metadata_element_type": None, **kwargs})
+                                              property_names=property_names, body=body, response_key="relationships",
+                                              **{"search_string": property_value, "metadata_element_type": None, **kwargs})
 
     def find_relationships_with_property_value(
             self,
