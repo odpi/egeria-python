@@ -70,7 +70,8 @@ def find_elements_by_classification_by_prop_value(
         sys.exit(0)
 
     elements = c_client.find_elements_by_classification_with_property_value(
-        classification, property_value, property_names, metadata_element_type_name
+        classification, property_value, property_names, metadata_element_type_name,
+        starts_with=False, ends_with=False, ignore_case=True,
     )
     c = classification
 
