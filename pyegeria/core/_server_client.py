@@ -6634,7 +6634,10 @@ class ServerClient(BaseServerClient):
                                   start_from: int = 0, page_size: int | None = 0,
                                   property_names: Optional[list[str]] = None,
                                   body: dict | SearchStringRequestBody | FindPropertyNamesRequestBody = None,
+                                  response_key: str = "elements",
                                   **kwargs) -> Any:
+        """`response_key` names the field of the answer that holds the list: `elements` for the element searches,
+        `relationships` for the relationship searches."""
         report_spec = await self._async_refresh_report_spec(report_spec, kwargs)  # refresh_spec=True (RS-EGERIA-TIER)
         _filters = filter_body_kwargs("search", kwargs)  # check names; map to wire names
 
@@ -6719,7 +6722,7 @@ class ServerClient(BaseServerClient):
         json_body = validated_body.model_dump_json(indent=2, exclude_none=True, by_alias=True)
 
         response = await self._async_make_request("POST", url, json_body, timeout = 90)
-        elements = self._elements_noting_page_cap(response, NO_ELEMENTS_FOUND)
+        elements = self._elements_noting_page_cap(response, NO_ELEMENTS_FOUND, key=response_key)
         if type(elements) is str:
             logger.info(NO_ELEMENTS_FOUND)
             return NO_ELEMENTS_FOUND
