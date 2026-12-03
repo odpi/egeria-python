@@ -93,7 +93,8 @@ def display_anchored_elements(
         property_names = prop_list
 
         elements = g_client.find_elements_by_classification_with_property_value(
-            classification, property_value, property_names, metadata_element_type_name
+            classification, property_value, property_names, metadata_element_type_name,
+            starts_with=False, ends_with=False, ignore_case=True,
         )
         if type(elements) is str:
             return table

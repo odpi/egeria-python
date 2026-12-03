@@ -89,6 +89,7 @@ def list_related_elements_with_prop_value(
             property_value,
             property_names,
             metadata_element_type=om_type,
+            starts_with=False, ends_with=False, ignore_case=True,
         )
 
         if type(elements) is list:

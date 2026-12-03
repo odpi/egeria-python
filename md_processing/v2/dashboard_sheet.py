@@ -553,6 +553,7 @@ class DashboardSheetEgeriaWriter:
             try:
                 return await self.client.classification_manager._async_get_elements_by_property_value(
                     report_name, ["displayName"], metadata_element_type="Report",
+                    starts_with=False, ends_with=False, ignore_case=True,
                     start_from=start, page_size=size, graph_query_depth=0)
             except PyegeriaNotFoundException:
                 return None   # no Report by that name in this read

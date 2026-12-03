@@ -780,7 +780,8 @@ class ServerClient(BaseServerClient):
         response = run_sync(
             self._async_get_elements_by_property_value(property_value, property_names, metadata_element_type,
                                                        effective_time, for_lineage, for_duplicate_processing,
-                                                       start_from, page_size, output_format, report_spec, timeout, **kwargs)
+                                                       start_from, page_size, output_format, report_spec, timeout,
+                                                       **{"starts_with": False, "ends_with": False, "ignore_case": True, **kwargs})
         )
         return response
 
@@ -811,7 +812,8 @@ class ServerClient(BaseServerClient):
         PyegeriaException
         """
 
-        elements = await self._async_get_elements_by_property_value(name, property_name, type_name)
+        elements = await self._async_get_elements_by_property_value(name, property_name, type_name,
+                                                                     starts_with=False, ends_with=False, ignore_case=True)
 
         if isinstance(elements, list|dict):
             if len(elements) == 0:
@@ -869,7 +871,8 @@ class ServerClient(BaseServerClient):
 
         async def fetch(start, size):
             return await self._async_get_elements_by_property_value(name, property_name, type_name,
-                                                                    start_from=start, page_size=size)
+                                                                    start_from=start, page_size=size,
+                                                                    starts_with=False, ends_with=False, ignore_case=True)
 
         def match(el):
             props = (el.get("properties") or {}) if isinstance(el, dict) else {}
@@ -6662,6 +6665,9 @@ class ServerClient(BaseServerClient):
                     "metadataElementTypeName": metadata_element_type,
                     "propertyValue": search_string,
                     "propertyNames": property_names,
+                    "startsWith": starts_with,
+                    "endsWith": ends_with,
+                    "ignoreCase": ignore_case,
                     "asOfTime": as_of_time,
                     "effectiveTime": effective_time,
                     "limitResultsByStatus": limit_results_by_status,

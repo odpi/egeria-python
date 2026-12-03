@@ -11,7 +11,8 @@ from typing import Any, Dict, Optional
 from loguru import logger
 
 from md_processing.v2.processors import AsyncBaseCommandProcessor
-from md_processing.md_processing_utils.common_md_utils import complete_bundle_properties, update_element_dictionary
+from md_processing.md_processing_utils.common_md_utils import (complete_bundle_properties, is_spec_default,
+                                                               update_element_dictionary)
 from md_processing.md_processing_utils.typed_properties import (type_declares_property, classification_map, entity_properties, long_value,
                                                                   parent_relationship_properties,
                                                                   record_not_applied, typed_properties)
@@ -52,7 +53,11 @@ def _schema_link_properties(attributes: dict, creating: bool) -> dict:
               "belongs on the link to the parent; give a Parent ID (Parent Relationship Type Name "
               "AttributeForSchema or NestedSchemaAttribute)")
     for attribute in values:
-        record_not_applied(attributes, attribute, [f"not applied: {attribute}: {reason}"])
+        if is_spec_default(attributes, attribute):
+            # a spec default the document didn't give (Min/Max Cardinality default -1): nothing to report
+            logger.debug(f"dropped default: {attribute}: {reason}")
+        else:
+            record_not_applied(attributes, attribute, [f"not applied: {attribute}: {reason}"])
     return {}
 
 
@@ -165,8 +170,11 @@ class SchemaElementProcessor(AsyncBaseCommandProcessor):
             if author not in (None, "", []) and not props.get("authors"):
                 props["authors"] = author if isinstance(author, list) else [author]
             if _v(attributes, "Is Deprecated") not in (None, ""):
-                record_not_applied(attributes, "Is Deprecated", [
-                    "not applied: Is Deprecated: SchemaTypeProperties has no isDeprecated property"])
+                if is_spec_default(attributes, "Is Deprecated"):
+                    logger.debug("dropped default: Is Deprecated: SchemaTypeProperties has no isDeprecated property")
+                else:
+                    record_not_applied(attributes, "Is Deprecated", [
+                        "not applied: Is Deprecated: SchemaTypeProperties has no isDeprecated property"])
         complete_bundle_properties(props, attributes)
 
         if self.as_is_element:

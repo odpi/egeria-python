@@ -466,7 +466,8 @@ def get_element_by_name(egeria_client, element_type: str, element_name: str) -> 
         open_metadata_type_name = element_type
     else:
         open_metadata_type_name = None
-    details = egeria_client.get_elements_by_property_value(element_name, property_names, open_metadata_type_name)
+    details = egeria_client.get_elements_by_property_value(element_name, property_names, open_metadata_type_name,
+                                                         starts_with=False, ends_with=False, ignore_case=True)
     if isinstance(details, str):
         msg = f"{element_type} `{element_name}` not found in Egeria"
         print_msg("DEBUG-INFO", msg, debug_level)
