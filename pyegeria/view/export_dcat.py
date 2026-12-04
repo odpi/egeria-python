@@ -76,7 +76,6 @@ _FILE_TYPES = {
     "yaml": ("application/yaml", "YAML"), "yml": ("application/yaml", "YAML"),
 }
 
-_GUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", re.I)
 _MAX_PAGES = 1000  # a bound, never a silent truncation: reaching it is noted
 
 #: The relationships one Asset read asks Egeria for: only what the mapping uses, so a heavily
@@ -190,8 +189,9 @@ def _not_found(exc: BaseException) -> bool:
 
 
 def _read_scope(client: Any, scope: str) -> Dict[str, Any]:
-    """The scope collection, by GUID or qualifiedName (exact match)."""
-    if _GUID.match(scope):
+    """The scope collection, by GUID (plain or type-prefixed, "Collection-<uuid>") or qualifiedName (exact match)."""
+    from pyegeria.core.utils import is_guid_reference
+    if is_guid_reference(scope):
         found = client.get_collection_by_guid(scope, output_format="JSON", graph_query_depth=0)
         if isinstance(found, dict):
             return found
