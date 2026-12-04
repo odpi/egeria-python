@@ -7,7 +7,6 @@ This module contains the Data Discovery View Service client.
 
 from pyegeria.core._no_password import NO_PASSWORD, carried_password, password_as_given, resolve_password
 import asyncio
-import uuid
 from typing import Optional
 
 from typing import Unpack
@@ -32,7 +31,7 @@ from pyegeria.view.output_formatter import (
     populate_common_columns,
     overlay_additional_values,
 )
-from pyegeria.core.utils import dynamic_catch
+from pyegeria.core.utils import dynamic_catch, is_guid_reference
 from pyegeria.core.async_runner import run_sync
 
 
@@ -1775,12 +1774,11 @@ class DataDiscovery(ServerClient):
         return {"elementHeader": annotation.get("elementHeader", {}), "properties": props}
 
     async def _async_resolve_guid(self, name_or_guid: str, type_name: str) -> str:
-        """`name_or_guid` itself if it is a GUID, otherwise the GUID of the element with that name."""
-        try:
-            uuid.UUID(str(name_or_guid))
+        """`name_or_guid` itself if it is a GUID (plain or type-prefixed), otherwise the GUID of the element with that
+        name."""
+        if is_guid_reference(name_or_guid):
             return name_or_guid
-        except ValueError:
-            return await self._async_get_guid_for_name(name_or_guid, type_name=type_name)
+        return await self._async_get_guid_for_name(name_or_guid, type_name=type_name)
 
     def _generate_security_output(self, elements: list[dict], output_format: str,
                                   report_spec: str | dict, **kwargs) -> list | str:
