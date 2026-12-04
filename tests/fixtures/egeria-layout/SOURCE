@@ -1,0 +1,12 @@
+Request bodies for the Egeria directory layout types, taken from the `.http` sample collections in odpi/egeria
+main at c1bea4b08baf9ba3b9a16ba0a621f03a0745ca5b (2026-12-04):
+
+  create_layout_standard_rule.json     view-server-generic-services/governance-officer/Egeria-api-governance-officer.http,
+                                       "# @name createLayoutStandardRule (with parent)" (line 542)
+  create_directory_schema_type.json    view-server-generic-services/schema-maker/Egeria-api-schema-maker.http,
+                                       "# @name createDirectorySchemaType" (line 105)
+  create_path_segment_attribute.json   view-server-generic-services/schema-maker/Egeria-api-schema-maker.http,
+                                       "# @name createPathSegmentAttribute" (line 491)
+
+Only the JSON body of each request is kept, with {{$isoTimestamp}} replaced by 2026-12-04T12:00:00Z. The samples
+carry no host, user or path: their placeholders ("add guid here", ...) are kept as they are.

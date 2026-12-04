@@ -1,0 +1,379 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+"""Directory layouts as plain dicts: the shape pyegeria reads from Egeria and writes to it.
+
+A layout is the tree of path segments of a DirectorySchemaType (see pyegeria.core.egeria_layout_names). At the
+pyegeria boundary it is a plain dict, built and read here without any I/O apart from the read helpers at the end:
+
+    {
+      "schemaType": {"guid", "qualifiedName", "displayName", "description", "versionIdentifier",
+                     "additionalProperties"},
+      "rule": {"guid", "qualifiedName", "displayName", "enforcementMode", "additionalProperties"} | None,
+      "binding": [{"folderGuid", "folderQualifiedName", "via": "Schema" | "GovernedBy"}],   # a folder's layout only
+      "segments": [
+        {"position", "segmentType", "namePattern", "required", "multiple", "artifactRole", "qualifiedName",
+         "displayName", "guid", "additionalProperties", "children": [...same shape...]}
+      ]
+    }
+
+Keys always come in this order. A key whose value Egeria did not return is left out, and nothing is defaulted:
+``required`` and ``multiple`` are reported as stored. Segments are ordered as Egeria's folder survey orders them:
+by ``position`` (missing, or 0 and below, last), then ``segmentType``, then ``namePattern``. Without GUIDs
+(``include_guids=False``) the dict is also the input shape for writing a layout.
+
+A layout can also be written as text in Egeria's own template grammar, one path per line, as the folder survey
+proposes it and the adopt action accepts it::
+
+    run_{n:\\d+}/ [multiple]
+    run_{n:\\d+}/report.pdf
+    run_{n:\\d+}/notes.txt [optional] [role=notes]
+
+A line that ends in ``/`` is a directory; ``[optional]``, ``[multiple]`` and ``[role=...]`` describe the last
+segment of the path; blank lines and lines starting with ``#`` are ignored. :func:`template_to_segments` and
+:func:`segments_to_template` convert between the two, as Egeria's DirectoryLayout.fromTemplate and toTemplate do.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Iterable, Optional
+
+from pyegeria.core import egeria_layout_names as names
+from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
+
+SCHEMA_TYPE_KEYS = ("guid", "qualifiedName", "displayName", "description", "versionIdentifier",
+                    "additionalProperties")
+RULE_KEYS = ("guid", "qualifiedName", "displayName", "enforcementMode", "additionalProperties")
+SEGMENT_KEYS = ("position", "segmentType", "namePattern", "required", "multiple", "artifactRole", "qualifiedName",
+                "displayName", "guid", "additionalProperties", "children")
+#: The keys a segment may carry when it is written (position and guid are given by the tree, not the caller).
+SEGMENT_INPUT_KEYS = frozenset(SEGMENT_KEYS)
+
+_FLAG = re.compile(r"\s+\[(optional|multiple|role=[^\]]*)]\s*$")
+
+
+# --- Checks ------------------------------------------------------------------------------------------------
+
+def split_path(path: str) -> list[str]:
+    """The segment names of a template path: split at ``/`` outside ``{...}``, empty names dropped."""
+    out: list[str] = []
+    current: list[str] = []
+    depth = 0
+    for ch in path:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+        if ch == "/" and depth <= 0:
+            if current:
+                out.append("".join(current))
+                current = []
+        else:
+            current.append(ch)
+    if current:
+        out.append("".join(current))
+    return out
+
+
+def check_name_pattern(pattern: Any, method: str) -> None:
+    """Refuse a name pattern Egeria's folder survey could not use: empty, a ``{`` not closed with ``}``, or a
+    ``/`` outside a variable (one segment is one name)."""
+    if not isinstance(pattern, str) or not pattern.strip():
+        refuse(method, f"{method}: a path segment needs a namePattern (literal text with optional {{name}} or "
+                       f"{{name:regex}} variables).")
+    depth = 0
+    for ch in pattern:
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth < 0:
+                refuse(method, f"{method}: the name pattern {pattern!r} closes a variable that was not opened.")
+        elif ch == "/" and depth == 0:
+            refuse(method, f"{method}: the name pattern {pattern!r} holds a '/'; a segment is one name, and "
+                           f"the levels of a path are nested segments.")
+    if depth != 0:
+        refuse(method, f"{method}: the name pattern {pattern!r} has a variable that is not closed with }}.")
+
+
+def check_segment_type(segment_type: Any, method: str) -> None:
+    if segment_type not in names.SEGMENT_TYPES:
+        refuse(method, f"{method}: segmentType must be one of {', '.join(names.SEGMENT_TYPES)}, "
+                       f"not {segment_type!r}.")
+
+
+def check_enforcement_mode(mode: Any, method: str) -> None:
+    if mode is not None and mode not in names.ENFORCEMENT_MODES:
+        refuse(method, f"{method}: enforcementMode must be one of {', '.join(names.ENFORCEMENT_MODES)}, "
+                       f"not {mode!r}.")
+
+
+def check_position(position: Any, method: str) -> None:
+    if type(position) is not int or position < 1:
+        refuse(method, f"{method}: position must be an int of 1 or more (it orders the segments of one "
+                       f"parent), not {position!r}.")
+
+
+def check_segments(segments: Any, method: str, where: str = "segments") -> None:
+    """Refuse a segment tree that cannot be written: not a list of dicts, an unknown key, a bad segmentType or
+    namePattern, a file with children, a non-bool required or multiple, or two siblings with the same type and
+    pattern (Egeria's template parser would merge them)."""
+    if not isinstance(segments, list):
+        refuse(method, f"{method}: {where} must be a list of segments, not {type(segments).__name__}.")
+    seen: set[tuple[str, str]] = set()
+    for i, seg in enumerate(segments):
+        at = f"{where}[{i}]"
+        if not isinstance(seg, dict):
+            refuse(method, f"{method}: {at} must be a dict, not {type(seg).__name__}.")
+        unknown = sorted(set(seg) - SEGMENT_INPUT_KEYS)
+        if unknown:
+            refuse(method, f"{method}: {at} has keys a path segment does not have: {', '.join(unknown)}. "
+                           f"A segment has: {', '.join(SEGMENT_KEYS)}.")
+        check_segment_type(seg.get("segmentType"), method)
+        check_name_pattern(seg.get("namePattern"), method)
+        for key in ("required", "multiple"):
+            if seg.get(key) is not None and type(seg[key]) is not bool:
+                refuse(method, f"{method}: {at}.{key} must be true or false, not {seg[key]!r}.")
+        if seg.get("artifactRole") is not None and not isinstance(seg["artifactRole"], str):
+            refuse(method, f"{method}: {at}.artifactRole must be a string.")
+        if seg.get("additionalProperties") is not None and not isinstance(seg["additionalProperties"], dict):
+            refuse(method, f"{method}: {at}.additionalProperties must be a map of strings.")
+        if seg.get("position") is not None:
+            check_position(seg["position"], method)
+        pair = (seg["segmentType"], seg["namePattern"])
+        if pair in seen:
+            refuse(method, f"{method}: {at} repeats the {pair[0]} {pair[1]!r} of an earlier sibling.")
+        seen.add(pair)
+        children = seg.get("children") or []
+        if children and seg["segmentType"] == "file":
+            refuse(method, f"{method}: {at} is a file and cannot have children.")
+        if children:
+            check_segments(children, method, f"{at}.children")
+
+
+# --- Order and names ---------------------------------------------------------------------------------------
+
+def segment_sort_key(segment: dict) -> tuple:
+    """The folder survey's order: position (missing, 0 or below: last), then segmentType, then namePattern."""
+    position = segment.get("position")
+    rank = position if isinstance(position, int) and position > 0 else 2 ** 31 - 1
+    return rank, segment.get("segmentType") or "", segment.get("namePattern") or ""
+
+
+def segment_path(parent_path: str, segment: dict) -> str:
+    """The path of a segment within its layout: ``parent/`` plus its name, with ``/`` after a directory."""
+    return parent_path + segment["namePattern"] + ("/" if segment.get("segmentType") == "directory" else "")
+
+
+def segment_qualified_name(schema_type_qualified_name: str, path: str) -> str:
+    """``<schema type qualifiedName>::<path>``, as Egeria's adopt action names a segment."""
+    return f"{schema_type_qualified_name}::{path}"
+
+
+# --- The template grammar ----------------------------------------------------------------------------------
+
+def template_to_segments(template: Optional[str], method: str = "template_to_segments") -> list[dict]:
+    """The segment tree of a layout written in Egeria's template grammar (see the module docstring).
+
+    Each segment is ``{"segmentType", "namePattern", "required", "multiple"[, "artifactRole"][, "children"]}``.
+    A directory a line passes through without naming it last keeps required true and multiple false, as in
+    Egeria. Positions are not given: the order of the lines is the order of the list."""
+    root: list[dict] = []
+    if template is None:
+        return root
+    for raw in template.splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        optional = multiple = False
+        role: Optional[str] = None
+        m = _FLAG.search(line)
+        while m:
+            flag = m.group(1)
+            if flag == "optional":
+                optional = True
+            elif flag == "multiple":
+                multiple = True
+            else:
+                role = flag[len("role="):].strip()
+            line = line[:m.start()]
+            m = _FLAG.search(line)
+        last_is_directory = line.endswith("/")
+        parts = split_path(line)
+        if not parts:
+            refuse(method, f"{method}: the template line {raw!r} has no path.")
+        siblings = root
+        for i, part in enumerate(parts):
+            last = i == len(parts) - 1
+            seg_type = "file" if (last and not last_is_directory) else "directory"
+            check_name_pattern(part, method)
+            seg = next((s for s in siblings if s["segmentType"] == seg_type and s["namePattern"] == part), None)
+            if seg is None:
+                seg = {"segmentType": seg_type, "namePattern": part, "required": True, "multiple": False}
+                siblings.append(seg)
+            if last:
+                seg["required"] = not optional
+                seg["multiple"] = multiple
+                if role:
+                    seg["artifactRole"] = role
+            if seg_type == "directory":
+                siblings = seg.setdefault("children", [])
+    _drop_empty_children(root)
+    return root
+
+
+def _drop_empty_children(segments: list[dict]) -> None:
+    for seg in segments:
+        if "children" in seg:
+            if seg["children"]:
+                _drop_empty_children(seg["children"])
+            else:
+                del seg["children"]
+
+
+def segments_to_template(segments: Iterable[dict], parent_path: str = "") -> str:
+    """The segment tree as Egeria's template text, one line per segment, in the order given. A missing
+    ``required`` is written as required (Egeria's default) and a missing ``multiple`` as single."""
+    lines: list[str] = []
+    for seg in segments:
+        path = segment_path(parent_path, seg)
+        line = path
+        if seg.get("required") is False:
+            line += " [optional]"
+        if seg.get("multiple") is True:
+            line += " [multiple]"
+        if seg.get("artifactRole") is not None:
+            line += f" [role={seg['artifactRole']}]"
+        lines.append(line + "\n")
+        if seg.get("segmentType") == "directory" and seg.get("children"):
+            lines.append(segments_to_template(seg["children"], path))
+    return "".join(lines)
+
+
+# --- Elements as dicts -------------------------------------------------------------------------------------
+
+def element_guid(element: dict) -> Optional[str]:
+    return ((element or {}).get("elementHeader") or {}).get("guid")
+
+
+def element_type(element: dict) -> str:
+    return (((element or {}).get("elementHeader") or {}).get("type") or {}).get("typeName", "")
+
+
+def element_super_types(element: dict) -> tuple[str, ...]:
+    return tuple((((element or {}).get("elementHeader") or {}).get("type") or {}).get("superTypeNames") or ())
+
+
+def is_type(element: dict, type_name: str) -> bool:
+    """The element is of `type_name` or a subtype of it (as far as its header says)."""
+    return element_type(element) == type_name or type_name in element_super_types(element)
+
+
+def element_properties(element: dict) -> dict:
+    return (element or {}).get("properties") or {}
+
+
+def relationship_properties(element: dict) -> dict:
+    return ((element or {}).get("relatedBy") or {}).get("relationshipProperties") or {}
+
+
+def _picked(source: dict, keys: Iterable[str], guid: Optional[str], include_guids: bool) -> dict:
+    out: dict = {}
+    for key in keys:
+        if key == "guid":
+            if include_guids and guid:
+                out["guid"] = guid
+            continue
+        if source.get(key) is not None:
+            out[key] = source[key]
+    return out
+
+
+def schema_type_dict(element: dict, include_guids: bool = True) -> dict:
+    return _picked(element_properties(element), SCHEMA_TYPE_KEYS, element_guid(element), include_guids)
+
+
+def rule_dict(element: dict, include_guids: bool = True) -> dict:
+    return _picked(element_properties(element), RULE_KEYS, element_guid(element), include_guids)
+
+
+def segment_dict(element: dict, children: list[dict], include_guids: bool = True) -> dict:
+    """One segment of the export dict: the element's own properties, its link's position, its children."""
+    props = dict(element_properties(element))
+    position = relationship_properties(element).get("position")
+    if position is not None:
+        props["position"] = position
+    out = _picked(props, [k for k in SEGMENT_KEYS if k != "children"], element_guid(element), include_guids)
+    if children:
+        out["children"] = children
+    return out
+
+
+def layout_dict(schema_type: dict, segments: list[dict], rule: Optional[dict] = None,
+                binding: Optional[list[dict]] = None, include_guids: bool = True) -> dict:
+    """The export dict, keys in order (see the module docstring)."""
+    out: dict = {"schemaType": schema_type_dict(schema_type, include_guids),
+                 "rule": rule_dict(rule, include_guids) if rule else None}
+    if binding is not None:
+        out["binding"] = [{k: v for k, v in b.items() if include_guids or k != "folderGuid"} for b in binding]
+    out["segments"] = segments
+    return out
+
+
+# --- Reads (the only I/O here) -----------------------------------------------------------------------------
+
+RELATED_PAGE_SIZE = 100
+RELATED_MAX_PAGES = 100
+
+
+async def async_related(client: Any, guid: str, relationship: str, start_at_end: int = 1) -> list[dict]:
+    """Every element related to `guid` by `relationship`, read page by page from Classification Explorer.
+    Egeria's not-found (nothing related) is an empty list."""
+    from pyegeria.core._exceptions import PyegeriaNotFoundException
+    url = e64_url(client.platform_url, client.view_server, names.RELATED_ELEMENTS, elementGUID=guid,
+                  relationshipTypeName=relationship, startingAtEnd=str(start_at_end))
+    out: list[dict] = []
+    for page in range(RELATED_MAX_PAGES):
+        body = {"class": "ResultsRequestBody", "startFrom": page * RELATED_PAGE_SIZE, "pageSize": RELATED_PAGE_SIZE}
+        try:
+            response = await client._async_make_request("POST", url, body)
+        except PyegeriaNotFoundException:
+            break
+        elements = (response.json() or {}).get("elementList") or []
+        out.extend(e for e in elements if isinstance(e, dict))
+        if len(elements) < RELATED_PAGE_SIZE:
+            break
+    else:
+        refuse("async_related", f"async_related: more than {RELATED_PAGE_SIZE * RELATED_MAX_PAGES} elements are "
+                                f"related to {guid} by {relationship}; the layout was not read.")
+    return out
+
+
+async def async_retrieve(client: Any, path: str, **guids: str) -> Optional[dict]:
+    """One element by GUID through a ``…/retrieve`` path; None when Egeria has no such element."""
+    from pyegeria.core._exceptions import PyegeriaNotFoundException
+    url = e64_url(client.platform_url, client.view_server, path, **guids)
+    try:
+        response = await client._async_make_request("POST", url, {"class": "GetRequestBody"})
+    except PyegeriaNotFoundException:
+        return None
+    element = (response.json() or {}).get("element")
+    return element if isinstance(element, dict) else None
+
+
+async def async_segment_tree(client: Any, parent_guid: str, relationship: str, include_guids: bool = True,
+                             _seen: Optional[set] = None) -> list[dict]:
+    """The PathSegmentAttributes below a schema type (AttributeForSchema) or a segment (NestedSchemaAttribute),
+    each with its children, in the folder survey's order. A segment reached twice is read once."""
+    seen = _seen if _seen is not None else set()
+    segments: list[dict] = []
+    for element in await async_related(client, parent_guid, relationship):
+        if not is_type(element, names.PATH_SEGMENT_ATTRIBUTE):
+            continue
+        guid = element_guid(element)
+        if guid in seen:
+            continue
+        seen.add(guid)
+        children = await async_segment_tree(client, guid, names.NESTED_SCHEMA_ATTRIBUTE, include_guids, seen)
+        segments.append(segment_dict(element, children, include_guids))
+    segments.sort(key=segment_sort_key)
+    return segments

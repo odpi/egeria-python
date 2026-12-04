@@ -32,6 +32,11 @@ from pyegeria.view.output_formatter import (
     overlay_additional_values,
 )
 from pyegeria.core.utils import dynamic_catch, is_guid_reference
+from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
+from pyegeria.core import directory_layout as dl
+from pyegeria.core import egeria_layout_names as layout
+from pyegeria.core._exceptions import PyegeriaNotFoundException
+from pyegeria.core.egeria_layout_gate import async_require_layout_types
 from pyegeria.core.async_runner import run_sync
 
 
@@ -2103,3 +2108,73 @@ class DataDiscovery(ServerClient):
     def detach_request_for_action_target(self, annotation_guid: str, element_guid: str, body: Optional[dict | DeleteRelationshipRequestBody] = None) -> None:
         """Detach a request for action target."""
         run_sync(self._async_detach_request_for_action_target(annotation_guid, element_guid, body))
+
+    #
+    # Directory layout results (see pyegeria.core.egeria_layout_names). A folder survey writes them; pyegeria only
+    # reads them, and returns each annotation's properties as Egeria returned them.
+    #
+
+    async def _layout_annotations(self, type_name: str, method: str, folder_guid: Optional[str],
+                                  survey_report_guid: Optional[str], start_from: int, page_size: int) -> list[dict]:
+        if (folder_guid is None) == (survey_report_guid is None):
+            refuse(method, f"{method}: give a folder_guid or a survey_report_guid, not both or neither.")
+        await async_require_layout_types(self, method)
+        if folder_guid is not None:
+            url = e64_url(self.platform_url, self.view_server, layout.ASSOCIATED_ANNOTATIONS, elementGUID=folder_guid)
+        else:
+            url = e64_url(self.platform_url, self.view_server, layout.NEW_ANNOTATIONS,
+                          surveyReportGUID=survey_report_guid)
+        body = {"class": "ResultsRequestBody", "metadataElementTypeName": type_name, "startFrom": start_from,
+                "pageSize": page_size}
+        try:
+            response = await self._async_make_request("POST", url, body)
+        except PyegeriaNotFoundException:
+            return []
+        out = []
+        for element in (response.json() or {}).get("elementList") or []:
+            if dl.is_type(element, type_name):
+                out.append({"guid": dl.element_guid(element), "typeName": dl.element_type(element),
+                            "properties": dl.element_properties(element)})
+        return out
+
+    @dynamic_catch
+    async def _async_get_layout_conformance(self, folder_guid: Optional[str] = None, *,
+                                            survey_report_guid: Optional[str] = None, start_from: int = 0,
+                                            page_size: int = 100) -> list[dict]:
+        """The DirectoryStructureAnnotations a folder survey wrote: a conformance score for a folder with a layout,
+        or a proposed layout for one without. Async version.
+
+        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties"}``, the
+        properties as Egeria returned them (conformanceScore, proposedTemplate, homogeneity, annotationType,
+        jsonProperties, ...). An empty list when there are none.
+        """
+        return await self._layout_annotations(layout.DIRECTORY_STRUCTURE_ANNOTATION, "get_layout_conformance",
+                                              folder_guid, survey_report_guid, start_from, page_size)
+
+    @dynamic_catch
+    def get_layout_conformance(self, folder_guid: Optional[str] = None, *, survey_report_guid: Optional[str] = None,
+                               start_from: int = 0, page_size: int = 100) -> list[dict]:
+        """The DirectoryStructureAnnotations a folder survey wrote. See `_async_get_layout_conformance`."""
+        return run_sync(self._async_get_layout_conformance(folder_guid, survey_report_guid=survey_report_guid,
+                                                           start_from=start_from, page_size=page_size))
+
+    @dynamic_catch
+    async def _async_get_path_violations(self, folder_guid: Optional[str] = None, *,
+                                         survey_report_guid: Optional[str] = None, start_from: int = 0,
+                                         page_size: int = 100) -> list[dict]:
+        """The PathViolationAnnotations a folder survey wrote for a folder whose layout standard is enforced.
+        Async version.
+
+        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties"}``, the
+        properties as Egeria returned them: ruleViolated, offendingPath, expectedPattern, actionRequested and
+        actionProperties, untouched. pyegeria does not read a violation kind or an identity out of them.
+        """
+        return await self._layout_annotations(layout.PATH_VIOLATION_ANNOTATION, "get_path_violations",
+                                              folder_guid, survey_report_guid, start_from, page_size)
+
+    @dynamic_catch
+    def get_path_violations(self, folder_guid: Optional[str] = None, *, survey_report_guid: Optional[str] = None,
+                            start_from: int = 0, page_size: int = 100) -> list[dict]:
+        """The PathViolationAnnotations a folder survey wrote. See `_async_get_path_violations`."""
+        return run_sync(self._async_get_path_violations(folder_guid, survey_report_guid=survey_report_guid,
+                                                        start_from=start_from, page_size=page_size))

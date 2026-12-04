@@ -1,0 +1,61 @@
+{
+  "class": "NewElementRequestBody",
+  "anchorGUID": "add guid here",
+  "isOwnAnchor": false,
+  "parentGUID": "add guid here",
+  "parentRelationshipTypeName": "add type name here",
+  "parentRelationshipProperties": {
+    "class": "RelationshipElementProperties",
+    "propertyValueMap": {
+      "description": {
+        "class": "PrimitiveTypePropertyValue",
+        "typeName": "string",
+        "primitiveValue": "New description"
+      }
+    }
+  },
+  "parentAtEnd1": false,
+  "properties": {
+    "class": "LayoutStandardRuleProperties",
+    "domainIdentifier": 0,
+    "qualifiedName": "add unique name here",
+    "displayName": "add short name here",
+    "summary": "add summary here",
+    "description": "add description here",
+    "scope": "add scope of effect for this definition",
+    "importance": "add importance for this definition",
+    "implications": [],
+    "implementationDescription": "Describe how this control will be implemented",
+    "enforcementMode": "enforced",
+    "outcomes": [],
+    "results": [],
+    "additionalProperties": {
+      "property1": "propertyValue1",
+      "property2": "propertyValue2"
+    },
+    "effectiveFrom": "2026-12-04T12:00:00Z",
+    "effectiveTo": "2026-12-04T12:00:00Z",
+    "legal": "add value here",
+    "identifier": "add value here",
+    "versionIdentifier": "add value here",
+    "category": "add value here",
+    "url": "add value here",
+    "fingerprint": "add value here",
+    "fingerprintAlgorithm": "add value here",
+    "hash": 0,
+    "hashAlgorithm": "add value here",
+    "authors": [
+      "add value here"
+    ],
+    "contentStatus": "DRAFT",
+    "userDefinedContentStatus": "add value here",
+    "usage": "add value here",
+    "typeName": "LayoutStandardRule",
+    "extendedProperties": {}
+  },
+  "externalSourceGUID": "add guid here",
+  "externalSourceName": "add qualified name here",
+  "effectiveTime": "2026-12-04T12:00:00Z",
+  "forLineage": false,
+  "forDuplicateProcessing": false
+}
