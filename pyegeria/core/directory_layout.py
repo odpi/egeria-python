@@ -338,7 +338,7 @@ async def async_related(client: Any, guid: str, relationship: str, start_at_end:
             response = await client._async_make_request("POST", url, body)
         except PyegeriaNotFoundException:
             break
-        elements = (response.json() or {}).get("elementList") or []
+        elements = (response.json() or {}).get(names.ROOT_ELEMENTS_LIST_KEY) or []
         out.extend(e for e in elements if isinstance(e, dict))
         if len(elements) < RELATED_PAGE_SIZE:
             break

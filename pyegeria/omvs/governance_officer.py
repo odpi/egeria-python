@@ -5122,7 +5122,7 @@ class GovernanceOfficer(ServerClient):
                 body)
         except PyegeriaNotFoundException:
             return []
-        return [dl.rule_dict(e) for e in (response.json() or {}).get("elementList") or []
+        return [dl.rule_dict(e) for e in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []
                 if dl.is_type(e, layout.LAYOUT_STANDARD_RULE)]
 
     @dynamic_catch

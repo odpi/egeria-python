@@ -132,3 +132,10 @@ RELATED_ELEMENTS = ("classification-explorer/elements/{elementGUID}/by-relations
                     "?startingAtEnd={startingAtEnd}")
 
 TYPE_DEF_BY_NAME = f"{VALID_METADATA}/open-metadata-types/name/{{typeName}}"
+
+# --- Response keys --------------------------------------------------------------------------------------------
+ROOT_ELEMENTS_LIST_KEY = "elements"
+"""The list field of Egeria's OpenMetadataRootElementsResponse. The by-name and by-search-string requests of Schema
+Maker and Governance Officer, Classification Explorer's by-relationship request, and Data Discovery's
+associated-annotations and new-annotations requests all answer with that class. The key is left out when nothing
+matches. Other responses may name their list differently: use this key only where the answer is that class."""
