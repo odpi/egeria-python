@@ -247,7 +247,7 @@ async def test_a_rule_update_sends_only_what_changes(monkeypatch):
 @pytest.mark.asyncio
 async def test_find_rules_keeps_only_rules(monkeypatch):
     calls: list = []
-    answers = {_url(n.GOVERNANCE_DEFINITIONS_BY_SEARCH_STRING): {"elementList": [
+    answers = {_url(n.GOVERNANCE_DEFINITIONS_BY_SEARCH_STRING): {"elements": [
         _element("r1", n.LAYOUT_STANDARD_RULE, qualifiedName="LayoutStandardRule::a", enforcementMode="enforced"),
         _element("p1", "NamingStandardRule", qualifiedName="NamingStandard::b")]}}
     client = _client(GovernanceOfficer, calls, monkeypatch, answers)
@@ -408,18 +408,18 @@ def _layout_answers():
         _url(n.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=ST): {"element": _element(
             ST, n.DIRECTORY_SCHEMA_TYPE, qualifiedName="DirectorySchemaType::runs", displayName="Runs",
             additionalProperties={"source": "s", "hash": "sha256:00"})},
-        _related(ST, n.IMPLEMENTED_BY, 2): {"elementList": [_element(
+        _related(ST, n.IMPLEMENTED_BY, 2): {"elements": [_element(
             "r-1", n.LAYOUT_STANDARD_RULE, qualifiedName="LayoutStandardRule::runs", enforcementMode="advisory")]},
-        _related(ST, n.ATTRIBUTE_FOR_SCHEMA): {"elementList": [
+        _related(ST, n.ATTRIBUTE_FOR_SCHEMA): {"elements": [
             _element("s-readme", seg, 2, segmentType="file", namePattern="README.md", required=False),
             _element("s-run", seg, 1, segmentType="directory", namePattern="run_{n:\\d+}", multiple=True),
             _element("s-other", "SchemaAttribute", 3, namePattern="not a segment")]},
-        _related("s-run", n.NESTED_SCHEMA_ATTRIBUTE): {"elementList": [
+        _related("s-run", n.NESTED_SCHEMA_ATTRIBUTE): {"elements": [
             _element("s-out", seg, None, segmentType="file", namePattern="output.log"),
             _element("s-report", seg, 1, segmentType="file", namePattern="report.pdf", artifactRole="report")]},
         _related("s-readme", n.NESTED_SCHEMA_ATTRIBUTE): PyegeriaNotFoundException(None),
-        _related("s-out", n.NESTED_SCHEMA_ATTRIBUTE): {"elementList": []},
-        _related("s-report", n.NESTED_SCHEMA_ATTRIBUTE): {"elementList": []},
+        _related("s-out", n.NESTED_SCHEMA_ATTRIBUTE): {"elements": []},
+        _related("s-report", n.NESTED_SCHEMA_ATTRIBUTE): {"elements": []},
     }
 
 
@@ -455,8 +455,8 @@ async def test_an_export_without_guids_has_none(monkeypatch):
 async def test_a_layout_is_found_by_its_qualified_name(monkeypatch):
     calls: list = []
     answers = _layout_answers()
-    answers[_url(n.SCHEMA_TYPES_BY_NAME)] = {"elementList": [answers[_url(n.SCHEMA_TYPE_RETRIEVE,
-                                                                           schemaTypeGUID=ST)]["element"]]}
+    answers[_url(n.SCHEMA_TYPES_BY_NAME)] = {"elements": [answers[_url(n.SCHEMA_TYPE_RETRIEVE,
+                                                                        schemaTypeGUID=ST)]["element"]]}
     client = _client(SchemaMaker, calls, monkeypatch, answers)
 
     got = await client._async_get_directory_layout("DirectorySchemaType::runs")
@@ -485,9 +485,9 @@ async def test_a_typed_guid_is_read_by_guid_not_by_name(monkeypatch):
 async def test_a_folders_own_layout_wins_over_its_rule(monkeypatch):
     calls: list = []
     answers = _layout_answers()
-    answers[_related("folder-1", n.SCHEMA)] = {"elementList": [_element(ST, n.DIRECTORY_SCHEMA_TYPE,
-                                                                        qualifiedName="DirectorySchemaType::runs")]}
-    answers[_related("folder-1", n.GOVERNED_BY, 0)] = {"elementList": [_element(
+    answers[_related("folder-1", n.SCHEMA)] = {"elements": [_element(ST, n.DIRECTORY_SCHEMA_TYPE,
+                                                                     qualifiedName="DirectorySchemaType::runs")]}
+    answers[_related("folder-1", n.GOVERNED_BY, 0)] = {"elements": [_element(
         "r-1", n.LAYOUT_STANDARD_RULE, qualifiedName="LayoutStandardRule::runs")]}
     answers[_url(n.ELEMENT_BY_GUID, elementGUID="folder-1")] = {"element": _element(
         "folder-1", "FileFolder", qualifiedName="Folder::runs")}
@@ -506,9 +506,9 @@ async def test_a_folder_governed_by_a_rule_gets_the_rules_layout(monkeypatch):
     calls: list = []
     answers = _layout_answers()
     answers[_related("folder-1", n.SCHEMA)] = PyegeriaNotFoundException(None)
-    answers[_related("folder-1", n.GOVERNED_BY, 0)] = {"elementList": [_element(
+    answers[_related("folder-1", n.GOVERNED_BY, 0)] = {"elements": [_element(
         "r-1", n.LAYOUT_STANDARD_RULE, qualifiedName="LayoutStandardRule::runs")]}
-    answers[_related("r-1", n.IMPLEMENTED_BY)] = {"elementList": [_element(
+    answers[_related("r-1", n.IMPLEMENTED_BY)] = {"elements": [_element(
         ST, n.DIRECTORY_SCHEMA_TYPE, qualifiedName="DirectorySchemaType::runs")]}
     answers[_url(n.ELEMENT_BY_GUID, elementGUID="folder-1")] = PyegeriaNotFoundException(None)
     client = _client(SchemaMaker, calls, monkeypatch, answers)
@@ -523,8 +523,8 @@ async def test_a_folder_governed_by_a_rule_gets_the_rules_layout(monkeypatch):
 @pytest.mark.asyncio
 async def test_a_folder_with_no_layout_has_none(monkeypatch):
     calls: list = []
-    answers = {_related("folder-1", n.SCHEMA): {"elementList": []},
-               _related("folder-1", n.GOVERNED_BY, 0): {"elementList": []}}
+    answers = {_related("folder-1", n.SCHEMA): {"elements": []},
+               _related("folder-1", n.GOVERNED_BY, 0): {"elements": []}}
     client = _client(SchemaMaker, calls, monkeypatch, answers)
 
     assert await client._async_get_folder_layout("folder-1") is None
@@ -540,7 +540,7 @@ async def test_violations_pass_their_action_properties_through_untouched(monkeyp
                          ruleViolated="LayoutStandardRule::runs", offendingPath="/data/runs/run_7/x.tmp",
                          expectedPattern="run_{n:\\d+}/", actionRequested="Unexpected or badly named file",
                          actionProperties=action_properties)
-    answers = {_url(n.ASSOCIATED_ANNOTATIONS, elementGUID="folder-1"): {"elementList": [
+    answers = {_url(n.ASSOCIATED_ANNOTATIONS, elementGUID="folder-1"): {"elements": [
         violation, _element("d-1", n.DIRECTORY_STRUCTURE_ANNOTATION, conformanceScore=86)]}}
     client = _client(DataDiscovery, calls, monkeypatch, answers)
 
@@ -554,7 +554,7 @@ async def test_violations_pass_their_action_properties_through_untouched(monkeyp
 @pytest.mark.asyncio
 async def test_conformance_is_read_from_one_survey_report(monkeypatch):
     calls: list = []
-    answers = {_url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"): {"elementList": [
+    answers = {_url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"): {"elements": [
         _element("d-1", n.DIRECTORY_STRUCTURE_ANNOTATION, conformanceScore=86, annotationType="x")]}}
     client = _client(DataDiscovery, calls, monkeypatch, answers)
 
@@ -574,6 +574,126 @@ async def test_results_need_a_folder_or_a_report(kwargs, monkeypatch):
         await client._async_get_path_violations(**kwargs)
 
     assert calls == []
+
+
+# --- The list key of each read ---------------------------------------------------------------------------------
+# Every list read here answers with Egeria's OpenMetadataRootElementsResponse, whose list field is "elements" (and is
+# left out when nothing matches). Each test answers once under "elements" and once under "elementList" only: the
+# first is read, the second is not.
+
+def _as(key, *elements):
+    return {"class": "OpenMetadataRootElementsResponse", "relatedHTTPCode": 200, key: list(elements)}
+
+
+@pytest.mark.asyncio
+async def test_related_elements_read_from_open_metadata_root_elements_response(monkeypatch):
+    # POST classification-explorer/elements/{elementGUID}/by-relationship/{relationshipTypeName}
+    layout = _element(ST, n.DIRECTORY_SCHEMA_TYPE, qualifiedName="DirectorySchemaType::runs")
+    for key, expected in (("elements", [layout]), ("elementList", [])):
+        calls: list = []
+        client = _client(SchemaMaker, calls, monkeypatch, {_related("folder-1", n.SCHEMA): _as(key, layout)})
+
+        assert await dl.async_related(client, "folder-1", n.SCHEMA) == expected, key
+
+
+@pytest.mark.asyncio
+async def test_schema_type_by_name_reads_open_metadata_root_elements_response(monkeypatch):
+    # POST schema-maker/schema-types/by-name
+    layout = _element(ST, n.DIRECTORY_SCHEMA_TYPE, qualifiedName="DirectorySchemaType::runs")
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, {_url(n.SCHEMA_TYPES_BY_NAME): _as("elements", layout)})
+    assert await client._layout_resolve_schema_type("DirectorySchemaType::runs", "test") == layout
+
+    client = _client(SchemaMaker, calls, monkeypatch, {_url(n.SCHEMA_TYPES_BY_NAME): _as("elementList", layout)})
+    with pytest.raises(PyegeriaException):
+        await client._layout_resolve_schema_type("DirectorySchemaType::runs", "test")
+
+
+@pytest.mark.asyncio
+async def test_find_directory_layouts_reads_open_metadata_root_elements_response(monkeypatch):
+    # POST schema-maker/schema-types/by-search-string
+    layout = _element(ST, n.DIRECTORY_SCHEMA_TYPE, qualifiedName="DirectorySchemaType::runs", displayName="Runs")
+    other = _element("s-1", "SchemaType", qualifiedName="SchemaType::other")
+    for key, expected in (("elements", [{"guid": ST, "qualifiedName": "DirectorySchemaType::runs",
+                                         "displayName": "Runs"}]), ("elementList", [])):
+        calls: list = []
+        client = _client(SchemaMaker, calls, monkeypatch,
+                         {_url(n.SCHEMA_TYPES_BY_SEARCH_STRING): _as(key, layout, other)})
+
+        assert await client._async_find_directory_layouts("runs") == expected, key
+        assert calls[-1]["body"]["searchString"] == "runs"
+        assert calls[-1]["body"]["metadataElementTypeName"] == n.DIRECTORY_SCHEMA_TYPE
+
+
+@pytest.mark.asyncio
+async def test_find_layout_standard_rules_reads_open_metadata_root_elements_response(monkeypatch):
+    # POST governance-officer/governance-definitions/by-search-string
+    rule = _element("r-1", n.LAYOUT_STANDARD_RULE, qualifiedName="LayoutStandardRule::runs", enforcementMode="enforced")
+    for key, expected in (("elements", [{"guid": "r-1", "qualifiedName": "LayoutStandardRule::runs",
+                                         "enforcementMode": "enforced"}]), ("elementList", [])):
+        calls: list = []
+        client = _client(GovernanceOfficer, calls, monkeypatch,
+                         {_url(n.GOVERNANCE_DEFINITIONS_BY_SEARCH_STRING): _as(key, rule)})
+
+        assert await client._async_find_layout_standard_rules("runs") == expected, key
+
+
+@pytest.mark.asyncio
+async def test_layout_conformance_by_folder_reads_open_metadata_root_elements_response(monkeypatch):
+    # POST data-discovery/elements/{elementGUID}/associated-annotations
+    score = _element("d-1", n.DIRECTORY_STRUCTURE_ANNOTATION, conformanceScore=86)
+    for key, expected in (("elements", [{"guid": "d-1", "typeName": n.DIRECTORY_STRUCTURE_ANNOTATION,
+                                         "properties": {"conformanceScore": 86}}]), ("elementList", [])):
+        calls: list = []
+        client = _client(DataDiscovery, calls, monkeypatch,
+                         {_url(n.ASSOCIATED_ANNOTATIONS, elementGUID="folder-1"): _as(key, score)})
+
+        assert await client._async_get_layout_conformance("folder-1") == expected, key
+
+
+@pytest.mark.asyncio
+async def test_path_violations_by_report_reads_open_metadata_root_elements_response(monkeypatch):
+    # POST data-discovery/survey-reports/{surveyReportGUID}/new-annotations
+    violation = _element("v-1", n.PATH_VIOLATION_ANNOTATION, offendingPath="/data/runs/x.tmp")
+    for key, expected in (("elements", [{"guid": "v-1", "typeName": n.PATH_VIOLATION_ANNOTATION,
+                                         "properties": {"offendingPath": "/data/runs/x.tmp"}}]), ("elementList", [])):
+        calls: list = []
+        client = _client(DataDiscovery, calls, monkeypatch,
+                         {_url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"): _as(key, violation)})
+
+        assert await client._async_get_path_violations(survey_report_guid="report-1") == expected, key
+
+
+NO_MATCH = {
+    "by-relationship": (SchemaMaker, _related("folder-1", n.SCHEMA),
+                        lambda c: dl.async_related(c, "folder-1", n.SCHEMA)),
+    "by-name": (SchemaMaker, _url(n.SCHEMA_TYPES_BY_NAME),
+                lambda c: c._layout_resolve_schema_type("DirectorySchemaType::none", "test")),
+    "schema-types-by-search-string": (SchemaMaker, _url(n.SCHEMA_TYPES_BY_SEARCH_STRING),
+                                      lambda c: c._async_find_directory_layouts("none")),
+    "governance-definitions-by-search-string": (GovernanceOfficer, _url(n.GOVERNANCE_DEFINITIONS_BY_SEARCH_STRING),
+                                                lambda c: c._async_find_layout_standard_rules("none")),
+    "associated-annotations": (DataDiscovery, _url(n.ASSOCIATED_ANNOTATIONS, elementGUID="folder-1"),
+                               lambda c: c._async_get_layout_conformance("folder-1")),
+    "new-annotations": (DataDiscovery, _url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"),
+                        lambda c: c._async_get_path_violations(survey_report_guid="report-1")),
+}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("endpoint", list(NO_MATCH))
+async def test_an_open_metadata_root_elements_response_without_its_list_is_nothing_found(endpoint, monkeypatch):
+    # OpenMetadataRootElementsResponse leaves "elements" out when nothing matches.
+    client_cls, url, call = NO_MATCH[endpoint]
+    calls: list = []
+    client = _client(client_cls, calls, monkeypatch, {url: {"class": "OpenMetadataRootElementsResponse",
+                                                            "relatedHTTPCode": 200}})
+    if endpoint == "by-name":
+        with pytest.raises(PyegeriaException):    # nothing has that name: refused in words, not a KeyError
+            await call(client)
+    else:
+        assert await call(client) == []
+    assert any(c["url"] == url for c in calls)
 
 
 # --- The template grammar --------------------------------------------------------------------------------------

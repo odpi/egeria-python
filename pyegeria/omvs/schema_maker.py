@@ -1350,7 +1350,7 @@ class SchemaMaker(ServerClient):
             try:
                 response = await self._async_make_request(
                     "POST", e64_url(self.platform_url, self.view_server, layout.SCHEMA_TYPES_BY_NAME), body)
-                found = [e for e in (response.json() or {}).get("elementList") or []
+                found = [e for e in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []
                          if dl.element_properties(e).get("qualifiedName") == schema_type]
             except PyegeriaNotFoundException:
                 found = []
@@ -1702,7 +1702,7 @@ class SchemaMaker(ServerClient):
                 "POST", e64_url(self.platform_url, self.view_server, layout.SCHEMA_TYPES_BY_SEARCH_STRING), body)
         except PyegeriaNotFoundException:
             return []
-        return [dl.schema_type_dict(e) for e in (response.json() or {}).get("elementList") or []
+        return [dl.schema_type_dict(e) for e in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []
                 if dl.is_type(e, layout.DIRECTORY_SCHEMA_TYPE)]
 
     @dynamic_catch

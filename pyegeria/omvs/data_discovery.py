@@ -2131,7 +2131,7 @@ class DataDiscovery(ServerClient):
         except PyegeriaNotFoundException:
             return []
         out = []
-        for element in (response.json() or {}).get("elementList") or []:
+        for element in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []:
             if dl.is_type(element, type_name):
                 out.append({"guid": dl.element_guid(element), "typeName": dl.element_type(element),
                             "properties": dl.element_properties(element)})
