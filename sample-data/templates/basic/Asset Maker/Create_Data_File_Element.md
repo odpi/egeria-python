@@ -1,0 +1,122 @@
+___
+
+## Create Data File Element
+> Create a Data File element (DataFile) from Egeria's Data File catalog template. Every placeholder the template declares is sent; a blank one is sent as null. Needs Egeria 6.4+. File Path Name is required by this command (shared attribute definition).
+
+### Display Name
+>	**Input Required**: True
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The common name of an element.
+
+>	**Alternative Labels**: "Term Name"
+
+
+### File Path Name
+>	**Input Required**: True
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Full path name of the file, e.g. 'data/myFile.csv'.
+
+
+### Resource Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Name of a resource.
+
+
+### Namespace Path
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The namespace path that qualifies the element's name within a larger naming hierarchy.
+
+
+### Description
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: A description.
+
+
+### Category
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: A user specified category name that can be used for example, to define product types or agreement types.
+
+>	**Alternative Labels**: Category Name
+
+
+### Qualified Name
+>	**Input Required**: False
+
+>	**Attribute Type**: QN
+
+>	**Description**: A unique qualified name for the element. Generated using the qualified name pattern  if not user specified.
+
+
+### Journal Entry
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: 
+
+
+### Version Identifier
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The version of the element
+
+>	**Alternative Labels**: Version
+
+>	**Default Value**: 1.0
+
+
+### Identifier
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: role identifier
+
+>	**Alternative Labels**: ID
+
+
+### GUID
+>	**Input Required**: False
+
+>	**Attribute Type**: GUID
+
+>	**Description**: A system generated unique identifier.
+
+>	**Alternative Labels**: Guid; guid
+
+
+### URL
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Link to supporting information
+
+
+### Search Keywords
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple List
+
+>	**Description**: Keywords to facilitate finding the element
+
+
+___

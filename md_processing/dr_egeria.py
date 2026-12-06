@@ -493,6 +493,10 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
     reg("Create UC Table Element", AssetMakerProcessor)
     reg("Create UC Function Element", AssetMakerProcessor)
     reg("Create UC Volume Element", AssetMakerProcessor)
+    # Asset Maker: Egeria's generic asset templates, one row each in asset_maker.GENERIC_TEMPLATES (needs 6.4+).
+    from md_processing.v2.asset_maker import GENERIC_TEMPLATES
+    for _template in GENERIC_TEMPLATES:
+        reg(_template.command, AssetMakerProcessor)
 
     # Schema Maker
     reg("Create Schema Type", SchemaElementProcessor)
