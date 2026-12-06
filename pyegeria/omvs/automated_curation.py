@@ -732,6 +732,72 @@ class AutomatedCuration(ServerClient):
         )
         return response
 
+    async def _async_check_catalog_template(self, technology_type: str, template_guid: str) -> None:
+        """Confirm that the named catalog template is registered for the technology type on this server.
+
+        Reads the technology type report (technology-types/by-name) and looks for template_guid among its
+        catalogTemplates; it never falls back to another template. A missing technology type or template raises
+        PyegeriaException naming the technology type and the Egeria release that adds the template.
+        """
+        details = await self._async_get_tech_type_detail(technology_type)
+        registered = []
+        if isinstance(details, dict):
+            for template in details.get("catalogTemplates") or []:
+                header = ((template or {}).get("relatedElement") or {}).get("elementHeader") or {}
+                registered.append(header.get("guid"))
+        if template_guid not in registered:
+            raise PyegeriaException(
+                response=f"The '{technology_type}' catalog template {template_guid} is not registered on this "
+                         f"Egeria server: creating a '{technology_type}' element from it needs Egeria 6.4+ "
+                         f"(generic asset templates). Nothing was created.",
+                context={"technology_type": technology_type, "template_guid": template_guid,
+                         "reason": "catalog template not registered for the technology type"},
+            )
+
+    async def _async_create_element_from_generic_template(self, technology_type: str, template_guid: str,
+                                                          placeholder_property_values: dict) -> str:
+        """Create an element from one of Egeria's generic asset templates. Async version.
+
+        Parameters
+        ----------
+        technology_type : str
+            The technology type the template is linked to, for example "Data Store".
+        template_guid : str
+            The template's fixed GUID. It must be among the technology type's catalog templates on the server;
+            otherwise PyegeriaException is raised before the create is sent ("needs Egeria 6.4+").
+        placeholder_property_values : dict
+            Every placeholder to send. A None value is sent as JSON null, not dropped and not turned into "":
+            the body is built as a TemplateRequestBody and sent through model_dump_json(exclude_none=True), which
+            drops None fields of the model but keeps None values inside this dict. Neither body_slimmer nor
+            _placeholder_values is used.
+
+        Returns
+        -------
+        str
+            The GUID of the new element.
+
+        Raises
+        ------
+        PyegeriaException
+            If the template is not registered for the technology type, or the create fails.
+        """
+        await self._async_check_catalog_template(technology_type, template_guid)
+        body = TemplateRequestBody(class_="TemplateRequestBody", template_guid=template_guid,
+                                   placeholder_property_values=dict(placeholder_property_values))
+        json_body = body.model_dump_json(exclude_none=True)
+        url = f"{self.ref_curation_command_base}/catalog-templates/new-element"
+        response = await self._async_make_request("POST", url, json_body, is_json=True)
+        return response.json().get("guid")
+
+    def create_element_from_generic_template(self, technology_type: str, template_guid: str,
+                                             placeholder_property_values: dict) -> str:
+        """Create an element from one of Egeria's generic asset templates.
+
+        See _async_create_element_from_generic_template for the parameters and the null handling.
+        """
+        return run_sync(self._async_create_element_from_generic_template(technology_type, template_guid,
+                                                                         placeholder_property_values))
+
     @staticmethod
     def _placeholder_values(values: dict) -> dict:
         """ISSUE-160: Egeria stores an unsent template placeholder as the literal ~{name}~, and body_slimmer
