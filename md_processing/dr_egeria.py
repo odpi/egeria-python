@@ -436,6 +436,11 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
     from md_processing.v2.egeria_6_4_other import register_other_6_4_processors
     register_other_6_4_processors(reg)
 
+    # Directory layouts: Layout Standard Rule (Governance Officer; overrides the family walker above),
+    # Directory Schema Type, Path Segment and the three layout views (Schema Maker).
+    from md_processing.v2.directory_layouts import register_directory_layout_processors
+    register_directory_layout_processors(reg)
+
     # Lineage Linker -- a dedicated Link/Update command pair per relationship
     # type (2026-09-16 split from one generic selector-attribute command triple
     # -- see lineage_linker.py's module docstring for why), plus one shared
