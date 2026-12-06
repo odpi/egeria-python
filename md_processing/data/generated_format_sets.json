@@ -195771,6 +195771,2304 @@
     "get_additional_props": null,
     "question_spec": null
   },
+  "Layout-Standard-Rule-DrE-Basic": {
+    "target_type": "Layout Standard Rule",
+    "heading": "Layout-Standard-Rule-DrE-Basic Attributes",
+    "description": "Auto-generated format for Layout Standard Rule (Create, Basic).",
+    "aliases": [],
+    "annotations": {},
+    "family": "Governance Officer",
+    "formats": [
+      {
+        "types": [
+          "LIST"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "types": [
+          "ALL"
+        ],
+        "attributes": [
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          }
+        ]
+      }
+    ],
+    "action": {
+      "function": "GovernanceOfficer.find_governance_definitions",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "LayoutStandardRule"
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
+    "get_additional_props": null,
+    "question_spec": null
+  },
+  "Layout-Standard-Rule-DrE-Advanced": {
+    "target_type": "Layout Standard Rule",
+    "heading": "Layout-Standard-Rule-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Layout Standard Rule (Create, Advanced).",
+    "aliases": [],
+    "annotations": {},
+    "family": "Governance Officer",
+    "formats": [
+      {
+        "types": [
+          "LIST"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Glossary Term",
+            "key": "semantic_definitions",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Confidence Classification",
+            "key": "confidence_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidence.confidenceLevel"
+          },
+          {
+            "name": "Confidentiality Classification",
+            "key": "confidentiality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidentiality.confidentialityLevel"
+          },
+          {
+            "name": "Criticality Classification",
+            "key": "criticality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Criticality.criticalityLevel"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Impact Classification",
+            "key": "impact_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Impact.severityLevel"
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Policy Management Point",
+            "key": "policy_management_point",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:PolicyManagementPoint.pointType"
+          },
+          {
+            "name": "Retention Classification",
+            "key": "retention_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Retention.retentionBasis"
+          },
+          {
+            "name": "Security Tags",
+            "key": "security_tags",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:SecurityTags.securityLabels"
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Glossary Term",
+            "key": "semantic_definitions",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Confidence Classification",
+            "key": "confidence_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidence.confidenceLevel"
+          },
+          {
+            "name": "Confidentiality Classification",
+            "key": "confidentiality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidentiality.confidentialityLevel"
+          },
+          {
+            "name": "Criticality Classification",
+            "key": "criticality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Criticality.criticalityLevel"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Impact Classification",
+            "key": "impact_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Impact.severityLevel"
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Policy Management Point",
+            "key": "policy_management_point",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:PolicyManagementPoint.pointType"
+          },
+          {
+            "name": "Retention Classification",
+            "key": "retention_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Retention.retentionBasis"
+          },
+          {
+            "name": "Security Tags",
+            "key": "security_tags",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:SecurityTags.securityLabels"
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "types": [
+          "ALL"
+        ],
+        "attributes": [
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Glossary Term",
+            "key": "semantic_definitions",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Confidence Classification",
+            "key": "confidence_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidence.confidenceLevel"
+          },
+          {
+            "name": "Confidentiality Classification",
+            "key": "confidentiality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidentiality.confidentialityLevel"
+          },
+          {
+            "name": "Criticality Classification",
+            "key": "criticality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Criticality.criticalityLevel"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Impact Classification",
+            "key": "impact_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Impact.severityLevel"
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Policy Management Point",
+            "key": "policy_management_point",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:PolicyManagementPoint.pointType"
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Retention Classification",
+            "key": "retention_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Retention.retentionBasis"
+          },
+          {
+            "name": "Security Tags",
+            "key": "security_tags",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:SecurityTags.securityLabels"
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Glossary Term",
+            "key": "semantic_definitions",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Zone Membership",
+            "key": "zone_membership",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Confidence Classification",
+            "key": "confidence_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidence.confidenceLevel"
+          },
+          {
+            "name": "Confidentiality Classification",
+            "key": "confidentiality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Confidentiality.confidentialityLevel"
+          },
+          {
+            "name": "Criticality Classification",
+            "key": "criticality_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Criticality.criticalityLevel"
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Impact Classification",
+            "key": "impact_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Impact.severityLevel"
+          },
+          {
+            "name": "Legal",
+            "key": "legal",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Policy Management Point",
+            "key": "policy_management_point",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:PolicyManagementPoint.pointType"
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Retention Classification",
+            "key": "retention_classification",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:Retention.retentionBasis"
+          },
+          {
+            "name": "Security Tags",
+            "key": "security_tags",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": "class:SecurityTags.securityLabels"
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Domain Identifier",
+            "key": "domain_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "All Domains",
+              "Data",
+              "Privacy",
+              "Security",
+              "IT Infrastructure",
+              "Software Development",
+              "Corporate",
+              "Asset Management",
+              "Other"
+            ],
+            "source": null
+          },
+          {
+            "name": "Implications",
+            "key": "implications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Importance",
+            "key": "importance",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Outcomes",
+            "key": "outcomes",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Results",
+            "key": "results",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Scope",
+            "key": "scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Summary",
+            "key": "summary",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Implementation Description",
+            "key": "implementation_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Enforcement Mode",
+            "key": "enforcement_mode",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "enforced",
+              "advisory"
+            ],
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ]
+      }
+    ],
+    "action": {
+      "function": "GovernanceOfficer.find_governance_definitions",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "LayoutStandardRule"
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
+    "get_additional_props": null,
+    "question_spec": null
+  },
   "Type-Def-DrE-Basic": {
     "target_type": "OpenMetadataTypeDef",
     "heading": "Type-Def-DrE-Basic Attributes",
@@ -243390,6 +245688,3534 @@
       ],
       "spec_params": {
         "metadata_element_type": "DisplayDataField"
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
+    "get_additional_props": null,
+    "question_spec": null
+  },
+  "Directory-Schema-Type-DrE-Basic": {
+    "target_type": "Directory Schema Type",
+    "heading": "Directory-Schema-Type-DrE-Basic Attributes",
+    "description": "Auto-generated format for Directory Schema Type (Create, Basic).",
+    "aliases": [],
+    "annotations": {},
+    "family": "Schema Maker",
+    "formats": [
+      {
+        "types": [
+          "LIST"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "types": [
+          "ALL"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ]
+      }
+    ],
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "DirectorySchemaType",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
+    "get_additional_props": null,
+    "question_spec": null
+  },
+  "Directory-Schema-Type-DrE-Advanced": {
+    "target_type": "Directory Schema Type",
+    "heading": "Directory-Schema-Type-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Directory Schema Type (Create, Advanced).",
+    "aliases": [],
+    "annotations": {},
+    "family": "Schema Maker",
+    "formats": [
+      {
+        "types": [
+          "LIST"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Namespace",
+            "key": "namespace",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Namespace",
+            "key": "namespace",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "types": [
+          "ALL"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Namespace",
+            "key": "namespace",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Deprecated",
+            "key": "is_deprecated",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Author",
+            "key": "author",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Encoding Standard",
+            "key": "encoding_standard",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Namespace",
+            "key": "namespace",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Layout Template",
+            "key": "layout_template",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ]
+      }
+    ],
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "DirectorySchemaType",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
+    "get_additional_props": null,
+    "question_spec": null
+  },
+  "Path-Segment-DrE-Basic": {
+    "target_type": "PathSegmentAttribute",
+    "heading": "Path-Segment-DrE-Basic Attributes",
+    "description": "Auto-generated format for Path Segment (Create, Basic).",
+    "aliases": [],
+    "annotations": {},
+    "family": "Schema Maker",
+    "formats": [
+      {
+        "types": [
+          "LIST"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "types": [
+          "ALL"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ]
+      }
+    ],
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "PathSegmentAttribute",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
+    "get_additional_props": null,
+    "question_spec": null
+  },
+  "Path-Segment-DrE-Advanced": {
+    "target_type": "PathSegmentAttribute",
+    "heading": "Path-Segment-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Path Segment (Create, Advanced).",
+    "aliases": [],
+    "annotations": {},
+    "family": "Schema Maker",
+    "formats": [
+      {
+        "types": [
+          "LIST"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          }
+        ]
+      },
+      {
+        "types": [
+          "ALL"
+        ],
+        "attributes": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ],
+        "columns": [
+          {
+            "name": "Display Name",
+            "key": "display_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Qualified Name",
+            "key": "qualified_name",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Description",
+            "key": "description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Category",
+            "key": "category",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Version Identifier",
+            "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "URL",
+            "key": "url",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Usage",
+            "key": "usage",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Content Status",
+            "key": "content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "DRAFT",
+              "PREPARED",
+              "PROPOSED",
+              "APPROVED",
+              "REJECTED",
+              "ACTIVE",
+              "DEPRECATED",
+              "OTHER"
+            ],
+            "source": null
+          },
+          {
+            "name": "Authors",
+            "key": "authors",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Additional Properties",
+            "key": "additional_properties",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective From",
+            "key": "effective_from",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Effective To",
+            "key": "effective_to",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Element Position",
+            "key": "element_position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Min Cardinality",
+            "key": "min_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Max Cardinality",
+            "key": "max_cardinality",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Allows Duplicate Values",
+            "key": "allows_duplicate_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Is Ordered Values",
+            "key": "is_ordered_values",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Default Value Override",
+            "key": "default_value_override",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Position",
+            "key": "position",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Segment Type",
+            "key": "segment_type",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [
+              "directory",
+              "file"
+            ],
+            "source": null
+          },
+          {
+            "name": "Name Pattern",
+            "key": "name_pattern",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Required",
+            "key": "required",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Multiple",
+            "key": "multiple",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Artifact Role",
+            "key": "artifact_role",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Status",
+            "key": "element_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "User Defined Content Status",
+            "key": "user_defined_content_status",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Identifier",
+            "key": "identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "Classifications",
+            "key": "classifications",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          },
+          {
+            "name": "GUID",
+            "key": "guid",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": null,
+            "source": null
+          }
+        ]
+      }
+    ],
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "PathSegmentAttribute",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
       },
       "analytic_function": null,
       "analytic_spec_params": {}

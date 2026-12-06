@@ -5075,17 +5075,24 @@ class GovernanceOfficer(ServerClient):
                                                  description: Optional[str] = None,
                                                  version_identifier: Optional[str] = None,
                                                  additional_properties: Optional[dict] = None,
-                                                 merge_update: bool = True) -> None:
+                                                 merge_update: bool = True, body: Optional[dict] = None) -> None:
         """Update a LayoutStandardRule. Only the arguments given are sent; with merge_update (the default) the
-        others keep their values. Async version. Refusals as for create."""
+        others keep their values. Async version. Refusals as for create.
+
+        A full ``body`` (an UpdateElementRequestBody) may be given instead of the arguments, as for create: its
+        properties must be LayoutStandardRuleProperties and carry only keys that class reads."""
         method = "update_layout_standard_rule"
         check_enforcement_mode(enforcement_mode, method)
         await async_require_layout_types(self, method)
-        props = {"class": layout.LAYOUT_STANDARD_RULE_PROPERTIES, "typeName": layout.LAYOUT_STANDARD_RULE,
-                 "displayName": display_name, "description": description, "versionIdentifier": version_identifier,
-                 "enforcementMode": enforcement_mode, "additionalProperties": additional_properties}
-        body = {"class": "UpdateElementRequestBody", "mergeUpdate": merge_update,
-                "properties": {k: v for k, v in props.items() if v is not None}}
+        if body is None:
+            props = {"class": layout.LAYOUT_STANDARD_RULE_PROPERTIES, "typeName": layout.LAYOUT_STANDARD_RULE,
+                     "displayName": display_name, "description": description,
+                     "versionIdentifier": version_identifier, "enforcementMode": enforcement_mode,
+                     "additionalProperties": additional_properties}
+            body = {"class": "UpdateElementRequestBody", "mergeUpdate": merge_update,
+                    "properties": {k: v for k, v in props.items() if v is not None}}
+        elif isinstance(body, dict):
+            check_enforcement_mode((body.get("properties") or {}).get("enforcementMode"), method)
         payload = checked_body(body, method, request_class="UpdateElementRequestBody",
                                properties_classes={layout.LAYOUT_STANDARD_RULE_PROPERTIES}, required=True)
         await self._async_make_request("POST", e64_url(self.platform_url, self.view_server,
@@ -5096,12 +5103,13 @@ class GovernanceOfficer(ServerClient):
     def update_layout_standard_rule(self, rule_guid: str, *, enforcement_mode: Optional[str] = None,
                                     display_name: Optional[str] = None, description: Optional[str] = None,
                                     version_identifier: Optional[str] = None,
-                                    additional_properties: Optional[dict] = None, merge_update: bool = True) -> None:
+                                    additional_properties: Optional[dict] = None, merge_update: bool = True,
+                                    body: Optional[dict] = None) -> None:
         """Update a LayoutStandardRule. See `_async_update_layout_standard_rule`."""
         return run_sync(self._async_update_layout_standard_rule(
             rule_guid, enforcement_mode=enforcement_mode, display_name=display_name, description=description,
             version_identifier=version_identifier, additional_properties=additional_properties,
-            merge_update=merge_update))
+            merge_update=merge_update, body=body))
 
     @dynamic_catch
     async def _async_find_layout_standard_rules(self, search_string: str = "*", start_from: int = 0,
