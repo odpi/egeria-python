@@ -236,9 +236,11 @@ class TermProcessor(AsyncBaseCommandProcessor):
                 body["initialClassifications"] = {**(body.get("initialClassifications") or {}), **term_classifications}
             
             # Anchor Scope check
+            # Egeria reads a list, anchorScopeGUIDs; the singular anchorScopeGUID was dropped, so the term's
+            # anchor scope was never set.
             anchor_scope_guid = attributes.get("Anchor Scope", {}).get('guid', None)
-            if anchor_scope_guid is None and glossary_guids:
-                body["anchorScopeGUID"] = glossary_guids[0] # Use first glossary as anchor if not specified
+            if anchor_scope_guid is None and not body.get("anchorScopeGUIDs") and glossary_guids:
+                body["anchorScopeGUIDs"] = [glossary_guids[0]]  # Use first glossary as anchor if not specified
 
             raw_guid = await self.client._async_create_glossary_term(body=body)
             guid = self.extract_guid_or_raise(raw_guid, "Create Glossary Term")

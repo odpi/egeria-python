@@ -661,14 +661,14 @@ class AutomatedCuration(ServerClient):
         See also: https://egeria-project.org/features/templated-cataloguing/overview/
         The full description of the body is shown below:
            {
-             "typeName" : "",
-             "initialClassifications" : "",
+             "metadataElementSubtypeName" : "",
+             "replacementClassifications" : {},
              "anchorGUID" : "",
              "isOwnAnchor" : "",
              "effectiveFrom" : "",
              "effectiveTo" : "",
              "templateGUID" : "",
-             "templateProperties" : {},
+             "replacementProperties" : {},
              "placeholderPropertyValues" : {
                "placeholderPropertyName1" : "placeholderPropertyValue1",
                "placeholderPropertyName2" : "placeholderPropertyValue2"
@@ -708,14 +708,14 @@ class AutomatedCuration(ServerClient):
          See also: https://egeria-project.org/features/templated-cataloguing/overview/
          The full description of the body is shown below:
              {
-               "typeName" : "",
-               "initialClassifications" : "",
+               "metadataElementSubtypeName" : "",
+               "replacementClassifications" : {},
                "anchorGUID" : "",
                "isOwnAnchor" : "",
                "effectiveFrom" : "",
                "effectiveTo" : "",
                "templateGUID" : "",
-               "templateProperties" : {},
+               "replacementProperties" : {},
                "placeholderPropertyValues" : {
                  "placeholderPropertyName1" : "placeholderPropertyValue1",
                  "placeholderPropertyName2" : "placeholderPropertyValue2"
@@ -1596,7 +1596,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             is_own_anchor: bool = True,
-            initial_classifications: Optional[list] = None,
+            initial_classifications: Optional[dict] = None,
     ) -> str:
         """Create a File folder element from a template.
         Async version.
@@ -1622,8 +1622,9 @@ class AutomatedCuration(ServerClient):
         is_own_anchor : bool, optional
             Whether the element is its own anchor. Defaults to True.
 
-        initial_classifications : list, optional
-            A list of initial classifications to apply to the element. Defaults to None.
+        initial_classifications : dict, optional
+            Classifications to add to the new element, keyed by classification name, each a
+            ClassificationProperties dict (Egeria's replacementClassifications). Defaults to None.
 
 
 
@@ -1638,7 +1639,8 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": is_own_anchor,
-            "initialClassifications": initial_classifications,
+            # TemplateRequestBody reads replacementClassifications, a map; it has no initialClassifications.
+            "replacementClassifications": initial_classifications,
             "placeholderPropertyValues": self._placeholder_values({
                 "directoryPathName": path_name,
                 # ISSUE-160: the template's endpoint address is ~{directoryAddress}~.
@@ -1662,7 +1664,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             is_own_anchor: bool = True,
-            initial_classifications: Optional[list] = None,
+            initial_classifications: Optional[dict] = None,
     ) -> str:
         """Create a File folder element from a template.
 
@@ -1687,8 +1689,9 @@ class AutomatedCuration(ServerClient):
         is_own_anchor : bool, optional
             Whether the element is its own anchor. Defaults to True.
 
-        initial_classifications : list, optional
-            A list of initial classifications to apply to the element. Defaults to None.
+        initial_classifications : dict, optional
+            Classifications to add to the new element, keyed by classification name, each a
+            ClassificationProperties dict (Egeria's replacementClassifications). Defaults to None.
 
 
 

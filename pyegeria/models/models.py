@@ -540,7 +540,6 @@ class NewRelationshipRequestBody(RequestBody):
         serialization_alias="anchorScopeGUIDs",
     )
     properties: dict | None = None
-    relationship_properties: dict | None = Field(default=None, alias="relationshipProperties")
 
 
 class DeleteRequestBody(RequestBody):
@@ -825,6 +824,8 @@ class TemplateRequestBody(RequestBody):
         serialization_alias="isTemplateSubstitute",
     )
     allow_retrieve: bool | None = True
+    # TemplateOptions.metadataElementSubtypeName: create the new element as this subtype of the template's type.
+    metadata_element_subtype_name: str | None = None
 
 
 class UpdateElementRequestBody(RequestBody):

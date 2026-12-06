@@ -196,7 +196,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 self._add_warning(note)
             body = {
                 "class": "TemplateRequestBody",
-                "typeName": _v(attributes, "Element Type Name"),
+                # TemplateOptions binds metadataElementSubtypeName; typeName was dropped.
+                "metadataElementSubtypeName": _v(attributes, "Element Type Name"),
                 "templateGUID": _v(attributes, "Template GUID"),
                 "placeholderPropertyValues": _v(attributes, "Placeholder Property Values") or {},
                 "replacementProperties": replacement,
