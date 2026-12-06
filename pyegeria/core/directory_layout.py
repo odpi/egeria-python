@@ -109,8 +109,9 @@ def check_enforcement_mode(mode: Any, method: str) -> None:
 
 def check_position(position: Any, method: str) -> None:
     if type(position) is not int or position < 1:
-        refuse(method, f"{method}: position must be an int of 1 or more (it orders the segments of one "
-                       f"parent), not {position!r}.")
+        refuse(method, f"{method}: position must be an int of 1 or more, not {position!r}. Position counts "
+                       f"from 1 and orders the segments of one parent; Egeria reads 0 as no position, and the "
+                       f"folder survey sorts an unpositioned segment last.")
 
 
 def check_segments(segments: Any, method: str, where: str = "segments") -> None:

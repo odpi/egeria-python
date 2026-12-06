@@ -817,7 +817,13 @@ class TemplateRequestBody(RequestBody):
     deep_copy: bool | None = None
     effective_from: datetime | None = None
     effective_to: datetime | None = None
-    template_substitute: bool | None = False
+    # Egeria's TemplateOptions binds this as "isTemplateSubstitute" (setIsTemplateSubstitute); "templateSubstitute"
+    # was dropped by the server. Both old spellings are still read. Default False, as in Egeria.
+    template_substitute: bool | None = Field(
+        default=False,
+        validation_alias=AliasChoices("isTemplateSubstitute", "templateSubstitute", "template_substitute"),
+        serialization_alias="isTemplateSubstitute",
+    )
     allow_retrieve: bool | None = True
 
 
