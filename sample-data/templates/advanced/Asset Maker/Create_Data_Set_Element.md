@@ -1,7 +1,7 @@
 ___
 
 ## Create Data Set Element
-> Create a Data Set element (DataSet) from Egeria's Data Set catalog template. Every placeholder the template declares is sent; a blank one is sent as null. Needs Egeria 6.4+.
+> Create a Data Set element (DataSet) from Egeria's Data Set catalog template. Every placeholder the template declares is sent; a blank one is sent as null. Run again when the element already exists (found by GUID, Qualified Name or name), it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value. Needs Egeria 6.4+.
 
 ### Display Name
 >	**Input Required**: True

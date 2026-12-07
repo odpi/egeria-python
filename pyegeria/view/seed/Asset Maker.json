@@ -102,13 +102,18 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -116,7 +121,17 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -170,13 +185,13 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -184,7 +199,12 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -235,18 +255,33 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -297,18 +332,23 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -502,13 +542,19 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -516,7 +562,18 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -570,13 +627,13 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -584,7 +641,12 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -636,19 +698,36 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "file_path_name", "label": "File Path Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
-       {"field": "file_path_name", "label": "File Path Name"}
+       {"field": "file_path_name", "label": "File Path Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -700,19 +779,24 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "file_path_name", "label": "File Path Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
-       {"field": "file_path_name", "label": "File Path Name"}
+       {"field": "file_path_name", "label": "File Path Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -764,19 +848,36 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "path_name", "label": "Directory Path Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
-       {"field": "path_name", "label": "Directory Path Name"}
+       {"field": "path_name", "label": "Directory Path Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -828,19 +929,24 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "path_name", "label": "Directory Path Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
-       {"field": "path_name", "label": "Directory Path Name"}
+       {"field": "path_name", "label": "Directory Path Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -891,18 +997,35 @@
        {"field": "description", "label": "Description"},
        {"field": "formula", "label": "Formula"},
        {"field": "formula_type", "label": "Formula Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "formula", "label": "Formula"},
-       {"field": "formula_type", "label": "Formula Type"}
+       {"field": "formula_type", "label": "Formula Type"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -951,16 +1074,21 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1014,13 +1142,19 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -1028,7 +1162,18 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1082,13 +1227,13 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -1096,7 +1241,12 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1147,18 +1297,35 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1209,18 +1376,23 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1274,13 +1446,18 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -1288,7 +1465,17 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1342,13 +1529,13 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -1356,7 +1543,12 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1966,13 +2158,19 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -1980,7 +2178,18 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2034,13 +2243,13 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -2048,7 +2257,12 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2218,13 +2432,18 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -2232,7 +2451,17 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2286,13 +2515,13 @@
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "display_name", "label": "Display Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "namespace_path", "label": "Namespace Path"},
@@ -2300,7 +2529,12 @@
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "network_address", "label": "Network Address"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2356,14 +2590,19 @@
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "server_name", "label": "Server Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
@@ -2372,7 +2611,17 @@
        {"field": "capability_name", "label": "Capability Name"},
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2428,14 +2677,14 @@
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "server_name", "label": "Server Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
@@ -2444,7 +2693,12 @@
        {"field": "capability_name", "label": "Capability Name"},
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2500,14 +2754,19 @@
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "server_name", "label": "Server Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
@@ -2516,7 +2775,17 @@
        {"field": "capability_name", "label": "Capability Name"},
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2572,14 +2841,14 @@
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "server_name", "label": "Server Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
@@ -2588,7 +2857,12 @@
        {"field": "capability_name", "label": "Capability Name"},
        {"field": "connection_user_id", "label": "Connection User Id"},
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
-       {"field": "secrets_collection_name", "label": "Secrets Collection Name"}
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
