@@ -254,7 +254,8 @@ def test_all_13_commands_in_the_spec():
         assert command["OM_TYPE"] == row.om_type
         assert command["custom_attributes"] == [a for _, a in row.placeholders]
         assert "Needs Egeria 6.4+" in command["description"]
-        assert not command["upsert"] and not command["attach"]
+        assert command["upsert"] and not command["attach"]      # upsert: a re-run updates; adds the option attributes
+        assert "Run again when the element already exists" in command["description"]
 
 
 def test_spec_attribute_definitions():
