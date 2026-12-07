@@ -201,6 +201,20 @@ boundary Update fix, the Content Status pointer and the Solution Role template f
 
 ## Fixes
 
+- **Update Data File Element and Update Data Folder Element can change the path.** File Path Name and Directory
+  Path Name were not update attributes, so the parser dropped them from every Update, although the client method
+  could already send `filePathName` / `directoryPathName`. They are now update attributes and are on both Update
+  commands. A value changes the element's `pathName`; a blank keeps it; the qualified name is kept. Checked
+  against an Egeria 6.4-SNAPSHOT platform with odpi/egeria #9498 for both commands. The creates that take a path (Create Data File / Data Folder / CSV
+  Data File / Folder / Secrets Store Element) still refuse a blank one, before anything is sent. Network Address
+  and the secrets store attributes are still not on Update: those belong to the connection, which Egeria's update
+  does not change.
+- **Layout survey results keep the element header** (`DataDiscovery.get_layout_conformance`,
+  `get_path_violations`). Each result was `{guid, typeName, properties}`, so the header's versions (createTime,
+  createdBy) were lost and a finding had no date or producer. Each result now also carries `elementHeader` as
+  Egeria returned it, and View Layout Conformance / View Path Violations print "Written <createTime> by
+  <createdBy>" above each annotation (or say Egeria returned no versions).
+
 - **Authoring validation is strict** (PY-15). A spec's find method must return its target type (or a super type),
   and every column key must be an attribute of the target type, a key the output formatter derives, a documented
   related-element or annotation field, or (for a generated -DrE- spec) a Dr.Egeria command attribute. An unknown

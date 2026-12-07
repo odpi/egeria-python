@@ -13,14 +13,6 @@ ___
 >	**Alternative Labels**: "Term Name"
 
 
-### File Path Name
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Full path name of the file, e.g. 'data/myFile.csv'.
-
-
 ### Resource Name
 >	**Input Required**: False
 
@@ -81,6 +73,14 @@ ___
 >	**Alternative Labels**: Version
 
 >	**Default Value**: 1.0
+
+
+### File Path Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Full path name of the file, e.g. 'data/myFile.csv'. Required when creating; on an Update, left blank keeps the element's path.
 
 
 ### Identifier

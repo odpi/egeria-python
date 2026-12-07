@@ -484,14 +484,25 @@ def layout_markdown(title: str, found: dict) -> str:
     return "\n".join(out)
 
 
+def _written_line(annotation: dict) -> str:
+    """When the survey wrote the annotation and as whom, from the header's versions; says so when Egeria did not
+    return them rather than leaving the line blank."""
+    versions = (annotation.get("elementHeader") or {}).get("versions") or {}
+    when, who = versions.get("createTime"), versions.get("createdBy")
+    return (f"Written {when or '(no createTime returned)'} by {who or '(no createdBy returned)'}\n"
+            if versions else "Written: Egeria returned no versions for this annotation\n")
+
+
 def annotations_markdown(title: str, annotations: List[dict]) -> str:
-    """Annotations as returned ({guid, typeName, properties}): the properties are printed as given."""
+    """Annotations as returned ({guid, typeName, properties, elementHeader}): when and by whom each was written,
+    then its properties as given."""
     out = [f"\n# {title}\n"]
     if not annotations:
         out.append("None found.\n")
         return "\n".join(out)
     for a in annotations:
         out.append(f"## {a.get('typeName')} {a.get('guid')}\n")
+        out.append(_written_line(a))
         out.append("```json\n" + json.dumps(a.get("properties") or {}, indent=2) + "\n```\n")
     return "\n".join(out)
 
