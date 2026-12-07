@@ -497,6 +497,7 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
     from md_processing.v2.asset_maker import GENERIC_TEMPLATES
     for _template in GENERIC_TEMPLATES:
         reg(_template.command, AssetMakerProcessor)
+        reg(_template.update_command, AssetMakerProcessor)
 
     # Schema Maker
     reg("Create Schema Type", SchemaElementProcessor)

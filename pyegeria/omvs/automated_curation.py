@@ -798,6 +798,87 @@ class AutomatedCuration(ServerClient):
         return run_sync(self._async_create_element_from_generic_template(technology_type, template_guid,
                                                                          placeholder_property_values))
 
+    async def _async_update_element_from_template(self, element_guid: str, template_guid: str,
+                                                  placeholder_property_values: Optional[dict] = None,
+                                                  merge_update: bool = True,
+                                                  merge_classifications: bool = True) -> None:
+        """Update an existing element from a catalog template (odpi/egeria #9498, Egeria 6.4+). Async version.
+
+        POST .../automated-curation/catalog-templates/{template_guid}/update-element/{element_guid} with an
+        UpdateWithTemplateRequestBody. The template's placeholders are replaced by placeholder_property_values and
+        the result is copied to the element, which keeps its own qualified name.
+
+        Parameters
+        ----------
+        element_guid : str
+            The element to update.
+        template_guid : str
+            The catalog template whose properties and classifications are copied.
+        placeholder_property_values : dict, optional
+            Placeholder name to value. The dict is sent exactly as given (no body_slimmer):
+            - a placeholder left out of the dict leaves the template property that uses it uncopied, so the element
+              keeps its own value (or has none when merge_update is False);
+            - a placeholder sent with None (JSON null) removes the property it fills from the element, even when
+              merge_update is True;
+            - a placeholder sent with "" sets the property to the empty string.
+        merge_update : bool, default True
+            True merges the template's properties into the element's; False replaces them.
+        merge_classifications : bool, default True
+            True merges the template's classifications with the element's; False replaces them.
+
+        Raises
+        ------
+        PyegeriaException
+            If the request fails, or the body has a key Egeria would not read.
+        """
+        from pyegeria.core.egeria_6_4_bodies import checked_body
+        validate_guid(element_guid)
+        validate_guid(template_guid)
+        body = {"class": "UpdateWithTemplateRequestBody", "mergeUpdate": merge_update,
+                "mergeClassifications": merge_classifications}
+        if placeholder_property_values is not None:
+            body["placeholderPropertyValues"] = dict(placeholder_property_values)
+        json_body = checked_body(body, "update_element_from_template",
+                                 request_class="UpdateWithTemplateRequestBody", required=True)
+        url = (f"{self.ref_curation_command_base}/catalog-templates/{template_guid}/update-element/"
+               f"{element_guid}")
+        await self._async_make_request("POST", url, json_body, is_json=True)
+
+    def update_element_from_template(self, element_guid: str, template_guid: str,
+                                     placeholder_property_values: Optional[dict] = None,
+                                     merge_update: bool = True, merge_classifications: bool = True) -> None:
+        """Update an existing element from a catalog template (Egeria 6.4+).
+
+        See _async_update_element_from_template for the parameters and how a placeholder that is left out, null
+        or "" is handled.
+        """
+        return run_sync(self._async_update_element_from_template(element_guid, template_guid,
+                                                                 placeholder_property_values, merge_update,
+                                                                 merge_classifications))
+
+    async def _async_update_element_from_generic_template(self, technology_type: str, template_guid: str,
+                                                          element_guid: str, placeholder_property_values: dict,
+                                                          merge_update: bool = True) -> None:
+        """Update an element from one of Egeria's generic asset templates. Async version.
+
+        First checks, as the create does, that template_guid is among the technology type's catalog templates on
+        this server; if not, raises PyegeriaException ("needs Egeria 6.4+") and sends no update. Then calls
+        _async_update_element_from_template with placeholder_property_values exactly as given.
+        """
+        await self._async_check_catalog_template(technology_type, template_guid)
+        await self._async_update_element_from_template(element_guid, template_guid, placeholder_property_values,
+                                                       merge_update=merge_update)
+
+    def update_element_from_generic_template(self, technology_type: str, template_guid: str, element_guid: str,
+                                             placeholder_property_values: dict, merge_update: bool = True) -> None:
+        """Update an element from one of Egeria's generic asset templates (Egeria 6.4+).
+
+        See _async_update_element_from_generic_template.
+        """
+        return run_sync(self._async_update_element_from_generic_template(technology_type, template_guid,
+                                                                         element_guid, placeholder_property_values,
+                                                                         merge_update))
+
     @staticmethod
     def _placeholder_values(values: dict) -> dict:
         """ISSUE-160: Egeria stores an unsent template placeholder as the literal ~{name}~, and body_slimmer

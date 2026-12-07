@@ -7,14 +7,20 @@ creation surface: the generic `_async_create_elem_from_template` (the
 type-specific convenience wrappers (`Create Secrets Store Element`,
 `Create Kafka Server Element`, ... -- Basic). Every one of these instantiates
 an Open Metadata catalog template rather than posting a Referenceable
-properties body, so there's no update counterpart to any of them (matching
-the underlying OMVS surface: create-from-template only) and no
+properties body, so there's no update counterpart to the type-specific ones
+(matching the underlying OMVS surface: create-from-template only) and no
 `fetch_as_is`/upsert transition applies -- each command is a pure Create.
 
 The thirteen generic template commands (`Create Data Store Element`, `Create Data File Element`, ...) are driven
 by one table, GENERIC_TEMPLATES. Each sends every placeholder its template declares, with null for a blank one,
 after checking that the template is registered for its technology type on the server (needs Egeria 6.4+).
+
+Each of them has an Update command (`Update Data Store Element`, ...) that updates an existing element from the
+same template (odpi/egeria #9498, Egeria 6.4+). It finds the element by GUID, then Qualified Name, then name, and
+never creates one. It sends only the placeholders given a value: a placeholder left out leaves its property as it
+is (null would remove the property), and the element keeps its qualified name.
 """
+import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -40,6 +46,15 @@ class GenericTemplate:
     @property
     def command(self) -> str:
         return f"Create {self.technology_type} Element"
+
+    @property
+    def update_command(self) -> str:
+        return f"Update {self.technology_type} Element"
+
+    @property
+    def name_attribute(self) -> str:
+        """The Dr.Egeria attribute that names the element: Server Name or Display Name."""
+        return "Server Name" if self.group == "server" else "Display Name"
 
     @property
     def placeholders(self) -> Tuple[Tuple[str, str], ...]:
@@ -129,6 +144,41 @@ def blank_required_attributes(template: GenericTemplate, attributes: dict) -> Li
             if placeholder in template.required and _blank(attributes.get(attribute, {}).get("value"))]
 
 
+def update_placeholder_values(template: GenericTemplate, attributes: dict) -> Dict[str, Any]:
+    """The placeholders an Update sends: only those whose attribute has a value. A blank one is left out, not sent
+    as null: Egeria then leaves the property it fills as it is, where null would remove it."""
+    values: Dict[str, Any] = {}
+    for placeholder, attribute in template.placeholders:
+        value = attributes.get(attribute, {}).get("value")
+        if not _blank(value):
+            values[placeholder] = value
+    return values
+
+
+def rerunnable_update_markdown(template: GenericTemplate, markdown: str) -> str:
+    """Make a generic template command's result block re-runnable as its Update command.
+
+    The result is rendered by the command's report spec, whose target type is the Open Metadata type, so the block
+    is headed "## Update SoftwareServer" and starts with a "### SoftwareServer Name" line, neither of which
+    dispatches. This heads it "## Update Software Server Element", drops that line, and, for a server, fills the
+    blank Server Name from it (the element's display name: the template stores serverName there). Markdown that is
+    not a rendered block (a failed read-back returns the command as written) is returned unchanged.
+    """
+    heading = re.compile(r"^## Update .*$", re.M)
+    if not heading.search(markdown):
+        return markdown
+    markdown = heading.sub(f"## {template.update_command}", markdown, count=1)
+    name_line = re.compile(rf"^### {re.escape(template.om_type)} Name[ \t]*\n\s*\n(?P<name>[^\n]*)\n\n?", re.M)
+    found = name_line.search(markdown)
+    name = found.group("name").strip() if found else ""
+    if found:
+        markdown = markdown[:found.start()] + markdown[found.end():]
+    if template.name_attribute == "Server Name" and name:
+        markdown = re.sub(r"^### Server Name[ \t]*\n(?:[ \t]*\n)+(?=###|\Z)", f"### Server Name\n{name}\n\n",
+                          markdown, count=1, flags=re.M)
+    return markdown
+
+
 def _v(attributes: dict, name: str, default=None):
     return attributes.get(name, {}).get("value", default)
 
@@ -150,10 +200,20 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
     async def fetch_as_is(self) -> Optional[Dict[str, Any]]:
         return None
 
+    async def render_result_markdown(self, guid: str) -> str:
+        """For a generic template command, a result block that re-runs as its Update command."""
+        markdown = await super().render_result_markdown(guid)
+        template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
+        if template is None or not isinstance(markdown, str):
+            return markdown
+        return rerunnable_update_markdown(template, markdown)
+
     def check_parsed_attributes(self, attributes: Dict[str, Any]) -> List[str]:
         """A generic template command fails validation, before any request, when a required attribute is blank."""
         template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
-        if template is None:
+        if template is None or self.command.verb == "Update":
+            # An Update sends only the placeholders given a value, so none is required beyond the attributes the
+            # spec marks required; the element is found by GUID, Qualified Name or name.
             return []
         return [f"{template.command}: '{attribute}' must not be blank."
                 for attribute in blank_required_attributes(template, attributes)]
@@ -165,6 +225,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         command_key = self.command.object_type
 
         generic = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(command_key)
+        if generic is not None and self.command.verb == "Update":
+            return await self._update_from_generic_template(generic, attributes)
         if generic is not None:
             # Matched by command name before the OM_TYPE branches below: "Deployed API Element" shares
             # OM_TYPE DeployedAPI with "Create UC Function Element", whose branch matches on it
@@ -388,4 +450,47 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         display_name = values[name_placeholder]
         update_element_dictionary(display_name, {"guid": guid, "display_name": display_name})
         logger.success(f"Created {template.technology_type} Element '{display_name}' with GUID {guid}")
+        return await self.render_result_markdown(guid)
+
+    async def _find_generic_element(self, template: GenericTemplate, attributes: dict) -> str:
+        """The GUID of the element an Update targets: from GUID, else Qualified Name, else the name attribute.
+        Raises ValueError, naming what was tried, when none finds an element of the template's type."""
+        tried = []
+        for attribute in ("GUID", "Qualified Name", template.name_attribute):
+            value = _v(attributes, attribute)
+            if _blank(value):
+                continue
+            guid = _guid(attributes, attribute) if attribute == "GUID" else None
+            guid = guid or await self.resolve_element_guid(str(value).strip(), tech_type=template.om_type)
+            if guid and not str(guid).startswith("(Planned:"):
+                element = await self.fetch_element(guid)
+                if isinstance(element, dict) and element:
+                    type_info = (element.get("elementHeader") or {}).get("type") or {}
+                    type_names = [type_info.get("typeName")] + list(type_info.get("superTypeNames") or [])
+                    if type_info.get("typeName") and template.om_type not in type_names:
+                        raise ValueError(f"{template.update_command}: the element found by {attribute} '{value}' "
+                                         f"is a {type_info.get('typeName')}, not a {template.om_type}. Nothing "
+                                         f"was sent to Egeria.")
+                    return guid
+            tried.append(f"{attribute} '{value}'")
+        raise ValueError(f"{template.update_command}: no {template.om_type} element was found by "
+                         f"{' or '.join(tried) or 'GUID, Qualified Name or ' + template.name_attribute}. "
+                         f"Update never creates an element; use {template.command}. Nothing was sent to Egeria.")
+
+    async def _update_from_generic_template(self, template: GenericTemplate, attributes: dict) -> str:
+        """Update an element from its generic asset template: send only the placeholders given a value, after
+        checking that the template is registered for its technology type (needs Egeria 6.4+)."""
+        guid = await self._find_generic_element(template, attributes)
+        values = update_placeholder_values(template, attributes)
+        merge_update = _v(attributes, "Merge Update", True)
+        if isinstance(merge_update, str):
+            merge_update = merge_update.strip().lower() not in ("false", "no", "0")
+        await self.client.automated_curation._async_update_element_from_generic_template(
+            template.technology_type, template.template_guid, guid, values, merge_update=bool(merge_update))
+        self.parsed_output["guid"] = guid
+        name = values.get("serverName" if template.group == "server" else "displayName")
+        if name:
+            update_element_dictionary(name, {"guid": guid, "display_name": name})
+        logger.success(f"Updated {template.technology_type} Element {guid} from template {template.template_guid} "
+                       f"({', '.join(values) or 'no placeholders'})")
         return await self.render_result_markdown(guid)
