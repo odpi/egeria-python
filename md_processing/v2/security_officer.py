@@ -297,6 +297,13 @@ _ANNOTATION_FIELDS = {
     "Resources Tested Count": "resourcesTestedCount",
     "New Finding Count": "newFindingCount",
     "Resolved Finding Count": "resolvedFindingCount",
+    # Every annotation's own measurement properties (odpi/egeria #9500, Egeria 6.4). Egeria finds the annotation to
+    # update by its type, annotationType and annotationSubject; left blank, measurementTime is set to now and
+    # measurementState to "measured" when the annotation is added to a survey report. Measurement State is free text.
+    "Annotation Subject": "annotationSubject",
+    "Measurement Scope": "measurementScope",
+    "Measurement State": "measurementState",
+    "Measurement Time": "measurementTime",
 }
 
 

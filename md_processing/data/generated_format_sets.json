@@ -263507,6 +263507,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Classifications",
             "key": "classifications",
             "value": null,
@@ -263832,6 +263868,42 @@
           {
             "name": "Exploit Available",
             "key": "exploit_available",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -264239,6 +264311,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Classifications",
             "key": "classifications",
             "value": null,
@@ -264573,6 +264681,42 @@
           {
             "name": "Exploit Available",
             "key": "exploit_available",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -265813,6 +265957,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Package URL",
             "key": "package_url",
             "value": null,
@@ -266174,6 +266354,42 @@
           {
             "name": "Exploit Available",
             "key": "exploit_available",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -266617,6 +266833,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Package URL",
             "key": "package_url",
             "value": null,
@@ -266987,6 +267239,42 @@
           {
             "name": "Exploit Available",
             "key": "exploit_available",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -268299,6 +268587,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Attack Vector",
             "key": "attack_vector",
             "value": null,
@@ -268669,6 +268993,42 @@
           {
             "name": "Exploit Available",
             "key": "exploit_available",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -269121,6 +269481,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Attack Vector",
             "key": "attack_vector",
             "value": null,
@@ -269500,6 +269896,42 @@
           {
             "name": "Exploit Available",
             "key": "exploit_available",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -270467,6 +270899,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Classifications",
             "key": "classifications",
             "value": null,
@@ -270750,6 +271218,42 @@
           {
             "name": "Resolved Finding Count",
             "key": "resolved_finding_count",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -271115,6 +271619,42 @@
             "source": null
           },
           {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Classifications",
             "key": "classifications",
             "value": null,
@@ -271407,6 +271947,42 @@
           {
             "name": "Resolved Finding Count",
             "key": "resolved_finding_count",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Annotation Subject",
+            "key": "annotation_subject",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Scope",
+            "key": "measurement_scope",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement State",
+            "key": "measurement_state",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Measurement Time",
+            "key": "measurement_time",
             "value": null,
             "format": false,
             "detail_spec": null,

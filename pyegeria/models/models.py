@@ -282,6 +282,14 @@ class AnnotationProperties(AuthoredReferenceableProperties):
     analysis_step: str | None = None
     json_properties: str | None = None
     user_defined_content_status: str | None = None
+    # odpi/egeria #9500 (b66fa79c, Egeria 6.4): what the annotation is about and how it was measured. Egeria finds an
+    # annotation to update by its type, annotationType and annotationSubject. measurementState is free text here:
+    # Egeria's MeasurementState lists the usual values (egeria_layout_names.MEASUREMENT_STATES) and defaults it to
+    # "measured"; measurementTime defaults to now.
+    annotation_subject: str | None = None
+    measurement_scope: str | None = None
+    measurement_state: str | None = None
+    measurement_time: datetime | None = None
 
 
 class ResourceMeasureAnnotationProperties(AnnotationProperties):

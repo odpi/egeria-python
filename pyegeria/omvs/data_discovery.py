@@ -163,11 +163,17 @@ class DataDiscovery(ServerClient):
         -----
         On Egeria 6.4 with odpi/egeria #9499, an annotation added to a survey report (parentGUID is the
         report and parentRelationshipTypeName is ReportedAnnotation) follows the survey framework's rules
-        (AnnotationHandler.createOrReuseAnnotation, lines 191-240 at odpi/egeria 38ae6032):
+        (AnnotationHandler.createOrReuseAnnotation, line 195 on at odpi/egeria b66fa79c, #9500):
 
-        - An existing annotation that describes the same element, with the same properties class and the same
-          properties, is reused and linked to the report, and its GUID is returned. qualifiedName, displayName,
-          description, effective dates, extendedProperties and resourceProfileLogGUIDs are not compared.
+        - An existing annotation that describes the same element, of the same type, with the same annotationType
+          and annotationSubject, is updated with the properties given (merged; it keeps its qualifiedName), linked
+          to the report, and its GUID is returned.
+        - If none matches and the new annotation has an annotationSubject, the oldest annotation of the same type
+          and annotationType that has no annotationSubject is adopted the same way (it was written before
+          annotations recorded their subject).
+        - measurementTime defaults to now and measurementState to "measured".
+        - Before #9500 (odpi/egeria #9499 to #9500) the match was the same properties class and the same
+          properties instead.
         - A new annotation is anchored to the element the report describes, not to anchorGUID. anchorGUID is
           used only when the report describes no element.
         - describedElementGUID defaults to that element.
@@ -227,11 +233,17 @@ class DataDiscovery(ServerClient):
         -----
         On Egeria 6.4 with odpi/egeria #9499, an annotation added to a survey report (parentGUID is the
         report and parentRelationshipTypeName is ReportedAnnotation) follows the survey framework's rules
-        (AnnotationHandler.createOrReuseAnnotation, lines 191-240 at odpi/egeria 38ae6032):
+        (AnnotationHandler.createOrReuseAnnotation, line 195 on at odpi/egeria b66fa79c, #9500):
 
-        - An existing annotation that describes the same element, with the same properties class and the same
-          properties, is reused and linked to the report, and its GUID is returned. qualifiedName, displayName,
-          description, effective dates, extendedProperties and resourceProfileLogGUIDs are not compared.
+        - An existing annotation that describes the same element, of the same type, with the same annotationType
+          and annotationSubject, is updated with the properties given (merged; it keeps its qualifiedName), linked
+          to the report, and its GUID is returned.
+        - If none matches and the new annotation has an annotationSubject, the oldest annotation of the same type
+          and annotationType that has no annotationSubject is adopted the same way (it was written before
+          annotations recorded their subject).
+        - measurementTime defaults to now and measurementState to "measured".
+        - Before #9500 (odpi/egeria #9499 to #9500) the match was the same properties class and the same
+          properties instead.
         - A new annotation is anchored to the element the report describes, not to anchorGUID. anchorGUID is
           used only when the report describes no element.
         - describedElementGUID defaults to that element.
