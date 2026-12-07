@@ -757,6 +757,21 @@ class NewElementRequestBody(RequestBody):
     parent_at_end_1: bool | None = None
 
 
+class NewAnnotationRequestBody(NewElementRequestBody):
+    """The body Data Discovery's create-annotation endpoint reads (Egeria 6.4, odpi/egeria #9499).
+
+    A NewElementRequestBody plus describedElementGUID: the element the annotation describes, for example a column
+    inside the table a survey report describes. A platform without #9499 reads the endpoint's body as a
+    NewElementRequestBody and drops describedElementGUID.
+    """
+    class_: Annotated[Literal["NewAnnotationRequestBody"], Field(alias="class")]
+    described_element_guid: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("describedElementGUID", "describedElementGuid", "described_element_guid"),
+        serialization_alias="describedElementGUID",
+    )
+
+
 class NewExternalIdRequestBody(RequestBody):
     class_: Annotated[Literal["NewExternalIdRequestBody"], Field(alias="class")]
     properties: dict | None = None

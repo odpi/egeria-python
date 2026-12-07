@@ -118,9 +118,9 @@ def test_each_request_class_accepts_every_key_it_binds(request_class):
     bodies.check_unbound_request_keys(data, request_class, "a_method")
 
 
-def test_the_table_covers_the_nine_classes_checked_bodies_send():
+def test_the_table_covers_the_ten_classes_checked_bodies_send():
     assert set(bodies.REQUEST_CLASS_FIELDS) == {
-        "NewElementRequestBody", "NewRelationshipRequestBody", "UpdateElementRequestBody",
+        "NewElementRequestBody", "NewAnnotationRequestBody", "NewRelationshipRequestBody", "UpdateElementRequestBody",
         "UpdateRelationshipRequestBody", "DeleteElementRequestBody", "DeleteRelationshipRequestBody",
         "TemplateRequestBody", "NewClassificationRequestBody", "MetadataSourceRequestBody"}
 

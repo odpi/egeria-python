@@ -116,6 +116,9 @@ _DELETE_OPTIONS = ("cascadedDelete", "deleteMethod", "archiveDate", "archiveProc
 REQUEST_CLASS_FIELDS: dict[str, tuple[str, ...]] = {
     "NewElementRequestBody": ("properties", "initialClassifications", "parentRelationshipProperties")
                              + _NEW_LINKED_ELEMENT_OPTIONS,
+    # odpi/egeria #9499: Data Discovery's createAnnotation reads this subclass of NewElementRequestBody.
+    "NewAnnotationRequestBody": ("properties", "initialClassifications", "parentRelationshipProperties",
+                                 "describedElementGUID") + _NEW_LINKED_ELEMENT_OPTIONS,
     "NewRelationshipRequestBody": ("properties", "makeAnchor", "anchorScopeGUIDs") + _METADATA_SOURCE_OPTIONS,
     "UpdateElementRequestBody": ("properties",) + _UPDATE_OPTIONS,
     "UpdateRelationshipRequestBody": ("properties",) + _UPDATE_OPTIONS,

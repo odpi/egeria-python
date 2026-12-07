@@ -15,6 +15,7 @@ from pyegeria.core._server_client import ServerClient
 from pyegeria.core._globals import NO_ELEMENTS_FOUND
 from pyegeria.models import (
     NewElementRequestBody,
+    NewAnnotationRequestBody,
     DeleteElementRequestBody,
     UpdateElementRequestBody,
     TemplateRequestBody,
@@ -32,7 +33,7 @@ from pyegeria.view.output_formatter import (
     overlay_additional_values,
 )
 from pyegeria.core.utils import dynamic_catch, is_guid_reference
-from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
+from pyegeria.core.egeria_6_4_bodies import e64_url, refuse, check_unbound_request_keys
 from pyegeria.core import directory_layout as dl
 from pyegeria.core import egeria_layout_names as layout
 from pyegeria.core._exceptions import PyegeriaNotFoundException
@@ -100,31 +101,87 @@ class DataDiscovery(ServerClient):
             **kwargs,
         )
 
+    def _annotation_request_body(self, body: dict | NewElementRequestBody,
+                                 described_element_guid: Optional[str]) -> NewElementRequestBody:
+        """The validated body for create_annotation (see its docstring)."""
+        method = "create_annotation"
+        if described_element_guid is not None and not (isinstance(described_element_guid, str)
+                                                         and described_element_guid.strip()):
+            refuse(method, f"{method}: described_element_guid must be a non-blank GUID string.")
+        if isinstance(body, NewElementRequestBody):
+            data = body.model_dump(mode="json", by_alias=True, exclude_none=True)
+        elif isinstance(body, dict):
+            data = dict(body)
+        else:
+            refuse(method, f"{method} takes a dict, a NewElementRequestBody or a NewAnnotationRequestBody, "
+                           f"not a {type(body).__name__}.")
+        if described_element_guid is not None:
+            held = data.get("describedElementGUID")
+            if held is not None and held != described_element_guid:
+                refuse(method, f"{method}: the body describes element {held} but described_element_guid is "
+                               f"{described_element_guid}; give one of them.")
+            data["describedElementGUID"] = described_element_guid
+            if data.get("class") in (None, "NewElementRequestBody"):
+                data["class"] = "NewAnnotationRequestBody"
+        request_class = data.get("class")
+        if request_class not in ("NewElementRequestBody", "NewAnnotationRequestBody"):
+            refuse(method, f"{method} sends a NewElementRequestBody or a NewAnnotationRequestBody, "
+                           f"not a {request_class!r}.")
+        check_unbound_request_keys(data, request_class, method)
+        model = NewAnnotationRequestBody if request_class == "NewAnnotationRequestBody" else NewElementRequestBody
+        return self._validate_body(model.model_validate, data)
+
     @dynamic_catch
-    async def _async_create_annotation(self, body: dict | NewElementRequestBody) -> str:
+    async def _async_create_annotation(self, body: dict | NewElementRequestBody,
+                                       described_element_guid: Optional[str] = None) -> str:
         """Create an annotation. Async version.
 
         Parameters
         ----------
-        body : dict | NewElementRequestBody
-            The properties for the annotation.
+        body : dict | NewElementRequestBody | NewAnnotationRequestBody
+            The properties for the annotation, and where it goes.
+        described_element_guid : str, optional
+            The element the annotation describes, for example a column inside the table a survey report
+            describes. When given, the body is sent as a NewAnnotationRequestBody carrying it as
+            describedElementGUID. A body may also carry describedElementGUID itself, as a
+            NewAnnotationRequestBody.
 
         Returns
         -------
         str
-            The unique identifier of the newly created annotation.
+            The unique identifier of the annotation: a new one, or, on Egeria 6.4 with odpi/egeria #9499, an
+            existing one that was reused (see Notes).
 
         Raises
         ------
         PyegeriaException
-            If there are issues in communications, message format, or Egeria errors.
+            If there are issues in communications, message format, or Egeria errors. A dict body with a key its
+            class does not read (for example describedElementGUID in a NewElementRequestBody) is refused before
+            anything is sent, and so is a described_element_guid that differs from the body's own.
 
         Notes
         -----
+        On Egeria 6.4 with odpi/egeria #9499, an annotation added to a survey report (parentGUID is the
+        report and parentRelationshipTypeName is ReportedAnnotation) follows the survey framework's rules
+        (AnnotationHandler.createOrReuseAnnotation, lines 191-240 at odpi/egeria 38ae6032):
+
+        - An existing annotation that describes the same element, with the same properties class and the same
+          properties, is reused and linked to the report, and its GUID is returned. qualifiedName, displayName,
+          description, effective dates, extendedProperties and resourceProfileLogGUIDs are not compared.
+        - A new annotation is anchored to the element the report describes, not to anchorGUID. anchorGUID is
+          used only when the report describes no element.
+        - describedElementGUID defaults to that element.
+        - A parent that is not a SurveyReport is refused by Egeria.
+
+        An older platform reads the body as a NewElementRequestBody and ignores describedElementGUID.
+
         Sample JSON body:
         ```json
         {
-          "class" : "NewElementRequestBody",
+          "class" : "NewAnnotationRequestBody",
+          "parentGUID": "add survey report guid here",
+          "parentRelationshipTypeName": "ReportedAnnotation",
+          "describedElementGUID": "add guid of the element the annotation describes here",
           "properties": {
             "class" : "AnnotationProperties",
             "typeName" : "Annotation",
@@ -135,33 +192,60 @@ class DataDiscovery(ServerClient):
         }
         ```
         """
+        validated = self._annotation_request_body(body, described_element_guid)
         url = f"{self.platform_url}/servers/{self.view_server}/api/open-metadata/data-discovery/annotations"
-        return await self._async_create_element_body_request(url, "AnnotationProperties", body)
+        return await self._async_create_element_body_request(url, "AnnotationProperties", validated)
 
-    def create_annotation(self, body: dict | NewElementRequestBody) -> str:
+    def create_annotation(self, body: dict | NewElementRequestBody,
+                          described_element_guid: Optional[str] = None) -> str:
         """Create an annotation.
 
         Parameters
         ----------
-        body : dict | NewElementRequestBody
-            The properties for the annotation.
+        body : dict | NewElementRequestBody | NewAnnotationRequestBody
+            The properties for the annotation, and where it goes.
+        described_element_guid : str, optional
+            The element the annotation describes, for example a column inside the table a survey report
+            describes. When given, the body is sent as a NewAnnotationRequestBody carrying it as
+            describedElementGUID. A body may also carry describedElementGUID itself, as a
+            NewAnnotationRequestBody.
 
         Returns
         -------
         str
-            The unique identifier of the newly created annotation.
+            The unique identifier of the annotation: a new one, or, on Egeria 6.4 with odpi/egeria #9499, an
+            existing one that was reused (see Notes).
 
         Raises
         ------
         PyegeriaException
-            If there are issues in communications, message format, or Egeria errors.
+            If there are issues in communications, message format, or Egeria errors. A dict body with a key its
+            class does not read (for example describedElementGUID in a NewElementRequestBody) is refused before
+            anything is sent, and so is a described_element_guid that differs from the body's own.
 
         Notes
         -----
+        On Egeria 6.4 with odpi/egeria #9499, an annotation added to a survey report (parentGUID is the
+        report and parentRelationshipTypeName is ReportedAnnotation) follows the survey framework's rules
+        (AnnotationHandler.createOrReuseAnnotation, lines 191-240 at odpi/egeria 38ae6032):
+
+        - An existing annotation that describes the same element, with the same properties class and the same
+          properties, is reused and linked to the report, and its GUID is returned. qualifiedName, displayName,
+          description, effective dates, extendedProperties and resourceProfileLogGUIDs are not compared.
+        - A new annotation is anchored to the element the report describes, not to anchorGUID. anchorGUID is
+          used only when the report describes no element.
+        - describedElementGUID defaults to that element.
+        - A parent that is not a SurveyReport is refused by Egeria.
+
+        An older platform reads the body as a NewElementRequestBody and ignores describedElementGUID.
+
         Sample JSON body:
         ```json
         {
-          "class" : "NewElementRequestBody",
+          "class" : "NewAnnotationRequestBody",
+          "parentGUID": "add survey report guid here",
+          "parentRelationshipTypeName": "ReportedAnnotation",
+          "describedElementGUID": "add guid of the element the annotation describes here",
           "properties": {
             "class" : "AnnotationProperties",
             "typeName" : "Annotation",
@@ -172,7 +256,7 @@ class DataDiscovery(ServerClient):
         }
         ```
         """
-        return run_sync(self._async_create_annotation(body))
+        return run_sync(self._async_create_annotation(body, described_element_guid))
 
     @dynamic_catch
     async def _async_create_annotation_from_template(self, body: dict | TemplateRequestBody) -> str:
