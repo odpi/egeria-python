@@ -7,9 +7,20 @@ creation surface: the generic `_async_create_elem_from_template` (the
 type-specific convenience wrappers (`Create Secrets Store Element`,
 `Create Kafka Server Element`, ... -- Basic). Every one of these instantiates
 an Open Metadata catalog template rather than posting a Referenceable
-properties body, so there's no update counterpart to the type-specific ones
-(matching the underlying OMVS surface: create-from-template only) and no
-`fetch_as_is`/upsert transition applies -- each command is a pure Create.
+properties body, so the base class's `fetch_as_is`/upsert transition does not
+apply: each command finds its own element (below).
+
+The twelve type-specific creates are driven by one table, TYPE_SPECIFIC_TEMPLATES. Run again, a type-specific
+Create first looks for its element by GUID, then Qualified Name, then name (and, for the file and folder commands,
+the path), of the command's type. If it finds one, it updates it from the same catalog template (the template GUID
+of its technology type, through the update-element route, Egeria 6.4+) instead of creating a second element. The
+update sends only the placeholders written with a value: a blank one, or a spec default such as Version Identifier
+"1.0", is left out and the element keeps its value. The update changes that element only, not other elements the
+template made with it. An Update written for one of these commands (the upsert spec accepts it) updates the same
+way and never creates. If the lookup cannot tell whether the element exists (an ambiguous name, a failed lookup),
+nothing is created. Parent ID with Parent Relationship Type Name is linked after the create or update by the
+shared parent sync; the anchor options (Anchor ID, Is Own Anchor, Anchor Scope) are not taken by these calls and
+are reported as not applied (Create Folder Element takes Is Own Anchor on create).
 
 The thirteen generic template commands (`Create Data Store Element`, `Create Data File Element`, ...) are driven
 by one table, GENERIC_TEMPLATES. Each sends every placeholder its template declares, with null for a blank one,
@@ -22,8 +33,8 @@ is (null would remove the property), and the element keeps its qualified name.
 
 A generic Create can be run again: it first looks for the element the same way (GUID, Qualified Name, name, of the
 template's type). If it finds one, it updates it from the template, as Update does, instead of creating a second
-element: a blank placeholder keeps the element's value (it is not sent as null). Other families upsert the same way.
-The twelve type-specific creates still create every time.
+element: a blank placeholder keeps the element's value (it is not sent as null). Other families upsert the same way,
+and so do the twelve type-specific creates (above).
 
 A generic Create also sends the advanced options its template offers: Parent ID, Parent Relationship Type Name,
 Parent Relationship Properties and Parent at End1; Anchor ID, Is Own Anchor and Anchor Scope; Effective From and To;
@@ -43,6 +54,8 @@ from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
 from md_processing.md_processing_utils.typed_properties import (classification_map, entity_properties,
                                                                   parent_relationship_properties)
+from pyegeria.core._exceptions import PyegeriaException
+from pyegeria.omvs.automated_curation import ELEMENT_TEMPLATE_TECHNOLOGY
 
 
 @dataclass(frozen=True)
@@ -72,6 +85,11 @@ class GenericTemplate:
     def placeholders(self) -> Tuple[Tuple[str, str], ...]:
         """(placeholder name, Dr.Egeria attribute) pairs, in Egeria's declared order."""
         return GROUP_PLACEHOLDERS[self.group] + self.extra_placeholders
+
+    @property
+    def lookup_attributes(self) -> Tuple[str, ...]:
+        """The attributes, after GUID and Qualified Name, that find the element."""
+        return (self.name_attribute,)
 
     @property
     def required(self) -> Tuple[str, ...]:
@@ -146,6 +164,103 @@ GENERIC_TEMPLATES_BY_OBJECT_TYPE: Dict[str, GenericTemplate] = {
     f"{t.technology_type} Element": t for t in GENERIC_TEMPLATES}
 
 
+@dataclass(frozen=True)
+class TypeSpecificTemplate:
+    """One of the twelve type-specific creates: the technology type whose catalog template it instantiates, the
+    element type it makes, and the (placeholder, attribute) pairs a re-run sends as an update, mirroring what the
+    create method in automated_curation.py fills. A placeholder may repeat an attribute (fileAddress is the file
+    path, as on create)."""
+    object_type: str
+    technology_type: str
+    om_type: str
+    name_attribute: str
+    placeholders: Tuple[Tuple[str, str], ...]
+    extra_lookup: Tuple[str, ...] = ()
+
+    @property
+    def command(self) -> str:
+        return f"Create {self.object_type}"
+
+    @property
+    def update_command(self) -> str:
+        return f"Update {self.object_type}"
+
+    @property
+    def lookup_attributes(self) -> Tuple[str, ...]:
+        return (self.name_attribute,) + self.extra_lookup
+
+
+_DESC_VERSION = (("description", "Description"), ("versionIdentifier", "Version Identifier"))
+_UC_PATH = (("ucCatalogName", "UC Catalog Name"), ("ucSchemaName", "UC Schema Name"))
+_NETWORK = (("serverNetworkAddress", "Network Address"),)
+
+# Placeholder names as automated_curation.py's create_<type>_element_from_template methods send them.
+# Constant placeholders (deployedImplementationType) are not re-sent; placeholders Dr.Egeria never fills on create
+# (rootSchemaTypeQualifiedName, ucServerQualifiedName, localStorageLocation) are not sent either.
+TYPE_SPECIFIC_TEMPLATES: Tuple[TypeSpecificTemplate, ...] = (
+    TypeSpecificTemplate("Secrets Store Element", "YAML File Secrets Collection", "SecretsCollection", "File Name",
+                         (("fileName", "File Name"), ("filePathName", "File Path Name"),
+                          ("fileAddress", "File Path Name"), ("fileSystemName", "File System Name"),
+                          ("fileType", "File Type"), ("fileExtension", "File Extension"),
+                          ("fileEncoding", "File Encoding")) + _DESC_VERSION, ("File Path Name",)),
+    TypeSpecificTemplate("Kafka Server Element", ELEMENT_TEMPLATE_TECHNOLOGY["kafka_server"], "SoftwareServer",
+                         "Kafka Server Name",
+                         (("serverName", "Kafka Server Name"), ("resourceName", "Kafka Server Name"),
+                          ("hostIdentifier", "Host Name"), ("portNumber", "Port")) + _DESC_VERSION),
+    TypeSpecificTemplate("CSV Data File Element", "CSV Data File", "CSVFile", "File Name",
+                         (("fileName", "File Name"), ("filePathName", "File Path Name"),
+                          ("fileAddress", "File Path Name"), ("fileSystemName", "File System Name"),
+                          ("fileType", "File Type"), ("fileExtension", "File Extension"),
+                          ("fileEncoding", "File Encoding")) + _DESC_VERSION, ("File Path Name",)),
+    TypeSpecificTemplate("Postgres Server Element", ELEMENT_TEMPLATE_TECHNOLOGY["postgres_server"], "SoftwareServer",
+                         "Postgres Server Name",
+                         (("serverName", "Postgres Server Name"), ("resourceName", "Resource Name"),
+                          ("hostIdentifier", "Host Name"), ("portNumber", "Port"),
+                          ("secretsStorePathName", "Secrets Store Path Name"),
+                          ("secretsCollectionName", "Secrets Collection Name")) + _DESC_VERSION),
+    TypeSpecificTemplate("Postgres Database Element", ELEMENT_TEMPLATE_TECHNOLOGY["postgres_database"],
+                         "RelationalDatabase", "Postgres Database Name",
+                         (("databaseName", "Postgres Database Name"), ("serverName", "Postgres Server Name"),
+                          ("hostIdentifier", "Host Name"), ("portNumber", "Port"),
+                          ("secretsStorePathName", "Secrets Store Path Name"),
+                          ("secretsCollectionName", "Secrets Collection Name"),
+                          ("databaseDescription", "Description")) + _DESC_VERSION),
+    TypeSpecificTemplate("Folder Element", "File System Directory", "DataFolder", "Folder Name",
+                         (("directoryName", "Folder Name"), ("directoryPathName", "Directory Path Name"),
+                          ("directoryAddress", "Directory Path Name"), ("fileSystemName", "File System Name"))
+                         + _DESC_VERSION, ("Directory Path Name",)),
+    TypeSpecificTemplate("UC Server Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_server"], "SoftwareServer",
+                         "UC Server Name",
+                         (("serverName", "UC Server Name"), ("resourceName", "UC Server Name"),
+                          ("hostURL", "Host URL"), ("portNumber", "Port")) + _DESC_VERSION),
+    TypeSpecificTemplate("UC Catalog Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_catalog"], "SoftwareCapability",
+                         "UC Catalog Name", (("ucCatalogName", "UC Catalog Name"),) + _NETWORK + _DESC_VERSION),
+    TypeSpecificTemplate("UC Schema Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_schema"], "DeployedDatabaseSchema",
+                         "UC Schema Name", _UC_PATH + _NETWORK + _DESC_VERSION),
+    TypeSpecificTemplate("UC Table Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_table"], "RelationalTable",
+                         "UC Table Name",
+                         _UC_PATH + (("ucTableName", "UC Table Name"), ("ucTableType", "UC Table Type"),
+                                     ("ucStorageLocation", "UC Storage Location"),
+                                     ("ucDataSourceFormat", "UC Data Source Format")) + _NETWORK + _DESC_VERSION),
+    TypeSpecificTemplate("UC Function Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_function"], "DeployedAPI",
+                         "UC Function Name",
+                         _UC_PATH + (("ucFunctionName", "UC Function Name"),) + _NETWORK + _DESC_VERSION),
+    TypeSpecificTemplate("UC Volume Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_volume"], "StorageVolume",
+                         "UC Volume Name",
+                         _UC_PATH + (("ucVolumeName", "UC Volume Name"), ("ucVolumeType", "UC Volume Type"),
+                                     ("ucStorageLocation", "UC Storage Location")) + _NETWORK + _DESC_VERSION),
+)
+
+# Keyed by the command's object type; the UC commands are also written "Unity Catalog ... Element".
+TYPE_SPECIFIC_BY_OBJECT_TYPE: Dict[str, TypeSpecificTemplate] = {t.object_type: t for t in TYPE_SPECIFIC_TEMPLATES}
+TYPE_SPECIFIC_BY_OBJECT_TYPE.update({t.object_type.replace("UC ", "Unity Catalog ", 1): t
+                                     for t in TYPE_SPECIFIC_TEMPLATES if t.object_type.startswith("UC ")})
+
+# Anchor options none of the twelve type-specific create calls take (Create Folder Element takes Is Own Anchor).
+TYPE_SPECIFIC_UNSENT_OPTIONS = ("Anchor ID", "Is Own Anchor", "Anchor Scope Name", "Anchor Scope ID",
+                                "Anchor Scope IDs", "External Source GUID", "External Source Name")
+
+
 # The non-generic creates whose path is required. Their shared attribute definitions are not input_required, so that
 # Update Data File / Data Folder Element can leave the path blank (keep it); the generic Data File and Data Folder
 # creates require theirs through GROUP_REQUIRED and their extra placeholders.
@@ -167,7 +282,7 @@ def blank_required_attributes(template: GenericTemplate, attributes: dict) -> Li
             if placeholder in template.required and _blank(attributes.get(attribute, {}).get("value"))]
 
 
-def update_placeholder_values(template: GenericTemplate, attributes: dict) -> Dict[str, Any]:
+def update_placeholder_values(template, attributes: dict) -> Dict[str, Any]:
     """The placeholders an Update sends: only those whose attribute was written with a value. A blank one is left
     out, not sent as null: Egeria then leaves the property it fills as it is, where null would remove it. A spec
     default (the upsert attributes give Version Identifier "1.0") counts as blank, so a re-run never overwrites."""
@@ -258,10 +373,11 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         return None
 
     async def validate_only(self) -> str:
-        """A generic Create that would update an element it finds says so before --process."""
+        """A generic or type-specific Create that would update an element it finds says so before --process."""
         template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
+        specific = TYPE_SPECIFIC_BY_OBJECT_TYPE.get(self.command.object_type)
+        attributes = self.parsed_output.get("attributes", {})
         if template is not None and self.command.verb != "Update":
-            attributes = self.parsed_output.get("attributes", {})
             try:
                 guid = await self._existing_generic_element(template, attributes)
             except ValueError as err:
@@ -269,12 +385,29 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             else:
                 if guid:
                     self._add_warning(self._rerun_words(template, guid))
+        elif specific is not None:
+            try:
+                if self.command.verb == "Update":
+                    guid = await self._find_generic_element(specific, attributes)
+                else:
+                    guid = await self._existing_type_specific_element(specific, attributes)
+            except ValueError as err:
+                self._add_warning(str(err))
+            else:
+                if guid:
+                    self._add_warning(self._type_specific_rerun_words(specific, guid))
         return await super().validate_only()
 
     @staticmethod
     def _rerun_words(template: "GenericTemplate", guid: str) -> str:
         return (f"{template.command}: a {template.om_type} element is already in Egeria (GUID {guid}); it is updated "
                 f"from its template, not created again. A blank placeholder keeps the element's value.")
+
+    @staticmethod
+    def _type_specific_rerun_words(template: "TypeSpecificTemplate", guid: str) -> str:
+        return (f"{template.command}: a {template.om_type} element is already in Egeria (GUID {guid}); it is updated "
+                f"from its {template.technology_type} template, not created again. A blank value keeps the "
+                f"element's value. The update changes this element only, not other elements its template made.")
 
     async def render_result_markdown(self, guid: str) -> str:
         """For a generic template command, a result block that re-runs as its Update command."""
@@ -318,6 +451,18 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 self._add_warning(self._rerun_words(generic, existing))
                 return await self._update_from_generic_template(generic, attributes, guid=existing)
             return await self._create_from_generic_template(generic, attributes)
+
+        specific = TYPE_SPECIFIC_BY_OBJECT_TYPE.get(command_key)
+        if specific is not None:
+            self._report_type_specific_options(specific, attributes)
+            if self.command.verb == "Update":
+                # The upsert spec accepts "Update <Type> Element"; it never creates.
+                return await self._update_from_type_specific_template(specific, attributes)
+            existing = await self._existing_type_specific_element(specific, attributes)
+            if existing:
+                # A re-run of the same Create: update the element it made instead of creating a second one.
+                self._add_warning(self._type_specific_rerun_words(specific, existing))
+                return await self._update_from_type_specific_template(specific, attributes, guid=existing)
 
         if not (command_key == "Element" and not om_type):
             # A technology-type create fills its template's placeholders only (name, host, description,
@@ -383,6 +528,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 host_name=_v(attributes, "Host Name"),
                 port=_v(attributes, "Port"),
                 description=_v(attributes, "Description"),
+                # Written only: the upsert attributes default Version Identifier to "1.0".
+                version=_v(attributes, "Version Identifier") if _given(attributes, "Version Identifier") else None,
             )
             display_name = _v(attributes, "Kafka Server Name")
 
@@ -432,6 +579,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 file_system=_v(attributes, "File System Name"),
                 description=_v(attributes, "Description"),
                 version=_v(attributes, "Version Identifier"),
+                is_own_anchor=_bool_or_none(attributes, "Is Own Anchor") is not False,
             )
             display_name = _v(attributes, "Folder Name")
 
@@ -599,7 +747,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         """Look the element up by GUID, then Qualified Name, then the name attribute: (GUID or None, what was
         tried). An element of another type raises ValueError, or, with strict_guid_only, only when found by GUID."""
         tried = []
-        for attribute in ("GUID", "Qualified Name", template.name_attribute):
+        for attribute in ("GUID", "Qualified Name", *template.lookup_attributes):
             value = _v(attributes, attribute)
             if _blank(value):
                 continue
@@ -621,6 +769,74 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                     return guid, tried
             tried.append(f"{attribute} '{value}'")
         return None, tried
+
+    async def _existing_type_specific_element(self, template: TypeSpecificTemplate,
+                                              attributes: dict) -> Optional[str]:
+        """For a type-specific Create: the GUID of its element if it is already in Egeria (by GUID, Qualified Name,
+        name, then path, of the command's type); None if it is not. Raises ValueError, so nothing is created, when
+        the lookup cannot tell: a name that matches several elements, or a lookup that failed."""
+        guid, _tried = await self._lookup_generic_element(template, attributes, strict_guid_only=True)
+        if guid:
+            return guid
+        errors = " ".join(self.parsed_output.get("errors") or [])
+        for attribute in ("GUID", "Qualified Name", *template.lookup_attributes):
+            value = _v(attributes, attribute)
+            if _blank(value):
+                continue
+            value = str(value).strip()
+            if f"Multiple elements found for name '{value}'" in errors:
+                reason = f"{attribute} '{value}' matches more than one element"
+            elif self._lookup_was_unknown(value):
+                reason = f"the lookup of {attribute} '{value}' failed"
+            else:
+                continue
+            raise ValueError(f"{template.command}: could not tell whether the element already exists ({reason}). "
+                             f"Nothing was created, so a re-run cannot make a second element; give its GUID or "
+                             f"Qualified Name.")
+        return None
+
+    def _report_type_specific_options(self, template: TypeSpecificTemplate, attributes: dict) -> None:
+        """The anchor options a type-specific create call doesn't take are reported, not dropped. Parent ID is linked
+        afterwards by the shared parent sync, but only with Parent Relationship Type Name."""
+        folder_create = template.object_type == "Folder Element" and self.command.verb != "Update"
+        for attribute in TYPE_SPECIFIC_UNSENT_OPTIONS:
+            if attribute == "Is Own Anchor" and folder_create:
+                continue
+            if _given(attributes, attribute):
+                record_not_applied(attributes, attribute, [
+                    f"not applied: {attribute}: {template.command} is made from its technology type's template "
+                    f"by a call that takes no anchor options"])
+        parent = _guid(attributes, "Parent ID")
+        if parent and _blank(_v(attributes, "Parent Relationship Type Name")):
+            record_not_applied(attributes, "Parent ID", [
+                "not applied: Parent ID: give Parent Relationship Type Name too; Egeria needs the relationship "
+                "type to link the parent"])
+
+    async def _update_from_type_specific_template(self, template: TypeSpecificTemplate, attributes: dict,
+                                                  guid: Optional[str] = None) -> str:
+        """Update a type-specific element from its technology type's catalog template, sending only the
+        placeholders written with a value. guid is the element when a Create re-run already found it; otherwise it
+        is found by GUID, Qualified Name or name, and an Update never creates one."""
+        guid = guid or await self._find_generic_element(template, attributes)
+        report_unsent_bundle(attributes, {attribute for _, attribute in template.placeholders},
+                             f"an update from the {template.technology_type} template changes only the template's "
+                             f"placeholders")
+        values = update_placeholder_values(template, attributes)
+        client = self.client.automated_curation
+        template_guid = await client._async_get_template_guid_for_technology_type(template.technology_type)
+        try:
+            await client._async_update_element_from_template(guid, template_guid, values)
+        except PyegeriaException as err:
+            raise ValueError(f"{template.command}: the {template.om_type} element is already in Egeria (GUID {guid}), "
+                             f"and updating it from its {template.technology_type} template failed (the update "
+                             f"route needs Egeria 6.4+): {err}. No second element was created.") from err
+        self.parsed_output["guid"] = guid
+        name = _v(attributes, template.name_attribute)
+        if not _blank(name):
+            update_element_dictionary(name, {"guid": guid, "display_name": name})
+        logger.success(f"Updated {template.object_type} {guid} from template {template_guid} "
+                       f"({', '.join(values) or 'no placeholders'})")
+        return await self.render_result_markdown(guid)
 
     async def _find_generic_element(self, template: GenericTemplate, attributes: dict) -> str:
         """The GUID of the element an Update targets: from GUID, else Qualified Name, else the name attribute.

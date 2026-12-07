@@ -34,6 +34,11 @@ class _FakeClient:
     def __init__(self):
         self.automated_curation = _FakeCuration()
 
+    async def __async_get_guid__(self, *args, **kwargs):
+        # A Create first looks for its element (a re-run updates it); none is there. A failed lookup would stop it.
+        from pyegeria.core._globals import NO_ELEMENTS_FOUND
+        return NO_ELEMENTS_FOUND
+
 
 async def _async_value(value):
     return value
