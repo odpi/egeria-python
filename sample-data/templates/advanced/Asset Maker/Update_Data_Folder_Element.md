@@ -1,7 +1,7 @@
 ___
 
 ## Update Data Folder Element
-> Update an existing Data Folder element (DataFolder) from Egeria's Data Folder catalog template. The element is found by GUID, then Qualified Name, then Display Name. Only the placeholders given a value are sent; a blank one is left out, so the element keeps its current value. With Merge Update false, properties whose placeholder is left out are removed. The element keeps its qualified name. Directory Path Name cannot be changed by an update: they are not update attributes, and Egeria's update changes only the element, not its connection. Never creates an element. Needs Egeria 6.4+.
+> Update an existing Data Folder element (DataFolder) from Egeria's Data Folder catalog template. The element is found by GUID, then Qualified Name, then Display Name. Only the placeholders given a value are sent; a blank one is left out, so the element keeps its current value. With Merge Update false, properties whose placeholder is left out are removed. The element keeps its qualified name. Directory Path Name changes the element's path name (pathName); left blank, the path is kept. Never creates an element. Needs Egeria 6.4+.
 
 ### Display Name
 >	**Input Required**: True
@@ -63,6 +63,14 @@ ___
 >	**Description**: The version of the element
 
 >	**Alternative Labels**: Version
+
+
+### Directory Path Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Full path name of the folder/directory. Required when creating; on an Update, left blank keeps the element's path.
 
 
 ### Merge Update

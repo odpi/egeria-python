@@ -19,6 +19,17 @@ Each of them has an Update command (`Update Data Store Element`, ...) that updat
 same template (odpi/egeria #9498, Egeria 6.4+). It finds the element by GUID, then Qualified Name, then name, and
 never creates one. It sends only the placeholders given a value: a placeholder left out leaves its property as it
 is (null would remove the property), and the element keeps its qualified name.
+
+A generic Create can be run again: it first looks for the element the same way (GUID, Qualified Name, name, of the
+template's type). If it finds one, it updates it from the template, as Update does, instead of creating a second
+element: a blank placeholder keeps the element's value (it is not sent as null). Other families upsert the same way.
+The twelve type-specific creates still create every time.
+
+A generic Create also sends the advanced options its template offers: Parent ID, Parent Relationship Type Name,
+Parent Relationship Properties and Parent at End1; Anchor ID, Is Own Anchor and Anchor Scope; Effective From and To;
+External Source GUID and Name. Any other attribute given a value that the request cannot carry is reported as not
+applied, never dropped without a word. An update from a template cannot change the anchor or effectivity, so those
+are reported on an Update or a re-run; the parent relationship is added after an Update by the shared parent sync.
 """
 import re
 from dataclasses import dataclass
@@ -27,6 +38,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from loguru import logger
 
 from md_processing.md_processing_utils.common_md_utils import report_unsent_bundle
+from md_processing.md_processing_utils.typed_properties import record_not_applied
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
 from md_processing.md_processing_utils.typed_properties import (classification_map, entity_properties,
@@ -96,8 +108,9 @@ GROUP_PLACEHOLDERS: Dict[str, Tuple[Tuple[str, str], ...]] = {
 
 # The name placeholder must have a value. The resource templates also embed namespacePath and resourceName in the
 # qualified name ("<technology type>::~{namespacePath}~::~{resourceName}~"), so a blank one never reaches it.
-# networkAddress, filePathName and directoryPathName reuse shared attribute definitions that are input_required, so
-# they are required here too.
+# networkAddress reuses a shared attribute definition that is input_required, so it is required here too;
+# filePathName and directoryPathName are required on create, though their definitions are not (an Update may leave
+# them blank).
 GROUP_REQUIRED: Dict[str, Tuple[str, ...]] = {
     "server": ("serverName", "networkAddress"),
     "data set": ("displayName",),
@@ -133,6 +146,16 @@ GENERIC_TEMPLATES_BY_OBJECT_TYPE: Dict[str, GenericTemplate] = {
     f"{t.technology_type} Element": t for t in GENERIC_TEMPLATES}
 
 
+# The non-generic creates whose path is required. Their shared attribute definitions are not input_required, so that
+# Update Data File / Data Folder Element can leave the path blank (keep it); the generic Data File and Data Folder
+# creates require theirs through GROUP_REQUIRED and their extra placeholders.
+CREATE_REQUIRED_PATHS: Dict[str, Tuple[str, ...]] = {
+    "CSV Data File Element": ("File Path Name",),
+    "Secrets Store Element": ("File Path Name",),
+    "Folder Element": ("Directory Path Name",),
+}
+
+
 def _blank(value) -> bool:
     return value is None or (isinstance(value, (str, list)) and not (value.strip() if isinstance(value, str)
                                                                     else value))
@@ -145,13 +168,13 @@ def blank_required_attributes(template: GenericTemplate, attributes: dict) -> Li
 
 
 def update_placeholder_values(template: GenericTemplate, attributes: dict) -> Dict[str, Any]:
-    """The placeholders an Update sends: only those whose attribute has a value. A blank one is left out, not sent
-    as null: Egeria then leaves the property it fills as it is, where null would remove it."""
+    """The placeholders an Update sends: only those whose attribute was written with a value. A blank one is left
+    out, not sent as null: Egeria then leaves the property it fills as it is, where null would remove it. A spec
+    default (the upsert attributes give Version Identifier "1.0") counts as blank, so a re-run never overwrites."""
     values: Dict[str, Any] = {}
     for placeholder, attribute in template.placeholders:
-        value = attributes.get(attribute, {}).get("value")
-        if not _blank(value):
-            values[placeholder] = value
+        if _given(attributes, attribute):
+            values[placeholder] = attributes[attribute]["value"]
     return values
 
 
@@ -187,6 +210,40 @@ def _guid(attributes: dict, name: str):
     return attributes.get(name, {}).get("guid")
 
 
+def _given(attributes: dict, name: str) -> bool:
+    """The attribute was written with a value, not filled in from its spec default."""
+    entry = attributes.get(name) or {}
+    return not _blank(entry.get("value")) and not entry.get("is_default")
+
+
+def _bool_or_none(attributes: dict, name: str) -> Optional[bool]:
+    """A written Boolean attribute as a bool; None when it was not written (Egeria's default applies)."""
+    if not _given(attributes, name):
+        return None
+    value = _v(attributes, name)
+    if isinstance(value, str):
+        return value.strip().lower() not in ("false", "no", "0")
+    return bool(value)
+
+
+def anchor_scope_guids(attributes: dict) -> Optional[List[str]]:
+    """The anchor scope GUIDs written on a command: Anchor Scope Name (the templates' attribute), Anchor Scope ID or
+    Anchor Scope IDs. None when none is given."""
+    guids = [g for g in (_guid(attributes, "Anchor Scope Name"), _guid(attributes, "Anchor Scope ID")) if g]
+    guids += list((attributes.get("Anchor Scope IDs") or {}).get("guid_list") or [])
+    return guids or None
+
+
+# Written on a generic template Create, these go in the TemplateRequestBody; an update from a template has no field
+# for the ones in ANCHOR_AND_EFFECTIVITY.
+TEMPLATE_OPTION_ATTRIBUTES = ("Parent ID", "Parent Relationship Type Name", "Parent Relationship Properties",
+                              "Parent at End1", "Anchor ID", "Is Own Anchor", "Anchor Scope Name", "Anchor Scope ID",
+                              "Anchor Scope IDs", "Effective From", "Effective To", "External Source GUID",
+                              "External Source Name")
+ANCHOR_AND_EFFECTIVITY = ("Anchor ID", "Is Own Anchor", "Anchor Scope Name", "Anchor Scope ID", "Anchor Scope IDs",
+                          "Effective From", "Effective To", "External Source GUID", "External Source Name")
+
+
 class AssetMakerProcessor(AsyncBaseCommandProcessor):
     """Processor for every 'Create <Type> Element' / 'Create Element' command
     in the Asset Maker family. Dispatches on OM_TYPE (specific commands) or
@@ -200,6 +257,25 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
     async def fetch_as_is(self) -> Optional[Dict[str, Any]]:
         return None
 
+    async def validate_only(self) -> str:
+        """A generic Create that would update an element it finds says so before --process."""
+        template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
+        if template is not None and self.command.verb != "Update":
+            attributes = self.parsed_output.get("attributes", {})
+            try:
+                guid = await self._existing_generic_element(template, attributes)
+            except ValueError as err:
+                self._add_warning(str(err))
+            else:
+                if guid:
+                    self._add_warning(self._rerun_words(template, guid))
+        return await super().validate_only()
+
+    @staticmethod
+    def _rerun_words(template: "GenericTemplate", guid: str) -> str:
+        return (f"{template.command}: a {template.om_type} element is already in Egeria (GUID {guid}); it is updated "
+                f"from its template, not created again. A blank placeholder keeps the element's value.")
+
     async def render_result_markdown(self, guid: str) -> str:
         """For a generic template command, a result block that re-runs as its Update command."""
         markdown = await super().render_result_markdown(guid)
@@ -209,7 +285,13 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         return rerunnable_update_markdown(template, markdown)
 
     def check_parsed_attributes(self, attributes: Dict[str, Any]) -> List[str]:
-        """A generic template command fails validation, before any request, when a required attribute is blank."""
+        """A create fails validation, before any request, when a required attribute is blank."""
+        if self.command.verb != "Update" and self.command.object_type in CREATE_REQUIRED_PATHS:
+            # File Path Name and Directory Path Name are updatable, so their shared definitions no longer mark
+            # them required; a create still needs them.
+            return [f"Create {self.command.object_type}: '{attribute}' must not be blank."
+                    for attribute in CREATE_REQUIRED_PATHS[self.command.object_type]
+                    if _blank(attributes.get(attribute, {}).get("value"))]
         template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
         if template is None or self.command.verb == "Update":
             # An Update sends only the placeholders given a value, so none is required beyond the attributes the
@@ -229,8 +311,12 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             return await self._update_from_generic_template(generic, attributes)
         if generic is not None:
             # Matched by command name before the OM_TYPE branches below: "Deployed API Element" shares
-            # OM_TYPE DeployedAPI with "Create UC Function Element", whose branch matches on it
-            # (asset_maker.py:332).
+            # OM_TYPE DeployedAPI with "Create UC Function Element", whose branch matches on it.
+            existing = await self._existing_generic_element(generic, attributes)
+            if existing:
+                # A re-run of the same Create: update the element it made, as other families do.
+                self._add_warning(self._rerun_words(generic, existing))
+                return await self._update_from_generic_template(generic, attributes, guid=existing)
             return await self._create_from_generic_template(generic, attributes)
 
         if not (command_key == "Element" and not om_type):
@@ -439,11 +525,12 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                              f"to Egeria.")
         values: Dict[str, Any] = {}
         for placeholder, attribute in template.placeholders:
-            value = _v(attributes, attribute)
-            values[placeholder] = None if _blank(value) else value
+            # A spec default is not a written value: the template's own value applies (null), as for a blank.
+            values[placeholder] = _v(attributes, attribute) if _given(attributes, attribute) else None
 
+        options = self._template_options(template, attributes)
         guid = await self.client.automated_curation._async_create_element_from_generic_template(
-            template.technology_type, template.template_guid, values)
+            template.technology_type, template.template_guid, values, **options)
         guid = self.extract_guid_or_raise(guid, template.command)
         self.parsed_output["guid"] = guid
         name_placeholder = "serverName" if template.group == "server" else "displayName"
@@ -452,9 +539,65 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         logger.success(f"Created {template.technology_type} Element '{display_name}' with GUID {guid}")
         return await self.render_result_markdown(guid)
 
-    async def _find_generic_element(self, template: GenericTemplate, attributes: dict) -> str:
-        """The GUID of the element an Update targets: from GUID, else Qualified Name, else the name attribute.
-        Raises ValueError, naming what was tried, when none finds an element of the template's type."""
+    def _template_options(self, template: GenericTemplate, attributes: dict) -> Dict[str, Any]:
+        """The TemplateRequestBody options a generic Create sends: parent, anchor, effectivity and external source,
+        each only when written. Everything else written that the request cannot carry is reported not applied."""
+        options: Dict[str, Any] = {}
+        parent = _guid(attributes, "Parent ID")
+        relationship = _v(attributes, "Parent Relationship Type Name")
+        if parent and not str(parent).startswith("(Planned:"):
+            if _blank(relationship):
+                record_not_applied(attributes, "Parent ID", [
+                    ("not applied: Parent ID: give Parent Relationship Type Name too; Egeria needs the relationship "
+                     "type to link the parent")])
+            else:
+                options["parent_guid"] = parent
+                options["parent_relationship_type_name"] = str(relationship).strip()
+                properties, notes = parent_relationship_properties(attributes)
+                for note in notes:
+                    self._add_warning(note)
+                if properties:
+                    options["parent_relationship_properties"] = properties
+                options["parent_at_end1"] = _bool_or_none(attributes, "Parent at End1")
+        anchor = _guid(attributes, "Anchor ID")
+        if anchor and not str(anchor).startswith("(Planned:"):
+            options["anchor_guid"] = anchor
+        options["is_own_anchor"] = _bool_or_none(attributes, "Is Own Anchor")
+        options["anchor_scope_guids"] = anchor_scope_guids(attributes)
+        for attribute, key in (("Effective From", "effective_from"), ("Effective To", "effective_to"),
+                               ("External Source GUID", "external_source_guid"),
+                               ("External Source Name", "external_source_name")):
+            if _given(attributes, attribute):
+                options[key] = _v(attributes, attribute)
+        sent = {attribute for _, attribute in template.placeholders} | {"Effective From", "Effective To"}
+        report_unsent_bundle(attributes, sent, f"{template.command} is made from its template, which takes only "
+                                               f"the template's placeholders and the parent, anchor and "
+                                               f"effectivity options")
+        return {k: v for k, v in options.items() if v is not None}
+
+    def _report_unsent_on_update(self, template: GenericTemplate, attributes: dict) -> None:
+        """An update from a template sends only placeholders (the parent is added afterwards by the shared parent
+        sync): report every other written attribute that it cannot carry."""
+        reason = (f"an update from the {template.technology_type} template changes only the template's "
+                  f"placeholders")
+        for attribute in ANCHOR_AND_EFFECTIVITY:
+            if attribute in ("Effective From", "Effective To"):
+                continue  # reported with the bundle attributes below
+            if _given(attributes, attribute):
+                record_not_applied(attributes, attribute, [f"not applied: {attribute}: {reason}"])
+        report_unsent_bundle(attributes, {attribute for _, attribute in template.placeholders}, reason)
+
+    async def _existing_generic_element(self, template: GenericTemplate, attributes: dict) -> Optional[str]:
+        """For a generic Create: the GUID of the element it would make, if it is already in Egeria (by GUID, then
+        Qualified Name, then name, of the template's type); None if not. A GUID that names an element of another
+        type raises ValueError; a name or qualified name that does is not this element, so the Create goes ahead."""
+        guid, _tried = await self._lookup_generic_element(template, attributes, strict_guid_only=True)
+        return guid
+
+    async def _lookup_generic_element(self, template: GenericTemplate, attributes: dict,
+                                      strict_guid_only: bool = False) -> Tuple[Optional[str], List[str]]:
+        """Look the element up by GUID, then Qualified Name, then the name attribute: (GUID or None, what was
+        tried). An element of another type raises ValueError, or, with strict_guid_only, only when found by GUID."""
         tried = []
         for attribute in ("GUID", "Qualified Name", template.name_attribute):
             value = _v(attributes, attribute)
@@ -468,19 +611,34 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                     type_info = (element.get("elementHeader") or {}).get("type") or {}
                     type_names = [type_info.get("typeName")] + list(type_info.get("superTypeNames") or [])
                     if type_info.get("typeName") and template.om_type not in type_names:
-                        raise ValueError(f"{template.update_command}: the element found by {attribute} '{value}' "
+                        if strict_guid_only and attribute != "GUID":
+                            tried.append(f"{attribute} '{value}'")
+                            continue
+                        command = template.command if strict_guid_only else template.update_command
+                        raise ValueError(f"{command}: the element found by {attribute} '{value}' "
                                          f"is a {type_info.get('typeName')}, not a {template.om_type}. Nothing "
                                          f"was sent to Egeria.")
-                    return guid
+                    return guid, tried
             tried.append(f"{attribute} '{value}'")
+        return None, tried
+
+    async def _find_generic_element(self, template: GenericTemplate, attributes: dict) -> str:
+        """The GUID of the element an Update targets: from GUID, else Qualified Name, else the name attribute.
+        Raises ValueError, naming what was tried, when none finds an element of the template's type."""
+        guid, tried = await self._lookup_generic_element(template, attributes)
+        if guid:
+            return guid
         raise ValueError(f"{template.update_command}: no {template.om_type} element was found by "
                          f"{' or '.join(tried) or 'GUID, Qualified Name or ' + template.name_attribute}. "
                          f"Update never creates an element; use {template.command}. Nothing was sent to Egeria.")
 
-    async def _update_from_generic_template(self, template: GenericTemplate, attributes: dict) -> str:
+    async def _update_from_generic_template(self, template: GenericTemplate, attributes: dict,
+                                            guid: Optional[str] = None) -> str:
         """Update an element from its generic asset template: send only the placeholders given a value, after
-        checking that the template is registered for its technology type (needs Egeria 6.4+)."""
-        guid = await self._find_generic_element(template, attributes)
+        checking that the template is registered for its technology type (needs Egeria 6.4+). guid is the element
+        when a Create re-run already found it; otherwise it is found as Update finds it."""
+        guid = guid or await self._find_generic_element(template, attributes)
+        self._report_unsent_on_update(template, attributes)
         values = update_placeholder_values(template, attributes)
         merge_update = _v(attributes, "Merge Update", True)
         if isinstance(merge_update, str):

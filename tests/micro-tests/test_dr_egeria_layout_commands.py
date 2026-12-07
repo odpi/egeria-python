@@ -565,12 +565,17 @@ async def test_layout_annotation_views_by_folder_or_survey_report(monkeypatch, c
     async def read(folder_guid=None, *, survey_report_guid=None, start_from=0, page_size=100):
         asked.append((folder_guid, survey_report_guid))
         return [{"guid": "Annotation-1", "typeName": "PathViolationAnnotation",
-                 "properties": {"offendingPath": "run_7/x.tmp", "actionProperties": {"k": "v"}}}]
+                 "properties": {"offendingPath": "run_7/x.tmp", "actionProperties": {"k": "v"}},
+                 "elementHeader": {"versions": {"createdBy": "surveyor",
+                                                "createTime": "2026-12-07T10:00:00.000+00:00"}}},
+                {"guid": "Annotation-2", "typeName": "PathViolationAnnotation", "properties": {}}]
     monkeypatch.setattr(fake.data_discovery, method, read)
     [result] = await h.run_doc(fake, f"## {command}\n### {attribute}\n{name}\n")
     assert result["status"] == "success", result
     assert asked == [expected]
     assert '"offendingPath": "run_7/x.tmp"' in result["output"]
+    assert "Written 2026-12-07T10:00:00.000+00:00 by surveyor" in result["output"]
+    assert "Written: Egeria returned no versions for this annotation" in result["output"]
 
 
 @pytest.mark.asyncio

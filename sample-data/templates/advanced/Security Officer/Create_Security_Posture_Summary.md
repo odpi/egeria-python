@@ -449,6 +449,38 @@ ___
 >	**Description**: A user defined content status = only valid if content status is OTHER.
 
 
+### Annotation Subject
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: What within the described element this annotation is about, such as a file path, a column or a package. Egeria updates an existing annotation of the same type, annotation type and subject rather than creating another one.
+
+
+### Measurement Scope
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The part of the described element that was measured or examined to produce this annotation.
+
+
+### Measurement State
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: How the measurement went. Egeria's usual values are measured, nothing found, not measured, not applicable and failed; other text is accepted. Egeria sets measured when it is left blank and the annotation is added to a survey report.
+
+
+### Measurement Time
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Date/time (ISO 8601) that the measurement was made. Egeria sets the current time when it is left blank and the annotation is added to a survey report.
+
+
 ### User Defined Status
 >	**Input Required**: False
 

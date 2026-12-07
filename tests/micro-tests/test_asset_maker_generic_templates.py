@@ -254,11 +254,14 @@ def test_all_13_commands_in_the_spec():
         assert command["OM_TYPE"] == row.om_type
         assert command["custom_attributes"] == [a for _, a in row.placeholders]
         assert "Needs Egeria 6.4+" in command["description"]
-        assert not command["upsert"] and not command["attach"]
+        assert command["upsert"] and not command["attach"]      # upsert: a re-run updates; adds the option attributes
+        assert "Run again when the element already exists" in command["description"]
 
 
 def test_spec_attribute_definitions():
-    """Every attribute the 13 commands use resolves globally; the three shared ones are input_required."""
+    """Every attribute the 13 commands use resolves globally. Network Address is input_required; File Path Name and
+    Directory Path Name are not (an Update may leave them blank), so the processor requires them on create
+    (row.required, checked above)."""
     from md_processing.md_processing_utils.compact_loader import load_compact_specs_from_dir
     specs = load_compact_specs_from_dir(str(SPEC_FILE.parent))
     for row in GENERIC_TEMPLATES:
@@ -266,6 +269,6 @@ def test_spec_attribute_definitions():
         assert set(defs) >= {a for _, a in row.placeholders}, row.command
         for attribute in SHARED_REQUIRED:
             if attribute in defs:
-                assert defs[attribute]["input_required"] is True
+                assert defs[attribute]["input_required"] is (attribute == "Network Address"), attribute
         if row.group == "server":
             assert defs["Server Name"]["input_required"] is True

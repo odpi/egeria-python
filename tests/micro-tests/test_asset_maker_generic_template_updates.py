@@ -39,10 +39,11 @@ SPEC_FILE = (pathlib.Path(__file__).parents[2] / "md_processing" / "data" / "com
              / "commands_asset_maker_compact.json")
 BY_TECH = {t.technology_type: t for t in GENERIC_TEMPLATES}
 # Attribute definitions with inUpdate false (the connection-side placeholders: Network Address, the secrets store,
-# Capability Name, Connection User Id; and File/Directory Path Name): the parser drops them from any Update, so
-# the Update commands leave them out.
-NOT_IN_UPDATE = ("Network Address", "File Path Name", "Directory Path Name", "Secrets Store Path Name",
-                 "Secrets Collection Name", "Capability Name", "Connection User Id")
+# Capability Name, Connection User Id): the parser drops them from any Update, so the Update commands leave them
+# out. File Path Name and Directory Path Name are updatable: Update Data File / Data Folder Element change the path.
+NOT_IN_UPDATE = ("Network Address", "Secrets Store Path Name", "Secrets Collection Name", "Capability Name",
+                 "Connection User Id")
+PATHS = (("Data File", "File Path Name", "filePathName"), ("Data Folder", "Directory Path Name", "directoryPathName"))
 ELEMENT_GUID = "5e1ec7ed-0000-4000-8000-0000000e1e00"
 DATA_STORE = BY_TECH["Data Store"].template_guid
 
@@ -276,6 +277,35 @@ async def test_update_does_not_require_the_create_only_parts(monkeypatch):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("tech, attribute, placeholder", PATHS, ids=[p[0] for p in PATHS])
+async def test_update_changes_the_path(monkeypatch, tech, attribute, placeholder):
+    row = BY_TECH[tech]
+    fake = _fake(monkeypatch, element_type=row.om_type)
+    [result] = await h.run_doc(fake, _doc(row, {"GUID": ELEMENT_GUID, "Display Name": "f",
+                                                attribute: "/data/landing/moved"}))
+    assert result["status"] == "success", result
+    assert _sent_updates(fake)[0]["body"]["placeholderPropertyValues"] == {"displayName": "f",
+                                                                          placeholder: "/data/landing/moved"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("command, attribute", [("Create Data File Element", "File Path Name"),
+                                                ("Create Data Folder Element", "Directory Path Name"),
+                                                ("Create CSV Data File Element", "File Path Name"),
+                                                ("Create Secrets Store Element", "File Path Name"),
+                                                ("Create Folder Element", "Directory Path Name")])
+async def test_a_create_still_needs_its_path(monkeypatch, command, attribute):
+    """The path definitions are no longer input_required (an Update may leave the path blank); the processor
+    still refuses a create without one, before any request."""
+    fake = _fake(monkeypatch)
+    [result] = await h.run_doc(fake, f"## {command}\n### Display Name\nf\n### File Name\nf\n### Folder Name\nf\n"
+                                     f"### Resource Name\nr\n### Namespace Path\nn\n")
+    assert result["status"] != "success", result
+    assert f"'{attribute}' must not be blank" in json.dumps(result)
+    assert not fake.writes("")
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("row", GENERIC_TEMPLATES, ids=[t.technology_type for t in GENERIC_TEMPLATES])
 async def test_every_updatable_attribute_maps_to_its_placeholder(monkeypatch, row):
     fake = _fake(monkeypatch, element_type=row.om_type)
@@ -323,6 +353,9 @@ def test_not_in_update_attributes_really_are_dropped_on_update():
     spec = json.loads(SPEC_FILE.read_text(encoding="utf-8"))
     for attribute in NOT_IN_UPDATE:
         assert spec["attribute_definitions"][attribute]["inUpdate"] is False, attribute
+    for _, attribute, _ in PATHS:
+        definition = spec["attribute_definitions"][attribute]
+        assert definition["inUpdate"] is True and definition["input_required"] is False, attribute
 
 
 # ---------------------------------------------------------------------------------------------------------------

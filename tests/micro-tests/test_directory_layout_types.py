@@ -546,7 +546,8 @@ async def test_violations_pass_their_action_properties_through_untouched(monkeyp
 
     got = await client._async_get_path_violations("folder-1")
 
-    assert got == [{"guid": "v-1", "typeName": n.PATH_VIOLATION_ANNOTATION, "properties": violation["properties"]}]
+    assert got == [{"guid": "v-1", "typeName": n.PATH_VIOLATION_ANNOTATION, "properties": violation["properties"],
+                    "elementHeader": violation["elementHeader"]}]
     assert got[0]["properties"]["actionProperties"] == action_properties
     assert calls[0]["body"]["metadataElementTypeName"] == n.PATH_VIOLATION_ANNOTATION
 
@@ -554,14 +555,32 @@ async def test_violations_pass_their_action_properties_through_untouched(monkeyp
 @pytest.mark.asyncio
 async def test_conformance_is_read_from_one_survey_report(monkeypatch):
     calls: list = []
-    answers = {_url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"): {"elements": [
-        _element("d-1", n.DIRECTORY_STRUCTURE_ANNOTATION, conformanceScore=86, annotationType="x")]}}
+    score = _element("d-1", n.DIRECTORY_STRUCTURE_ANNOTATION, conformanceScore=86, annotationType="x")
+    answers = {_url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"): {"elements": [score]}}
     client = _client(DataDiscovery, calls, monkeypatch, answers)
 
     got = await client._async_get_layout_conformance(survey_report_guid="report-1")
 
     assert got == [{"guid": "d-1", "typeName": n.DIRECTORY_STRUCTURE_ANNOTATION,
-                    "properties": {"conformanceScore": 86, "annotationType": "x"}}]
+                    "properties": {"conformanceScore": 86, "annotationType": "x"},
+                    "elementHeader": score["elementHeader"]}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("read", ["_async_get_layout_conformance", "_async_get_path_violations"])
+async def test_survey_results_keep_the_element_header_versions(read, monkeypatch):
+    # The header's versions say when the survey wrote the annotation and as whom; dropping it lost both.
+    calls: list = []
+    annotation = _element("a-1", n.PATH_VIOLATION_ANNOTATION if "violations" in read
+                          else n.DIRECTORY_STRUCTURE_ANNOTATION, offendingPath="x")
+    versions = {"createdBy": "surveyor", "createTime": "2026-12-07T10:00:00.000+00:00", "version": 1}
+    annotation["elementHeader"]["versions"] = versions
+    client = _client(DataDiscovery, calls, monkeypatch,
+                     {_url(n.ASSOCIATED_ANNOTATIONS, elementGUID="folder-1"): {"elements": [annotation]}})
+
+    [got] = await getattr(client, read)("folder-1")
+
+    assert got["elementHeader"]["versions"] == versions
 
 
 @pytest.mark.asyncio
@@ -643,7 +662,8 @@ async def test_layout_conformance_by_folder_reads_open_metadata_root_elements_re
     # POST data-discovery/elements/{elementGUID}/associated-annotations
     score = _element("d-1", n.DIRECTORY_STRUCTURE_ANNOTATION, conformanceScore=86)
     for key, expected in (("elements", [{"guid": "d-1", "typeName": n.DIRECTORY_STRUCTURE_ANNOTATION,
-                                         "properties": {"conformanceScore": 86}}]), ("elementList", [])):
+                                         "properties": {"conformanceScore": 86},
+                                         "elementHeader": score["elementHeader"]}]), ("elementList", [])):
         calls: list = []
         client = _client(DataDiscovery, calls, monkeypatch,
                          {_url(n.ASSOCIATED_ANNOTATIONS, elementGUID="folder-1"): _as(key, score)})
@@ -656,7 +676,8 @@ async def test_path_violations_by_report_reads_open_metadata_root_elements_respo
     # POST data-discovery/survey-reports/{surveyReportGUID}/new-annotations
     violation = _element("v-1", n.PATH_VIOLATION_ANNOTATION, offendingPath="/data/runs/x.tmp")
     for key, expected in (("elements", [{"guid": "v-1", "typeName": n.PATH_VIOLATION_ANNOTATION,
-                                         "properties": {"offendingPath": "/data/runs/x.tmp"}}]), ("elementList", [])):
+                                         "properties": {"offendingPath": "/data/runs/x.tmp"},
+                                         "elementHeader": violation["elementHeader"]}]), ("elementList", [])):
         calls: list = []
         client = _client(DataDiscovery, calls, monkeypatch,
                          {_url(n.NEW_ANNOTATIONS, surveyReportGUID="report-1"): _as(key, violation)})

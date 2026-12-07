@@ -552,6 +552,11 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
         for finding in ("Security Finding", "Vulnerability Finding", "Penetration Test Finding",
                         "Security Posture Summary"):
             reg(f"{verb} {finding}", SecurityFindingProcessor)
+    # Location Arena: locations, their nesting, adjacency and known locations, and the Fixed / Cyber / Secure
+    # Location classifications (location_arena.py)
+    from md_processing.v2.location_arena import LOCATION_ARENA_PROCESSORS
+    for command_name, processor_cls in LOCATION_ARENA_PROCESSORS.items():
+        reg(command_name, processor_cls)
     reg("Create Saved Query", SavedQueryProcessor)
     reg("Update Saved Query", SavedQueryProcessor)
     reg("Link Saved Query to Results Set", SmartQueryLinkProcessor)

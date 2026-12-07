@@ -85,6 +85,24 @@ LAYOUT_ANALYSIS = "layoutAnalysis"                       # folder survey request
 LAYOUT_ANALYSIS_VALUES = ("NONE", "VALIDATE", "VALIDATE_OR_PROPOSE")
 MAX_PATH_VIOLATIONS = "maxPathViolations"                # folder survey request parameter
 
+#: The annotationType values of a PathViolationAnnotation, one per kind of violation (odpi/egeria #9500, b66fa79c:
+#: SurveyFolderAnnotationType, which replaced the single "Path Violation").
+MISSING_REQUIRED_PATH = "Missing Required Path"
+UNEXPECTED_FILE = "Unexpected File"
+UNEXPECTED_DIRECTORY = "Unexpected Directory"
+TOO_MANY_PATH_MATCHES = "Too Many Path Matches"
+PATH_VIOLATION_ANNOTATION_TYPES = (MISSING_REQUIRED_PATH, UNEXPECTED_FILE, UNEXPECTED_DIRECTORY, TOO_MANY_PATH_MATCHES)
+#: The annotationType a PathViolationAnnotation had before #9500; older surveys' annotations still carry it.
+PATH_VIOLATION_LEGACY_ANNOTATION_TYPE = "Path Violation"
+
+#: Annotation properties every annotation has since #9500 (AnnotationProperties).
+ANNOTATION_SUBJECT = "annotationSubject"
+MEASUREMENT_SCOPE = "measurementScope"
+MEASUREMENT_STATE = "measurementState"
+MEASUREMENT_TIME = "measurementTime"
+#: Egeria's MeasurementState values (b66fa79c). The list may grow, so measurementState is free text, not checked.
+MEASUREMENT_STATES = ("measured", "nothing found", "not measured", "not applicable", "failed")
+
 #: The adopt action's governance action type: ``<engine>::<request type>``, as the folder surveys are named.
 ADOPT_DIRECTORY_LAYOUT = "FileGovernance::adopt-directory-layout"
 ADOPT_LAYOUT_TEMPLATE = "layoutTemplate"                 # request parameters
