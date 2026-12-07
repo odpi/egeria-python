@@ -96,8 +96,9 @@ GROUP_PLACEHOLDERS: Dict[str, Tuple[Tuple[str, str], ...]] = {
 
 # The name placeholder must have a value. The resource templates also embed namespacePath and resourceName in the
 # qualified name ("<technology type>::~{namespacePath}~::~{resourceName}~"), so a blank one never reaches it.
-# networkAddress, filePathName and directoryPathName reuse shared attribute definitions that are input_required, so
-# they are required here too.
+# networkAddress reuses a shared attribute definition that is input_required, so it is required here too;
+# filePathName and directoryPathName are required on create, though their definitions are not (an Update may leave
+# them blank).
 GROUP_REQUIRED: Dict[str, Tuple[str, ...]] = {
     "server": ("serverName", "networkAddress"),
     "data set": ("displayName",),
@@ -131,6 +132,16 @@ GENERIC_TEMPLATES: Tuple[GenericTemplate, ...] = (
 # Keyed by the command's object type as the dispatcher passes it ("Data Store Element").
 GENERIC_TEMPLATES_BY_OBJECT_TYPE: Dict[str, GenericTemplate] = {
     f"{t.technology_type} Element": t for t in GENERIC_TEMPLATES}
+
+
+# The non-generic creates whose path is required. Their shared attribute definitions are not input_required, so that
+# Update Data File / Data Folder Element can leave the path blank (keep it); the generic Data File and Data Folder
+# creates require theirs through GROUP_REQUIRED and their extra placeholders.
+CREATE_REQUIRED_PATHS: Dict[str, Tuple[str, ...]] = {
+    "CSV Data File Element": ("File Path Name",),
+    "Secrets Store Element": ("File Path Name",),
+    "Folder Element": ("Directory Path Name",),
+}
 
 
 def _blank(value) -> bool:
@@ -209,7 +220,13 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         return rerunnable_update_markdown(template, markdown)
 
     def check_parsed_attributes(self, attributes: Dict[str, Any]) -> List[str]:
-        """A generic template command fails validation, before any request, when a required attribute is blank."""
+        """A create fails validation, before any request, when a required attribute is blank."""
+        if self.command.verb != "Update" and self.command.object_type in CREATE_REQUIRED_PATHS:
+            # File Path Name and Directory Path Name are updatable, so their shared definitions no longer mark
+            # them required; a create still needs them.
+            return [f"Create {self.command.object_type}: '{attribute}' must not be blank."
+                    for attribute in CREATE_REQUIRED_PATHS[self.command.object_type]
+                    if _blank(attributes.get(attribute, {}).get("value"))]
         template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
         if template is None or self.command.verb == "Update":
             # An Update sends only the placeholders given a value, so none is required beyond the attributes the

@@ -11,14 +11,6 @@ ___
 >	**Description**: Name of the folder (directory).
 
 
-### Directory Path Name
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Full path name of the folder/directory.
-
-
 ### Description
 >	**Input Required**: False
 
@@ -51,6 +43,14 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: 
+
+
+### Directory Path Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Full path name of the folder/directory. Required when creating; on an Update, left blank keeps the element's path.
 
 
 ### File System Name

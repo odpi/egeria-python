@@ -11,14 +11,6 @@ ___
 >	**Description**: File name without enclosing directory names, e.g. 'myFile.csv'.
 
 
-### File Path Name
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Full path name of the file, e.g. 'data/myFile.csv'.
-
-
 ### Description
 >	**Input Required**: False
 
@@ -59,6 +51,14 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: The type of the file (e.g. 'Open Metadata Secrets Store File', 'CSV Data File').
+
+
+### File Path Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Full path name of the file, e.g. 'data/myFile.csv'. Required when creating; on an Update, left blank keeps the element's path.
 
 
 ### Version Identifier

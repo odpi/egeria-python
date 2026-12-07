@@ -2217,8 +2217,11 @@ class DataDiscovery(ServerClient):
         out = []
         for element in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []:
             if dl.is_type(element, type_name):
+                # The header is kept as Egeria returned it: its versions say when the survey wrote the
+                # annotation and as whom (createTime, createdBy, ...).
                 out.append({"guid": dl.element_guid(element), "typeName": dl.element_type(element),
-                            "properties": dl.element_properties(element)})
+                            "properties": dl.element_properties(element),
+                            "elementHeader": element.get("elementHeader")})
         return out
 
     @dynamic_catch
@@ -2228,9 +2231,10 @@ class DataDiscovery(ServerClient):
         """The DirectoryStructureAnnotations a folder survey wrote: a conformance score for a folder with a layout,
         or a proposed layout for one without. Async version.
 
-        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties"}``, the
-        properties as Egeria returned them (conformanceScore, proposedTemplate, homogeneity, annotationType,
-        jsonProperties, ...). An empty list when there are none.
+        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties",
+        "elementHeader"}``, the properties and the header as Egeria returned them; the header's ``versions`` carry
+        createTime and createdBy. The properties are conformanceScore, proposedTemplate, homogeneity, annotationType,
+        jsonProperties and so on. An empty list when there are none.
         """
         return await self._layout_annotations(layout.DIRECTORY_STRUCTURE_ANNOTATION, "get_layout_conformance",
                                               folder_guid, survey_report_guid, start_from, page_size)
@@ -2249,8 +2253,9 @@ class DataDiscovery(ServerClient):
         """The PathViolationAnnotations a folder survey wrote for a folder whose layout standard is enforced.
         Async version.
 
-        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties"}``, the
-        properties as Egeria returned them: ruleViolated, offendingPath, expectedPattern, actionRequested and
+        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties",
+        "elementHeader"}``, the properties and the header as Egeria returned them (the header's ``versions`` carry
+        createTime and createdBy). The properties are ruleViolated, offendingPath, expectedPattern, actionRequested and
         actionProperties, untouched. pyegeria does not read a violation kind or an identity out of them.
         """
         return await self._layout_annotations(layout.PATH_VIOLATION_ANNOTATION, "get_path_violations",
