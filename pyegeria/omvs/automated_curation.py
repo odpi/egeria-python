@@ -755,7 +755,18 @@ class AutomatedCuration(ServerClient):
             )
 
     async def _async_create_element_from_generic_template(self, technology_type: str, template_guid: str,
-                                                          placeholder_property_values: dict) -> str:
+                                                          placeholder_property_values: dict, *,
+                                                          parent_guid: Optional[str] = None,
+                                                          parent_relationship_type_name: Optional[str] = None,
+                                                          parent_relationship_properties: Optional[dict] = None,
+                                                          parent_at_end1: Optional[bool] = None,
+                                                          anchor_guid: Optional[str] = None,
+                                                          is_own_anchor: Optional[bool] = None,
+                                                          anchor_scope_guids: Optional[list] = None,
+                                                          effective_from: Optional[str] = None,
+                                                          effective_to: Optional[str] = None,
+                                                          external_source_guid: Optional[str] = None,
+                                                          external_source_name: Optional[str] = None) -> str:
         """Create an element from one of Egeria's generic asset templates. Async version.
 
         Parameters
@@ -770,6 +781,17 @@ class AutomatedCuration(ServerClient):
             the body is built as a TemplateRequestBody and sent through model_dump_json(exclude_none=True), which
             drops None fields of the model but keeps None values inside this dict. Neither body_slimmer nor
             _placeholder_values is used.
+        parent_guid, parent_relationship_type_name, parent_relationship_properties, parent_at_end1 : optional
+            Link the new element to a parent in the same request (TemplateRequestBody parentGUID,
+            parentRelationshipTypeName, parentRelationshipProperties, parentAtEnd1). parent_relationship_properties
+            is a typed RelationshipProperties dict (with its "class"); a raw dict is refused by Egeria.
+        anchor_guid, is_own_anchor, anchor_scope_guids : optional
+            The new element's anchor (anchorGUID, isOwnAnchor, anchorScopeGUIDs).
+        effective_from, effective_to : optional
+            When the new element is effective (ISO 8601).
+        external_source_guid, external_source_name : optional
+            The external source that owns the new element.
+        Each of these is sent only when given (not None); left out, Egeria uses its own default.
 
         Returns
         -------
@@ -782,21 +804,29 @@ class AutomatedCuration(ServerClient):
             If the template is not registered for the technology type, or the create fails.
         """
         await self._async_check_catalog_template(technology_type, template_guid)
+        options = {"parent_guid": parent_guid, "parent_relationship_type_name": parent_relationship_type_name,
+                   "parent_relationship_properties": parent_relationship_properties,
+                   "parent_at_end_1": parent_at_end1, "anchor_guid": anchor_guid, "is_own_anchor": is_own_anchor,
+                   "anchor_scope_guids": anchor_scope_guids, "effective_from": effective_from,
+                   "effective_to": effective_to, "external_source_guid": external_source_guid,
+                   "external_source_name": external_source_name}
         body = TemplateRequestBody(class_="TemplateRequestBody", template_guid=template_guid,
-                                   placeholder_property_values=dict(placeholder_property_values))
+                                   placeholder_property_values=dict(placeholder_property_values),
+                                   **{k: v for k, v in options.items() if v is not None})
         json_body = body.model_dump_json(exclude_none=True)
         url = f"{self.ref_curation_command_base}/catalog-templates/new-element"
         response = await self._async_make_request("POST", url, json_body, is_json=True)
         return response.json().get("guid")
 
     def create_element_from_generic_template(self, technology_type: str, template_guid: str,
-                                             placeholder_property_values: dict) -> str:
+                                             placeholder_property_values: dict, **options) -> str:
         """Create an element from one of Egeria's generic asset templates.
 
-        See _async_create_element_from_generic_template for the parameters and the null handling.
+        See _async_create_element_from_generic_template for the parameters (including the optional parent,
+        anchor, effectivity and external source keywords) and the null handling.
         """
         return run_sync(self._async_create_element_from_generic_template(technology_type, template_guid,
-                                                                         placeholder_property_values))
+                                                                         placeholder_property_values, **options))
 
     async def _async_update_element_from_template(self, element_guid: str, template_guid: str,
                                                   placeholder_property_values: Optional[dict] = None,
