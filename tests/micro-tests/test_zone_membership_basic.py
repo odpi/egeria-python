@@ -31,7 +31,7 @@ def test_zone_membership_is_basic_with_an_empty_default_in_every_family():
         seen += 1
         assert attr["level"] == "Basic", path.name
         assert attr["default_value"] == "", path.name
-    assert seen == 15   # + Data Engineer (Egeria 6.4 data values, 2026-11-21)
+    assert seen == 16   # + Data Engineer (Egeria 6.4 data values, 2026-11-21), + Location Arena (2026-12-07)
 
 
 def test_basic_templates_show_zone_membership_without_a_value():
