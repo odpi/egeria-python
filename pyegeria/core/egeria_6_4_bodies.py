@@ -122,6 +122,9 @@ REQUEST_CLASS_FIELDS: dict[str, tuple[str, ...]] = {
     "NewRelationshipRequestBody": ("properties", "makeAnchor", "anchorScopeGUIDs") + _METADATA_SOURCE_OPTIONS,
     "UpdateElementRequestBody": ("properties",) + _UPDATE_OPTIONS,
     "UpdateRelationshipRequestBody": ("properties",) + _UPDATE_OPTIONS,
+    # odpi/egeria #9498 (Egeria c079d9f8): UpdateWithTemplateRequestBody extends UpdateWithTemplateOptions.
+    "UpdateWithTemplateRequestBody": ("properties", "mergeClassifications", "placeholderPropertyValues")
+                                     + _UPDATE_OPTIONS,
     "DeleteElementRequestBody": _DELETE_OPTIONS,
     "DeleteRelationshipRequestBody": _DELETE_OPTIONS,
     "TemplateRequestBody": ("templateGUID", "replacementProperties", "replacementClassifications",

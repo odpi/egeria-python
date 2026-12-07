@@ -854,6 +854,9 @@ class UpdateWithTemplateRequestBody(RequestBody):
     merge_update: bool | None = True
     merge_classifications: bool | None = True
     properties: dict[str, Any] | None = None
+    # UpdateWithTemplateOptions.placeholderPropertyValues (odpi/egeria #9498, Egeria 6.4+). A placeholder left out
+    # keeps the element's value; one sent as null removes the property the template sets from it.
+    placeholder_property_values: dict[str, Any] | None = None
 
 
 class UpdatePropertiesRequestBody(RequestBody):

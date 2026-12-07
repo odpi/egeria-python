@@ -4,7 +4,7 @@
 
 Egeria reads request bodies ignoring unknown keys, and pyegeria's request models ignore extra keys too, so a key
 neither binds is dropped without a word. REQUEST_CLASS_FIELDS (pyegeria/core/egeria_6_4_bodies.py) lists the
-top-level keys each of ten request-body classes binds.
+top-level keys each of eleven request-body classes binds.
 
 - Every dict literal in pyegeria/ and md_processing/ whose "class" is one of those classes uses only keys that
   class binds, or the pyegeria model's own field names for them (the models accept either).
