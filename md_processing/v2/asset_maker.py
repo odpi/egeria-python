@@ -49,7 +49,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from loguru import logger
 
 from md_processing.md_processing_utils.common_md_utils import report_unsent_bundle
-from md_processing.md_processing_utils.typed_properties import record_not_applied
+from md_processing.md_processing_utils.typed_properties import not_applied_notes, record_not_applied
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
 from md_processing.md_processing_utils.typed_properties import (classification_map, entity_properties,
@@ -384,8 +384,20 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 self._add_warning(str(err))
             else:
                 if guid:
+                    self._mark_found(guid)
                     self._add_warning(self._rerun_words(template, guid))
+                    # what --process will report as not applied on the update, said before it runs
+                    self._report_unsent_on_update(template, attributes)
+        elif template is not None:
+            try:  # an explicit Update never creates: say whether it finds its element
+                guid = await self._find_generic_element(template, attributes)
+            except ValueError as err:
+                self._add_warning(str(err))
+            else:
+                self._mark_found(guid)
+                self._report_unsent_on_update(template, attributes)
         elif specific is not None:
+            self._report_type_specific_options(specific, attributes)
             try:
                 if self.command.verb == "Update":
                     guid = await self._find_generic_element(specific, attributes)
@@ -395,8 +407,18 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 self._add_warning(str(err))
             else:
                 if guid:
+                    self._mark_found(guid)
                     self._add_warning(self._type_specific_rerun_words(specific, guid))
+                    self._report_unsent_on_type_specific_update(specific, attributes)
+        for note in not_applied_notes(attributes):
+            self._add_warning(note)
         return await super().validate_only()
+
+    def _mark_found(self, guid: str) -> None:
+        """The element is already in Egeria: the summary table's Found column says so."""
+        self.parsed_output["exists"] = True
+        if not self.parsed_output.get("guid"):
+            self.parsed_output["guid"] = guid
 
     @staticmethod
     def _rerun_words(template: "GenericTemplate", guid: str) -> str:
@@ -448,6 +470,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             existing = await self._existing_generic_element(generic, attributes)
             if existing:
                 # A re-run of the same Create: update the element it made, as other families do.
+                self._mark_found(existing)
                 self._add_warning(self._rerun_words(generic, existing))
                 return await self._update_from_generic_template(generic, attributes, guid=existing)
             return await self._create_from_generic_template(generic, attributes)
@@ -461,6 +484,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             existing = await self._existing_type_specific_element(specific, attributes)
             if existing:
                 # A re-run of the same Create: update the element it made instead of creating a second one.
+                self._mark_found(existing)
                 self._add_warning(self._type_specific_rerun_words(specific, existing))
                 return await self._update_from_type_specific_template(specific, attributes, guid=existing)
 
@@ -795,6 +819,12 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                              f"Qualified Name.")
         return None
 
+    @staticmethod
+    def _report_unsent_on_type_specific_update(template: TypeSpecificTemplate, attributes: dict) -> None:
+        report_unsent_bundle(attributes, {attribute for _, attribute in template.placeholders},
+                             f"an update from the {template.technology_type} template changes only the template's "
+                             f"placeholders")
+
     def _report_type_specific_options(self, template: TypeSpecificTemplate, attributes: dict) -> None:
         """The anchor options a type-specific create call doesn't take are reported, not dropped. Parent ID is linked
         afterwards by the shared parent sync, but only with Parent Relationship Type Name."""
@@ -818,9 +848,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         placeholders written with a value. guid is the element when a Create re-run already found it; otherwise it
         is found by GUID, Qualified Name or name, and an Update never creates one."""
         guid = guid or await self._find_generic_element(template, attributes)
-        report_unsent_bundle(attributes, {attribute for _, attribute in template.placeholders},
-                             f"an update from the {template.technology_type} template changes only the template's "
-                             f"placeholders")
+        self._mark_found(guid)
+        self._report_unsent_on_type_specific_update(template, attributes)
         values = update_placeholder_values(template, attributes)
         client = self.client.automated_curation
         template_guid = await client._async_get_template_guid_for_technology_type(template.technology_type)
@@ -854,6 +883,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         checking that the template is registered for its technology type (needs Egeria 6.4+). guid is the element
         when a Create re-run already found it; otherwise it is found as Update finds it."""
         guid = guid or await self._find_generic_element(template, attributes)
+        self._mark_found(guid)
         self._report_unsent_on_update(template, attributes)
         values = update_placeholder_values(template, attributes)
         merge_update = _v(attributes, "Merge Update", True)
