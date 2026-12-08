@@ -1,0 +1,11 @@
+{
+  "violations": [
+    {
+      "violationType": "TOO_MANY",
+      "relativePath": "config/prod.yaml",
+      "expectedPattern": "{env:[a-z]+}.yaml"
+    }
+  ],
+  "checkedCount": 3,
+  "conformanceScore": 66
+}

@@ -61,7 +61,9 @@ NESTED_SCHEMA_ATTRIBUTE_PROPERTIES = "NestedSchemaAttributeProperties"
 ENFORCEMENT_MODE = "enforcementMode"
 ENFORCEMENT_MODES = ("enforced", "advisory")
 SEGMENT_TYPE = "segmentType"
-SEGMENT_TYPES = ("directory", "file")
+SEGMENT_TYPE_DIRECTORY = "directory"
+SEGMENT_TYPE_FILE = "file"
+SEGMENT_TYPES = (SEGMENT_TYPE_DIRECTORY, SEGMENT_TYPE_FILE)
 NAME_PATTERN = "namePattern"
 REQUIRED = "required"
 MULTIPLE = "multiple"
@@ -94,6 +96,25 @@ TOO_MANY_PATH_MATCHES = "Too Many Path Matches"
 PATH_VIOLATION_ANNOTATION_TYPES = (MISSING_REQUIRED_PATH, UNEXPECTED_FILE, UNEXPECTED_DIRECTORY, TOO_MANY_PATH_MATCHES)
 #: The annotationType a PathViolationAnnotation had before #9500; older surveys' annotations still carry it.
 PATH_VIOLATION_LEGACY_ANNOTATION_TYPE = "Path Violation"
+
+#: The folder survey's own violation types (PathViolationType in file-survey-connectors, read at 9df0ebe131), and the
+#: annotationType FolderSurveyService gives each one's PathViolationAnnotation.
+VIOLATION_MISSING_REQUIRED = "MISSING_REQUIRED"
+VIOLATION_UNEXPECTED_FILE = "UNEXPECTED_FILE"
+VIOLATION_UNEXPECTED_DIRECTORY = "UNEXPECTED_DIRECTORY"
+VIOLATION_TOO_MANY = "TOO_MANY"
+ANNOTATION_TYPE_BY_VIOLATION_TYPE = {
+    VIOLATION_MISSING_REQUIRED: MISSING_REQUIRED_PATH,
+    VIOLATION_UNEXPECTED_FILE: UNEXPECTED_FILE,
+    VIOLATION_UNEXPECTED_DIRECTORY: UNEXPECTED_DIRECTORY,
+    VIOLATION_TOO_MANY: TOO_MANY_PATH_MATCHES,
+}
+
+#: Keys of one violation and of the survey's layout results (FolderSurveyService's jsonProperties).
+ANNOTATION_TYPE = "annotationType"
+VIOLATION_TYPE = "violationType"
+CHECKED_COUNT = "checkedCount"
+VIOLATION_COUNT = "violationCount"
 
 #: Annotation properties every annotation has since #9500 (AnnotationProperties).
 ANNOTATION_SUBJECT = "annotationSubject"

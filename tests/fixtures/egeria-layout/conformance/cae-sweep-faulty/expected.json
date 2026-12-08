@@ -1,0 +1,21 @@
+{
+  "violations": [
+    {
+      "violationType": "UNEXPECTED_DIRECTORY",
+      "relativePath": "campaign=2026-11-faulty/copy_of_dp003",
+      "expectedPattern": "baseline/ | dp={n:[0-9]{3}}_pressure={p:[0-9]+(\\.[0-9]+)?}_cup={c:[0-9]+(\\.[0-9]+)?}_fric={f:[0-9]+(\\.[0-9]+)?}/"
+    },
+    {
+      "violationType": "UNEXPECTED_FILE",
+      "relativePath": "campaign=2026-11-faulty/dp=003_pressure=150.0_cup=0.80_fric=0.10/debug_scratch.tmp",
+      "expectedPattern": "_dp_manifest.json | input_deck.inp | solve.log | kpis.json | results.frd | history_force.csv | probes.parquet"
+    },
+    {
+      "violationType": "UNEXPECTED_DIRECTORY",
+      "relativePath": "campaign=2026-11-faulty/dp_006_pressure180",
+      "expectedPattern": "baseline/ | dp={n:[0-9]{3}}_pressure={p:[0-9]+(\\.[0-9]+)?}_cup={c:[0-9]+(\\.[0-9]+)?}_fric={f:[0-9]+(\\.[0-9]+)?}/"
+    }
+  ],
+  "checkedCount": 42,
+  "conformanceScore": 92
+}

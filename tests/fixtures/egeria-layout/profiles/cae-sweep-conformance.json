@@ -1,0 +1,33 @@
+{
+  "profile_id": "cae-sweep",
+  "version": "0.1.0",
+  "extends": ["generic-relevance"],
+  "path_grammar": [
+    {"id": "PG-campaign", "pattern": "campaign={cid}", "tokens": {"cid": {"regex": "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}}},
+    {"id": "PG-baseline", "pattern": "campaign={cid}/baseline", "tokens": {"cid": {"regex": "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}}},
+    {"id": "PG-materials", "pattern": "campaign={cid}/baseline/materials", "tokens": {"cid": {"regex": "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}}},
+    {"id": "PG-dp", "pattern": "campaign={cid}/dp={n}_pressure={p}_cup={c}_fric={f}", "tokens": {"cid": {"regex": "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}, "n": {"regex": "[0-9]{3}"}, "p": {"regex": "[0-9]+(\\.[0-9]+)?"}, "c": {"regex": "[0-9]+(\\.[0-9]+)?"}, "f": {"regex": "[0-9]+(\\.[0-9]+)?"}}},
+    {"id": "PG-dp-any", "pattern": "campaign={cid}/dp{rest}", "tokens": {"cid": {"regex": "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}, "rest": {"regex": "(?!)"}}},
+    {"id": "PG-attempt", "pattern": "campaign={cid}/dp={n}_pressure={p}_cup={c}_fric={f}/attempt={a}", "tokens": {"cid": {"regex": "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}, "n": {"regex": "[0-9]{3}"}, "p": {"regex": "[0-9]+(\\.[0-9]+)?"}, "c": {"regex": "[0-9]+(\\.[0-9]+)?"}, "f": {"regex": "[0-9]+(\\.[0-9]+)?"}, "a": {"regex": "[0-9]{2}"}}}
+  ],
+  "allowed_only": [
+    {"id": "AO-root", "under": ".", "dirs": ["PG-campaign"]},
+    {"id": "AO-campaign", "under": ["PG-campaign"], "dirs": ["PG-baseline", "PG-dp", "PG-dp-any"], "files": ["_campaign_manifest.json", "_directory_schema.json"]},
+    {"id": "AO-baseline", "under": ["PG-baseline"], "dirs": ["PG-materials"], "files": ["tablet_die_nominal.step", "tablet_die_idealized.step", "tablet_die_coarse.msh", "tablet_die_fine.msh"]},
+    {"id": "AO-materials", "under": ["PG-materials"], "files": ["api_excipient_v1.yaml", "api_excipient_v2.yaml"]},
+    {"id": "AO-dp", "under": ["PG-dp"], "dirs": ["PG-attempt"], "files": ["_dp_manifest.json", "input_deck.inp", "solve.log", "kpis.json", "results.frd", "history_force.csv", "probes.parquet"]},
+    {"id": "AO-attempt", "under": ["PG-attempt"], "files": ["input_deck.inp", "solve.log", "attempt_status.json", "results.frd", "history_force.csv", "probes.parquet", "kpis.json"]}
+  ],
+  "required": [
+    {"id": "RQ-campaign-manifest", "of": "PG-campaign", "path": "_campaign_manifest.json"},
+    {"id": "RQ-campaign-schema", "of": "PG-campaign", "path": "_directory_schema.json"},
+    {"id": "RQ-campaign-baseline", "of": "PG-campaign", "path": "baseline"},
+    {"id": "RQ-dp-manifest", "of": "PG-dp", "path": "_dp_manifest.json"},
+    {"id": "RQ-dp-deck", "of": "PG-dp", "path": "input_deck.inp", "when_absent": "attempt=*"},
+    {"id": "RQ-dp-log", "of": "PG-dp", "path": "solve.log", "when_absent": "attempt=*"},
+    {"id": "RQ-dp-kpis", "of": "PG-dp", "path": "kpis.json", "when_absent": "attempt=*"},
+    {"id": "RQ-attempt-deck", "of": "PG-attempt", "path": "input_deck.inp"},
+    {"id": "RQ-attempt-log", "of": "PG-attempt", "path": "solve.log"},
+    {"id": "RQ-attempt-status", "of": "PG-attempt", "path": "attempt_status.json"}
+  ]
+}

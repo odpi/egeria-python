@@ -31,6 +31,10 @@ proposes it and the adopt action accepts it::
 A line that ends in ``/`` is a directory; ``[optional]``, ``[multiple]`` and ``[role=...]`` describe the last
 segment of the path; blank lines and lines starting with ``#`` are ignored. :func:`template_to_segments` and
 :func:`segments_to_template` convert between the two, as Egeria's DirectoryLayout.fromTemplate and toTemplate do.
+
+A variable ``{name:regex}`` in a name pattern must use only the regular expressions Java and Python read the same way
+(see pyegeria.core.directory_layout_regex). A pattern outside that subset is refused with a
+:class:`LayoutTemplateError`, both when a template is read and when a segment is written.
 """
 from __future__ import annotations
 
@@ -38,6 +42,8 @@ import re
 from typing import Any, Iterable, Optional
 
 from pyegeria.core import egeria_layout_names as names
+from pyegeria.core._exceptions import PyegeriaInvalidParameterException
+from pyegeria.core.directory_layout_regex import shared_regex_problem
 from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
 
 SCHEMA_TYPE_KEYS = ("guid", "qualifiedName", "displayName", "description", "versionIdentifier",
@@ -74,25 +80,73 @@ def split_path(path: str) -> list[str]:
     return out
 
 
-def check_name_pattern(pattern: Any, method: str) -> None:
-    """Refuse a name pattern Egeria's folder survey could not use: empty, a ``{`` not closed with ``}``, or a
-    ``/`` outside a variable (one segment is one name)."""
+class LayoutTemplateError(PyegeriaInvalidParameterException, ValueError):
+    """A layout template or name pattern that cannot be used. Nothing was sent to Egeria."""
+
+
+def _refuse_template(method: str, reason: str) -> None:
+    raise LayoutTemplateError(None, context={"caller_method": method}, additional_info={"reason": reason})
+
+
+#: What a variable with no regex matches, as in Egeria's PathSegment.
+ANY_TEXT = "[^/]+?"
+
+
+def compile_name_pattern(pattern: Any, method: str = "compile_name_pattern") -> re.Pattern:
+    """The regular expression a name pattern stands for, to be matched against a whole name.
+
+    Refused: an empty pattern, a ``{`` not closed with ``}``, a ``}`` that closes nothing, a ``/`` outside a variable
+    (one segment is one name), and a variable's regex outside the subset Java and Python read the same way."""
     if not isinstance(pattern, str) or not pattern.strip():
-        refuse(method, f"{method}: a path segment needs a namePattern (literal text with optional {{name}} or "
-                       f"{{name:regex}} variables).")
+        _refuse_template(method, f"{method}: a path segment needs a namePattern (literal text with optional {{name}} "
+                                 f"or {{name:regex}} variables).")
+    out: list[str] = []
+    literal: list[str] = []
+    variable: list[str] = []
     depth = 0
     for ch in pattern:
         if ch == "{":
             depth += 1
+            if depth == 1:
+                out.append(re.escape("".join(literal)))
+                literal = []
+                continue
         elif ch == "}":
             depth -= 1
             if depth < 0:
-                refuse(method, f"{method}: the name pattern {pattern!r} closes a variable that was not opened.")
+                _refuse_template(method, f"{method}: the name pattern {pattern!r} closes a variable that was not "
+                                         f"opened.")
+            if depth == 0:
+                out.append(_variable_regex(pattern, "".join(variable), method))
+                variable = []
+                continue
         elif ch == "/" and depth == 0:
-            refuse(method, f"{method}: the name pattern {pattern!r} holds a '/'; a segment is one name, and "
-                           f"the levels of a path are nested segments.")
+            _refuse_template(method, f"{method}: the name pattern {pattern!r} holds a '/'; a segment is one name, and "
+                                     f"the levels of a path are nested segments.")
+        (variable if depth else literal).append(ch)
     if depth != 0:
-        refuse(method, f"{method}: the name pattern {pattern!r} has a variable that is not closed with }}.")
+        _refuse_template(method, f"{method}: the name pattern {pattern!r} has a variable that is not closed with }}.")
+    out.append(re.escape("".join(literal)))
+    return re.compile("".join(out), re.ASCII)
+
+
+def _variable_regex(pattern: str, variable: str, method: str) -> str:
+    """The regex of one variable (the text between its braces): ``name`` or ``name:regex``."""
+    colon = variable.find(":")
+    if not 0 <= colon < len(variable) - 1:
+        return ANY_TEXT
+    rx = variable[colon + 1:]
+    problem = shared_regex_problem(rx)
+    if problem:
+        _refuse_template(method, f"{method}: the name pattern {pattern!r} has the regex {rx!r}, which is outside what "
+                                 f"Java (Egeria) and Python read the same way: {problem}.")
+    return f"(?:{rx})"
+
+
+def check_name_pattern(pattern: Any, method: str) -> None:
+    """Refuse a name pattern Egeria's folder survey could not use, or could read differently from pyegeria
+    (see :func:`compile_name_pattern`)."""
+    compile_name_pattern(pattern, method)
 
 
 def check_segment_type(segment_type: Any, method: str) -> None:
@@ -201,7 +255,7 @@ def template_to_segments(template: Optional[str], method: str = "template_to_seg
         last_is_directory = line.endswith("/")
         parts = split_path(line)
         if not parts:
-            refuse(method, f"{method}: the template line {raw!r} has no path.")
+            _refuse_template(method, f"{method}: the template line {raw!r} has no path.")
         siblings = root
         for i, part in enumerate(parts):
             last = i == len(parts) - 1
