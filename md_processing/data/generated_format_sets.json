@@ -21764,7 +21764,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "ToDo",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -22215,7 +22241,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "ToDo",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -140706,7 +140758,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Rating",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -141215,7 +141293,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Rating",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -141426,7 +141530,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "BlogEntry",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -141709,7 +141839,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "BlogEntry",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -141938,7 +142094,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Like",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -142347,7 +142529,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Like",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -142726,7 +142934,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Review",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -143177,7 +143411,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Review",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -143556,7 +143816,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Note",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -144007,7 +144293,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Note",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -144218,7 +144530,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "JournalEntry",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -144501,7 +144839,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "JournalEntry",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -144712,7 +145076,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "ActivityEntry",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -144995,7 +145385,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "ActivityEntry",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -220680,7 +221096,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "OpenMetadataRoot",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -220855,7 +221297,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "OpenMetadataRoot",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -235376,7 +235844,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Meeting",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -235827,7 +236321,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Meeting",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -252748,7 +253268,30 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Dashboard",
+        "qualified_name_prefix": "Dashboard::"
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -253841,7 +254384,30 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "Dashboard",
+        "qualified_name_prefix": "Dashboard::"
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -274304,7 +274870,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "SecurityFindingAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -275817,7 +276409,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "SecurityFindingAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -276754,7 +277372,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "VulnerabilityAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -278411,7 +279055,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "VulnerabilityAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -279384,7 +280054,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "PenetrationTestFindingAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -281077,7 +281773,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "PenetrationTestFindingAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -281738,7 +282460,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "SecurityPostureAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -283083,7 +283831,33 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {
+        "metadata_element_type": "SecurityPostureAnnotation",
+        "property_names": [
+          "displayName",
+          "qualifiedName"
+        ]
+      },
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },

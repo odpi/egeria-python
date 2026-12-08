@@ -529,6 +529,9 @@ def _technology_for_command(cmd_key: str) -> Optional[str]:
 # its qualified name starts "Unity Catalog Catalog::"). The command -> (type, qualified-name prefix).
 QUALIFIED_NAME_PREFIX_SPECS = {
     "Create UC Catalog Element": ("Namespace", "Unity Catalog Catalog::"),
+    # A sheet is written as a Dashboard whose qualified name starts "Dashboard::" (md_processing/v2/dashboard_sheet.py).
+    # Its command has no OM_TYPE, and a find_constraints type would change how processing types its lookups.
+    "Create Dashboard Sheet": ("Dashboard", "Dashboard::"),
 }
 
 

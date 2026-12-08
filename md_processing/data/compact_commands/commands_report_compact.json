@@ -1464,14 +1464,14 @@
       "upsert": true,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "",
       "bundle": "Dashboard Sheet Base",
       "custom_attributes": [],
-      "Journal Entry": "Creates or updates a Dashboard Sheet, written to Egeria as the \u00a78d chain: Dashboard (Dashboard::<name>) --Schema--> DisplayDataSchemaType --AttributeForSchema--> DisplayDataContainer (the sheet); placements are DisplayDataFields under it. Upsert by qualifiedName. 2026-11-07: dropped the 'Dashboard' alias -- 'Create Dashboard' now creates an Egeria Dashboard (odpi/egeria#9432). 2026-11-10: wording updated -- since 6.2.29 the sheet is held in Egeria (\u00a78d chain); the local store is a fallback."
+      "Journal Entry": "Creates or updates a Dashboard Sheet, written to Egeria as the \u00a78d chain: Dashboard (Dashboard::<name>) --Schema--> DisplayDataSchemaType --AttributeForSchema--> DisplayDataContainer (the sheet); placements are DisplayDataFields under it. Upsert by qualifiedName. 2026-11-07: dropped the 'Dashboard' alias -- 'Create Dashboard' now creates an Egeria Dashboard (odpi/egeria#9432). 2026-11-10: wording updated -- since 6.2.29 the sheet is held in Egeria (\u00a78d chain); the local store is a fallback. 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Link Report to Dashboard Sheet": {
       "display_name": "",
