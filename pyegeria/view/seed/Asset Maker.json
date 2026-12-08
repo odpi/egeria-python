@@ -403,14 +403,20 @@
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "file_name", "label": "File Name"},
        {"field": "file_type", "label": "File Type"},
        {"field": "file_path_name", "label": "File Path Name"},
@@ -418,7 +424,18 @@
        {"field": "file_encoding", "label": "File Encoding"},
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
-       {"field": "description", "label": "Description"}
+       {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -473,14 +490,14 @@
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "file_name", "label": "File Name"},
        {"field": "file_type", "label": "File Type"},
        {"field": "file_path_name", "label": "File Path Name"},
@@ -488,7 +505,12 @@
        {"field": "file_encoding", "label": "File Encoding"},
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
-       {"field": "description", "label": "Description"}
+       {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1600,19 +1622,36 @@
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "folder_name", "label": "Folder Name"},
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1664,19 +1703,24 @@
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "folder_name", "label": "Folder Name"},
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1730,18 +1774,35 @@
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
-       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "kafka_server", "label": "Kafka Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1796,18 +1857,25 @@
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
-       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "kafka_server", "label": "Kafka Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1865,15 +1933,21 @@
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_database", "label": "Postgres Database Name"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
@@ -1882,6 +1956,17 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1939,15 +2024,15 @@
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_database", "label": "Postgres Database Name"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
@@ -1956,6 +2041,11 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -2013,15 +2103,20 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
@@ -2030,6 +2125,16 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -2087,15 +2192,15 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
@@ -2104,6 +2209,11 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -2311,16 +2421,33 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2369,16 +2496,21 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2907,16 +3039,33 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -2961,16 +3110,21 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -3021,17 +3175,32 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3083,17 +3252,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3145,17 +3319,34 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3207,17 +3398,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3269,17 +3465,32 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3331,17 +3542,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3393,17 +3609,34 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3455,17 +3688,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3517,17 +3755,34 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -3579,17 +3834,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
