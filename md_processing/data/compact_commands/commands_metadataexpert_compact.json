@@ -1192,7 +1192,7 @@
       "upsert": false,
       "attach": false,
       "level": "Advanced",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
@@ -1207,7 +1207,7 @@
         "Parent Relationship Type Name",
         "Parent at End1"
       ],
-      "Journal Entry": "Added 2026-11-12 -- MetadataExpert family (instance commands).",
+      "Journal Entry": "Added 2026-11-12 -- MetadataExpert family (instance commands). 2026-12-08: find_method (generic search) so its report specs have an action.",
       "idempotent": false,
       "chat_allowed": false
     }

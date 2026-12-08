@@ -965,8 +965,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "Meeting",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "Meeting",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -1010,8 +1033,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "Meeting",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "Meeting",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [

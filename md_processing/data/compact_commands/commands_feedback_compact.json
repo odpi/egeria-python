@@ -2705,7 +2705,7 @@
       "upsert": true,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
@@ -2715,7 +2715,7 @@
         "Stars",
         "Review"
       ],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Create Blog Entry": {
       "display_name": "blog_entry",
@@ -2727,14 +2727,14 @@
       "upsert": false,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "BlogEntry",
       "bundle": "My Journal Base",
       "custom_attributes": [],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Create Like": {
       "display_name": "Like",
@@ -2746,14 +2746,14 @@
       "upsert": true,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "Like",
       "bundle": "Request Base",
       "custom_attributes": [],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Attach Rating": {
       "display_name": "Element->Rating",
@@ -2876,14 +2876,14 @@
       "upsert": false,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "Review",
       "bundle": "Person Action Base",
       "custom_attributes": [],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Create Note": {
       "display_name": "note",
@@ -2895,7 +2895,7 @@
       "upsert": false,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
@@ -2904,7 +2904,7 @@
       "custom_attributes": [
         "Commented On Element"
       ],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Create Journal Entry": {
       "display_name": "Journal Entry",
@@ -2918,14 +2918,14 @@
       "upsert": false,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "JournalEntry",
       "bundle": "My Journal Base",
       "custom_attributes": [],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Create Activity Entry": {
       "display_name": "Activity Entry",
@@ -2939,14 +2939,14 @@
       "upsert": false,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "ActivityEntry",
       "bundle": "My Journal Base",
       "custom_attributes": [],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     }
   }
 }

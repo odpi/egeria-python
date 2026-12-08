@@ -3000,14 +3000,14 @@
       "upsert": false,
       "attach": false,
       "level": "Basic",
-      "find_method": "",
+      "find_method": "ClassificationExplorer.find_elements_by_property_value",
       "find_constraints": "",
       "extra_find": "",
       "extra_constraints": "",
       "OM_TYPE": "Meeting",
       "bundle": "Person Action Base",
       "custom_attributes": [],
-      "Journal Entry": ""
+      "Journal Entry": " 2026-12-08: find_method (generic search) so its report specs have an action."
     },
     "Create Experiment": {
       "display_name": "Create Experiment",
