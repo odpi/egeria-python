@@ -36,6 +36,13 @@
        {"field": "policy_management_point", "label": "Policy Management Point", "source": "class:PolicyManagementPoint.pointType"},
        {"field": "retention_classification", "label": "Retention Classification", "source": "class:Retention.retentionBasis"},
        {"field": "security_tags", "label": "Security Tags", "source": "class:SecurityTags.securityLabels"},
+       {"field": "fixed_location_coordinates", "label": "Fixed Location Coordinates"},
+       {"field": "fixed_location_map_projection", "label": "Fixed Location Map Projection"},
+       {"field": "fixed_location_postal_address", "label": "Fixed Location Postal Address"},
+       {"field": "fixed_location_time_zone", "label": "Fixed Location Time Zone"},
+       {"field": "cyber_location_network_address", "label": "Cyber Location Network Address"},
+       {"field": "secure_location_description", "label": "Secure Location Description"},
+       {"field": "secure_location_level", "label": "Secure Location Level"},
        {"field": "classifications", "label": "Classifications"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "status", "label": "Status"},
@@ -66,6 +73,13 @@
        {"field": "security_tags", "label": "Security Tags", "source": "class:SecurityTags.securityLabels"},
        {"field": "url", "label": "URL"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "fixed_location_coordinates", "label": "Fixed Location Coordinates"},
+       {"field": "fixed_location_map_projection", "label": "Fixed Location Map Projection"},
+       {"field": "fixed_location_postal_address", "label": "Fixed Location Postal Address"},
+       {"field": "fixed_location_time_zone", "label": "Fixed Location Time Zone"},
+       {"field": "cyber_location_network_address", "label": "Cyber Location Network Address"},
+       {"field": "secure_location_description", "label": "Secure Location Description"},
+       {"field": "secure_location_level", "label": "Secure Location Level"},
        {"field": "classifications", "label": "Classifications"}
       ]
      }

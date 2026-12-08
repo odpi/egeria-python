@@ -1,7 +1,7 @@
 ___
 
 ## Create Location
-> A location: a place, physical or digital, where people, assets and other elements are found. Run again when the location already exists (found by GUID, Qualified Name or name), it updates the location.
+> A location: a place, physical or digital, where people, assets and other elements are found. Run again when the location already exists (found by GUID, Qualified Name or name), it updates the location. A filled Fixed Location, Cyber Location or Secure Location group of values classifies the location with that classification, on create and again on update or re-run; a value left blank keeps the classification's value, and a blank group sends nothing and removes nothing (use Declassify to remove one).
 
 ### Display Name
 >	**Input Required**: True

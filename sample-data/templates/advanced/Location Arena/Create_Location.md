@@ -1,7 +1,7 @@
 ___
 
 ## Create Location
-> A location: a place, physical or digital, where people, assets and other elements are found. Run again when the location already exists (found by GUID, Qualified Name or name), it updates the location.
+> A location: a place, physical or digital, where people, assets and other elements are found. Run again when the location already exists (found by GUID, Qualified Name or name), it updates the location. A filled Fixed Location, Cyber Location or Secure Location group of values classifies the location with that classification, on create and again on update or re-run; a value left blank keeps the classification's value, and a blank group sends nothing and removes nothing (use Declassify to remove one).
 
 ### Display Name
 >	**Input Required**: True
@@ -359,6 +359,62 @@ ___
 >	**Attribute Type**: Simple List
 
 >	**Description**: Optional security tags for security processing.
+
+
+### Fixed Location Coordinates
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The location's coordinates, in the map projection given. Filled in, it classifies the location as a Fixed Location (with the other Fixed Location values given).
+
+
+### Fixed Location Map Projection
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The map projection the coordinates use (Fixed Location classification).
+
+
+### Fixed Location Postal Address
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The location's postal address (Fixed Location classification).
+
+
+### Fixed Location Time Zone
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The location's time zone (Fixed Location classification).
+
+
+### Cyber Location Network Address
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The network address of a cyber location (host name, IP address or URL). Filled in, it classifies the location as a Cyber Location.
+
+
+### Secure Location Description
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: How the location is secured (the Secure Location classification's description, not the location's own Description). Filled in, it classifies the location as a Secure Location.
+
+
+### Secure Location Level
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: How secure the location is (free text, for example restricted or high). Filled in, it classifies the location as a Secure Location.
 
 
 ### User Defined Status
