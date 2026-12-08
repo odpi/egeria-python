@@ -404,14 +404,25 @@ def set_create_body(object_type: str, attributes: dict)->dict:
         "parentRelationshipProperties": parent_props,
         "parentAtEnd1": attributes.get('Parent at End1', {}).get('value', True),
         # Egeria reads a list, anchorScopeGUIDs; the singular key was dropped (ISSUE-164)
-        "anchorScopeGUIDs": ([attributes['Anchor Scope ID']['guid']]
-                             if attributes.get('Anchor Scope ID', {}).get('guid') else None),
+        "anchorScopeGUIDs": anchor_scope_guids(attributes),
         "properties": "",
         "initialClassifications": {}}
 
     return body
 
 
+
+
+def anchor_scope_guids(attributes: dict) -> list[str] | None:
+    """The anchor scope GUIDs written on a create: Anchor Scope ID, and Anchor Scope Name (the attribute every
+    upsert command has). Both are single references, resolved to a "guid"; either may be used, and the same scope
+    written in both is sent once. None when neither is written."""
+    guids = []
+    for name in ("Anchor Scope ID", "Anchor Scope Name"):
+        guid = (attributes.get(name) or {}).get("guid")
+        if guid and guid not in guids:
+            guids.append(guid)
+    return guids or None
 
 
 def set_update_body(object_type: str, attributes: dict)->dict:
