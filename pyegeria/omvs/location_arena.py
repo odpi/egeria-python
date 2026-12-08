@@ -18,8 +18,7 @@ from pyegeria.models import (SearchStringRequestBody, FilterRequestBody, GetRequ
                              TemplateRequestBody, UpdateElementRequestBody,
                              NewRelationshipRequestBody, DeleteElementRequestBody, DeleteRelationshipRequestBody,
                              NewClassificationRequestBody, DeleteClassificationRequestBody)
-from pyegeria.view.output_formatter import populate_columns_from_properties, \
-    _extract_referenceable_properties, get_required_relationships
+from pyegeria.view.output_formatter import _header_classifications, populate_common_columns
 from pyegeria.core.utils import dynamic_catch
 from loguru import logger
 from pyegeria.core.async_runner import run_sync
@@ -1435,50 +1434,18 @@ class LocationArena(ServerClient):
         Returns:
             dict: columns_struct with column 'value' fields populated
         """
-        # First, populate from element.properties using the utility
-        col_data = populate_columns_from_properties(element, columns_struct)
+        # Properties, header values (GUID, ...), `source` columns (class:FixedLocation.coordinates, ...),
+        # relationship columns, subject area and the mermaid graph: the shared pipeline, which reads an Egeria 6
+        # header (classifications in named and list slots, e.g. locationKinds) as other clients do.
+        col_data = populate_common_columns(element, columns_struct)
 
-        columns_list = col_data.get("formats", {}).get("attributes", [])
-
-        # Populate header-derived values
-        header_props = _extract_referenceable_properties(element)
-        for column in columns_list:
-            key = column.get('key')
-            if key in header_props:
-                column['value'] = header_props.get(key)
-            elif isinstance(key, str) and key.lower() == 'guid':
-                column['value'] = header_props.get('GUID')
-
-        # Derived/computed fields
-        # locationCategories are classifications
-        classification_names = ""
-        classifications = element.get('elementHeader', {}).get("locationCategories", [])
-        for classification in classifications:
-            classification_names += f"{classification['classificationName']}, "
-        if classification_names:
-            for column in columns_list:
-                if column.get('key') == 'classifications':
-                    column['value'] = classification_names[:-2]
-                    break
-
-        # Populate requested relationship-based columns generically from top-level keys
-        col_data = get_required_relationships(element, col_data)
-
-        # Subject area classification
-        subject_area = element.get('elementHeader', {}).get("subjectArea", "") or ""
-        subj_val = ""
-        if isinstance(subject_area, dict):
-            subj_val = subject_area.get("classificationProperties", {}).get("subjectAreaName", "")
-        for column in columns_list:
-            if column.get('key') == 'subject_area':
-                column['value'] = subj_val
-                break
-
-        # Mermaid graph
-        mermaid_val = element.get('mermaidGraph', "") or ""
-        for column in columns_list:
-            if column.get('key') == 'mermaid':
-                column['value'] = mermaid_val
+        # The Classifications cell is the names, as this extractor has always given it. It used to read
+        # elementHeader.locationCategories, which an Egeria 6 header does not have, so it was always empty.
+        names = [c.get("classificationName") for c in _header_classifications(element.get("elementHeader"))
+                 if c.get("classificationName")]
+        for column in col_data.get("formats", {}).get("attributes", []):
+            if column.get('key') == 'classifications':
+                column['value'] = ", ".join(names)
                 break
 
         logger.trace(f"Extracted/Populated columns: {col_data}")

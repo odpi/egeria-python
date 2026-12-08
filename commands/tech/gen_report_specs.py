@@ -107,6 +107,9 @@ CLASSIFICATION_PAYLOAD_KEYS = {
     "supplementary_properties", "class_word_classification", "prime_word_classification",
     "modifier_classification", "is_abstract_concept", "is_activity_description", "is_data_value",
     "term_activity_type",
+    "fixed_location_coordinates", "fixed_location_map_projection", "fixed_location_postal_address",
+    "fixed_location_time_zone", "cyber_location_network_address", "secure_location_description",
+    "secure_location_level",
 }
 
 # PY-53: the classification payloads that can be shown, as the `source` (Column.source) of the column that
@@ -127,6 +130,15 @@ CLASSIFICATION_SOURCES = {
     "is_abstract_concept": "class:AbstractConcept",
     "is_activity_description": "class:ActivityDescription",
     "term_activity_type": "class:ActivityDescription.activityType",
+    # Create Location's classification groups (FixedLocation, CyberLocation, SecureLocation live in the header's
+    # locationKinds list, not in the location's properties)
+    "fixed_location_coordinates": "class:FixedLocation.coordinates",
+    "fixed_location_map_projection": "class:FixedLocation.mapProjection",
+    "fixed_location_postal_address": "class:FixedLocation.postalAddress",
+    "fixed_location_time_zone": "class:FixedLocation.timeZone",
+    "cyber_location_network_address": "class:CyberLocation.networkAddress",
+    "secure_location_description": "class:SecureLocation.description",
+    "secure_location_level": "class:SecureLocation.level",
 }
 
 # PY-57: the inputs of a "create from its catalog template" command that name a FILE, not a property of the element

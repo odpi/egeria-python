@@ -218757,8 +218757,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.coordinates"
           },
           {
             "name": "Fixed Location Map Projection",
@@ -218766,8 +218766,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.mapProjection"
           },
           {
             "name": "Fixed Location Postal Address",
@@ -218775,8 +218775,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.postalAddress"
           },
           {
             "name": "Fixed Location Time Zone",
@@ -218784,8 +218784,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.timeZone"
           },
           {
             "name": "Cyber Location Network Address",
@@ -218793,8 +218793,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:CyberLocation.networkAddress"
           },
           {
             "name": "Secure Location Description",
@@ -218802,8 +218802,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.description"
           },
           {
             "name": "Secure Location Level",
@@ -218811,8 +218811,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.level"
           },
           {
             "name": "Classifications",
@@ -219020,8 +219020,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.coordinates"
           },
           {
             "name": "Fixed Location Map Projection",
@@ -219029,8 +219029,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.mapProjection"
           },
           {
             "name": "Fixed Location Postal Address",
@@ -219038,8 +219038,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.postalAddress"
           },
           {
             "name": "Fixed Location Time Zone",
@@ -219047,8 +219047,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.timeZone"
           },
           {
             "name": "Cyber Location Network Address",
@@ -219056,8 +219056,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:CyberLocation.networkAddress"
           },
           {
             "name": "Secure Location Description",
@@ -219065,8 +219065,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.description"
           },
           {
             "name": "Secure Location Level",
@@ -219074,8 +219074,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.level"
           },
           {
             "name": "Classifications",
@@ -219324,8 +219324,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.coordinates"
           },
           {
             "name": "Fixed Location Map Projection",
@@ -219333,8 +219333,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.mapProjection"
           },
           {
             "name": "Fixed Location Postal Address",
@@ -219342,8 +219342,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.postalAddress"
           },
           {
             "name": "Fixed Location Time Zone",
@@ -219351,8 +219351,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.timeZone"
           },
           {
             "name": "Cyber Location Network Address",
@@ -219360,8 +219360,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:CyberLocation.networkAddress"
           },
           {
             "name": "Secure Location Description",
@@ -219369,8 +219369,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.description"
           },
           {
             "name": "Secure Location Level",
@@ -219378,8 +219378,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.level"
           },
           {
             "name": "Classifications",
@@ -219596,8 +219596,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.coordinates"
           },
           {
             "name": "Fixed Location Map Projection",
@@ -219605,8 +219605,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.mapProjection"
           },
           {
             "name": "Fixed Location Postal Address",
@@ -219614,8 +219614,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.postalAddress"
           },
           {
             "name": "Fixed Location Time Zone",
@@ -219623,8 +219623,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:FixedLocation.timeZone"
           },
           {
             "name": "Cyber Location Network Address",
@@ -219632,8 +219632,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:CyberLocation.networkAddress"
           },
           {
             "name": "Secure Location Description",
@@ -219641,8 +219641,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.description"
           },
           {
             "name": "Secure Location Level",
@@ -219650,8 +219650,8 @@
             "value": null,
             "format": false,
             "detail_spec": null,
-            "valid_values": [],
-            "source": null
+            "valid_values": null,
+            "source": "class:SecureLocation.level"
           },
           {
             "name": "Classifications",

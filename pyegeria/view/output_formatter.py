@@ -477,6 +477,20 @@ def _zone_membership_text(header: Any) -> str:
     return ""
 
 
+def _header_classifications(header: Any) -> list:
+    """The element's classifications as a list of ElementClassification dicts. An Egeria 6 header has no
+    `classifications` list: each classification sits in a named slot (anchor, zoneMembership, ...) or in a list
+    slot (locationKinds, otherClassifications, ...). (The shared `classifications` value of
+    _extract_referenceable_properties still reads only the list, so on Egeria 6 it is []; the default report
+    outputs depend on it, so changing it is a change of its own.)"""
+    if not isinstance(header, dict):
+        return []
+    if isinstance(header.get("classifications"), list):
+        return header["classifications"]
+    from pyegeria.view.column_source import _classification_dicts
+    return list(_classification_dicts(header))
+
+
 def _extract_referenceable_properties(element: dict[str, Any]) -> dict[str, Any]:
     # Get general header attributes
     guid = element.get('elementHeader', {}).get("guid", None)

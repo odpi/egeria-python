@@ -13,7 +13,7 @@ except ImportError:  # pragma: no cover
 
 
 def test_every_generator_source_is_in_the_6_4_tables():
-    assert len(CLASSIFICATION_SOURCES) == 13
+    assert len(CLASSIFICATION_SOURCES) == 20  # 13, + Create Location's seven classification columns
     assert {k: check_source(v) for k, v in CLASSIFICATION_SOURCES.items() if check_source(v)} == {}
 
 

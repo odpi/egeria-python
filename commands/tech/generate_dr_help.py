@@ -73,8 +73,9 @@ def _update_targets_referenceable_element(command_name: str) -> bool:
 
 
 def get_iso8601_datetime():
-    """Returns the current date and time in ISO 8601 format."""
-    return datetime.now().strftime('%Y-%m-%dT%H:%M:%S')
+    """The current date and time for a file name: ISO 8601 basic format for the time (2026-12-07T201205), with no
+    colons, which Windows does not allow in a file name (a committed name with them breaks a Windows checkout)."""
+    return datetime.now().strftime('%Y-%m-%dT%H%M%S')
 
 def yes_no(input: str)->str:
     if type(input) is bool:
