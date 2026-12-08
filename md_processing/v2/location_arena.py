@@ -3,7 +3,10 @@
 """Dr.Egeria commands for the Location Arena view service (pyegeria/omvs/location_arena.py).
 
 - **Create Location** upserts: run again when the location already exists (found by GUID, Qualified Name or name),
-  it updates the location. Update Location is the same command's update.
+  it updates the location. Update Location is the same command's update. Its advanced Fixed Location, Cyber
+  Location and Secure Location values classify the location after the create or update: a group with a value
+  sets that classification (on a re-run too), merged with the classification's current properties so a blank
+  value keeps its value; a blank group sends nothing and removes nothing. Declassify removes a classification.
 - **Delete Location** is a soft delete only (Egeria keeps the history; nothing is purged). Nested locations and
   the elements linked to the location are not deleted.
 - **Link / Detach Nested Location, Adjacent Location and Known Location.** A link that already exists between the
@@ -99,7 +102,53 @@ class LocationProcessor(AsyncBaseCommandProcessor):
         self.parsed_output["guid"] = guid
         update_element_dictionary(qualified_name, {"guid": guid, "display_name": display_name})
         logger.success(f"{verb_word} Location '{display_name}' with GUID {guid}")
+        await self._apply_classification_groups(guid, display_name, verb_word, attributes)
         return await self.render_result_markdown(guid)
+
+    async def _apply_classification_groups(self, guid: str, display_name: str, verb_word: str,
+                                           attributes: dict[str, Any]) -> None:
+        """Set each Fixed/Cyber/Secure Location classification whose group of values has one filled in.
+
+        Egeria replaces a classification's properties when it is set again (no merge), so the values given are
+        laid over the classification's current properties: a blank value keeps its value."""
+        for om_type, group in CREATE_LOCATION_CLASSIFICATION_GROUPS.items():
+            given = {key: _value(attributes, attribute) for attribute, key in group.items()}
+            given = {key: value for key, value in given.items() if value not in EMPTY}
+            if not given:
+                continue  # a blank group sends nothing and removes nothing
+            current = _current_classification_properties(self.as_is_element, om_type)
+            properties = {"class": f"{om_type}Properties",
+                          **{key: current[key] for key in group.values() if current.get(key) not in EMPTY},
+                          **given}
+            body = {"class": "NewClassificationRequestBody", "properties": properties, **_audit_fields(attributes)}
+            set_method = LOCATION_CLASSIFICATIONS[om_type][0]
+            try:
+                await getattr(self.client, set_method)(guid, body)
+            except Exception as e:  # noqa: BLE001 -- said plainly; the location itself is already written
+                raise ValueError(f"{verb_word} Location '{display_name}' ({guid}), but setting its {om_type} "
+                                 f"classification failed: {e}. Run the command again to retry.") from e
+            logger.success(f"Location '{display_name}' ({guid}) classified as {om_type}")
+
+
+def _current_classification_properties(element: dict[str, Any] | None, om_type: str) -> dict[str, Any]:
+    """The properties of the element's `om_type` classification, wherever its header holds it (a named slot,
+    otherClassifications or a classifications list); empty when the element does not have it."""
+    def walk(node: Any) -> dict[str, Any] | None:
+        if isinstance(node, dict):
+            if node.get("classificationName") == om_type:
+                return node.get("classificationProperties") or {}
+            for child in node.values():
+                found = walk(child)
+                if found is not None:
+                    return found
+        elif isinstance(node, list):
+            for child in node:
+                found = walk(child)
+                if found is not None:
+                    return found
+        return None
+    header = (element or {}).get("elementHeader") or {}
+    return walk(header) or {}
 
 
 class _NoTargetProcessor(AsyncBaseCommandProcessor):
@@ -182,6 +231,15 @@ LOCATION_CLASSIFICATIONS = {
                       {"Location Network Address": "networkAddress"}),
     "SecureLocation": ("_async_set_location_as_secure_location", "_async_clear_location_as_secure_location",
                        {"Description": "description", "Security Level": "level"}),
+}
+
+
+#: Create Location's advanced classification groups: OM_TYPE -> {Dr.Egeria attribute: property}
+CREATE_LOCATION_CLASSIFICATION_GROUPS = {
+    "FixedLocation": {"Fixed Location Coordinates": "coordinates", "Fixed Location Map Projection": "mapProjection",
+                      "Fixed Location Postal Address": "postalAddress", "Fixed Location Time Zone": "timeZone"},
+    "CyberLocation": {"Cyber Location Network Address": "networkAddress"},
+    "SecureLocation": {"Secure Location Description": "description", "Secure Location Level": "level"},
 }
 
 

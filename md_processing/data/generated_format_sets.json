@@ -218316,6 +218316,69 @@
             "source": "class:SecurityTags.securityLabels"
           },
           {
+            "name": "Fixed Location Coordinates",
+            "key": "fixed_location_coordinates",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Map Projection",
+            "key": "fixed_location_map_projection",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Postal Address",
+            "key": "fixed_location_postal_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Time Zone",
+            "key": "fixed_location_time_zone",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Cyber Location Network Address",
+            "key": "cyber_location_network_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Description",
+            "key": "secure_location_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Level",
+            "key": "secure_location_level",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Classifications",
             "key": "classifications",
             "value": null,
@@ -218514,6 +218577,69 @@
             "detail_spec": null,
             "valid_values": null,
             "source": "class:SecurityTags.securityLabels"
+          },
+          {
+            "name": "Fixed Location Coordinates",
+            "key": "fixed_location_coordinates",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Map Projection",
+            "key": "fixed_location_map_projection",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Postal Address",
+            "key": "fixed_location_postal_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Time Zone",
+            "key": "fixed_location_time_zone",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Cyber Location Network Address",
+            "key": "cyber_location_network_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Description",
+            "key": "secure_location_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Level",
+            "key": "secure_location_level",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
           },
           {
             "name": "Classifications",
@@ -218757,6 +218883,69 @@
             "source": null
           },
           {
+            "name": "Fixed Location Coordinates",
+            "key": "fixed_location_coordinates",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Map Projection",
+            "key": "fixed_location_map_projection",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Postal Address",
+            "key": "fixed_location_postal_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Time Zone",
+            "key": "fixed_location_time_zone",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Cyber Location Network Address",
+            "key": "cyber_location_network_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Description",
+            "key": "secure_location_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Level",
+            "key": "secure_location_level",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
             "name": "Classifications",
             "key": "classifications",
             "value": null,
@@ -218959,6 +219148,69 @@
           {
             "name": "Version Identifier",
             "key": "version_identifier",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Coordinates",
+            "key": "fixed_location_coordinates",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Map Projection",
+            "key": "fixed_location_map_projection",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Postal Address",
+            "key": "fixed_location_postal_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Fixed Location Time Zone",
+            "key": "fixed_location_time_zone",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Cyber Location Network Address",
+            "key": "cyber_location_network_address",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Description",
+            "key": "secure_location_description",
+            "value": null,
+            "format": false,
+            "detail_spec": null,
+            "valid_values": [],
+            "source": null
+          },
+          {
+            "name": "Secure Location Level",
+            "key": "secure_location_level",
             "value": null,
             "format": false,
             "detail_spec": null,

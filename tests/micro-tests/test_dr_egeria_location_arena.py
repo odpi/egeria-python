@@ -245,3 +245,144 @@ async def test_create_on_an_existing_location_updates_it(monkeypatch):
     [update] = fake.writes(f"locations/{BUILDING}/update")
     assert update["body"]["class"] == "UpdateElementRequestBody"
     assert update["body"]["properties"]["description"] == "Now with a lift"
+
+
+# --- Create Location's classification options (Fixed / Cyber / Secure Location groups) ---------------------------
+
+FIXED = {"Fixed_Location_Coordinates": "51.5, -0.1", "Fixed_Location_Map_Projection": "WGS84",
+         "Fixed_Location_Postal_Address": "1 High St", "Fixed_Location_Time_Zone": "Europe/London"}
+
+
+def _existing_building(fake, header_extra=None):
+    element = {"elementHeader": {"guid": BUILDING, "type": {"typeName": "Location"}, **(header_extra or {})},
+               "properties": {"qualifiedName": "Location::building-1", "displayName": "Building 1"}}
+
+    async def by_guid(guid, *args, **kwargs):
+        return element if guid == BUILDING else h.NO_ELEMENTS_FOUND
+    fake._async_get_element_by_guid_ = by_guid
+    fake._async_get_metadata_element_by_guid = by_guid
+
+
+def _classifications(fake, guid):
+    return {c["path"].rsplit("/", 1)[-1]: c["body"] for c in fake.writes(f"locations/{guid}/")
+            if c["path"].endswith(("fixed-location", "cyber-location", "secure-location"))}
+
+
+@pytest.mark.asyncio
+async def test_create_location_with_a_filled_group_classifies_it(monkeypatch):
+    fake = _fake(monkeypatch)
+    [result] = await h.run_doc(fake, _doc("Create Location", Display_Name="Building 2",
+                                          Qualified_Name="Location::building-2", **FIXED))
+    assert result["status"] == "success", result
+    [create] = [c for c in _posts(fake, "location-arena/locations") if c["path"].endswith("/locations")]
+    assert not {"coordinates", "mapProjection", "postalAddress", "timeZone"} & set(create["body"]["properties"])
+    sent = _classifications(fake, h.NEW_GUID)
+    assert set(sent) == {"fixed-location"}
+    assert sent["fixed-location"]["class"] == "NewClassificationRequestBody"
+    assert sent["fixed-location"]["properties"] == {
+        "class": "FixedLocationProperties", "coordinates": "51.5, -0.1", "mapProjection": "WGS84",
+        "postalAddress": "1 High St", "timeZone": "Europe/London"}
+    # the create goes first, then the classification of the new location
+    paths = [c["path"] for c in fake.calls if c["method"] == "POST"]
+    assert paths.index(create["path"]) < paths.index(f"location-arena/locations/{h.NEW_GUID}/fixed-location")
+
+
+@pytest.mark.asyncio
+async def test_all_three_groups(monkeypatch):
+    fake = _fake(monkeypatch)
+    [result] = await h.run_doc(fake, _doc(
+        "Create Location", Display_Name="Data centre", Qualified_Name="Location::dc-1",
+        Description="The data centre", Fixed_Location_Time_Zone="UTC",
+        Cyber_Location_Network_Address="10.0.0.12",
+        Secure_Location_Description="Badge access", Secure_Location_Level="restricted"))
+    assert result["status"] == "success", result
+    sent = _classifications(fake, h.NEW_GUID)
+    assert sent["fixed-location"]["properties"] == {"class": "FixedLocationProperties", "timeZone": "UTC"}
+    assert sent["cyber-location"]["properties"] == {"class": "CyberLocationProperties", "networkAddress": "10.0.0.12"}
+    assert sent["secure-location"]["properties"] == {"class": "SecureLocationProperties",
+                                                     "description": "Badge access", "level": "restricted"}
+    # the location's own Description stays the location's; the secure description is the classification's
+    [create] = [c for c in _posts(fake, "location-arena/locations") if c["path"].endswith("/locations")]
+    assert create["body"]["properties"]["description"] == "The data centre"
+    assert "description" not in sent["fixed-location"]["properties"]
+
+
+@pytest.mark.asyncio
+async def test_blank_groups_send_nothing_and_remove_nothing(monkeypatch):
+    fake = _fake(monkeypatch)
+    [result] = await h.run_doc(fake, _doc("Create Location", Display_Name="Building 2",
+                                          Qualified_Name="Location::building-2", Description="Plain"))
+    assert result["status"] == "success", result
+    assert not [c for c in fake.calls if "-location" in c["path"]]     # no classify, no declassify
+
+
+@pytest.mark.asyncio
+async def test_a_rerun_sets_the_classification_again_and_a_blank_value_keeps_its_value(monkeypatch):
+    fake = _fake(monkeypatch)
+    _existing_building(fake, {"otherClassifications": [{
+        "classificationName": "FixedLocation",
+        "classificationProperties": {"coordinates": "51.5, -0.1", "mapProjection": "WGS84",
+                                     "postalAddress": "1 High St", "timeZone": "Europe/London"}}]})
+    [result] = await h.run_doc(fake, _doc("Create Location", Qualified_Name="Location::building-1",
+                                          Display_Name="Building 1", Fixed_Location_Postal_Address="2 High St"))
+    assert result["status"] == "success", result
+    assert fake.writes(f"locations/{BUILDING}/update")                 # updated, not created again
+    assert not [c for c in fake.calls if c["path"].endswith("location-arena/locations")]
+    sent = _classifications(fake, BUILDING)
+    assert set(sent) == {"fixed-location"}                             # the blank Cyber/Secure groups: nothing
+    assert sent["fixed-location"]["properties"] == {
+        "class": "FixedLocationProperties", "coordinates": "51.5, -0.1", "mapProjection": "WGS84",
+        "postalAddress": "2 High St", "timeZone": "Europe/London"}
+
+
+@pytest.mark.asyncio
+async def test_update_location_applies_the_groups(monkeypatch):
+    fake = _fake(monkeypatch)
+    _existing_building(fake)
+    [result] = await h.run_doc(fake, _doc("Update Location", Qualified_Name="Location::building-1",
+                                          Display_Name="Building 1", Cyber_Location_Network_Address="building-1.example.com"))
+    assert result["status"] == "success", result
+    sent = _classifications(fake, BUILDING)
+    assert sent == {"cyber-location": sent["cyber-location"]}
+    assert sent["cyber-location"]["properties"] == {"class": "CyberLocationProperties",
+                                                    "networkAddress": "building-1.example.com"}
+
+
+@pytest.mark.asyncio
+async def test_a_failed_classification_is_said_plainly(monkeypatch):
+    fake = _fake(monkeypatch)
+    fake._respond = lambda method, path, body: (RuntimeError("refused") if path.endswith("secure-location")
+                                                else None)
+    [result] = await h.run_doc(fake, _doc("Create Location", Display_Name="Vault", Qualified_Name="Location::vault",
+                                          Secure_Location_Level="high"))
+    assert result["status"] != "success", result
+    words = json.dumps(result)
+    assert "setting its SecureLocation classification failed" in words and "Run the command again" in words
+
+
+@pytest.mark.asyncio
+async def test_validate_sends_nothing(monkeypatch):
+    fake = _fake(monkeypatch)
+    [result] = await h.run_doc(fake, _doc("Create Location", Display_Name="Building 2",
+                                          Qualified_Name="Location::building-2", **FIXED), directive="validate")
+    assert not [c for c in fake.calls if c["method"] == "POST" and "location-arena" in c["path"]]
+
+
+def test_the_classification_groups_and_the_spec_agree():
+    from md_processing.md_processing_utils.properties_class_fields import (
+        PROPERTIES_CLASS_FIELDS,
+    )
+    from md_processing.v2.location_arena import (
+        CREATE_LOCATION_CLASSIFICATION_GROUPS,
+        LOCATION_CLASSIFICATIONS,
+    )
+    spec = json.loads(SPEC_FILE.read_text(encoding="utf-8"))
+    create = spec["commands"]["Create Location"]
+    grouped = [a for group in CREATE_LOCATION_CLASSIFICATION_GROUPS.values() for a in group]
+    assert set(grouped) == set(create["custom_attributes"])
+    for attribute in grouped:
+        assert spec["attribute_definitions"][attribute]["level"] == "Advanced", attribute
+    for om_type, group in CREATE_LOCATION_CLASSIFICATION_GROUPS.items():
+        # the same properties the Classify command sets
+        assert set(group.values()) == set(LOCATION_CLASSIFICATIONS[om_type][2].values()), om_type
+        assert set(group.values()) <= set(PROPERTIES_CLASS_FIELDS[f"{om_type}Properties"][1]), om_type
