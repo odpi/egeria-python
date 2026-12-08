@@ -218136,7 +218136,27 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "LocationArena.find_locations",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {},
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },
@@ -219229,7 +219249,27 @@
         ]
       }
     ],
-    "action": null,
+    "action": {
+      "function": "LocationArena.find_locations",
+      "required_params": [
+        "search_string"
+      ],
+      "optional_params": [
+        "sequencing_order",
+        "sequencing_property",
+        "page_size",
+        "start_from",
+        "starts_with",
+        "ends_with",
+        "ignore_case",
+        "classification_names",
+        "metadata_element_subtypes",
+        "metadata_element_type"
+      ],
+      "spec_params": {},
+      "analytic_function": null,
+      "analytic_spec_params": {}
+    },
     "get_additional_props": null,
     "question_spec": null
   },

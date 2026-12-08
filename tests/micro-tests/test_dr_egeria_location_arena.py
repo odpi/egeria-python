@@ -386,3 +386,14 @@ def test_the_classification_groups_and_the_spec_agree():
         # the same properties the Classify command sets
         assert set(group.values()) == set(LOCATION_CLASSIFICATIONS[om_type][2].values()), om_type
         assert set(group.values()) <= set(PROPERTIES_CLASS_FIELDS[f"{om_type}Properties"][1]), om_type
+
+
+def test_the_location_report_specs_have_an_action():
+    """View Report refuses a report spec without an action ("does not have an action")."""
+    from pyegeria.omvs.location_arena import LocationArena
+    from pyegeria.view.base_report_formats import get_report_registry
+    registry = get_report_registry()
+    for label in ("Location-DrE-Basic", "Location-DrE-Advanced"):
+        action = registry[label].action
+        assert action is not None and action.function == "LocationArena.find_locations", label
+        assert callable(getattr(LocationArena, action.function.split(".", 1)[1]))

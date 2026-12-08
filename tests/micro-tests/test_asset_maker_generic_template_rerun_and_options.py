@@ -308,3 +308,45 @@ def test_a_spec_default_is_not_sent_on_rerun():
     assert "versionIdentifier" not in sent
     attributes["Version Identifier"] = {"value": "2.0"}
     assert update_placeholder_values(template, attributes)["versionIdentifier"] == "2.0"
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# --validate says what --process will report; the summary's Found column says the element was found
+# ---------------------------------------------------------------------------------------------------------------
+
+def _not_applied(result):
+    return sorted(w for w in result.get("warnings") or [] if w.startswith("not applied:")) or \
+        sorted(set(n for n in json.dumps(result).split('"') if n.startswith("not applied:")))
+
+
+@pytest.mark.asyncio
+async def test_validate_reports_the_rerun_anchor_and_effectivity_as_process_does(monkeypatch):
+    row = BY_TECH["Software Server"]
+    names = {"trial element": ELEMENT_GUID, **_named()}
+    values = {**_required(row), "Anchor ID": "trial anchor", "Effective From": "2026-12-01T00:00:00Z"}
+    fake = _fake(monkeypatch, element_type=row.om_type, names=names)
+    [validated] = await h.run_doc(fake, _doc(row.command, values), directive="validate")
+    assert not _creates(fake) and not _updates(fake)
+    words = json.dumps(validated)
+    assert "not applied: Anchor ID" in words and "not applied: Effective From" in words, validated
+    fake = _fake(monkeypatch, element_type=row.om_type, names=names)
+    [processed] = await h.run_doc(fake, _doc(row.command, values))
+    assert _not_applied(validated) == _not_applied(processed)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("directive", ["validate", "process"])
+async def test_a_rerun_is_found(monkeypatch, directive):
+    row = BY_TECH["Software Server"]
+    fake = _fake(monkeypatch, element_type=row.om_type, names={"trial element": ELEMENT_GUID})
+    [result] = await h.run_doc(fake, _doc(row.command, _required(row)), directive=directive)
+    assert result["found"] is True, result
+
+
+@pytest.mark.asyncio
+async def test_a_first_create_is_not_found(monkeypatch):
+    row = BY_TECH["Software Server"]
+    fake = _fake(monkeypatch)
+    [result] = await h.run_doc(fake, _doc(row.command, _required(row)))
+    assert result["status"] == "success", result
+    assert not result["found"], result

@@ -100,6 +100,7 @@ _CENSUS_FIND_METHODS: frozenset = frozenset({
     "GlossaryManager.find_glossaries",
     "GlossaryManager.find_glossary_terms",
     "GovernanceOfficer.find_governance_definitions",
+    "LocationArena.find_locations",  # Location-DrE-Basic/Advanced (Create Location's find_method, 2026-12-08)
     "MetadataExpert.find_metadata_elements_with_string",
     "MyProfile.get_my_profile",
     "MyProfile.get_my_to_dos",

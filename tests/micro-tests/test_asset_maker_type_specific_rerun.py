@@ -250,3 +250,24 @@ def test_blank_and_default_values_are_left_out():
     sent = update_placeholder_values(row, attributes)
     assert not {"versionIdentifier", "portNumber", "hostIdentifier"} & set(sent)
     assert sent["description"] == sent["databaseDescription"] == "v-Description"
+
+
+@pytest.mark.asyncio
+async def test_validate_reports_the_anchor_options_as_process_does(monkeypatch):
+    row = BY_KEY["Kafka Server Element"]
+    names = {"trial element": ELEMENT_GUID, "trial anchor": ANCHOR_GUID}
+    values = {**_required(row), "Anchor ID": "trial anchor", "Effective From": "2026-12-01T00:00:00Z"}
+    fake = _fake(monkeypatch, element_type=row.om_type, names=names)
+    [result] = await h.run_doc(fake, _doc(row.command, values), directive="validate")
+    words = json.dumps(result)
+    assert "not applied: Anchor ID" in words and "not applied: Effective From" in words, result
+    assert not _creates(fake) and not _updates(fake)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("directive", ["validate", "process"])
+async def test_a_rerun_is_found(monkeypatch, directive):
+    row = BY_KEY["Kafka Server Element"]
+    fake = _fake(monkeypatch, element_type=row.om_type, names={"trial element": ELEMENT_GUID})
+    [result] = await h.run_doc(fake, _doc(row.command, _required(row)), directive=directive)
+    assert result["found"] is True, result
