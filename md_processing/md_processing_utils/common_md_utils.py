@@ -704,7 +704,7 @@ def set_rel_properties(body: dict, props: dict, attributes: dict) -> dict:
 
     Only keys the properties class declares are sent (strict Egeria refuses the whole link otherwise,
     OPEN-METADATA-400-028); each one the document gave a value for is reported "not applied". When nothing but the
-    class and type name is left, the body carries no "properties" at all. Call this last, with the final properties:
+    class and type name is left, the body carries only the class. Call this last, with the final properties:
     a key added afterwards is not checked.
     """
     attribute_of = {key: next((n for n in names if (attributes.get(n) or {}).get("value")), names[0])
@@ -712,6 +712,11 @@ def set_rel_properties(body: dict, props: dict, attributes: dict) -> dict:
     sent = drop_unread_keys(dict(props), attributes, attribute_of)
     if any(value not in (None, "", [], {}) for key, value in sent.items() if key not in ("class", "typeName")):
         body["properties"] = sent
+    elif sent.get("class"):
+        # Seven Egeria link endpoints (person/team role appointment, identity to profile, action and catalog
+        # target, license, certification) refuse a body with no properties object (OMAG-COMMON-400-029); the
+        # rest take the class alone as they take none.
+        body["properties"] = {"class": sent["class"]}
     else:
         body.pop("properties", None)
     return body

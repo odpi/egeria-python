@@ -16,7 +16,7 @@ Data File/Folder path Update and the layout survey header (#650) are in the 6.3.
 - **Dr.Egeria Link commands send only the properties a relationship reads** (odpi/egeria refuses the whole link
   otherwise, `OPEN-METADATA-400-028`). **Behaviour change:** a property you wrote that the relationship type cannot
   hold is now reported "not applied: <attribute>: <class> has no <key> property" and the link is made, instead of
-  the command failing. With nothing it can hold, the link is made with no properties. This covers actor, role and
+  the command failing. With nothing it can hold, the link is made with only its properties class (some Egeria endpoints refuse a link with no properties object). This covers actor, role and
   assignment links, governance links, external, media and cited-document references, project and location links,
   and solution links.
   - On blueprint and supply-chain membership links, the Description is sent as the membership rationale.
