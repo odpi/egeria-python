@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1e (E1): a SINGULAR -test or _test folder that groups projects (it is not itself a project and has more than one project below it) is a test segment.
+"""A SINGULAR -test or _test folder that groups projects (it is not itself a project and has more than one project below it) is a test segment.
 Synthetic only. Known limit (stated in the README): a real product folder that groups two or more published test libraries would be excluded."""
 from . import _paths
 import json
@@ -92,8 +92,8 @@ def test_a_singular_test_folder_that_is_itself_a_project_is_unchanged(tmp_path):
 
 
 def test_a_singular_test_folder_that_is_a_declared_gradle_project_is_a_gradle_test_project_since_i1g(tmp_path):
-    # Phase 1i I1-G (Dan's pick B): x-test is a Gradle project with a test word, no src/main and folders besides its build file: a fixture (test-project),
-    # and so are the Gradle projects nested below it. Before I1-G all three were components.
+    # (option B): x-test is a Gradle project with a test word, no src/main and folders besides its build file: a fixture (test-project),
+    # and so are the Gradle projects nested below it. Before this rule all three were components.
     files = {**ROOT, "settings.gradle": "include 'x-test', 'x-test:a', 'x-test:b'\n", "x-test/build.gradle": "", "x-test/a/build.gradle": "", "x-test/b/build.gradle": ""}
     r = survey(tmp_path, files)
     assert not {"x-test", "x-test/a", "x-test/b"} & set(r.allc)
@@ -194,5 +194,5 @@ def test_the_e1_rules_are_structural_and_carry_provenance_and_the_known_limit():
     ids = [r.id for r in p.rules]
     assert p.version == "0.12.0" and ids.index("R-conv-tests") < ids.index("R-conv-test-group") < ids.index("R-fx-test-project") < ids.index("R-fx-test-group-project") < ids.index("R-fx-sample-project")
     for rid in ("R-conv-test-group", "R-fx-test-group-project"):
-        assert by[rid].tuned_on == ("spring-boot (D6, spent)",) and "Known limit" in by[rid].evidence and by[rid].group_min == 2
+        assert by[rid].tuned_on == ("repository path lists (names and sizes only)",) and "Known limit" in by[rid].evidence and by[rid].group_min == 2
     assert by["R-conv-test-group"].kind == "test-suite" and by["R-conv-test-group"].grain == "component" and by["R-fx-test-group-project"].role == "fixture"

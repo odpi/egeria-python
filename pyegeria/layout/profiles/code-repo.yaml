@@ -4,11 +4,11 @@
 # code-repo: components of a code repository from the files that declare them (manifests), with nested ones kept as PARTS of the
 # enclosing component. It extends generic-relevance, so build output, installed packages and VCS internals are hidden, and a manifest
 # inside such a subtree is never a component (hidden subtrees win). One claim per directory: the FIRST manifest rule below that matches.
-# metadata.yaml is last on purpose: a directory that only carries metadata.yaml is a weaker claim (connector-style repos), and the
-# Phase 0 manifest-probe baselines do not count it.
+# metadata.yaml is last on purpose: a directory that only carries metadata.yaml is a weaker claim (connector-style repos), and
+# manifest-probe baselines do not count it.
 # 0.2.0 adds `manifest_reading` (below): where the recognizer is given a blob source it may read a short closed list of manifests for the members
 # they declare. Without a source the profile behaves exactly as 0.1.0 (names and sizes only).
-# 0.5.0 (Phase 1i I1): the package.json reader also records the top-level `private` field, as a boolean only (exactly true; anything else is false).
+# 0.5.0: the package.json reader also records the top-level `private` field, as a boolean only (exactly true; anything else is false).
 schema_version: 1
 profile_id: code-repo
 version: 0.5.0
@@ -102,7 +102,7 @@ manifest_reading:
     basis: manifest-content
     confidence: high
     evidence: "a manifest of the repository names this directory as a member of its workspace or a module of its build (a Gradle include, with its projectDir mapping where there is one)"
-    tuned_on: [trellis, datahub, superset, "iceberg (M8, spent)"]
+    tuned_on: ["repository path lists (names and sizes only)"]
   included_build_rule:
     id: M-included-build
     role: tooling
@@ -110,7 +110,7 @@ manifest_reading:
     basis: manifest-content
     confidence: medium
     evidence: "settings.gradle(.kts) names this directory in includeBuild(...): a composite build that supplies plugins and conventions to the main build is the repository's internal tooling, and so is every project below it. Known limit: a composite build that includes a real product build is mis-classed"
-    tuned_on: ["kafka (N7, spent)"]
+    tuned_on: ["repository path lists (names and sizes only)"]
   aggregator_rule:
     id: M-aggregator
     role: other
@@ -118,6 +118,6 @@ manifest_reading:
     basis: manifest-content
     confidence: high
     evidence: "this directory's manifest only aggregates its members (a package.json with workspaces, a pom with pom packaging, a virtual Cargo or uv workspace, a Gradle project whose only children are other included projects): the members are the components, not the aggregator"
-    tuned_on: [trellis, datahub, superset, "iceberg (M8, spent)"]
+    tuned_on: ["repository path lists (names and sizes only)"]
 path_grammar: []
 name_grammar: []

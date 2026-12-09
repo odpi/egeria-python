@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 2 notebook 05, B1: path_grammar, name_grammar, required and allowed_only are evaluated (recognizer/grammar.py). Synthetic only.
-A small test profile, written here, NOT the bids-dataset profile (that is B2). Each feature is tested both ways."""
+"""Path_grammar, name_grammar, required and allowed_only are evaluated (recognizer/grammar.py). Synthetic only.
+A small test profile, written here, NOT the bids-dataset profile (that has its own tests). Each feature is tested both ways."""
 from . import _paths
 import copy
 import hashlib

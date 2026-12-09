@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M1: findings per (rule, directory) with counts, components and parts, vendored wins, the code-repo profile. Synthetic path lists only."""
+"""Findings per (rule, directory) with counts, components and parts, vendored wins, the code-repo profile. Synthetic path lists only."""
 from . import _paths
 import json
 import os
@@ -81,7 +81,7 @@ def test_a_manifest_inside_a_hidden_subtree_is_never_a_component(tmp_path, hidde
 
 
 def test_a_manifest_inside_a_worktree_copy_is_not_a_component_in_a_workspace(tmp_path):
-    # Phase 1j J3b: an overlay in this folder extends the SHIPPED profiles in place; a copy here would itself be an overlay (and may not add a reader)
+    # an overlay in this folder extends the SHIPPED profiles in place; a copy here would itself be an overlay (and may not add a reader)
     (tmp_path / "ws-code.yaml").write_text(
         "profile_id: ws-code\nversion: 0.1.0\nstatus: proposed\napplies_to: workspace-of-repos\nextends: [code-repo, worktree-copies]\n"
         "roles: [component]\nrelevance: {primary: [component], supporting: [], hidden: []}\nrules: []\n")
@@ -114,10 +114,10 @@ def test_the_code_repo_profile_extends_generic_relevance_and_carries_evidence(tm
 
 def test_unmanifested_files_stay_unclassified_in_code_repo(tmp_path):
     c, _ = run("code-repo", tmp_path, ["docs/guide.md", "a/package.json"])
-    assert c["by_role"]["unclassified"]["files"] == 2                      # a component dir's files are not re-labelled (M2 does that)
+    assert c["by_role"]["unclassified"]["files"] == 2                      # a component dir's files are not re-labelled (another rule does that)
 
 
-# ---- the manifest-probe regression, candidate counts only (needs the tune-set path lists; the keys are NOT in this repository) -------
+# ---- the manifest-probe regression, candidate counts only (needs path lists kept outside this repository) -------
 
 
 

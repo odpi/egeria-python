@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 2 notebook 04a, A1: the fea-sweep profile 0.1.0 on generated sweeps (samples/fea_sweep_gen.py): collapse (UC1), hiding (UC13), the
-parameter tokens on the part findings (F1) and the closed sets of the study, cases/ and each case. Synthetic files only; names and sizes only."""
+"""The fea-sweep profile 0.1.0 on generated sweeps (samples/fea_sweep_gen.py): collapse, hiding, the
+parameter tokens on the part findings and the closed sets of the study, cases/ and each case. Synthetic files only; names and sizes only."""
 from . import _paths
 import json
 import sys
@@ -45,7 +45,7 @@ def test_the_profile_is_tuned_on_generated_sweeps_only():
     assert any(x.tuned_on for x in own)
 
 
-# ---- collapse (UC1) -----------------------------------------------------------------------------------------------------------------------------
+# ---- collapse -----------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_clean_sweep_is_one_component_with_60_parts_and_fully_conformant(tmp_path, seed):
     files, _ = g.generate(seed)
@@ -75,7 +75,7 @@ def test_generic_relevance_alone_names_no_component(tmp_path):
     assert c["shares"]["unclassified_files"] > 0.5                  # it hides the .log and .bak files only
 
 
-# ---- hiding (UC13) ------------------------------------------------------------------------------------------------------------------------------
+# ---- hiding ------------------------------------------------------------------------------------------------------------------------------
 def test_results_status_restart_logs_scratch_and_backups_are_hidden_the_rest_is_shown(tmp_path):
     files, _ = g.generate(1)
     c, fs = survey(tmp_path, files)
@@ -95,7 +95,7 @@ def test_results_status_restart_logs_scratch_and_backups_are_hidden_the_rest_is_
     assert 0 < c["shares"]["hidden_files"] < 1 and 0 < c["shares"]["hidden_bytes"] < 1
 
 
-# ---- tokens on the part findings (F1) -----------------------------------------------------------------------------------------------------------
+# ---- tokens on the part findings -----------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_every_clean_case_carries_its_parameter_tokens(tmp_path, seed):
     files, _ = g.generate(seed)
@@ -117,7 +117,7 @@ def test_tokens_are_the_raw_name_strings(tmp_path):
     files, _ = g.generate(1, spec=g.parse_spec({"mutations": [{"class": "duplicate-combination", "variant": "t"}]}))
     _, fs = survey(tmp_path, files)
     new = [f for f in parts(fs) if f["path"] + "/job.inp" not in clean]
-    assert len(new) == 1 and len(new[0]["tokens"]["t"].split("p")[1]) == 2      # t2p00 stays "2p00" (no normalisation in F1)
+    assert len(new) == 1 and len(new[0]["tokens"]["t"].split("p")[1]) == 2      # t2p00 stays "2p00" (no normalisation here)
 
 
 def test_a_misnamed_case_is_a_part_without_tokens(tmp_path):
@@ -158,7 +158,7 @@ def test_tokens_are_off_without_a_yields_pattern(tmp_path):
     assert sorted(f["tokens"]["x"] for f in parts(fs)) == ["a", "b"]
 
 
-# ---- the closed sets (what A1 checks; the per-case required files and the grid are A2) ---------------------------------------------------------
+# ---- the closed sets (what the profile checks; the per-case required files and the grid are tested separately) ---------------------------------------------------------
 @pytest.mark.parametrize("variant", ["no-decimal", "wrong-case", "stray-suffix"])
 def test_misnamed_case_folders_are_reported_under_the_rule_the_generator_expects(tmp_path, variant):
     files, truth = g.generate(2, spec=g.parse_spec({"mutations": [{"class": "off-grammar-case-name", "variant": variant}]}))

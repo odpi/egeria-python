@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1d (D1 to D4): a test word with a version or number tail, test-/tests- prefixes, includeBuild as internal tooling, and benchmark harnesses as test support. Synthetic only.
-Known limits (kept by Dan, stated in the README): a PUBLISHED test library named test-* is excluded; a composite build that includes a real product build is mis-classed;
+"""A test word with a version or number tail, test-/tests- prefixes, includeBuild as internal tooling, and benchmark harnesses as test support. Synthetic only.
+Known limits: a PUBLISHED test library named test-* is excluded; a composite build that includes a real product build is mis-classed;
 `tools` stays an internal-tooling segment."""
 from . import _paths
 import json
@@ -49,7 +49,7 @@ def one(tmp_path, seg, out="o"):
     return r.f[p], p in r.allc
 
 
-# ---- D1: a test word with a version or number tail --------------------------------------------------------------------------------------------------------
+# ---- a test word with a version or number tail --------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seg", ["foo-tests-44", "tests_2", "integration-tests-3.7", "test-3", "foo_test_12", "Testing-2", "unit.tests.1", "foo-tests-44-rc1", "tests-2a", "integration-tests-3.7_b2"])
 def test_a_test_word_with_a_version_or_number_tail_is_a_fixture(tmp_path, seg):
     f, is_comp = one(tmp_path, seg, out="a" + str(abs(hash(seg)) % 10**6))
@@ -68,11 +68,11 @@ def test_no_word_is_added_beyond_the_n3_list():
     words = set()
     for rx in r.segment_res:
         words |= {w for w in ("spec", "check", "verify", "qa", "integration", "unit", "smoke", "mock", "stub") if w in rx.pattern.lower()}
-    assert words == set()                                                                    # only test, tests, testing (and the N3 names) appear in the patterns
-    # (Phase 1i I2 adds the closed list testbed(s), test-bed, test_bed, e2e, end-to-end, end2end, itest(s): Dan's ruling 2; e2e left this forbidden list)
+    assert words == set()                                                                    # only test, tests, testing (and the earlier names) appear in the patterns
+    # (the closed list testbed(s), test-bed, test_bed, e2e, end-to-end, end2end, itest(s) was added later; e2e left this forbidden list)
 
 
-# ---- D2: test- and tests- prefixes ----------------------------------------------------------------------------------------------------------------------------
+# ---- test- and tests- prefixes ----------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seg", ["test-utils", "test_common", "tests-and-more", "tests_helpers", "Test-Utils", "TESTS_X"])
 def test_a_segment_that_starts_with_a_test_prefix_is_a_fixture(tmp_path, seg):
     f, is_comp = one(tmp_path, seg, out="p" + str(abs(hash(seg)) % 10**6))
@@ -98,7 +98,7 @@ def test_a_top_level_test_folder_keeps_its_component_but_a_top_level_test_prefix
     assert r.f["tests"]["rule_id"] == "R-conv-tests" and "tests" in r.allc and "test-utils" not in r.allc and "lib" in r.allc
 
 
-# ---- D3: includeBuild is internal tooling ------------------------------------------------------------------------------------------------------------------------
+# ---- includeBuild is internal tooling ------------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("line", ["includeBuild('build-logic')", 'includeBuild("build-logic")', "includeBuild 'build-logic'", 'includeBuild "build-logic"', "includeBuild('build-logic') { dependencySubstitution {} }"])
 def test_an_included_build_and_the_projects_below_it_are_tooling_not_components(tmp_path, line):
     files = {"settings.gradle": f"include 'app'\n{line}\n", "build.gradle": "x", "app/build.gradle": "x", "build-logic/settings.gradle": "include 'conventions'\n",
@@ -137,7 +137,7 @@ def test_a_declared_workspace_member_inside_an_included_build_is_tooling_too(tmp
     assert not [p for p in r.allc if p.startswith("logic")]
 
 
-# ---- D4: benchmark harnesses are test support -----------------------------------------------------------------------------------------------------------------
+# ---- benchmark harnesses are test support -----------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seg", ["benchmark", "benchmarks", "bench", "jmh", "jmh-benchmarks", "kafka-bench", "bench_utils", "my-benchmark", "Benchmarks", "JMH_x"])
 def test_a_benchmark_project_is_test_support_not_a_component(tmp_path, seg):
     f, is_comp = one(tmp_path, seg, out="b" + str(abs(hash(seg)) % 10**6))
@@ -161,9 +161,9 @@ def test_the_new_rules_carry_provenance_and_the_known_limits_are_stated():
     p = load_profile("code-repo-conventions", PROFILES)
     by = {r.id: r for r in p.rules}
     assert p.version == "0.12.0" and "Known limit" in by["R-fx-test-project"].evidence and by["R-fx-benchmark-project"].role == "test-support"
-    assert by["R-fx-benchmark-project"].tuned_on == ("kafka (N7, spent)",) and ids_in_order(p, "R-fx-sample-project", "R-fx-benchmark-project", "R-conv-docs")
+    assert by["R-fx-benchmark-project"].tuned_on == ("repository path lists (names and sizes only)",) and ids_in_order(p, "R-fx-sample-project", "R-fx-benchmark-project", "R-conv-docs")
     m = load_profile("code-repo", PROFILES).manifest_reading.included_build_rule
-    assert m.id == "M-included-build" and m.role == "tooling" and "Known limit" in m.evidence and m.tuned_on == ("kafka (N7, spent)",)
+    assert m.id == "M-included-build" and m.role == "tooling" and "Known limit" in m.evidence and m.tuned_on == ("repository path lists (names and sizes only)",)
 
 
 def ids_in_order(p, *ids):

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1f (F1): a camelCase TEST SOURCE SET directly under `src` (src/intTest, src/functionalTest, src/jvmTest, src/testKit, ...) is a test segment, so a manifest
+"""A camelCase TEST SOURCE SET directly under `src` (src/intTest, src/functionalTest, src/jvmTest, src/testKit, ...) is a test segment, so a manifest
 project at or below it is a fixture (R-fx-test-project), not a component. Synthetic only: the source-set names here are synthetic test paths; no rule names them.
 Known limits (stated in the README): Maven's src/it is not matched; a source set without a test word is not matched; Kotlin Multiplatform test source sets are fixtures."""
 from . import _paths
@@ -24,7 +24,7 @@ def _defined_by():
                                                                   for k in ("member_rule", "aggregator_rule", "included_build_rule") if getattr(p.manifest_reading, k)}
 
 
-DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it (Phase 1j J6: finding ids are made from it)
+DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it finding ids are made from it)
 RECOGNIZER = _paths.RECOGNIZER
 
 
@@ -165,7 +165,7 @@ def test_project_whose_own_directory_is_the_source_set(tmp_path):
     assert "core" in r.allc
 
 
-# ---- (7b) a declared Gradle member with no manifest of its own below a source set is excluded too (the N3 member exclusion sees the same segment test)
+# ---- (7b) a declared Gradle member with no manifest of its own below a source set is excluded too (the earlier member exclusion sees the same segment test)
 def test_a_declared_member_without_a_manifest_below_a_source_set_is_a_fixture(tmp_path):
     files = {**ROOT, "core/package.json": PKG, "settings.gradle": "include 'core', 'mod:src:funcTest:p'\n", "mod/src/funcTest/p/src/T.java": "x"}
     r = survey(tmp_path, files)
@@ -202,7 +202,7 @@ def test_finding_ids_of_unaffected_components_do_not_change(tmp_path):
     assert load_profile("code-repo-conventions", PROFILES).major == "0"
     for d in ("core", "lib"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 # ---- (9) the composite profile with docs-site behaves the same
@@ -251,5 +251,5 @@ def test_the_f1_rule_keeps_its_id_and_carries_provenance_and_the_known_limits():
     p = load_profile("code-repo-conventions", PROFILES)
     r = {x.id: x for x in p.rules}["R-fx-test-project"]
     assert p.version == "0.12.0" and r.child_seg_parents == frozenset({"src"}) and len(r.child_seg_res) == 2 and r.role == "fixture"
-    assert "spring-boot (D6, spent)" in r.tuned_on and "src/it" in r.evidence and "Multiplatform" in r.evidence
+    assert "repository path lists (names and sizes only)" in r.tuned_on and "src/it" in r.evidence and "Multiplatform" in r.evidence
     assert all("(?i)" not in rx.pattern for rx in r.child_seg_res)   # case-sensitive

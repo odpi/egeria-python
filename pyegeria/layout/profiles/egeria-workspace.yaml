@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 #
-# egeria-workspace: the profile for a workspace that holds many repositories and their working copies (the egeria-v6 tree).
+# egeria-workspace: the profile for a workspace that holds many repositories and their working copies (an Egeria development workspace).
 # Its rules are those of generic-relevance, then worktree-copies, then workspace-runtime-data LAST (an earlier extends entry is checked first).
 schema_version: 1
 profile_id: egeria-workspace

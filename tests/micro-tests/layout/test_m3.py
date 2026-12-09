@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M3: the docs-site profile (names only), its composition with the M2 conventions in both orders, diamond composition, and the
+"""The docs-site profile (names only), its composition with the code-repo conventions in both orders, diamond composition, and the
 candidate-copies report. Synthetic path lists; the tune-tree pins skip when the lists are not given."""
 from . import _paths
 import json
@@ -20,7 +20,7 @@ def run(tmp_path, rows, profile="docs-site", out="out", profiles_dir=PROFILES, c
     p = tmp_path / f"{out}.tsv"
     p.write_text("".join(f"{r}\n" for r in rows))
     c = Recognizer(load_profile(profile, profiles_dir)).run(p, tmp_path / out, copies_of=tuple(copies))
-    f = [x for x in (json.loads(y) for y in (tmp_path / out / "findings.jsonl").read_text().splitlines()) if not x["rule_id"].startswith("F-")]   # the file-role layer (M5) is tested in test_m5
+    f = [x for x in (json.loads(y) for y in (tmp_path / out / "findings.jsonl").read_text().splitlines()) if not x["rule_id"].startswith("F-")]   # the file-role layer is tested in test_m5
     return c, f, {(x["path"], x["rule_id"]): x for x in f}
 
 
@@ -35,7 +35,7 @@ def test_profile_loads_with_evidence_and_tuned_on():
     p = load_profile("docs-site", PROFILES)
     own = [r for r in p.rules if r.origin == "docs-site"]
     assert [r.id for r in own][0] == "R-docs-site-mkdocs"                       # the mkdocs.yml rule is first
-    assert all(r.evidence and r.tuned_on and {t for t in r.tuned_on if not t.startswith("Phase 1g ")} <= {"mkdocs-sample", "trellis", "note 568fc678 (no repository looked at)"} for r in own)
+    assert all(r.evidence and r.tuned_on and set(r.tuned_on) <= {"a public tutorial sample", "repository path lists (names and sizes only)", "a closed list, not fitted to a repository", "documentation-tool conventions, no repository fitted"} for r in own)
     assert [pid for pid, _ in p.composed_of] == ["docs-site", "generic-relevance"]
 
 
@@ -78,7 +78,7 @@ def test_only_a_folder_named_archive_is_archived(tmp_path, name):
 
 def test_the_archive_rule_is_exactly_the_archive_folder_and_one_tuning_tree_motivates_it():
     r = {x.id: x for x in load_profile("docs-site", PROFILES).rules}["R-docs-archive-folder"]
-    assert sorted(r.match["path_glob"]) == ["doc/archive/**", "docs/archive/**"] and r.tuned_on == ("trellis",)
+    assert sorted(r.match["path_glob"]) == ["doc/archive/**", "docs/archive/**"] and r.tuned_on == ("repository path lists (names and sizes only)",)
     assert "old" not in r.evidence.split() and "legacy" not in r.evidence and "saved" not in r.evidence
 
 
@@ -88,7 +88,7 @@ def test_in_the_docs_site_profile_mkdocs_yml_wins_over_the_docs_folder_rule(tmp_
 
 
 def compose(tmp_path, name, order):
-    # Phase 1j J3b: an overlay in this folder extends the SHIPPED profiles in place; a copy here would itself be an overlay (and may not add a reader)
+    # an overlay in this folder extends the SHIPPED profiles in place; a copy here would itself be an overlay (and may not add a reader)
     (tmp_path / f"{name}.yaml").write_text(
         f"profile_id: {name}\nversion: 0.1.0\nstatus: proposed\napplies_to: any\nextends: {order}\nroles: [component]\n"
         "relevance: {primary: [component], supporting: [], hidden: []}\nrules: []\n")
@@ -106,7 +106,7 @@ def test_a_directory_is_claimed_once_in_either_composition_order(tmp_path, order
 @pytest.mark.parametrize("order", [["docs-site", "code-repo-conventions"], ["code-repo-conventions", "docs-site"]])
 def test_a_plain_docs_folder_is_claimed_once_in_either_order(tmp_path, order):
     compose(tmp_path, "both", order)
-    c, f, by = run(tmp_path, ["docs/a.md", "docs/b.md", "tests/t.py"], profile="both", profiles_dir=tmp_path)     # Phase 1g G2: 2 doc files
+    c, f, by = run(tmp_path, ["docs/a.md", "docs/b.md", "tests/t.py"], profile="both", profiles_dir=tmp_path)     # 2 doc files
     assert len([k for k in by if k[0] == "docs"]) == 1
 
 
@@ -120,7 +120,7 @@ def test_a_shared_base_is_loaded_once_and_a_real_clash_is_still_an_error(tmp_pat
     clash = {**base, "profile_id": "clash"}
     (tmp_path / "clash.yaml").write_text(yaml.safe_dump(clash))
     (tmp_path / "other.yaml").write_text(yaml.safe_dump({**base, "profile_id": "other", "extends": ["clash"]}))
-    o = load_profile("other", tmp_path)                                        # Phase 1j J1: a child's rule with an inherited id REPLACES it in place
+    o = load_profile("other", tmp_path)                                        # a child's rule with an inherited id REPLACES it in place
     assert set(o.replaced) == {r["id"] for r in base["rules"]} and all(r.origin == "other" for r in o.rules if r.id in o.replaced)
     (tmp_path / "clash2.yaml").write_text(yaml.safe_dump({**base, "profile_id": "clash2"}))
     (tmp_path / "both2.yaml").write_text(yaml.safe_dump({**base, "profile_id": "both2", "extends": ["clash", "clash2"], "rules": []}))
@@ -130,7 +130,7 @@ def test_a_shared_base_is_loaded_once_and_a_real_clash_is_still_an_error(tmp_pat
 
 def test_sections_are_not_components_here(tmp_path):
     c, f, by = run(tmp_path, ["mkdocs.yml", "docs/index.md", "docs/tutorials.md", "docs/guides/index.md", "docs/guides/a.md"])
-    assert lines(tmp_path, "components-all.txt") == ["."]                  # no rule finds sections (the key says a section is not a component)
+    assert lines(tmp_path, "components-all.txt") == ["."]                  # no rule finds sections (a section is not a component)
 
 
 # ---- the candidate-copies report: names only, not a rule -----------------------------------------------------------------------------
@@ -180,7 +180,7 @@ def test_only_the_named_kind_is_compared(tmp_path):
     p = tmp_path / "m.tsv"
     p.write_text("".join(r + "\n" for r in rows))
     from pyegeria.layout.profiles import load_profile as lp
-    # Phase 1j J3b: an overlay in this folder extends the SHIPPED profiles in place; a copy here would itself be an overlay (and may not add a reader)
+    # an overlay in this folder extends the SHIPPED profiles in place; a copy here would itself be an overlay (and may not add a reader)
     (tmp_path / "both.yaml").write_text("profile_id: both\nversion: 0.1.0\nstatus: proposed\napplies_to: any\nextends: [docs-site, code-repo]\nroles: [component]\n"
                                         "relevance: {primary: [component], supporting: [], hidden: []}\nrules: []\n")
     Recognizer(lp("both", tmp_path)).run(p, tmp_path / "o", copies_of=("docs-site",))

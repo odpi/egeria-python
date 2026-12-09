@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1i. I1: a private npm package (package.json "private": true, read) that is not the repository root is role test-support, kind private-package, not a
-component, unless a segment of its path is apps, app, applications, services, sites, website or web. I1-G: an internal Gradle test project (a test word in its
+"""A private npm package (package.json "private": true, read) that is not the repository root is role test-support, kind private-package, not a
+component, unless a segment of its path is apps, app, applications, services, sites, website or web. an internal Gradle test project (a test word in its
 name, no src/main, something besides its build files) is role fixture, kind test-project, and so is every Gradle project below it. Synthetic trees only."""
 from . import _paths
 import hashlib
@@ -25,7 +25,7 @@ def _defined_by():
                                                                   for k in ("member_rule", "aggregator_rule", "included_build_rule") if getattr(p.manifest_reading, k)}
 
 
-DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it (Phase 1j J6: finding ids are made from it)
+DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it finding ids are made from it)
 
 
 def survey(tmp_path, files, out="out", name="tree", profile="code-repo-conventions", blobs=True):
@@ -56,15 +56,15 @@ def not_component(r, d, rule_id, role):
     return d not in r.allc and d not in r.top and r.f[d]["rule_id"] == rule_id and r.f[d]["role"] == role
 
 
-# ======================================================================== I1 ========================================================================================
-# ---- (1) root workspaces [packages/*, private/*]; private/a-test private true: not a component, test-support (I1b: its name has a test word)
+# ========================================================================  ========================================================================================
+# ---- (1) root workspaces [packages/*, private/*]; private/a-test private true: not a component, test-support (its name has a test word)
 def test_a_private_workspace_package_is_test_support(tmp_path):
     r = survey(tmp_path, {"package.json": WS_ROOT, "private/a-test/package.json": PRIV, "private/a-test/src/x.ts": "x", "packages/b/package.json": PUB})
     assert not_component(r, "private/a-test", "R-ts-private-package", "test-support") and r.f["private/a-test"]["kind"] == "private-package"
     assert r.rule["private/a-test/src/x.ts"] == "F-source-ext"
 
 
-# ---- I1b: a private package WITHOUT a test word in its own name stays a component (the known limit)
+# ---- a private package WITHOUT a test word in its own name stays a component (the known limit)
 @pytest.mark.parametrize("d", ["private/a", "private/model-x", "modules/ui-core", "docs-site-x", "frontend", "private/contest", "private/latest-x",
                                "private/x.test", "helpers/x", "private/attestation"])
 def test_a_private_package_without_a_test_word_in_its_name_stays_a_component(tmp_path, d):
@@ -155,7 +155,7 @@ def test_without_manifest_reading_nothing_changes(tmp_path):
     assert "x-test" in r.allc and r.f["x-test"]["rule_id"] == "R-comp-package-json"
 
 
-# ---- no new file is opened: the package.json files were read before I1 too
+# ---- no new file is opened: the package.json files were read before
 def test_the_read_log_is_unchanged(tmp_path):
     files = {"package.json": WS_ROOT, "private/a/package.json": PRIV, "packages/b/package.json": PUB, "x/Cargo.toml": "[package]\nname='x'\n"}
     r = survey(tmp_path, files)
@@ -181,7 +181,7 @@ def test_i1_leaves_finding_ids_of_unaffected_components_unchanged(tmp_path):
     assert load_profile("code-repo-conventions", PROFILES).major == "0"
     for d in ("core", "lib"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 def test_i1_in_the_composite_profile(tmp_path):
@@ -189,7 +189,7 @@ def test_i1_in_the_composite_profile(tmp_path):
     assert not_component(r, "harness-test", "R-ts-private-package", "test-support") and "apps/web-test" in r.allc
 
 
-# ======================================================================== I1-G ======================================================================================
+# ========================================================================  ======================================================================================
 ROOT_G = {"build.gradle": "", "settings.gradle": "rootProject.name = 'r'\n"}
 
 
@@ -300,12 +300,12 @@ def test_the_i1_rules_carry_provenance_and_the_known_limits():
     assert p.version == "0.12.0" and load_profile("code-repo", PROFILES).version == "0.5.0"
     assert g.role == "fixture" and g.kind == "test-project" and g.grain == "dir" and g.file_scope and "Known limits" in g.evidence
     assert t.role == "test-support" and t.kind == "private-package" and t.grain == "dir" and t.file_scope and "Known limits" in t.evidence
-    assert any(x.startswith("Phase 1i I1-G") for x in g.tuned_on) and any(x.startswith("Phase 1i I1 ") for x in t.tuned_on)
+    assert "a closed list, not fitted to a repository" in g.tuned_on and "a closed list, not fitted to a repository" in t.tuned_on
     assert ids.index("R-fx-benchmark-project") < ids.index("R-fx-gradle-test-project") < ids.index("R-conv-docs")
     assert ids.index("R-ts-private-package") < ids.index("R-comp-package-json") and ids.index("R-fx-gradle-test-project") < ids.index("R-comp-gradle")
     assert t.not_segments == frozenset({"apps", "app", "applications", "services", "sites", "website", "web"})
     assert g.tp_words == frozenset({"test", "tests", "testing"}) and g.tp_nc_parent == "src" and [x.pattern for x in g.tp_nc_res] == ["^main$", "Main$"]
-    assert t.name_words == g.tp_words and any(x.startswith("Phase 1i I1b") for x in t.tuned_on) and any(x.startswith("Phase 1i I1b") for x in g.tuned_on)
+    assert t.name_words == g.tp_words and "a closed list, not fitted to a repository" in t.tuned_on and "a closed list, not fitted to a repository" in g.tuned_on
     assert g.tp_other_than == frozenset({"build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "gradle.properties"})
 
 
@@ -330,7 +330,7 @@ TP = {"name_words": ["test"], "not_child_dir": {"parent": "src", "regex": ["^mai
     {"has_file": "build.gradle", "test_project": {"name_words": ["test"], "not_child_dir": {"parent": "src", "regex": ["^main$"]}}},
     {"has_file": "build.gradle", "test_project": {**TP, "name_words": []}},
     {"has_file": "build.gradle", "test_project": {**TP, "name_words": ["a-b"]}},
-    {"has_file": "build.gradle", "test_project": {**TP, "not_child_dir": "src/main"}},                   # the I1 string form is gone
+    {"has_file": "build.gradle", "test_project": {**TP, "not_child_dir": "src/main"}},                   # the earlier string form is gone
     {"has_file": "build.gradle", "test_project": {**TP, "not_child_dir": {"parent": "a/b", "regex": ["x"]}}},
     {"has_file": "build.gradle", "test_project": {**TP, "not_child_dir": {"parent": "src", "regex": []}}},
     {"has_file": "build.gradle", "test_project": {**TP, "not_child_dir": {"parent": "src", "regex": ["("]}}},
@@ -353,7 +353,7 @@ def test_the_new_keys_load(tmp_path):
     assert r.manifest_private and r.not_segments == frozenset({"apps"}) and r.name_words == frozenset({"test"}) and r.is_dir_rule
 
 
-# ======================================================================== I2 ========================================================================================
+# ========================================================================  ========================================================================================
 I2_NAMES = ["testbed", "testbeds", "test-bed", "test_bed", "e2e", "end-to-end", "end2end", "itest", "itests"]
 PY_ROOT = {"pyproject.toml": "[project]\nname='r'\n"}
 
@@ -412,7 +412,7 @@ def test_i2_leaves_finding_ids_of_unaffected_components_unchanged(tmp_path):
     r2 = survey(tmp_path, {**files1, "testbed/x/package.json": PUB, "e2e/a.ts": "x"}, out="r2", name="tree2")
     for d in ("core", "lib", "tests"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 def test_the_two_rules_carry_the_same_closed_list():
@@ -422,10 +422,10 @@ def test_the_two_rules_carry_the_same_closed_list():
     fx_rx = by["R-fx-test-project"].segment_res[0]
     for n in I2_NAMES:
         assert tests_rx.search(n) and fx_rx.search(n)
-    assert any(t.startswith("Phase 1i I2") for t in by["R-conv-tests"].tuned_on) and any(t.startswith("Phase 1i I2") for t in by["R-fx-test-project"].tuned_on)
+    assert "a closed list, not fitted to a repository" in by["R-conv-tests"].tuned_on and "a closed list, not fitted to a repository" in by["R-fx-test-project"].tuned_on
 
 
-# ======================================================================== I3 ========================================================================================
+# ========================================================================  ========================================================================================
 GRADLE_ROOT = {"build.gradle": "", "settings.gradle": "rootProject.name = 'r'\n", "src/main/java/A.java": "x"}
 
 
@@ -479,7 +479,7 @@ def test_i3_leaves_finding_ids_of_unaffected_components_unchanged(tmp_path):
     assert is_doc_component(r2, "src/main/docs")
     for d in ("core", "lib", "docs"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 def test_i3_in_the_composite_profile(tmp_path):
@@ -493,11 +493,11 @@ def test_the_i3_rule_uses_the_same_minimum_content_as_r_conv_docs():
     a, b = by["R-conv-docs"], by["R-conv-src-docs"]
     assert (a.content_files, a.content_min, a.content_exts) == (b.content_files, b.content_min, b.content_exts)
     assert [g.pattern for g in b.globs] == ["^src/docs$", "^src/main/docs$"] and b.grain == "component" and b.basis == "convention"
-    assert any(t.startswith("Phase 1i I3") for t in b.tuned_on) and "Known limit" in b.evidence
+    assert "a closed list, not fitted to a repository" in b.tuned_on and "Known limit" in b.evidence
 
 
-# ======================================================================== I1b =======================================================================================
-# ---- I1-G clause (b), I1b: "no src/main AND no src/<x>Main": a Kotlin Multiplatform main source set ships code too
+# ========================================================================  =======================================================================================
+# ---- another rule clause (b), "no src/main AND no src/<x>Main": a Kotlin Multiplatform main source set ships code too
 @pytest.mark.parametrize("ss", ["main", "commonMain", "jvmMain", "jsMain", "iosArm64Main", "Main"])
 def test_a_test_named_gradle_project_with_a_main_source_set_stays_a_component(tmp_path, ss):
     r = survey(tmp_path, {**ROOT_G, "x-test/build.gradle": "", f"x-test/src/{ss}/kotlin/A.kt": "x", "x-test/src/commonTest/kotlin/T.kt": "x"})

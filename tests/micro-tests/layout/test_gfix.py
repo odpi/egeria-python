@@ -99,7 +99,7 @@ def test_a_profile_without_the_optional_grammar_lists_leaves_them_out(profile):
     assert canon["path_grammar"] == [] and canon["name_grammar"] == []
 
 
-# ---- G2: 04a's states (fea-sweep)
+# ---- 04a's states (fea-sweep)
 FEA = yaml.safe_load((PROFILES / "fea-sweep.yaml").read_text(encoding="utf-8"))
 FEA_BASE = sha(copy.deepcopy(FEA))
 

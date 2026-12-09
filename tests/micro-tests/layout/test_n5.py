@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""N5 (Phase 1c): INHERIT translations. A directory whose mkdocs.yml has `INHERIT: <path to another site's mkdocs.yml>` is a `doc-translation` component, a part of that site, NOT a docs-site,
+"""INHERIT translations. A directory whose mkdocs.yml has `INHERIT: <path to another site's mkdocs.yml>` is a `doc-translation` component, a part of that site, NOT a docs-site,
 and its nav entries are not sections. The INHERIT path is resolved against the path list only (relative, never above the repository root) and the inherited file is never read through it.
 A missing target leaves a site, with a warning. Synthetic only."""
 from . import _paths
@@ -123,6 +123,6 @@ def test_the_translations_content_folder_is_still_claimed_and_runs_are_identical
 
 def test_the_profile_has_a_translation_rule_with_provenance_and_the_reader_extracts_the_path_only():
     m = load_profile("docs-site", PROFILES).manifest_reading
-    assert m.translation_rule.id == "M-docs-translation" and m.translation_rule.kind == "doc-translation" and m.translation_rule.tuned_on == ("fastapi (M8, spent)",)
+    assert m.translation_rule.id == "M-docs-translation" and m.translation_rule.kind == "doc-translation" and m.translation_rule.tuned_on == ("repository path lists (names and sizes only)",)
     d = mf.extract("mkdocs", "es/mkdocs.yml", b"INHERIT: ../en/mkdocs.yml\nplugins: [search]\nsecret_token: abc\n")
     assert d.inherit == "../en/mkdocs.yml" and "abc" not in json.dumps(d, default=lambda o: o.__dict__)

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1j J6 (D-J3): finding_id = sha256(defining-profile-id@major | rule | path), where the defining profile is the one whose file defines the rule (an
+""": finding_id = sha256(defining-profile-id@major | rule | path), where the defining profile is the one whose file defines the rule (an
 in-place replacement defines it anew in the overlay). Composed profile ids no longer enter the hash. Synthetic trees only."""
 from . import _paths
 import hashlib
@@ -103,7 +103,7 @@ def test_the_major_version_of_the_defining_profile_counts():
     p = SimpleNamespace(profile_id="top", version="0.3.0", major="0", composed_of=(("top", "0.3.0"), ("base", "2.1.0")))
     assert finding_id(p, "R", "x", "base") == hashlib.sha256(b"base@2|R|x").hexdigest()[:16]
     assert finding_id(p, "R", "x", "top") == hashlib.sha256(b"top@0|R|x").hexdigest()[:16]
-    assert finding_id(p, "R", "x") == hashlib.sha256(b"top@0|R|x").hexdigest()[:16]           # no origin: the run's profile (the pre-J6 id)
+    assert finding_id(p, "R", "x") == hashlib.sha256(b"top@0|R|x").hexdigest()[:16]           # no origin: the run's profile (the earlier id)
 
 
 def test_the_configuration_hash_does_not_move_with_j6():

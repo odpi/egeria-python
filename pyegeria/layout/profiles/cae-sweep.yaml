@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 #
-# cae-sweep 0.1.0: the layout of a CAE design-of-experiments campaign (F1 step 1). File-NAME conventions only: no file is opened, so
+# cae-sweep 0.1.0: the layout of a CAE design-of-experiments campaign. File-NAME conventions only: no file is opened, so
 # _campaign_manifest.json, _directory_schema.json and _dp_manifest.json are recognized by their names and never read.
 #
 # The scanned root is the folder that holds the campaigns. Each campaign=<id>/ is one component (kind simulation-campaign); each design point
@@ -17,11 +17,11 @@
 #   * any other folder in a campaign whose name starts with "dp" is a MISNAMED design point (PG-dp-any); anything else unmatched is unexpected.
 #
 # Known limits:
-#   G3  a folder is a misnamed design point when its NAME starts with "dp" (names only, the recognizer's promise), whether or not it holds a
+#   * a folder is a misnamed design point when its NAME starts with "dp" (names only, the recognizer's promise), whether or not it holds a
 #       _dp_manifest.json; a folder holding one under another name is "unexpected".
-#   Variants are not mutually exclusive: the closed set of a design point is the union of both variants, so a design point that mixes them
+#   * Variants are not mutually exclusive: the closed set of a design point is the union of both variants, so a design point that mixes them
 #       (deck files beside attempt=NN/) is not reported.
-#   G2  (follow-up) allowed_only.files takes exact names only (or a BIDS name grammar), so the baseline CAD, mesh and material files are listed by
+#   * allowed_only.files takes exact names only (or a BIDS name grammar), so the baseline CAD, mesh and material files are listed by
 #       exact name. Campaigns with other file names need globs in allowed_only.files, which is not built.
 schema_version: 1
 profile_id: cae-sweep

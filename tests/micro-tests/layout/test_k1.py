@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1k K1: a private config-only npm package (package.json "private": true, read; not the repository root) whose files are, by NAME only, shared configuration
+"""A private config-only npm package (package.json "private": true, read; not the repository root) whose files are, by NAME only, shared configuration
 (the closed list shared-config-files plus lint-config-names; index.* only with another configuration file or a config word) or package housekeeping, with at least one
 configuration file, is a component of kind shared-configuration (R-conv-private-config-package, before R-ts-private-package). (b2): when a WORD of the package folder's
 name (split at - and _, case-insensitive) is a closed config word, its .json/.jsonc/.js/.cjs/.mjs/.ts/.cts/.mts/.yaml/.yml files count as configuration too, unless a file
@@ -236,7 +236,7 @@ def test_k1_in_the_composite_profile(tmp_path):
     assert claimed(r, "configs/eslint")
 
 
-# ======================================================================== the reader skip: the Architect's conditions (a)-(c) =====================================
+# ======================================================================== the reader skip: conditions (a)-(c) =====================================
 BOTH = {"x-test/package.json": PRIV, "x-test/index.js": "x", "eslint-config/package.json": PRIV, "eslint-config/index.js": "x", "package.json": PUB}
 
 

@@ -5,7 +5,7 @@
 # It extends code-repo-conventions and docs-site (listed in that order: the code profile wins a conflict) and adds four STRUCTURAL rules, by file kinds and names, never by a
 # repository's folder names. They run after every other claim, so a manifest or convention claim always wins, and none claims a directory that is hidden, inside a claimed
 # component (the repository root does not count) or, for the first two, a fixture, sample or tooling path.
-# Tuned on the egeria-workspaces repository itself, so its score on that repository is a fit, not a result.
+# Tuned on one workspace repository, so its score on that repository is a fit, not a result.
 schema_version: 1
 profile_id: workspace-repo
 version: 0.1.0
@@ -30,7 +30,7 @@ structural_rules:
     basis: convention
     confidence: medium
     evidence: "a directory that holds a compose file (compose.yml, docker-compose*.yml, *-compose.yml, or a YAML file whose top-level key is services) is a deployment; the unit is the child of the nearest grouping folder (a folder with two or more deployments below it), otherwise the outermost compose directory"
-    tuned_on: ["egeria-workspaces repository (fit)"]
+    tuned_on: ["a workspace repository (fit)"]
   - id: S-notebooks
     op: notebook-folder
     min: 3
@@ -38,7 +38,7 @@ structural_rules:
     basis: convention
     confidence: medium
     evidence: "the shallowest directory with three or more Jupyter notebooks below it, or holding an Obsidian vault (.obsidian), is a collection of notebooks"
-    tuned_on: ["egeria-workspaces repository (fit)"]
+    tuned_on: ["a workspace repository (fit)"]
   - id: S-mostly-docs
     op: mostly-extension-folder
     min: 3
@@ -48,7 +48,7 @@ structural_rules:
     basis: convention
     confidence: low
     evidence: "a top-level directory of at least three files, at least 80% of them Markdown by count, is documentation"
-    tuned_on: ["egeria-workspaces repository (fit)"]
+    tuned_on: ["a workspace repository (fit)"]
   - id: S-mostly-data
     op: mostly-extension-folder
     min: 3
@@ -59,6 +59,6 @@ structural_rules:
     basis: convention
     confidence: low
     evidence: "a top-level directory of at least three files, at least 80% of them data files (csv, json, jsonl, parquet, yaml) and none of them code, is sample data"
-    tuned_on: ["egeria-workspaces repository (fit)"]
+    tuned_on: ["a workspace repository (fit)"]
 path_grammar: []
 name_grammar: []

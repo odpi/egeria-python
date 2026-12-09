@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""A deterministic, seeded generator of CalculiX-SHAPED parametric-sweep trees for notebook 04a (Phase 2). Synthetic only: file NAMES follow the
+"""A deterministic, seeded generator of CalculiX-SHAPED parametric-sweep trees for the notebooks Synthetic only: file NAMES follow the
 CalculiX (.inp, .frd, .dat, .sta, .cvg, .msg, .12d, .rout) and Gmsh (.msh) conventions; every file is a one-line placeholder. No solver input,
 mesh, result or example is copied, and no tool is run.
 

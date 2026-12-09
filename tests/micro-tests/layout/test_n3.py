@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""N3 (Phase 1c): fixture, sample, template and tooling exclusion, by GENERAL segment lists (Dan's key principle). A manifest project whose path has a test, sample, template
+"""Fixture, sample, template and tooling exclusion, by GENERAL segment lists (the key principle). A manifest project whose path has a test, sample, template
 or demo segment is a fixture or an example (kind sample-project) and not a component; a package under a tooling segment is tooling and not a component. A top-level test
 folder keeps its convention component (kind test-suite); only the manifest projects inside it are excluded. Synthetic only."""
 from . import _paths
@@ -95,7 +95,7 @@ def test_a_package_under_a_tooling_segment_is_tooling_and_not_a_component(tmp_pa
 
 def test_the_top_level_scripts_folder_and_a_package_inside_it_are_tooling(tmp_path):
     r = run(tmp_path, ["pyproject.toml", "scripts/run.sh", "scripts/pyproject.toml", "scripts/helper/package.json"])
-    # Phase 1h H1: the top-level scripts folder is tooling (R-conv-scripts), no longer a convention component
+    # the top-level scripts folder is tooling (R-conv-scripts), no longer a convention component
     assert r.by["scripts"]["rule_id"] == "R-conv-scripts" and r.by["scripts"]["role"] == "tooling" and "scripts" not in r.allc and r.by["scripts/helper"]["role"] == "tooling"
 
 
@@ -132,7 +132,7 @@ def test_the_new_rules_carry_their_provenance_and_the_test_folder_rule_comes_fir
     by = {r.id: r for r in p.rules}
     for rid in ("R-fx-test-project", "R-fx-sample-project", "R-tool-package"):
         assert by[rid].evidence and by[rid].tuned_on and by[rid].relevance == "supporting" and by[rid].grain == "dir"
-    assert "iceberg (M8, spent)" in by["R-fx-test-project"].tuned_on and "dagster (M8, spent)" in by["R-fx-sample-project"].tuned_on
+    assert "repository path lists (names and sizes only)" in by["R-fx-test-project"].tuned_on and "repository path lists (names and sizes only)" in by["R-fx-sample-project"].tuned_on
 
 
 def test_segment_regex_is_validated_and_fixture_is_a_known_role():

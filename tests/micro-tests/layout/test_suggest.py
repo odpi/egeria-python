@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""F1 step 3: the profile suggester (recognizer/suggest.py) on tiny synthetic path lists. Names only: every tree here is a path list."""
+"""The profile suggester (recognizer/suggest.py) on tiny synthetic path lists. Names only: every tree here is a path list."""
 from . import _paths
 import builtins
 import os
@@ -110,7 +110,7 @@ def test_specific_ranks_above_its_parent(tmp_path):
 def test_workspace_cue_needs_parts_not_packages(tmp_path):
     modules = [f"mod{i}/build.gradle" for i in range(4)] + ["build.gradle", "settings.gradle"] + [f"nb/n{i}.ipynb" for i in range(5)]
     r = by_id(sg.suggest(write(tmp_path, modules), PROFILES))
-    assert r["workspace-repo"]["signals"]["applies_to"] == 0.0     # most first-level folders are packages (A1)
+    assert r["workspace-repo"]["signals"]["applies_to"] == 0.0     # most first-level folders are packages
     ws = ["deploy/a/docker-compose.yml", "deploy/b/docker-compose.yml", "notes/x.md", "templates/t.yaml", "pyproject.toml"]
     r = by_id(sg.suggest(write(tmp_path, ws, "w.tsv"), PROFILES))
     assert r["workspace-repo"]["signals"]["applies_to"] == 1.0
@@ -160,7 +160,7 @@ def test_cli_writes_json(tmp_path):
     assert out.read_text(encoding="utf-8") == sg.dumps(sg.suggest(p, PROFILES))
 
 
-# ---- D-LS-5: the workspace-structure signal W, its precedence SC-W, and the suggested_composition field --------------------------------------------
+# ---- the workspace-structure signal W, its precedence SC-W, and the suggested_composition field --------------------------------------------
 def structure(tmp_path, paths, name="w.tsv"):
     res = sg.suggest(write(tmp_path, paths, name), PROFILES)
     return res, by_id(res)["workspace-repo"]["signals"]
@@ -245,7 +245,7 @@ def test_structure_is_never_scored(tmp_path, monkeypatch):
 
 
 def test_top_order_is_v02_with_a_composition(tmp_path):
-    """D-LS-5: `top` keeps v0.2's order, the composition first and then the profiles by score, even when a profile scores above it."""
+    """`top` keeps v0.2's order, the composition first and then the profiles by score, even when a profile scores above it."""
     fixture = [line.split("\t")[0] for line in FIXTURE.read_text(encoding="utf-8").splitlines() if line]
     res = sg.suggest(write(tmp_path, fixture + ["pyproject.toml", "mkdocs.yml", "docs/index.md"]), PROFILES)
     r = by_id(res)

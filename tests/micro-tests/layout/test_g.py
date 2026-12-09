@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1g. G1: ONE closed list of CI-configuration folder names, used by R-tool-package (a manifest project under one is `tooling`, never a component) and by the
-F-ci file-role globs (a file below one has role `ci`); each name is a path SEGMENT at any depth. G2 (below): a top-level docs, doc or documentation folder is a component
+"""ONE closed list of CI-configuration folder names, used by R-tool-package (a manifest project under one is `tooling`, never a component) and by the
+F-ci file-role globs (a file below one has role `ci`); each name is a path SEGMENT at any depth. Below: a top-level docs, doc or documentation folder is a component
 only with a site or build configuration file (in it or in a direct child folder) or at least 2 documentation files below it; names only. Synthetic trees only."""
 from . import _paths
 import hashlib
@@ -26,7 +26,7 @@ def _defined_by():
                                                                   for k in ("member_rule", "aggregator_rule", "included_build_rule") if getattr(p.manifest_reading, k)}
 
 
-DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it (Phase 1j J6: finding ids are made from it)
+DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it finding ids are made from it)
 RECOGNIZER = _paths.RECOGNIZER
 
 CI_FOLDERS = (".github", ".circleci", ".buildkite", "ci", ".ci", ".teamcity", ".gitlab", ".azure-pipelines", ".azuredevops", ".woodpecker", ".tekton", ".semaphore", ".jenkins")
@@ -54,7 +54,7 @@ def survey(tmp_path, files, out="out", name="tree", profile="code-repo-conventio
 GRADLE_ROOT = {"build.gradle": "", "settings.gradle": "rootProject.name = 'r'\n", "core/build.gradle": "", "core/src/main/java/A.java": "x"}
 
 
-# ======================================================================== G1 ========================================================================================
+# ========================================================================  ========================================================================================
 # ---- (1) .teamcity/pom.xml beside a root Gradle build: not a component, the pom is tooling-package, the files are role ci
 def test_teamcity_pom_is_tooling_and_its_files_are_ci(tmp_path):
     files = {**GRADLE_ROOT, ".teamcity/pom.xml": "<project/>", ".teamcity/settings.kts": "x", ".teamcity/patches/a.kts": "x"}
@@ -81,7 +81,7 @@ def test_gitlab_and_azure_pipelines_projects_are_tooling_and_ci(tmp_path, path):
 def test_every_listed_ci_folder_is_tooling_and_ci_at_any_depth(tmp_path, folder, prefix):
     d = f"{prefix}{folder}/p"
     r = survey(tmp_path, {**GRADLE_ROOT, f"{d}/pom.xml": "<project/>", f"{prefix}{folder}/run.sh": "x"})
-    assert d not in r.allc and r.f[d]["role"] == "tooling"                    # R-tool-package: any depth, the bare ci included (as before G1)
+    assert d not in r.allc and r.f[d]["role"] == "tooling"                    # R-tool-package: any depth, the bare ci included (before)
     file_ci = not (folder == "ci" and prefix)                                # F-ci: the bare ci is top level only
     assert (r.role[f"{d}/pom.xml"] == "ci") is file_ci and (r.role[f"{prefix}{folder}/run.sh"] == "ci") is file_ci
 
@@ -93,7 +93,7 @@ def test_a_bare_ci_folder_is_ci_at_the_top_and_not_as_a_source_package(tmp_path)
     assert r.role["src/main/java/org/x/ci/Foo.java"] != "ci" and r.role["core/src/main/java/org/x/ci/Bar.java"] == "source"
 
 
-# ---- (3) .buildkite/pipeline.yml is role ci (F-ci lacked .buildkite before G1)
+# ---- (3) .buildkite/pipeline.yml is role ci (F-ci lacked .buildkite before)
 def test_buildkite_pipeline_is_ci(tmp_path):
     r = survey(tmp_path, {**GRADLE_ROOT, ".buildkite/pipeline.yml": "steps: []\n"})
     assert r.role[".buildkite/pipeline.yml"] == "ci" and r.rule[".buildkite/pipeline.yml"] == "F-ci"
@@ -125,7 +125,7 @@ def test_finding_ids_of_unaffected_components_do_not_change(tmp_path):
     assert load_profile("code-repo-conventions", PROFILES).major == "0"
     for d in ("core", "lib"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 # ---- ONE closed list: R-tool-package's CI alternation and the F-ci folder globs name exactly the same folders
@@ -134,14 +134,14 @@ def test_the_ci_folder_list_is_one_closed_list_in_both_places():
     by = {r.id: r for r in (*p.rules, *p.file_roles)}
     tool, fci = by["R-tool-package"], by["F-ci"]
     assert p.version == "0.12.0"
-    rx, scripts_rx = tool.segment_res                    # Phase 1j J3: the scripts segments are their own regex, present while scripts-are-tooling is on
+    rx, scripts_rx = tool.segment_res                    # the scripts segments are their own regex, present while scripts-are-tooling is on
     alts = re.findall(r"\^\(\?:([^)]*)\)\$", rx.pattern)
     assert len(alts) == 2
     tooling_words = alts[0].split("|")
     ci_words = [w.replace("\\.", ".") for w in alts[1].split("|")]
     assert tuple(ci_words) == CI_FOLDERS
     assert tooling_words == ["tools", "tooling", "devtools", "dev-tools", "build-tools", "buildsrc", "_ext"]
-    assert scripts_rx.pattern == "(?i)^(?:scripts|script)$|^scripts?[-_]"        # Phase 1h H1 (script and the scripts?[-_] prefix form)
+    assert scripts_rx.pattern == "(?i)^(?:scripts|script)$|^scripts?[-_]"        # (script and the scripts?[-_] prefix form)
     globs = list(fci.match["path_glob"])
     assert globs == [g for x in CI_FOLDERS for g in ((f"{x}/**",) if x == "ci" else (f"{x}/**", f"**/{x}/**"))] + [".gitlab-ci.yml", "Jenkinsfile"]
     for x in CI_FOLDERS:
@@ -153,17 +153,17 @@ def test_the_g1_rules_carry_provenance():
     p = load_profile("code-repo-conventions", PROFILES)
     by = {r.id: r for r in (*p.rules, *p.file_roles)}
     for rid in ("R-tool-package", "F-ci"):
-        assert any("Phase 1g G1" in t for t in by[rid].tuned_on), rid
+        assert "a closed list, not fitted to a repository" in by[rid].tuned_on, rid
         assert ".teamcity" in by[rid].evidence and ".jenkins" in by[rid].evidence
 
 
-# ---- the composite profile with docs-site behaves the same for G1
+# ---- the composite profile with docs-site behaves the same for the CI list
 def test_g1_in_the_composite_profile(tmp_path):
     r = survey(tmp_path, {**GRADLE_ROOT, ".teamcity/pom.xml": "<project/>"}, profile="code-repo-conventions,docs-site")
     assert ".teamcity" not in r.allc and r.f[".teamcity"]["role"] == "tooling" and r.role[".teamcity/pom.xml"] == "ci"
 
 
-# ======================================================================== G2 ========================================================================================
+# ========================================================================  ========================================================================================
 DOCS_PROFILES = ["code-repo-conventions", "docs-site", "code-repo-conventions,docs-site"]
 DOCS_RULE = {"code-repo-conventions": "R-conv-docs", "docs-site": "R-docs-folder-top-level", "code-repo-conventions,docs-site": "R-conv-docs"}
 PY_ROOT = {"pyproject.toml": "[project]\nname='r'\n", "core/pyproject.toml": "[project]\nname='c'\n"}
@@ -266,7 +266,7 @@ def test_g2_leaves_finding_ids_of_unaffected_components_unchanged(tmp_path):
     assert "doc" not in r2.f
     for d in ("core", "lib", "docs"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 # ---- names only: the same answer with no blob source (nothing can be opened)
@@ -294,7 +294,7 @@ def test_both_docs_rules_share_the_lists_and_state_the_judgement():
         assert r.content_min == 2 and r.content_exts == (".md", ".mdx", ".rst", ".adoc", ".asciidoc", ".txt", ".ipynb")
         assert r.content_files == frozenset({"mkdocs.yml", "mkdocs.yaml", "docusaurus.config.js", "docusaurus.config.ts", "docusaurus.config.mjs", "docusaurus.config.cjs", "conf.py",
                                              "antora.yml", "book.toml", "_config.yml", "package.json", "pom.xml", "build.gradle", "build.gradle.kts", "Makefile"})
-        assert "a single notes file is not a documentation component" in r.evidence and any("Phase 1g G2" in t for t in r.tuned_on)
+        assert "a single notes file is not a documentation component" in r.evidence and "a closed list, not fitted to a repository" in r.tuned_on
         assert [g.pattern for g in r.globs] == [g.pattern for g in a.globs]
 
 

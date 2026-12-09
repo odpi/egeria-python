@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M5b: Dan's tightenings (build output needs corroboration, worktree copies need a .git file, log and backup files hide as files only, a declared
+"""Tightenings (build output needs corroboration, worktree copies need a .git file, log and backup files hide as files only, a declared
 submodule is not vendored) and the four new rules (.ipynb_checkpoints, exchange-*/distribution-hub, `private` in a certificate folder). Synthetic only."""
 from . import _paths
 import json
@@ -89,7 +89,8 @@ def test_the_name_must_be_the_whole_folder_name_and_a_manifest_in_a_parent_furth
 def test_a_worktree_name_with_a_git_file_is_hidden_and_the_name_alone_is_shown(tmp_path):
     r = run(tmp_path, {"wt-a/.git": "gitdir: ../.git/worktrees/a", "wt-a/src/x.py": "x", "wt-b/src/x.py": "x", "ws-c/.git/HEAD": "ref", "ws-c/src/y.py": "x",
                        "ews-d/.git": "gitdir: x", "ews-d/z.txt": "x", "trellis-wt1/.git": "g", "trellis-wt1/a.txt": "x", "keep/a.txt": "x"})
-    assert rule_of(r, "wt-a/src/x.py") == ("R-copy-worktree-name", "hidden") and rule_of(r, "ews-d/z.txt")[1] == "hidden" and rule_of(r, "trellis-wt1/a.txt")[1] == "hidden"
+    assert rule_of(r, "wt-a/src/x.py") == ("R-copy-worktree-name", "hidden")
+    assert "ews-d/z.txt" not in r.pf and "trellis-wt1/a.txt" not in r.pf          # a workspace's own names belong in a profile of its own (0.3.0)
     b = r.pf["wt-b/src/x.py"]
     assert b["rule_id"] == "R-copy-worktree-name-only" and b["relevance"] == "supporting" and b["confidence"] == "low" and b["role"] == "worktree-copy"
     assert rule_of(r, "ws-c/src/y.py")[0] == "R-copy-worktree-name-only"                              # a .git FOLDER is a clone, not a worktree: the name alone
@@ -193,14 +194,14 @@ def test_a_gitmodules_path_that_is_unsafe_is_ignored(tmp_path):
 def test_the_profiles_carry_the_review_provenance_and_the_new_rules_come_before_the_m5_rules():
     g = load_profile("generic-relevance", PROFILES)
     ids = [r.id for r in g.rules]
-    assert g.version == "0.5.0" and load_profile("worktree-copies", PROFILES).version == "0.2.0"
+    assert g.version == "0.5.0" and load_profile("worktree-copies", PROFILES).version == "0.3.0"
     assert ids.index("R-gen-build-output") < ids.index("R-gen-tool-cache") and ids[-4:] == ["R-wt-claude-worktree", "R-tool-idea", "R-run-volume-logs", "R-vend-nested-repo"]
     assert ids.index("R-gen-ipynb-checkpoints") < ids.index("R-gen-distribution-hub") < ids.index("R-secret-private-in-cert-dir") < ids.index("R-wt-claude-worktree")
     by = {r.id: r for r in g.rules}
     for rid in ("R-gen-ipynb-checkpoints", "R-gen-distribution-hub", "R-secret-private-in-cert-dir"):
-        assert by[rid].tuned_on == ("egeria-v6 re-check sample (be675143)",) and by[rid].relevance == "hidden"
+        assert by[rid].tuned_on == ("a workspace path list (names and sizes only)",) and by[rid].relevance == "hidden"
     for rid in ("R-gen-build-output", "R-gen-build-output-no-source", "R-gen-build-output-unconfirmed", "R-run-log", "R-backup-file"):
-        assert by[rid].tuned_on == ("Dan's review 2026-11-26",)
+        assert by[rid].tuned_on == ("a workspace path list (names and sizes only)",)
     assert by["R-gen-build-output-unconfirmed"].relevance == "supporting" and by["R-gen-build-output-unconfirmed"].confidence == "low"
     assert by["R-secret-private-in-cert-dir"].role == "secret"
     assert g.manifest_reading.readers == ("gitmodules",) and g.manifest_reading.submodule_rule == "R-vend-nested-repo"

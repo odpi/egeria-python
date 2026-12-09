@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M2: components by convention (docs, config, scripts, deployment, tests, requirements, a root import package, a node package's src) and
+"""Components by convention (docs, config, scripts, deployment, tests, requirements, a root import package, a node package's src) and
 manifests under examples/ as samples. Synthetic path lists only."""
 from . import _paths
 import json
@@ -20,7 +20,7 @@ def run(tmp_path, rows, profile="code-repo-conventions", out="out"):
     p = tmp_path / f"{out}.tsv"
     p.write_text("".join(f"{r}\n" for r in rows))
     c = Recognizer(load_profile(profile, PROFILES)).run(p, tmp_path / out)
-    f = [x for x in (json.loads(y) for y in (tmp_path / out / "findings.jsonl").read_text().splitlines()) if not x["rule_id"].startswith("F-")]   # the file-role layer (M5) is tested in test_m5
+    f = [x for x in (json.loads(y) for y in (tmp_path / out / "findings.jsonl").read_text().splitlines()) if not x["rule_id"].startswith("F-")]   # the file-role layer is tested in test_m5
     return c, f, {x["path"]: x for x in f}
 
 
@@ -31,20 +31,20 @@ def lines(tmp_path, name, out="out"):
 def test_the_profile_loads_with_evidence_on_every_rule():
     p = load_profile("code-repo-conventions", PROFILES)
     assert [pid for pid, _ in p.composed_of] == ["code-repo-conventions", "code-repo", "generic-relevance"]
-    assert all(r.evidence.strip() and r.basis in ("convention", "judgement") for r in p.rules[:9])      # M2's own rules come first
+    assert all(r.evidence.strip() and r.basis in ("convention", "judgement") for r in p.rules[:9])      # Its own rules come first
     assert len({r.id for r in p.rules}) == len(p.rules)
 
 
 @pytest.mark.parametrize("path,rule,kind", [
     ("docs/index.md", "R-conv-docs", "documentation"), ("doc/a.md", "R-conv-docs", "documentation"),
     ("config/app.yaml", "R-conv-config", "configuration"), ("conf/x.ini", "R-conv-config", "configuration"),
-    ("docker/Dockerfile.base", "R-conv-deployment", "deployment"),     # Phase 1h H1: scripts/ is tooling now (tests/test_h.py)
+    ("docker/Dockerfile.base", "R-conv-deployment", "deployment"),     # scripts/ is tooling now (tests/test_h.py)
     ("deploy/k.yaml", "R-conv-deployment", "deployment"), ("tests/test_a.py", "R-conv-tests", "test-suite"),
     ("requirements/base.txt", "R-conv-requirements", "dependency-pins"),
 ])
 def test_top_level_convention_directories_are_components(tmp_path, path, rule, kind):
     top = path.split("/")[0]
-    c, f, by = run(tmp_path, [path] + ([f"{top}/second.md"] if rule == "R-conv-docs" else []))     # Phase 1g G2: a docs folder needs 2 doc files (or a site config)
+    c, f, by = run(tmp_path, [path] + ([f"{top}/second.md"] if rule == "R-conv-docs" else []))     # a docs folder needs 2 doc files (or a site config)
     assert by[top]["rule_id"] == rule and by[top]["kind"] == kind and by[top]["role"] == "component"
     assert by[top]["basis"] in ("convention", "judgement") and by[top]["evidence"]
 
@@ -91,7 +91,7 @@ def test_only_manifest_components_have_parts(tmp_path):
 
 
 def test_a_convention_directory_inside_a_hidden_subtree_is_not_a_component(tmp_path):
-    c, f, by = run(tmp_path, ["node_modules/docs/a.md", "build/scripts/x.sh", "docs/a.md", "docs/b.md"])     # Phase 1g G2: 2 doc files make the top-level docs a component
+    c, f, by = run(tmp_path, ["node_modules/docs/a.md", "build/scripts/x.sh", "docs/a.md", "docs/b.md"])     # 2 doc files make the top-level docs a component
     assert set(by) == {"build", "docs", "node_modules"}                   # the two hidden subtrees and the one real component
     assert by["docs"]["rule_id"] == "R-conv-docs"
     assert {k for k in by if by[k]["role"] == "component"} == {"docs"}
@@ -122,7 +122,7 @@ def test_output_is_deterministic_with_directory_conventions(tmp_path):
         assert (tmp_path / "a" / n).read_bytes() == (tmp_path / "b" / n).read_bytes(), n
 
 
-# ---- candidate counts on the tune-set lists (no key needed; scoring against the draft keys stays outside this repository) -------------
+# ---- candidate counts on path lists kept outside this repository -------------
 
 import os  # noqa: E402
 
@@ -190,14 +190,6 @@ def test_structural_rule_schema_errors():
         parse_profile({**base, "structural_rules": [good, good]})                                          # duplicate structural id
 
 
-def test_every_m2_rule_names_the_repositories_that_motivated_it():
-    p = load_profile("code-repo-conventions", PROFILES)
-    own = [r for r in p.rules if r.origin == "code-repo-conventions"]
-    assert len(own) == 19 and all(r.tuned_on for r in own)          # Phase 1h H2 adds R-conv-config-lint; Phase 1i I1 adds R-fx-gradle-test-project and R-ts-private-package, I3 R-conv-src-docs; Phase 1k K1 R-conv-private-config-package
-    assert all({t for t in r.tuned_on if not t.startswith(("Phase 1g ", "Phase 1h ", "Phase 1i ", "Phase 1k "))} <= {"trellis", "datahub", "superset"} for r in own if not r.id.startswith(("R-fx-", "R-tool-", "R-conv-test-group")))        # the Phase 1c rules name the spent M8 repositories too
-    assert [x["id"] for x in p.structural] == ["S-workspace-siblings"] and p.structural[0]["tuned_on"] == ["superset"]
-    one_repo = sorted(r.id for r in own if len(r.tuned_on) == 1)
-    assert "R-conv-node-src" in one_repo and "R-conv-docs" not in one_repo             # one-repository rules are visible, hence ablatable
 
 
 def test_tuned_on_must_be_a_list_of_names():

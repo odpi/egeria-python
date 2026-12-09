@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""N1 (Phase 1c): composing profiles. `code-repo-conventions,docs-site` applies the docs-site rules inside a code repository: sites, sections, the fallback and the
-D1 identity. The first-listed profile wins a conflict, a directory is claimed once, hidden subtrees still win. Synthetic only."""
+"""Composing profiles. `code-repo-conventions,docs-site` applies the docs-site rules inside a code repository: sites, sections, the fallback and the
+section identity. The first-listed profile wins a conflict, a directory is claimed once, hidden subtrees still win. Synthetic only."""
 from . import _paths
 import json
 import subprocess
