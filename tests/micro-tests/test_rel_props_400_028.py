@@ -185,9 +185,12 @@ async def test_rerunning_an_external_reference_does_not_add_a_second_link(attrib
 @pytest.mark.asyncio
 async def test_governed_by_keeps_label_and_description():
     client = Client()
-    body = set_rel_properties({"class": "NewRelationshipRequestBody"},
-                              {"class": "GovernedByProperties", "label": "l", "description": "d"}, {})
-    assert check_declared(body) == {"class": "GovernedByProperties", "label": "l", "description": "d"}
+    attributes = {"Referenceable": {"guid": "element"}, "Governance Definition": {"guid": "rule"},
+                  "Label": v("l"), "Description": v("d")}
+    await processor(GovernanceLinkProcessor, client, "Governed By", attributes, {"OM_TYPE": "GovernedBy"}).apply_changes()
+    props = check_declared(client.body("_async_attach_governed_by_definition"))
+    assert (props["label"], props["description"]) == ("l", "d")
+    assert not_applied_notes(attributes) == []
 
 
 def test_a_class_with_no_label_drops_it_and_an_empty_value_is_not_reported():
