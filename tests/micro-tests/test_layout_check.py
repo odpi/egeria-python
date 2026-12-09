@@ -15,6 +15,7 @@ from pyegeria.layout.egeria_check import misnamed_hints, read_entries
 
 SUITE = Path(__file__).resolve().parent.parent / "fixtures" / "egeria-layout" / "conformance"
 CASES = sorted(d.name for d in SUITE.iterdir() if d.is_dir())
+PENDING = {"cae-sweep-faulty-gap1": "gap 1"}          # skipped by name, never passed; see each case's README.md
 
 
 def _lines(case, file_name):
@@ -22,11 +23,19 @@ def _lines(case, file_name):
 
 
 def test_every_case_is_here():
-    assert len(CASES) == 11
+    assert len(CASES) == 12
+
+
+def test_pending_cases_exist_and_say_so():
+    for name, gap in PENDING.items():
+        assert name in CASES
+        assert f"Pending {gap}" in (SUITE / name / "README.md").read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("case", CASES)
 def test_a_case_gives_egerias_findings_and_score(case):
+    if case in PENDING:
+        pytest.skip(f"pending {PENDING[case]}")
     expected = json.loads((SUITE / case / "expected.json").read_text(encoding="utf-8"))
     result = check_layout((SUITE / case / "layout.template.txt").read_text(encoding="utf-8"),
                           _lines(case, "tree.paths.tsv"))
@@ -90,7 +99,9 @@ def test_a_regex_both_read_the_same_way_is_accepted(rx):
     "(?P<n>a)", "(?<n>a)", "(?i)a", "a++", "(?>a)", "(?<=a)b", "\\w+", "\\s", "^a$", "a\\b", "[a-z&&[^b]]", "[[a]]",
     "a{", "x}", "x{,3}", "(a)\\1", "(", "a{2,1}",
     # read by Python and refused, or read differently, by Java
-    "a(?#c)b", "\\v", "[\\b]", "\\0", "\\101", "\\U00000041", "\\N{DASH}"])
+    "a(?#c)b", "\\v", "[\\b]", "\\0", "\\101", "\\U00000041", "\\N{DASH}",
+    # a numeric escape inside a class: Python reads a control character, Java refuses (probed with Java 27)
+    "[\\1]", "[\\7]", "[\\12]", "[\\17]", "a[\\2]b"])
 def test_a_regex_outside_the_shared_subset_is_refused(rx):
     assert shared_regex_problem(rx) is not None
 
