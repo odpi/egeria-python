@@ -15,7 +15,7 @@ from md_processing.md_processing_utils.common_md_utils import (
     set_element_prop_body, set_create_body, set_update_body, 
     update_element_dictionary, set_delete_request_body,
     set_delete_rel_request_body,
-    set_rel_prop_body, set_rel_request_body_for_type,
+    set_rel_prop_body, set_rel_properties, set_rel_request_body_for_type,
     async_add_note_in_dr_e
 )
 from pyegeria.core.utils import body_slimmer
@@ -371,17 +371,18 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
             if verb in ["Link", "Attach", "Add"]:
                 body = set_rel_request_body_for_type("ExternalReferenceLink", attributes)
                 props = set_rel_prop_body("ExternalReferenceLink", attributes)
+                # ExternalReferenceLinkProperties has no referenceId: a given Reference Id is reported "not
+                # applied", and a re-run finds its link by the label.
                 props["referenceId"] = attributes.get('Reference Id', {}).get('value') or \
-                                      attributes.get('Reference ID', {}).get('value') or \
-                                      props.get('label')
-                body['properties'] = props
-                body = body_slimmer(body)
+                    attributes.get('Reference ID', {}).get('value')
+                body = body_slimmer(set_rel_properties(body, props, attributes))
+                sent = body.get("properties") or {}
                 rel_guid, _ = await async_link_or_update(
                     self.client, "ExternalReferenceLink", elem_guid, ref_guid,
-                    {"referenceId": body["properties"].get("referenceId")},
+                    {"label": sent.get("label")},
                     create=lambda: self.client._async_link_external_reference(elem_guid, ref_guid, body=body),
-                    update=lambda g: self.client._async_update_external_reference_link(
-                        g, update_body(body["properties"])))
+                    update=(lambda g: self.client._async_update_external_reference_link(
+                        g, update_body(sent))) if sent else None)
                 if rel_guid:
                     self.parsed_output["guid"] = rel_guid
             else:
@@ -411,13 +412,14 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                     "mediaUsage": attributes.get('Media Usage', {}).get('value'),
                     "mediaUsageOtherId": attributes.get('Media Usage Other Id', {}).get('value'),
                 })
-                body['properties'] = props
-                body = body_slimmer(body)
+                body = body_slimmer(set_rel_properties(body, props, attributes))
+                sent = body.get("properties") or {}
                 rel_guid, _ = await async_link_or_update(
                     self.client, "MediaReference", elem_guid, ref_guid,
-                    {"mediaId": body["properties"].get("mediaId")},
+                    {"mediaId": sent.get("mediaId")},
                     create=lambda: self.client._async_link_media_reference(elem_guid, ref_guid, body=body),
-                    update=lambda g: self.client._async_update_media_reference(g, update_body(body["properties"])))
+                    update=(lambda g: self.client._async_update_media_reference(g, update_body(sent)))
+                    if sent else None)
                 if rel_guid:
                     self.parsed_output["guid"] = rel_guid
             else:
@@ -444,14 +446,14 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                     "referenceId": attributes.get('Reference Id', {}).get('value') or attributes.get('Reference ID', {}).get('value'),
                     "pages": attributes.get('Pages', {}).get('value'),
                 })
-                body['properties'] = props
-                body = body_slimmer(body)
+                body = body_slimmer(set_rel_properties(body, props, attributes))
+                sent = body.get("properties") or {}
                 rel_guid, _ = await async_link_or_update(
                     self.client, "CitedDocumentLink", elem_guid, ref_guid,
-                    {"referenceId": body["properties"].get("referenceId")},
+                    {"referenceId": sent.get("referenceId")},
                     create=lambda: self.client._async_link_cited_document(elem_guid, ref_guid, body=body),
-                    update=lambda g: self.client._async_update_cited_document_reference(
-                        g, update_body(body["properties"])))
+                    update=(lambda g: self.client._async_update_cited_document_reference(
+                        g, update_body(sent))) if sent else None)
                 if rel_guid:
                     self.parsed_output["guid"] = rel_guid
             else:

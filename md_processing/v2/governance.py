@@ -15,7 +15,7 @@ from md_processing.md_processing_utils.common_md_utils import (
     set_gov_prop_body, set_create_body, set_update_body, 
     update_element_dictionary, set_delete_request_body,
     set_delete_rel_request_body,
-    set_peer_gov_def_request_body, set_rel_prop_body,
+    set_peer_gov_def_request_body, set_rel_prop_body, set_rel_properties,
     ALL_GOVERNANCE_DEFINITIONS
 )
 from pyegeria.core.utils import body_slimmer
@@ -520,24 +520,21 @@ class GovernanceLinkProcessor(AsyncBaseCommandProcessor):
                 await self.client._async_attach_supporting_definitions(left_guid, rel_type, right_guid, body)
 
             elif object_type == "Governed By":
-                body = body_slimmer({
-                    "class": "NewRelationshipRequestBody",
-                    "properties": set_rel_prop_body(object_type, attributes)
-                })
+                body = body_slimmer(set_rel_properties(
+                    {"class": "NewRelationshipRequestBody"},
+                    set_rel_prop_body(object_type, attributes), attributes))
                 await self.client._async_attach_governed_by_definition(left_guid, right_guid, body)
 
             elif object_type == "Notification Subscriber":
-                body = body_slimmer({
-                    "class": "NewRelationshipRequestBody",
-                    "properties": set_rel_prop_body(object_type, attributes)
-                })
+                body = body_slimmer(set_rel_properties(
+                    {"class": "NewRelationshipRequestBody"},
+                    set_rel_prop_body(object_type, attributes), attributes))
                 await self.client._async_link_notification_subscriber(left_guid, right_guid, body)
 
             elif object_type == "Zone Hierarchy":
-                body = body_slimmer({
-                    "class": "NewRelationshipRequestBody",
-                    "properties": set_rel_prop_body(object_type, attributes)
-                })
+                body = body_slimmer(set_rel_properties(
+                    {"class": "NewRelationshipRequestBody"},
+                    set_rel_prop_body(object_type, attributes), attributes))
                 await self.client._async_link_governance_zones(left_guid, right_guid, body)
 
             elif object_type == "Certification":
@@ -667,10 +664,9 @@ class GovernanceLinkProcessor(AsyncBaseCommandProcessor):
                 await self.client._async_link_peer_definitions(left_guid, rel_type, right_guid, body)
 
             elif object_type == "Monitored Resource":
-                body = body_slimmer({
-                    "class": "NewRelationshipRequestBody",
-                    "properties": set_rel_prop_body(object_type, attributes)
-                })
+                body = body_slimmer(set_rel_properties(
+                    {"class": "NewRelationshipRequestBody"},
+                    set_rel_prop_body(object_type, attributes), attributes))
                 await self.client._async_link_monitored_resource(left_guid, right_guid, body)
 
             elif object_type == "Governance Results":
@@ -697,10 +693,9 @@ class GovernanceLinkProcessor(AsyncBaseCommandProcessor):
                 if already_linked:
                     logger.info(f"Governance Results relationship between {left_guid} and {right_guid} already exists -- skipping duplicate link.")
                 else:
-                    body = body_slimmer({
-                        "class": "NewRelationshipRequestBody",
-                        "properties": set_rel_prop_body(object_type, attributes)
-                    })
+                    body = body_slimmer(set_rel_properties(
+                        {"class": "NewRelationshipRequestBody"},
+                        set_rel_prop_body(object_type, attributes), attributes))
                     await self.client._async_link_governance_results(left_guid, right_guid, body)
 
             logger.success(f"Linked Governance {object_type}")
