@@ -5,26 +5,10 @@ in 6.2.42 (`NO_PASSWORD`, `AuthoringRefused.answer`, `can_edit`, `used_by`, the 
 unique-name read fix, `get_elements` paging, and the `load_egeria_report_specs` deprecation) are in the 6.2.42
 notes and are not repeated here. Items that shipped in 6.3.4 (solution boundaries in pyegeria and Dr.Egeria, the
 boundary Update fix, the Content Status pointer and the Solution Role template fix) are in the 6.3.4 notes. The
-Data File/Folder path Update and the layout survey header (#650) are in the 6.3.9 notes.
+Data File/Folder path Update and the layout survey header (#650) are in the 6.3.9 notes. The layout check, the layout name pattern refusal and the Dr.Egeria
+Link properties filter are in the 6.3.10 notes.
 
 ## New
-
-- **Check a directory layout without a survey** (`pyegeria.layout`). `check_layout(template, entries)` judges a list of
-  file and directory names against a layout template as Egeria's folder survey does, and returns the findings (with
-  Egeria's annotation types) and the conformance score. `profile_to_template(profile)` writes a layout profile's
-  conformance part as a template and lists what a template cannot carry. Neither calls Egeria.
-- **Dr.Egeria Link commands send only the properties a relationship reads** (odpi/egeria refuses the whole link
-  otherwise, `OPEN-METADATA-400-028`). **Behaviour change:** a property you wrote that the relationship type cannot
-  hold is now reported "not applied: <attribute>: <class> has no <key> property" and the link is made, instead of
-  the command failing. With nothing it can hold, the link is made with only its properties class (some Egeria endpoints refuse a link with no properties object). This covers actor, role and
-  assignment links, governance links, external, media and cited-document references, project and location links,
-  and solution links.
-  - On blueprint and supply-chain membership links, the Description is sent as the membership rationale.
-  - **External references:** Egeria's link has no `referenceId`, so a given Reference Id is reported "not applied",
-    and running a file again finds the existing link **by its Label**. Two links between the same pair that differ
-    only by Reference Id are now one.
-  - Solution Design and Concept Design links now send the Label as `label` (they have no `role`).
-  - The properties table gains the keys Egeria 9df0ebe131 added to 16 relationship classes.
 
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
@@ -106,13 +90,6 @@ Data File/Folder path Update and the layout survey header (#650) are in the 6.3.
 
 ## Changed
 
-- **A layout name pattern that Java and Python would read differently is refused.** **A behaviour change:** the regex
-  of a `{name:regex}` variable must now be in the subset both read the same way (literals, `.`, character classes,
-  `\d` / `\D`, quantifiers, plain groups, alternation, lookahead). `\w`, `\s`, anchors, back-references, named groups,
-  flags and possessive quantifiers, among others, are refused with `LayoutTemplateError` (a `ValueError`) before
-  anything is sent. This covers the Dr.Egeria **Layout Template** attribute, `template_to_segments`, and creating or
-  updating a path segment. Use `[0-9A-Za-z_]` for `\w` and a space or `[ ]` for `\s`. Layouts already in Egeria are
-  not changed and still read.
 - **No built-in password or admin credential in the library, from this release** (PY-33, PY-35; 6.3.0 still had the
   demo-password fallback). `resolve_egeria_credentials` no longer
   falls back to a built-in password, and the library's `ADMIN_USER` / `ADMIN_PASSWORD` reads and its settings model
