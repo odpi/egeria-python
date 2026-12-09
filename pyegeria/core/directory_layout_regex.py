@@ -41,6 +41,8 @@ def _escape_problem(rx: str, i: int, in_class: bool) -> Optional[str]:
         return f"a \\{ch} escape, which Java does not have"
     if ch == "b" and in_class:
         return "\\b inside a character class, which Java refuses"
+    if in_class and ch.isdigit():                       # [\1], [\12]: Python reads a control character, Java refuses (probed, Java 27)
+        return "a numeric escape inside a character class, which Java refuses"
     if _OCTAL.match(rx, i + 1):
         return "an octal escape, which Java and Python read differently"
     return None

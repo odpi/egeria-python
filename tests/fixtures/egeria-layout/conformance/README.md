@@ -16,6 +16,7 @@ Where the expected answers come from:
 | Cases | Source |
 |---|---|
 | `cae-sweep-clean`, `cae-sweep-faulty` | a real Egeria folder survey (6.4-SNAPSHOT, 2026-12-07) |
+| `cae-sweep-faulty-gap1` | written for the case; **pending gap 1** (no template yet), skipped by name |
 | all the others | read from Egeria's `DirectoryLayout.validate`; not yet run on a platform |
 
 | Case | What it shows |
