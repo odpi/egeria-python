@@ -96,12 +96,13 @@ async def test_assignment_scope_drops_label_and_says_so():
 
 
 @pytest.mark.asyncio
-async def test_role_appointment_with_nothing_it_can_hold_sends_no_properties():
+async def test_role_appointment_with_nothing_it_can_hold_sends_only_the_class():
     client, attributes = Client(), {**ROLE, "Link Label": v("CDO"), "Description": v("appointed")}
     p = processor(ActorManagerLinkProcessor, client, "Person Role Appointment", attributes)
     p.egeria_type_name = "PersonRoleAppointment"
     await p.apply_changes()
-    assert "properties" not in client.body("_async_link_person_role_to_profile")
+    # Egeria refuses this link with no properties object at all (OMAG-COMMON-400-029)
+    assert client.body("_async_link_person_role_to_profile")["properties"] == {"class": "PersonRoleAppointmentProperties"}
     assert sorted(not_applied_notes(attributes)) == [
         "not applied: Description: PersonRoleAppointmentProperties has no description property",
         "not applied: Link Label: PersonRoleAppointmentProperties has no label property"]
@@ -197,7 +198,7 @@ def test_a_class_with_no_label_drops_it_and_an_empty_value_is_not_reported():
     attributes = {"Label": v("x")}
     body = set_rel_properties({"properties": ""}, {"class": "ScopedByProperties", "typeName": "ScopedBy",
                                                    "label": "x", "description": None}, attributes)
-    assert "properties" not in body
+    assert body["properties"] == {"class": "ScopedByProperties"}
     assert not_applied_notes(attributes) == ["not applied: Label: ScopedByProperties has no label property"]
 
 
@@ -205,3 +206,16 @@ def test_no_caller_sends_set_rel_prop_body_unfiltered():
     root = Path(__file__).resolve().parents[2] / "md_processing"
     raw = re.compile(r'(\[.properties.\]\s*=|"properties"\s*:)\s*set_rel_prop_body\(')
     assert [str(f) for f in root.rglob("*.py") if raw.search(f.read_text())] == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("object_type, om_type, link, ends", [
+    ("Team Role Appointment", "TeamRoleAppointment", "_async_link_team_role_to_profile",
+     {"Team Role": {"guid": "role"}, "Team": {"guid": "team"}}),
+])
+async def test_team_role_appointment_also_sends_its_class(object_type, om_type, link, ends):
+    client, attributes = Client(), {**ends, "Description": v("x")}
+    p = processor(ActorManagerLinkProcessor, client, object_type, attributes)
+    p.egeria_type_name = om_type
+    await p.apply_changes()
+    assert client.body(link)["properties"] == {"class": f"{om_type}Properties"}
