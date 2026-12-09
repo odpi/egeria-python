@@ -376,13 +376,13 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                 props["referenceId"] = attributes.get('Reference Id', {}).get('value') or \
                     attributes.get('Reference ID', {}).get('value')
                 body = body_slimmer(set_rel_properties(body, props, attributes))
-                sent = {k: v for k, v in (body.get("properties") or {}).items() if k != "class"}
+                sent = body.get("properties") or {}      # keeps its "class": an update needs it
                 rel_guid, _ = await async_link_or_update(
                     self.client, "ExternalReferenceLink", elem_guid, ref_guid,
                     {"label": sent.get("label")},
                     create=lambda: self.client._async_link_external_reference(elem_guid, ref_guid, body=body),
                     update=(lambda g: self.client._async_update_external_reference_link(
-                        g, update_body(sent))) if sent else None)
+                        g, update_body(sent))) if set(sent) - {"class"} else None)
                 if rel_guid:
                     self.parsed_output["guid"] = rel_guid
             else:
@@ -413,13 +413,13 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                     "mediaUsageOtherId": attributes.get('Media Usage Other Id', {}).get('value'),
                 })
                 body = body_slimmer(set_rel_properties(body, props, attributes))
-                sent = {k: v for k, v in (body.get("properties") or {}).items() if k != "class"}
+                sent = body.get("properties") or {}      # keeps its "class": an update needs it
                 rel_guid, _ = await async_link_or_update(
                     self.client, "MediaReference", elem_guid, ref_guid,
                     {"mediaId": sent.get("mediaId")},
                     create=lambda: self.client._async_link_media_reference(elem_guid, ref_guid, body=body),
                     update=(lambda g: self.client._async_update_media_reference(g, update_body(sent)))
-                    if sent else None)
+                    if set(sent) - {"class"} else None)
                 if rel_guid:
                     self.parsed_output["guid"] = rel_guid
             else:
@@ -447,13 +447,13 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                     "pages": attributes.get('Pages', {}).get('value'),
                 })
                 body = body_slimmer(set_rel_properties(body, props, attributes))
-                sent = {k: v for k, v in (body.get("properties") or {}).items() if k != "class"}
+                sent = body.get("properties") or {}      # keeps its "class": an update needs it
                 rel_guid, _ = await async_link_or_update(
                     self.client, "CitedDocumentLink", elem_guid, ref_guid,
                     {"referenceId": sent.get("referenceId")},
                     create=lambda: self.client._async_link_cited_document(elem_guid, ref_guid, body=body),
                     update=(lambda g: self.client._async_update_cited_document_reference(
-                        g, update_body(sent))) if sent else None)
+                        g, update_body(sent))) if set(sent) - {"class"} else None)
                 if rel_guid:
                     self.parsed_output["guid"] = rel_guid
             else:

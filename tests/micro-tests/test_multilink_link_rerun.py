@@ -186,6 +186,8 @@ async def test_rerun_targets_existing_relationship(case):
         update_body = client.called(case.update)[0][1]
         assert update_body["class"] == "UpdateRelationshipRequestBody"
         assert update_body["mergeUpdate"] is True
+        # Egeria reads the properties by their "class": an update without it fails
+        assert update_body["properties"].get("class", "").endswith("Properties")
 
 
 @pytest.mark.asyncio
