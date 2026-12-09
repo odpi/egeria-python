@@ -131,8 +131,8 @@ CASES = [
         "_async_create_related_elements", None),
     Case("external-reference", _processor(FeedbackLinkProcessor, "Link", "External Reference", {
         "Referenceable Element": {"guid": "element"}, "External Reference": {"guid": "ext-ref"},
-        "Reference Id": {"value": "REF-1"}}),
-        ("element", "ext-ref"), {"referenceId": "REF-1"},
+        "Label": {"value": "REF-1"}}),
+        ("element", "ext-ref"), {"label": "REF-1"},     # ExternalReferenceLink has no referenceId
         "_async_link_external_reference", "_async_update_external_reference_link"),
     Case("media-reference", _processor(FeedbackLinkProcessor, "Link", "Media Reference", {
         "Referenceable Element": {"guid": "element"}, "Media Reference": {"guid": "media"},
