@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""A deterministic, seeded generator of BIDS-SHAPED sample trees for the conformance notebook (Phase 2, notebook 05). Synthetic only: no real data.
+"""A deterministic, seeded generator of BIDS-SHAPED sample trees for the conformance notebook Synthetic only: no real data.
 
     python samples/bids_gen.py --seed 1 --subjects 3 --sessions 2 --out OUT [--mutations SPEC.yaml]
 

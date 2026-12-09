@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""A deterministic, seeded generator of synthetic lakehouse table LISTS for profiles/lakehouse-partitions.yaml (D-LP-3). Names and sizes only: it
+"""A deterministic, seeded generator of synthetic lakehouse table LISTS for profiles/lakehouse-partitions.yaml. Names and sizes only: it
 writes a path list, never a data file, and models the public folder conventions of Hive-style partitions, Delta Lake (`_delta_log/`) and Apache
 Iceberg (`metadata/` beside `data/`). No table, log, manifest, schema or example is copied, and no tool is run.
 

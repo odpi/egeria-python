@@ -81,7 +81,7 @@ def test_a_user_profile_with_a_shipped_id_is_refused_naming_both_files(tmp_path)
 
 def test_the_original_profiles_dir_rule_is_unchanged(tmp_path):
     shutil.copy(SHIPPED_DIR / "worktree-copies.yaml", tmp_path / "worktree-copies.yaml")
-    p = load_profile("worktree-copies", tmp_path)                          # J3b: a copy in another folder is an overlay
+    p = load_profile("worktree-copies", tmp_path)                          # a copy in another folder is an overlay
     assert p.shipped is False and p.has_overlay is True
     assert load_profile("docs-site", SHIPPED_DIR).has_overlay is False
 

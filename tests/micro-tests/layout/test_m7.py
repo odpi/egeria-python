@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M7: documentation sections from the nav of mkdocs.yml (docs-site 0.2.0). Synthetic sites only; nothing copied from a real documentation tree."""
+"""Documentation sections from the nav of mkdocs.yml (docs-site 0.2.0). Synthetic sites only; nothing copied from a real documentation tree."""
 from . import _paths
 import json
 from pathlib import Path
@@ -41,7 +41,7 @@ def sections(r):
 PAGES = {f"s/docs/{p}": "# x" for p in ("index.md", "a.md", "b.md", "guide/one.md", "guide/two.md", "guide/deep/three.md", "ref/api.md", "ref/cli.md", "misc.md")}
 
 
-# ---- section identity (D1) ---------------------------------------------------------------------------------------------------------------
+# ---- section identity ---------------------------------------------------------------------------------------------------------------
 def test_pages_sharing_one_top_level_folder_make_that_folder_the_section(tmp_path):
     r = survey(tmp_path, PAGES, "site_name: x\nnav:\n  - Home: index.md\n  - Guide:\n      - one.md: guide/one.md\n      - Deeper: guide/deep/three.md\n      - guide/two.md\n")
     assert sections(r) == ["s/docs/guide"]                                         # at any depth below the folder; Home is the landing page
@@ -125,7 +125,7 @@ def test_without_a_nav_each_top_level_folder_with_pages_is_a_low_confidence_sect
 def test_a_docs_folder_with_no_mkdocs_yml_gets_no_sections_whatever_it_holds(tmp_path):
     files = {"docs/guide/a.md": "x", "docs/ref/b.md": "x", "docs/archive/old.md": "x", "docs/index.md": "x"}
     r = survey(tmp_path, files, None, site="")
-    assert sections(r) == [] and r.comps == ["docs"] and r.f["docs"]["kind"] == "documentation"                        # the trellis shape: unchanged
+    assert sections(r) == [] and r.comps == ["docs"] and r.f["docs"]["kind"] == "documentation"                        # that shape: unchanged
 
 
 def test_a_site_at_the_repository_root_still_has_its_sections_as_parts(tmp_path):

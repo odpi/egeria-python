@@ -148,7 +148,7 @@ def test_extends_errors(tmp_path):
     with pytest.raises(ProfileError):
         load_profile("lonely", tmp_path)                                      # an unknown base
     write(tmp_path, "dup-a", doc(profile_id="dup-a"))
-    write(tmp_path, "dup-b", doc(profile_id="dup-b", extends=["dup-a"]))      # both define R-a: since Phase 1j J1 the child's R-a REPLACES the base's
+    write(tmp_path, "dup-b", doc(profile_id="dup-b", extends=["dup-a"]))      # both define R-a: since the child's R-a REPLACES the base's
     assert load_profile("dup-b", tmp_path).replaced == ("R-a",)
     write(tmp_path, "dup-c", doc(profile_id="dup-c"))
     write(tmp_path, "dup-d", doc(profile_id="dup-d", extends=["dup-a", "dup-c"], rules=[]))   # R-a from two DIFFERENT extended profiles
@@ -169,7 +169,7 @@ def test_invalid_yaml_is_a_profile_error(tmp_path):
 
 
 def test_grammar_blocks_are_checked_and_compiled():
-    # Phase 2 notebook 05 (B1): the grammars are no longer schema-only; tests/test_grammar.py covers what they do
+    # the grammars are no longer schema-only; tests/test_grammar.py covers what they do
     pg = {"id": "PG-packages", "pattern": "packages/{name}", "tokens": {"name": {"regex": "[a-z]+"}}, "yields": "component",
           "basis": "convention", "confidence": "high", "evidence": "packages live in packages/"}
     ok = doc(path_grammar=[pg], name_grammar=[])

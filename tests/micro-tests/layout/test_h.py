@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1h. H1: a top-level scripts/ (or script/, scripts-*, scripts_*, script-*, script_*) folder is role tooling, kind maintenance-scripts, not a component, and
+"""A top-level scripts/ (or script/, scripts-*, scripts_*, script-*, script_*) folder is role tooling, kind maintenance-scripts, not a component, and
 R-tool-package's segment list gains the same forms. The folder stays a file-role scope (rule option file_scope), so its files keep their roles. Synthetic trees only."""
 from . import _paths
 import hashlib
@@ -24,7 +24,7 @@ def _defined_by():
                                                                   for k in ("member_rule", "aggregator_rule", "included_build_rule") if getattr(p.manifest_reading, k)}
 
 
-DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it (Phase 1j J6: finding ids are made from it)
+DEFINED_BY = _defined_by()                       # rule id -> the profile that defines it finding ids are made from it)
 
 
 def survey(tmp_path, files, out="out", name="tree", profile="code-repo-conventions"):
@@ -53,13 +53,13 @@ def is_tooling(r, d):
     return d not in r.allc and d not in r.top and r.f.get(d, {}).get("role") == "tooling"
 
 
-# ======================================================================== H1 ========================================================================================
+# ========================================================================  ========================================================================================
 # ---- (1) scripts/a.py + scripts/b.sh: not a component, role tooling; the files keep their roles (with and without a root component)
 @pytest.mark.parametrize("root", [PY_ROOT, {"core/pyproject.toml": "[project]\nname='c'\n"}])
 def test_scripts_folder_is_tooling_and_its_files_keep_their_roles(tmp_path, root):
     r = survey(tmp_path, {**root, "scripts/a.py": "x", "scripts/b.sh": "x"})
     assert is_tooling(r, "scripts") and r.f["scripts"]["rule_id"] == "R-conv-scripts" and r.f["scripts"]["kind"] == "maintenance-scripts"
-    assert r.rule["scripts/a.py"] == "F-source-ext" and r.rule["scripts/b.sh"] == "F-source-ext"      # file_scope: classified as before H1 (a component's files)
+    assert r.rule["scripts/a.py"] == "F-source-ext" and r.rule["scripts/b.sh"] == "F-source-ext"      # file_scope: classified before (a component's files)
 
 
 # ---- (2) scripts/build.gradle.kts included in the build: tooling, not a component
@@ -68,7 +68,7 @@ def test_a_gradle_project_in_scripts_included_in_the_build_is_tooling(tmp_path):
     assert is_tooling(r, "scripts") and "core" in r.allc
 
 
-# ---- (3) scripts-ts/package.json + src/x.ts: tooling; its src is not a component either (Architect ruling (B): R-conv-node-src skips a src whose parent is tooling)
+# ---- (3) scripts-ts/package.json + src/x.ts: tooling; its src is not a component either (ruling (B): R-conv-node-src skips a src whose parent is tooling)
 def test_a_scripts_dash_package_and_its_src_are_not_components(tmp_path):
     r = survey(tmp_path, {**PY_ROOT, "scripts-ts/package.json": '{"name": "x"}', "scripts-ts/src/x.ts": "x"})
     assert is_tooling(r, "scripts-ts") and "scripts-ts/src" not in r.allc and "scripts-ts/src" not in r.f
@@ -113,7 +113,7 @@ def test_other_names_are_not_matched(tmp_path, path):
 def test_a_nested_scripts_folder_keeps_the_existing_behaviour(tmp_path):
     r = survey(tmp_path, {**PY_ROOT, "src/scripts/run.sh": "x", "src/scripts/p/package.json": '{"name": "x"}', "pkg/myscripts/q/package.json": '{"name": "y"}'})
     assert "src/scripts" not in r.f                                                   # no rule claims the folder itself, as before
-    assert r.f["src/scripts/p"]["rule_id"] == "R-tool-package"                        # a package under any scripts segment was tooling before H1 too
+    assert r.f["src/scripts/p"]["rule_id"] == "R-tool-package"                        # a package under any scripts segment was tooling before
     assert "pkg/myscripts/q" in r.allc                                                # myscripts is not a scripts segment
 
 
@@ -131,7 +131,7 @@ def test_h1_leaves_finding_ids_of_unaffected_components_unchanged(tmp_path):
     assert load_profile("code-repo-conventions", PROFILES).major == "0"
     for d in ("core", "lib"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 def test_h1_in_the_composite_profile(tmp_path):
@@ -143,7 +143,7 @@ def test_the_h1_rule_carries_provenance_and_the_known_limit():
     p = load_profile("code-repo-conventions", PROFILES)
     r = {x.id: x for x in p.rules}["R-conv-scripts"]
     assert p.version == "0.12.0" and r.role == "tooling" and r.kind == "maintenance-scripts" and r.grain == "dir" and r.file_scope
-    assert "Known limit" in r.evidence and any(t.startswith("Phase 1h H1") for t in r.tuned_on)
+    assert "Known limit" in r.evidence and "a closed list, not fitted to a repository" in r.tuned_on
 
 
 # ---- file_scope: validated by the loader
@@ -167,7 +167,7 @@ def test_file_scope_is_validated(tmp_path, rule):
         _prof(tmp_path, rule)
 
 
-# ---- file_scope is off when absent: a tooling claim WITHOUT it (R-tool-package) is no file-role scope, as before H1
+# ---- file_scope is off when absent: a tooling claim WITHOUT it (R-tool-package) is no file-role scope, before
 def test_file_scope_is_off_when_absent(tmp_path):
     r = survey(tmp_path, {"core/pyproject.toml": "[project]\nname='c'\n", "tools/package.json": '{"name": "x"}', "tools/a.py": "x", "scripts/b.py": "x"})
     assert is_tooling(r, "tools") and not {x.id: x for x in r.rec.p.rules}["R-tool-package"].file_scope
@@ -190,7 +190,7 @@ def test_file_scope_true_on_a_grain_dir_directory_rule_loads(tmp_path):
     assert not _prof(tmp_path, {"match": {"segment_regex": "x"}, "assign": {"role": "tooling"}, "grain": "dir"}).rules[0].file_scope
 
 
-# ======================================================================== H2 ========================================================================================
+# ========================================================================  ========================================================================================
 # A top-level config, configs or conf directory ALL of whose files are linter or style configuration (closed lists, names only) is tooling, kind lint-configuration.
 def config_tree(tmp_path, files, **kw):
     return survey(tmp_path, {**PY_ROOT, **files}, **kw)
@@ -274,7 +274,7 @@ def test_h2_leaves_finding_ids_of_unaffected_components_unchanged(tmp_path):
     r2 = survey(tmp_path, {**files1, "config/checkstyle/checkstyle.xml": "x"}, out="r2", name="tree2")
     for d in ("core", "lib"):
         rid = r1.f[d]["rule_id"]
-        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # Phase 1j J6: the profile that defines the rule
+        assert r1.f[d]["finding_id"] == r2.f[d]["finding_id"] == hashlib.sha256(f"{DEFINED_BY[rid]}@0|{rid}|{d}".encode()).hexdigest()[:16]     # the profile that defines the rule
 
 
 def test_h2_in_the_composite_profile(tmp_path):
@@ -284,7 +284,7 @@ def test_h2_in_the_composite_profile(tmp_path):
 
 def test_linter_files_keep_their_config_role_without_a_root_component(tmp_path):
     r = survey(tmp_path, {"core/pyproject.toml": "[project]\nname='c'\n", "config/.eslintrc": "x", "config/checkstyle/checkstyle.xml": "x"})
-    assert is_tooling(r, "config") and r.rule["config/.eslintrc"] == "F-config-component-dotfile"     # a dotfile directly in a component-like directory, as before H2
+    assert is_tooling(r, "config") and r.rule["config/.eslintrc"] == "F-config-component-dotfile"     # a dotfile directly in a component-like directory, before
 
 
 def test_the_h2_rule_comes_before_r_conv_config_and_carries_provenance():

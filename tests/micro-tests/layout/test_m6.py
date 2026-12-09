@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M6: manifest reading. Synthetic manifests only (nothing copied from a real repository). Covers the closed list, the caps, the safe parsers, the
+"""Manifest reading. Synthetic manifests only (nothing copied from a real repository). Covers the closed list, the caps, the safe parsers, the
 read log (what was and was NOT opened), member and aggregator handling, and that a run without a blob source is still names and sizes only."""
 from . import _paths
 import json
@@ -146,7 +146,7 @@ def test_without_a_blob_source_the_run_is_names_and_sizes_only(tmp_path):
     files = {"mono/package.json": NPM_WS, "mono/packages/a/package.json": PKG("a")}
     r = survey(tmp_path, files, source=False)
     assert r.rec.reading is None and r.c["manifest_reading"]["enabled"] is False
-    assert r.comps == ["mono"] and r.allc == ["mono", "mono/packages/a"]               # unchanged M2 behaviour: the parent is the component
+    assert r.comps == ["mono"] and r.allc == ["mono", "mono/packages/a"]               # unchanged earlier behaviour: the parent is the component
     assert "Manifest reading: not enabled" in (r.out / "report.md").read_text()
     assert not (r.out / "manifest-reads.txt").exists()
 
@@ -235,7 +235,7 @@ def test_the_per_survey_cap_stops_reading_and_is_reported(tmp_path):
     doc["manifest_reading"]["max_blobs"] = 2
     doc["extends"] = []
     doc["rules"] = [r for r in doc["rules"] if r["id"] == "R-comp-package-json"]
-    prof = parse_profile(doc, "tight", PROFILES, _shipped=True)                       # a shipped profile's caps, modelled in memory (J3b)
+    prof = parse_profile(doc, "tight", PROFILES, _shipped=True)                       # a shipped profile's caps, modelled in memory
     files = {f"p{i}/package.json": PKG(f"p{i}") for i in range(5)}
     r = survey(tmp_path, files, prof=prof)
     st = r.c["manifest_reading"]

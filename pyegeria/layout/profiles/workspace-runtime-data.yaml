@@ -3,7 +3,7 @@
 #
 # workspace-runtime-data: for a WORKSPACE of repositories only (composed into egeria-workspace, never into generic-relevance). Everything under a runtime-volumes folder
 # is data that the running services wrote, at any depth below a workspace repository: runtime output, hidden. It is composed LAST, so every rule that claimed a
-# file before (installs, logs, events, the volume-logs rule of generic-relevance) keeps it and only files nobody claimed move. Dan, 2026-11-26. There is no
+# file before (installs, logs, events, the volume-logs rule of generic-relevance) keeps it and only files nobody claimed move. There is no
 # name-only `logs` rule: a folder named logs elsewhere stays shown.
 schema_version: 1
 profile_id: workspace-runtime-data
@@ -23,6 +23,6 @@ rules:
     basis: convention
     confidence: high
     evidence: "runtime-volumes holds the bind-mounted data of the running services (databases, logs, certificates, state), not the repository's content"
-    tuned_on: ["egeria-v6 third draw (c67c74a8)"]
+    tuned_on: ["a workspace path list (names and sizes only)"]
 path_grammar: []
 name_grammar: []

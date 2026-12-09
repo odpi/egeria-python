@@ -5,7 +5,7 @@
 # (https://creativecommons.org/licenses/by/4.0/). No text of the specification is copied. See pyegeria/layout/SOURCES.md.
 #
 # bids-dataset 0.1.1: conformance of a BIDS-shaped dataset to a DECLARED SUBSET of the Brain Imaging Data Structure (BIDS) specification v1.11.2
-# (https://bids-specification.readthedocs.io/en/v1.11.2/, CC-BY-4.0; see SOURCES.md). Phase 2, notebook 05.
+# (https://bids-specification.readthedocs.io/en/v1.11.2/, CC-BY-4.0; see SOURCES.md).
 #
 # The subset: the datatypes anat, func, dwi and fmap; the entities sub, ses, task, acq, dir, run and echo, in the specification's order; the
 # suffixes listed per datatype below (NIfTI data as .nii.gz or .nii); the top-level files dataset_description.json, README, participants.tsv and CHANGES; and the fields

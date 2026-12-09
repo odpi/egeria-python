@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""N6 (Phase 1c): the workspace-repo profile. Four STRUCTURAL rules by file kinds and names (never a repository's folder names) for repositories whose parts are deployments,
+"""The workspace-repo profile. Four STRUCTURAL rules by file kinds and names (never a repository's folder names) for repositories whose parts are deployments,
 notebooks, templates and documents: (a) a compose directory is a deployment, (b) a folder of notebooks or an Obsidian vault is `notebooks`, (c) a mostly-Markdown top-level folder
 is `documentation`, (d) a mostly-data top-level folder with no code is `sample-data`. Synthetic only."""
 from . import _paths

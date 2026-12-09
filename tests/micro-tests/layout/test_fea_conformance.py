@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 2 notebook 04a, A2: conformance and drift on generated sweeps (samples/fea_sweep_gen.py) with the fea-sweep profile 0.1.0 and its
-instance (the declared grid). The engine features F2 (a required file per typed folder, with when_present, and the typing of folders that hold only
-hidden files), F3 (states), F4 (--instance: off-grid and duplicate), F5 (match_of) and F6 (parts drift), each with a test that it is off when
+"""Conformance and drift on generated sweeps (samples/fea_sweep_gen.py) with the fea-sweep profile 0.1.0 and its
+instance (the declared grid). The engine features: a required file per typed folder (with when_present, and the typing of folders that hold only
+hidden files), states, --instance (off-grid and duplicate), match_of and parts drift, each with a test that it is off when
 absent. Synthetic files only; names only, except the instance file."""
 from . import _paths
 import json
@@ -84,7 +84,7 @@ def test_the_rules_and_evidence_of_each_class(tmp_path):
     assert by["stray-deck"]["rule_id"] == "AO-cases" and by["unexpected-top-level-folder"]["rule_id"] == "AO-study"
 
 
-# ---- F2: a required file per case, and job.sta where job.frd is ---------------------------------------------------------------------------------
+# ---- a required file per case, and job.sta where job.frd is ---------------------------------------------------------------------------------
 def test_a_case_that_ran_needs_its_status_file_and_one_that_did_not_does_not(tmp_path):
     files, _ = g.generate(2)
     lay = g.layout(2)
@@ -102,7 +102,7 @@ def test_a_case_with_only_hidden_files_is_typed_so_its_missing_deck_is_found(tmp
     assert sorted(p for p in files if p.startswith(case + "/")) == [case + "/run.log"]           # run.log only, and run.log is hidden
     c, fs, all_ = survey(tmp_path, files)
     assert [key(f) for f in fs] == [key(truth[0])]
-    assert any(f["path"] == case and f.get("part_of") for f in all_)                             # it is a part, as in A1 (parts come from all names)
+    assert any(f["path"] == case and f.get("part_of") for f in all_)                             # it is a part, as here (parts come from all names)
 
 
 def without(doc_key_filter):
@@ -117,12 +117,12 @@ def test_part_formation_and_hidden_shares_do_not_change_with_the_f2_typing(tmp_p
     no_f2 = without(lambda d: d.pop("required"))
     a, _, fa = survey(tmp_path, files, "with")
     b, fsb, fb = survey(tmp_path, files, "without", prof=no_f2)
-    assert fsb == []                                                                             # without F2: the hidden-only cases are not typed
+    assert fsb == []                                                                             # without the hidden-only cases are not typed
     for k in ("components", "shares", "by_relevance", "by_role", "by_rule"):
         assert a[k] == b[k]
     strip = lambda fs: [{k: v for k, v in f.items() if k not in ("tokens", "yields")} for f in fs if f["grain"] != "conformance"]
     assert strip(fa) == strip(fb)
-    # the one difference: a case of hidden files only is typed with F2, so its part finding also carries its tokens (F1)
+    # the one difference: a case of hidden files only is typed with the required-file feature, so its part finding also carries its tokens
     assert sum(1 for f in fa if "tokens" in f) == sum(1 for f in fb if "tokens" in f) + 3
 
 
@@ -143,7 +143,7 @@ def test_required_file_items_are_validated():
             gm.compile_required("t", {**base, **bad}, "o", ("convention",), ("high",), __import__("re").compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$"))
 
 
-# ---- F3: the not-run state ----------------------------------------------------------------------------------------------------------------------
+# ---- the not-run state ----------------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seed,frac", [(1, 0.8), (2, 0.5), (3, 1.0)])
 def test_not_run_is_a_count_not_a_finding(tmp_path, seed, frac):
     files, _ = g.generate(seed, ran_fraction=frac)
@@ -159,7 +159,7 @@ def test_not_run_is_a_count_not_a_finding(tmp_path, seed, frac):
     assert "states" not in c2["conformance"] and c2["conformance"]["checked"] == c["conformance"]["checked"]
 
 
-# ---- F4: the instance (declared grid) -----------------------------------------------------------------------------------------------------------
+# ---- the instance (declared grid) -----------------------------------------------------------------------------------------------------------
 def test_without_an_instance_there_is_no_grid_check(tmp_path):
     files, truth = g.generate(1, spec=g.load_spec(SPECS / "fea-a.yaml"))
     c, fs, _ = survey(tmp_path, files)
@@ -224,7 +224,7 @@ def test_the_instance_on_the_command_line(tmp_path):
     assert [key(f) for f in fs] == [key(truth[0])]
 
 
-# ---- F5: match_of --------------------------------------------------------------------------------------------------------------------------------
+# ---- match_of --------------------------------------------------------------------------------------------------------------------------------
 def test_a_post_folder_needs_a_case_of_the_same_normalised_tokens(tmp_path):
     files, _ = g.generate(1)
     lay = g.layout(1)
@@ -250,7 +250,7 @@ def test_match_of_is_off_when_absent_and_validated(tmp_path):
                 next(p for p in d["path_grammar"] if p["id"] == "PG-cases").update(pattern="cases", tokens={}))
 
 
-# ---- F6 and the drift of a sweep ----------------------------------------------------------------------------------------------------------------
+# ---- parts drift and the drift of a sweep ----------------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize("seed", [1, 2, 3])
 def test_drift_after_adding_6_removing_2_and_renaming_1(tmp_path, seed):
     lay = g.layout(seed)

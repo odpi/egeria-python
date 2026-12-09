@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M5: the FILE-ROLE layer of code-repo-conventions 0.2.0 and the four hidden rules of generic-relevance 0.3.0. Synthetic path lists only."""
+"""The FILE-ROLE layer of code-repo-conventions 0.2.0 and the four hidden rules of generic-relevance 0.3.0. Synthetic path lists only."""
 from . import _paths
 import json
 from pathlib import Path
@@ -234,7 +234,7 @@ def test_logs_under_runtime_volumes_are_runtime_output_with_or_without_a_suffix(
 @pytest.mark.parametrize("path", ["runtime-volumes-old/logs/x", "repo/runtime-volumes/svc/mylogs/x", "repo/runtime-volumes/svc/logs-old/x", "repo/logs/x",
                                   "repo/runtime-volumes/data/x"])
 def test_the_runtime_logs_rule_matches_whole_path_segments_under_runtime_volumes_only(tmp_path, path):
-    assert path not in roles(tmp_path, [path], profile="generic-relevance")      # generic-relevance only: egeria-workspace hides ALL of runtime-volumes (M5c)
+    assert path not in roles(tmp_path, [path], profile="generic-relevance")      # generic-relevance only: egeria-workspace hides ALL of runtime-volumes
 
 
 def test_nothing_the_old_rules_hid_becomes_unhidden(tmp_path):
@@ -245,7 +245,7 @@ def test_nothing_the_old_rules_hid_becomes_unhidden(tmp_path):
     p.write_text("".join(f"{r}\n" for r in sorted(rows)))
     new.run(p, tmp_path / "o", per_file=True)
     got = {json.loads(l)["path"]: json.loads(l) for l in (tmp_path / "o" / "findings-files.jsonl").read_text().splitlines()}
-    # (M5b un-hides on purpose: the name-only worktree copy `wt-1` is now SHOWN; see test_m5b. The rules that were not tightened still hide as before.)
+    # (another rule un-hides on purpose: the name-only worktree copy `wt-1` is now SHOWN; see test_m5b. The rules that were not tightened still hide as before.)
     for path in ("a/.git/HEAD", "a/node_modules/x/y.js", "a/build/o.class", "a/__pycache__/m.pyc", "a/e.openlineageevent", "a/h.hprof", "a/l.log",
                  "a/db-backups/d", "a/x.bak"):
         assert got[path]["relevance"] == "hidden", path
@@ -258,5 +258,5 @@ def test_the_new_rules_carry_evidence_and_the_sample_they_came_from():
     p = load_profile("generic-relevance", PROFILES)
     new = [r for r in p.rules if r.id in ("R-wt-claude-worktree", "R-tool-idea", "R-run-volume-logs", "R-vend-nested-repo")]
     assert len(new) == 4 and p.version == "0.5.0"
-    assert all(r.relevance == "hidden" and r.grain == "subtree" and r.evidence and r.tuned_on == ("egeria-v6 stratified sample (6994dff1)",) for r in new)
+    assert all(r.relevance == "hidden" and r.grain == "subtree" and r.evidence and r.tuned_on == ("a workspace path list (names and sizes only)",) for r in new)
     assert [r.id for r in p.rules][-4:] == ["R-wt-claude-worktree", "R-tool-idea", "R-run-volume-logs", "R-vend-nested-repo"]     # after every older rule

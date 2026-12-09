@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1j J5: the configuration a survey ran with is recorded (classes.json and report.md), the sample user overlay, and a drift comparison that reports a
+"""The configuration a survey ran with is recorded (classes.json and report.md), the sample user overlay, and a drift comparison that reports a
 CONFIGURATION CHANGE instead of finding drift. Synthetic trees only."""
 from . import _paths
 import copy

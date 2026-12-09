@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 #
-# fea-sweep 0.1.0: the layout of a CalculiX-shaped finite-element parametric sweep (Phase 2, notebook 04a). File-NAME conventions only: CalculiX
+# fea-sweep 0.1.0: the layout of a CalculiX-shaped finite-element parametric sweep. File-NAME conventions only: CalculiX
 # (.inp input deck, .frd results, .dat printed output, .12d eigen data, .sta step status, .cvg convergence, .msg messages, .rout/.rin restart) and
 # Gmsh (.msh meshes); see SOURCES.md. No file is opened: sweep.yaml, decks and logs are names and sizes only.
 #

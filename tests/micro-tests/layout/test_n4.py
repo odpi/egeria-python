@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""N4 (Phase 1c): the docs-site FILE-ROLE layer, the docs counterpart of M5. Inside a recognized site or a documentation folder: pages are docs, assets/img/images/css/js/static are
+"""The docs-site FILE-ROLE layer, the docs counterpart of the code file-role layer. Inside a recognized site or a documentation folder: pages are docs, assets/img/images/css/js/static are
 static-assets, overrides/theme are theme, snippets/includes are include-fragments, config files are config, the built site/ stays generated and hidden, and everything else is other.
 Synthetic only."""
 from . import _paths

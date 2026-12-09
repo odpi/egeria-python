@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""The lakehouse-partitions profile 0.1.0 (D-LP-3) on the committed synthetic list samples/lakehouse_sample.paths.tsv (samples/lakehouse_gen.py
+"""The lakehouse-partitions profile 0.1.0 on the committed synthetic list samples/lakehouse_sample.paths.tsv (samples/lakehouse_gen.py
 seed 1) and on small edits of it. Names only: the list is names and sizes; no file is opened."""
 from . import _paths
 import json

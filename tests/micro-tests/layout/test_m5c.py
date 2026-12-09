@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""M5c (Dan, 2026-11-26, after the third draw): build output is also hidden when a build-tool layout folder is inside it or when it is orphaned; everything under
+"""Build output is also hidden when a build-tool layout folder is inside it or when it is orphaned; everything under
 runtime-volumes is hidden runtime data in the egeria-workspace profile only; there is no name-only `logs` rule. Synthetic only."""
 from . import _paths
 import json
@@ -44,13 +44,13 @@ def test_a_maven_target_folder_with_a_listed_layout_child_is_hidden(tmp_path, ch
                                   "mod/build/docs/other/x.py", "mod/build/docs/x.py", "mod/build/classes.py", "mod/build/my-classes/x.py"])
 def test_a_name_that_is_not_in_the_list_for_that_tool_does_not_corroborate(tmp_path, path):
     r = run(tmp_path, [path, "mod/README.txt", "mod2/readme.txt"])
-    assert rid(r, path) == ("R-gen-build-output-unconfirmed", "supporting")                                         # Dan's list, exactly: maven names do not corroborate build/, and the reverse
+    assert rid(r, path) == ("R-gen-build-output-unconfirmed", "supporting")                                         # The list, exactly: maven names do not corroborate build/, and the reverse
 
 
 def test_a_layout_child_must_be_a_folder_directly_inside_not_deeper_and_dist_has_no_layout_list(tmp_path):
     r = run(tmp_path, ["a/build/sub/classes/x.py", "a/keep.txt", "b/dist/classes/y.py", "b/keep.txt"])
     assert rid(r, "a/build/sub/classes/x.py")[0] == "R-gen-build-output-unconfirmed"                                # classes is two levels down
-    assert rid(r, "b/dist/classes/y.py")[0] == "R-gen-build-output-unconfirmed"                                     # dist has no layout list; Dan's word is needed for one
+    assert rid(r, "b/dist/classes/y.py")[0] == "R-gen-build-output-unconfirmed"                                     # dist has no layout list
 
 
 # ---- (b) orphaned output --------------------------------------------------------------------------------------------------------------------
@@ -102,7 +102,7 @@ def test_generic_relevance_does_not_hide_runtime_volumes_wholesale_and_has_no_na
     r = run(tmp_path, ["repo/runtime-volumes/svc/state/s", "repo/runtime-volumes/svc/logs/a", "repo/logs/a", "svc/logs/b.txt"], profile="generic-relevance")
     assert rid(r, "repo/runtime-volumes/svc/state/s") is None and rid(r, "repo/runtime-volumes/svc/logs/a")[0] == "R-run-volume-logs"
     ws = run(tmp_path, ["repo/logs/a", "svc/logs/b.txt", "repo/src/logs/c.py"], out="o2")
-    assert all(p not in ws.pf for p in ("repo/logs/a", "svc/logs/b.txt", "repo/src/logs/c.py"))                    # a folder named logs elsewhere stays shown (Dan: no)
+    assert all(p not in ws.pf for p in ("repo/logs/a", "svc/logs/b.txt", "repo/src/logs/c.py"))                    # a folder named logs elsewhere stays shown
     assert not [x for x in load_profile("egeria-workspace", PROFILES).rules if x.match.get("name") == "logs" or x.match.get("path_segment") == "logs"]
 
 
@@ -111,11 +111,11 @@ def test_the_workspace_data_rule_is_composed_last_and_carries_provenance():
     ids = [r.id for r in p.rules]
     assert p.version == "0.4.0" and ids[-1] == "R-run-volume-data" and ids.index("R-run-volume-logs") < ids.index("R-run-volume-data")
     rule = [r for r in p.rules if r.id == "R-run-volume-data"][0]
-    assert rule.tuned_on == ("egeria-v6 third draw (c67c74a8)",) and rule.relevance == "hidden" and rule.origin == "workspace-runtime-data"
+    assert rule.tuned_on == ("a workspace path list (names and sizes only)",) and rule.relevance == "hidden" and rule.origin == "workspace-runtime-data"
     g = load_profile("generic-relevance", PROFILES)
     by = {r.id: r for r in g.rules}
     for k in ("R-gen-build-output-gradle-layout", "R-gen-build-output-maven-layout", "R-gen-build-output-orphaned"):
-        assert by[k].tuned_on == ("egeria-v6 third draw (c67c74a8)",) and by[k].relevance == "hidden" and by[k].grain == "subtree"
+        assert by[k].tuned_on == ("a workspace path list (names and sizes only)",) and by[k].relevance == "hidden" and by[k].grain == "subtree"
     assert by["R-gen-build-output-gradle-layout"].child_dirs == frozenset({"classes", "libs", "tmp", "reports", "generated", "docs/javadoc"})
     assert by["R-gen-build-output-maven-layout"].child_dirs == frozenset({"classes", "test-classes", "maven-status"})
     ids_g = [r.id for r in g.rules]

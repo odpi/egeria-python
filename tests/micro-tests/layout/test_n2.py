@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""N2 (Phase 1c): Gradle `projectDir` mappings in settings.gradle(.kts), read as string literals by regex and never evaluated. An include with no directory is not a
+"""Gradle `projectDir` mappings in settings.gradle(.kts), read as string literals by regex and never evaluated. An include with no directory is not a
 component; an included project whose only children are other included projects is not a component either. Synthetic only."""
 from . import _paths
 import json
@@ -145,4 +145,4 @@ def test_only_the_settings_file_is_read_and_two_runs_are_identical(tmp_path):
 
 def test_the_member_rule_carries_the_iceberg_provenance_in_the_profile():
     p = load_profile("code-repo", PROFILES)
-    assert "iceberg (M8, spent)" in p.manifest_reading.member_rule.tuned_on and "iceberg (M8, spent)" in p.manifest_reading.aggregator_rule.tuned_on
+    assert "repository path lists (names and sizes only)" in p.manifest_reading.member_rule.tuned_on and "repository path lists (names and sizes only)" in p.manifest_reading.aggregator_rule.tuned_on

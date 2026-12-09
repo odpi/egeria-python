@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 2 notebook 05, B3: the conformance report (recognizer.conformance) and drift by finding id (recognizer.drift), on generated trees.
+"""The conformance report (recognizer.conformance) and drift by finding id (recognizer.drift), on generated trees.
 The drift specs are in samples/specs/."""
 from . import _paths
 import json
@@ -165,7 +165,7 @@ def test_running_the_reports_again_changes_nothing(tmp_path):
 
 
 def test_a_configuration_change_is_reported_not_compared(tmp_path):
-    """Merge note (1j read-back): drift runs config_change() first (J5); surveys with different configurations are not compared by finding id."""
+    """Merge note (1j read-back): drift runs config_change() first; surveys with different configurations are not compared by finding id."""
     out = survey(tmp_path, g.generate(1, 2, 0)[0], "x")
     other = tmp_path / "y"
     other.mkdir()

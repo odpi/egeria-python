@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""Phase 1j J0: named lists (`lists:`), referred to as `$name` (a whole value or a list element) or `{$name}` inside a regex; inherited through `extends`.
+"""Named lists (`lists:`), referred to as `$name` (a whole value or a list element) or `{$name}` inside a regex; inherited through `extends`.
 A refactor: the shipped profiles' behaviour does not change. Synthetic profiles only."""
 from . import _paths
 import re
@@ -165,7 +165,7 @@ def test_no_inline_copy_of_a_named_list_is_left_in_the_rules():
     assert "testbed|testbeds" not in text and "testfixtures|fixture" not in text
 
 
-# ======================================================================== J1 ========================================================================================
+# ========================================================================  ========================================================================================
 import json                                                                       # noqa: E402
 from types import SimpleNamespace                                                 # noqa: E402
 
@@ -253,7 +253,7 @@ def test_the_shipped_profiles_disable_and_replace_nothing():
 
 # ---- disabling a rule another part depends on: it loads, and behaves as documented
 def overlay(tmp_path, name, **doc):
-    # an overlay beside no copies: it extends the SHIPPED profiles in place (J3b)
+    # an overlay beside no copies: it extends the SHIPPED profiles in place
     write(tmp_path, name, {"profile_id": name, "version": "0.1.0", "status": "proposed", "applies_to": "code-repo", "roles": ["component"],
                            "relevance": {"primary": ["component"], "supporting": [], "hidden": []}, "rules": [], **doc})
     return load_profile(name, tmp_path)
@@ -309,7 +309,7 @@ def test_a_replaced_rule_changes_only_its_own_claims(tmp_path):
     assert r.f["scripts"]["rule_id"] == "R-conv-scripts" and "script" not in r.f
 
 
-# ======================================================================== J2 ========================================================================================
+# ========================================================================  ========================================================================================
 def lbase(tmp_path):
     write(tmp_path, "base", {**BASE, "profile_id": "base", "lists": {"mf": ["a.toml", "b.json"], "other": ["x.cfg"]},
                              "rules": [rule({"has_file": "$mf"}, rid="A"), rule({"name_regex": ["^(?:{$mf})$"]}, rid="B"), rule({"has_file": "$other"}, rid="C")]})
@@ -389,9 +389,9 @@ def test_the_default_profile_keeps_qa_and_e2e_as_before(tmp_path):
     assert "qa/x" in r.allc and r.f["e2e"]["rule_id"] == "R-conv-tests"
 
 
-# ======================================================================== J3 ========================================================================================
+# ========================================================================  ========================================================================================
 DEFAULTS = {"scripts-are-tooling": True, "lint-config-is-tooling": True, "docs-min-files": 2, "private-test-packages-internal": True,
-            "gradle-test-projects-internal": True, "src-docs-is-documentation": True, "private-config-packages-are-components": True}   # K1 (0.12.0) adds the last
+            "gradle-test-projects-internal": True, "src-docs-is-documentation": True, "private-config-packages-are-components": True}   # 0.12.0 adds the last
 PYR = {"pyproject.toml": "[project]\nname='r'\n"}
 
 
@@ -461,13 +461,13 @@ def test_private_test_packages_on_and_off_and_off_does_not_read_the_field(tmp_pa
     files = {"package.json": '{"name": "r"}', "x-test/package.json": '{"name": "x", "private": true}', "n-test/package.json": '{"private": true}'}
     on = run(tmp_path / "on", load_profile("code-repo-conventions", PROFILES), files)
     assert on.f["x-test"]["rule_id"] == "R-ts-private-package" and "x-test" not in on.allc
-    # Phase 1k K1 (intended change, the Architect's acceptance): the field is skipped only when BOTH settings that read it are off
+    # (an intended change): the field is skipped only when BOTH settings that read it are off
     p = mine(tmp_path, **{"private-test-packages-internal": False, "private-config-packages-are-components": False})
     assert p.manifest_reading.skip_fields == frozenset({"package-json.private"}) and "R-ts-private-package" not in [r.id for r in p.rules]
     off = run(tmp_path / "off", p, files)
     assert "x-test" in off.allc and off.f["x-test"]["rule_id"] == "R-comp-package-json"
     rec = reads_of(tmp_path, p, files)
-    assert all(d.private is False for ds in rec.reading.decls.values() for d in ds)          # D-J4: the field is not extracted at all
+    assert all(d.private is False for ds in rec.reading.decls.values() for d in ds)          # the field is not extracted at all
     assert "n-test/package.json" not in rec.reading.decls                                    # a package.json that says only private declares nothing now
     rec_on = reads_of(tmp_path / "on2", load_profile("code-repo-conventions", PROFILES), files)
     assert rec_on.reading.log == rec.reading.log                                             # the same files are opened either way
@@ -571,7 +571,7 @@ def test_a_setting_and_a_list_may_not_share_a_name(tmp_path):
         sprof(tmp_path, lists={"flag": ["a"]}, settings=DECL, rules=[rule({"has_file": "a"})])
 
 
-# ---- D-J4: narrow only. No setting, list or override can add a reader, a manifest field or a content read.
+# ---- narrow only. No setting, list or override can add a reader, a manifest field or a content read.
 READING = {"readers": ["package-json"], "member_rule": {"id": "M", "role": "component", "kind": "k", "basis": "manifest-content", "confidence": "high", "evidence": "e"},
            "aggregator_rule": {"id": "AG", "role": "tooling", "kind": "k", "basis": "manifest-content", "confidence": "high", "evidence": "e"}}
 
@@ -618,8 +618,8 @@ def test_turning_a_read_setting_on_again_reads_exactly_what_the_default_reads(tm
     assert load_profile("on", tmp_path).manifest_reading.skip_fields == frozenset() == load_profile("code-repo-conventions", PROFILES).manifest_reading.skip_fields
 
 
-# ======================================================================== J3b =======================================================================================
-# D-J4 (the Architect's ruling): a profile loaded from the package's own profiles/ folder is SHIPPED; any other file is an OVERLAY. A chain with an overlay may
+# ========================================================================  =======================================================================================
+# a profile loaded from the package's own profiles/ folder is SHIPPED; any other file is an OVERLAY. A chain with an overlay may
 # read no more than the shipped profiles of the chain: the same or fewer readers, no field they skip, caps only tighter.
 CODE_MR = {"member_rule": {"id": "M2", "role": "component", "kind": "k", "basis": "manifest-content", "confidence": "high", "evidence": "e"},
            "aggregator_rule": {"id": "AG2", "role": "other", "kind": "k", "basis": "manifest-content", "confidence": "high", "evidence": "e"}}
@@ -671,7 +671,7 @@ def test_an_overlay_may_not_read_a_field_a_shipped_profile_skips(tmp_path):
 
 
 def test_an_overlay_narrowing_is_accepted(tmp_path):
-    p = overlay(tmp_path, "mine", extends=["code-repo-conventions"], settings={"private-test-packages-internal": False, "private-config-packages-are-components": False}, roles=["component", "other"],   # K1: both readers off
+    p = overlay(tmp_path, "mine", extends=["code-repo-conventions"], settings={"private-test-packages-internal": False, "private-config-packages-are-components": False}, roles=["component", "other"],   # both readers off
                 relevance={"primary": ["component"], "supporting": ["other"], "hidden": []}, manifest_reading={"readers": ["package-json"], "max_blobs": 100, **CODE_MR})
     d = load_profile("code-repo-conventions", PROFILES)
     assert set(p.manifest_reading.readers) == set(d.manifest_reading.readers) and p.manifest_reading.max_blobs == 100
