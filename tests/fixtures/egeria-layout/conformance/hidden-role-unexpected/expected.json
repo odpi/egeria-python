@@ -1,0 +1,11 @@
+{
+  "violations": [
+    {
+      "violationType": "UNEXPECTED_FILE",
+      "relativePath": "campaign=2026-12-x/dp=001_pressure=1_cup=1_fric=1/stray.log",
+      "expectedPattern": "_dp_manifest.json | input_deck.inp | solve.log | kpis.json | results.frd | history_force.csv | probes.parquet"
+    }
+  ],
+  "checkedCount": 7,
+  "conformanceScore": 85
+}

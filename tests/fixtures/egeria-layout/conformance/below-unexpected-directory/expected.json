@@ -1,0 +1,11 @@
+{
+  "violations": [
+    {
+      "violationType": "UNEXPECTED_DIRECTORY",
+      "relativePath": "build",
+      "expectedPattern": "src/"
+    }
+  ],
+  "checkedCount": 3,
+  "conformanceScore": 66
+}

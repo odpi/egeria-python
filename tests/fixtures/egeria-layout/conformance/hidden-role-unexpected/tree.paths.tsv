@@ -1,0 +1,5 @@
+campaign=2026-12-x/_campaign_manifest.json
+campaign=2026-12-x/_directory_schema.json
+campaign=2026-12-x/baseline/
+campaign=2026-12-x/dp=001_pressure=1_cup=1_fric=1/_dp_manifest.json
+campaign=2026-12-x/dp=001_pressure=1_cup=1_fric=1/stray.log

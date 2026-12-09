@@ -1,0 +1,27 @@
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/ [optional] [multiple]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/_campaign_manifest.json
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/_directory_schema.json
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/materials/ [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/materials/api_excipient_v1.yaml [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/materials/api_excipient_v2.yaml [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/tablet_die_nominal.step [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/tablet_die_idealized.step [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/tablet_die_coarse.msh [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/baseline/tablet_die_fine.msh [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/ [optional] [multiple]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/_dp_manifest.json
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/input_deck.inp [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/solve.log [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/kpis.json [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/results.frd [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/history_force.csv [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/probes.parquet [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/ [optional] [multiple]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/input_deck.inp
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/solve.log
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/attempt_status.json
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/results.frd [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/history_force.csv [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/probes.parquet [optional]
+campaign={cid:[0-9]{4}-[0-9]{2}-[a-z0-9-]+}/dp={n:[0-9]{3}}_pressure={p:[0-9]+(\.[0-9]+)?}_cup={c:[0-9]+(\.[0-9]+)?}_fric={f:[0-9]+(\.[0-9]+)?}/attempt={a:[0-9]{2}}/kpis.json [optional]

@@ -9,6 +9,10 @@ Data File/Folder path Update and the layout survey header (#650) are in the 6.3.
 
 ## New
 
+- **Check a directory layout without a survey** (`pyegeria.layout`). `check_layout(template, entries)` judges a list of
+  file and directory names against a layout template as Egeria's folder survey does, and returns the findings (with
+  Egeria's annotation types) and the conformance score. `profile_to_template(profile)` writes a layout profile's
+  conformance part as a template and lists what a template cannot carry. Neither calls Egeria.
 - **Dr.Egeria Link commands send only the properties a relationship reads** (odpi/egeria refuses the whole link
   otherwise, `OPEN-METADATA-400-028`). **Behaviour change:** a property you wrote that the relationship type cannot
   hold is now reported "not applied: <attribute>: <class> has no <key> property" and the link is made, instead of
@@ -102,6 +106,13 @@ Data File/Folder path Update and the layout survey header (#650) are in the 6.3.
 
 ## Changed
 
+- **A layout name pattern that Java and Python would read differently is refused.** **A behaviour change:** the regex
+  of a `{name:regex}` variable must now be in the subset both read the same way (literals, `.`, character classes,
+  `\d` / `\D`, quantifiers, plain groups, alternation, lookahead). `\w`, `\s`, anchors, back-references, named groups,
+  flags and possessive quantifiers, among others, are refused with `LayoutTemplateError` (a `ValueError`) before
+  anything is sent. This covers the Dr.Egeria **Layout Template** attribute, `template_to_segments`, and creating or
+  updating a path segment. Use `[0-9A-Za-z_]` for `\w` and a space or `[ ]` for `\s`. Layouts already in Egeria are
+  not changed and still read.
 - **No built-in password or admin credential in the library, from this release** (PY-33, PY-35; 6.3.0 still had the
   demo-password fallback). `resolve_egeria_credentials` no longer
   falls back to a built-in password, and the library's `ADMIN_USER` / `ADMIN_PASSWORD` reads and its settings model
