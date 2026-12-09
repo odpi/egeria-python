@@ -1,0 +1,40 @@
+# Sources and attributions for pyegeria.layout
+
+The layout profiles in `profiles/` are written from published conventions. No file, text or data of another project is
+copied into them. Where a profile restates facts from a published specification, or names a tool, it is recorded here.
+
+## The BIDS specification (CC-BY-4.0): attribution
+
+`profiles/bids-dataset.yaml` restates facts (entity names and their order, datatype folders, suffixes, and the
+`dataset_description.json` fields) from the **Brain Imaging Data Structure (BIDS) specification v1.11.2**,
+https://bids-specification.readthedocs.io/en/v1.11.2/, by the BIDS contributors, licensed under the
+**Creative Commons Attribution 4.0 International licence (CC-BY-4.0)**, https://creativecommons.org/licenses/by/4.0/.
+
+No text of the specification is copied. The profile checks a declared subset of BIDS and is stricter than BIDS on
+purpose in places; its header says where. It is not the BIDS validator, and is not endorsed by the BIDS project.
+
+## Named only (no code, text or data copied)
+
+- **CalculiX** (http://www.calculix.de/, GPL-2.0-or-later) and **Gmsh** (https://gmsh.info/, GPL-2.0-or-later with a
+  linking exception): `profiles/fea-sweep.yaml` models their file-NAME conventions
+  (extensions such as `.inp`, `.frd`, `.dat`, `.msh`). Abaqus is named only as the origin of the `.inp` keyword style.
+- **Apache Hive** (https://hive.apache.org/), **Delta Lake** (https://delta.io/) and **Apache Iceberg**
+  (https://iceberg.apache.org/): `profiles/lakehouse-partitions.yaml` models folder-NAME conventions (`key=value`
+  partition folders, `__HIVE_DEFAULT_PARTITION__`, `_delta_log/`, an Iceberg table's `metadata/` and `data/`, the
+  `_SUCCESS` marker).
+
+No tool is shipped, installed or run.
+
+## Test data (in the repository's tests, not in the wheel)
+
+- `tests/micro-tests/layout/samples/ds000117/`: the file list (names and sizes only) and `dataset_description.json` of the
+  BIDS example dataset **ds000117** ("Multisubject, multimodal face processing", Wakeman, DG and Henson, RN), from
+  bids-standard/bids-examples @ 5e00d47b6f1db106dda1b776d5243eb41b4cb95b, licensed **CC0** as its
+  `dataset_description.json` states. No data, sidecar or table file is copied.
+- The other samples are synthetic: generators that write made-up names and sizes.
+
+## Origin
+
+The recognizer and the profiles were first developed in the Egeria workspaces (`layout-profiles/` in
+odpi/egeria-workspaces) and then in trellis-layout (Apache-2.0). They now live here, under pyegeria's licence and
+copyright headers.

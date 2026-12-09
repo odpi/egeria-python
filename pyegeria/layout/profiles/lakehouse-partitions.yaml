@@ -1,0 +1,445 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# lakehouse-partitions 0.1.0 (proposed): the folder layout of lakehouse tables (Hive-style partitions, Delta Lake and Apache Iceberg), by file and
+# folder NAMES only. No file is opened: a transaction log, a metadata file, a manifest or a data file is recognized by its name and never read.
+#
+# The scanned root is the folder that holds the tables (a warehouse folder). Each folder directly below it is one component (kind lakehouse-table):
+#   Delta     a table that holds _delta_log/ (its transaction log: config, never read);
+#   Iceberg   a table that holds metadata/ (vN.metadata.json, version-hint.text, snapshots and manifests: config, never read) beside data/;
+#   Hive      a table whose every file is a data file (.parquet, .orc, .avro) or a marker (_SUCCESS, _committed_*, _table.json, ...), in
+#             key=value partition folders or directly in the table folder (unpartitioned).
+# The first partition level of a table is its parts (kind table-partition); the deeper levels are typed by the path grammar, not made parts (a leaf
+# partition cannot be told from an inner one by its name). Data files are shown as table data; markers are hidden.
+#
+# Conformance (names only):
+#   * partition folders are Hive style, key=value, one to three levels below the table folder or below an Iceberg table's data/;
+#   * typed keys: dt is a date (YYYY-MM-DD, shape only); region and site are lower-case slugs; bucket is an integer; Hive's null partition value
+#     __HIVE_DEFAULT_PARTITION__ is accepted for dt, region and site. Any other key=value is accepted with a lower-case identifier as its key;
+#   * NON-CANONICAL KEY SPELLING: dt is this profile's canonical date key and date its alias, so any date=... folder is naming/misnamed under the
+#     PG-*-alias rule of its level. This is a convention choice of this public profile, not a fault of a table that spells its key date=: a table
+#     that uses date= throughout is flagged here;
+#   * a value of the wrong type (dt=yesterday, bucket=x) is naming/misnamed; a folder that is not key=value (tmp/), a stray file at the scanned root
+#     and a fourth partition level are structure/unexpected;
+#   * data files and markers are counted as not checked; _delta_log/ and metadata/ are not judged (no closed set: their names follow log rules this
+#     profile does not model). No path is required: a table is what recognized it, and an empty Iceberg table has no data/.
+#
+# What this profile cannot see: every finding that needs a file's CONTENT. An orphan data file and an uncommitted partition (live or retired is in
+# the table's log or manifests), schema drift (a parquet footer against the current schema) and small-file sprawl (live-file counts; for Hive a
+# names-only count would be possible, but no count rule is built). It reads no table's declared partition key, so it reports every date= folder,
+# even where a table declares date= as its key.
+schema_version: 1
+profile_id: lakehouse-partitions
+version: 0.1.0
+status: proposed
+applies_to: any
+extends: [generic-relevance]
+roles: [component, source, config, generated]
+relevance:
+  primary: [component]
+  supporting: [source, config]
+  hidden: [generated]
+rules:
+  - id: R-lh-delta
+    match: {path_glob: "*", has_entry: _delta_log}
+    assign: {role: component, kind: lakehouse-table}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder of the scanned root that holds _delta_log/ is a Delta Lake table; the log is recognized by its name only and never read"
+    tuned_on: &tuned ["synthetic (samples/lakehouse_gen.py seed 1)", "generated (synthetic lakehouse lists)"]
+  - id: R-lh-iceberg
+    match: {path_glob: "*", has_child_dir: [metadata]}
+    assign: {role: component, kind: lakehouse-table}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder of the scanned root that holds metadata/ is an Apache Iceberg table (its data files are in data/); metadata is never read"
+    tuned_on: *tuned
+  - id: R-lh-hive
+    match: {path_glob: "*", only_files: {child_dirs: [], names: ["*.parquet", "*.orc", "*.avro", "_*", ".*"]}}
+    assign: {role: component, kind: lakehouse-table}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a folder of the scanned root whose every file is a data file or a marker is a Hive-style table (partition folders or unpartitioned)"
+    tuned_on: *tuned
+  - id: R-lh-partition
+    match: {path_glob: ["*/*=*", "*/data/*=*"]}
+    assign: {role: component, kind: table-partition}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "each first-level key=value folder of a table (or of an Iceberg table's data/) is one partition of it, a part of the table"
+    tuned_on: *tuned
+  - id: R-lh-delta-log
+    match: {path_glob: "*/_delta_log/**"}
+    assign: {role: config, kind: table-log}
+    grain: subtree
+    basis: convention
+    confidence: high
+    evidence: "_delta_log/ is a Delta table's transaction log (commits, checkpoints): it decides which data files are live, so it is shown, not hidden"
+    tuned_on: *tuned
+  - id: R-lh-iceberg-metadata
+    match: {path_glob: "*/metadata/**"}
+    assign: {role: config, kind: table-metadata}
+    grain: subtree
+    basis: convention
+    confidence: high
+    evidence: "metadata/ is an Iceberg table's metadata (table versions, snapshots, manifests): it decides which data files are live, so it is shown"
+    tuned_on: *tuned
+  - id: R-lh-markers
+    match: {path_glob: "*/**", name_regex: "^(_SUCCESS|_committed_.*|_started_.*|\\..*\\.crc)$"}
+    assign: {role: generated, kind: write-marker}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "_SUCCESS, _committed_* and _started_* are job markers and .<name>.crc are checksum sidecars, written beside the data: hidden"
+    tuned_on: *tuned
+  - id: R-lh-data
+    match: {path_glob: "*/**", extension: [.parquet, .orc, .avro]}
+    assign: {role: source, kind: table-data}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "the data files of a table (Parquet, ORC or Avro) in its partition folders or its own folder: the table's content, shown as counts"
+    tuned_on: *tuned
+path_grammar:
+  - id: PG-table
+    pattern: "{t}"
+    tokens: {t: &table {regex: "[a-z][a-z0-9_]*"}}
+    yields: table
+    basis: convention
+    confidence: high
+    evidence: "a table folder is a lower-case identifier directly below the scanned root"
+    tuned_on: *tuned
+  - id: PG-delta-log
+    pattern: "{t}/_delta_log"
+    tokens: {t: *table}
+    basis: convention
+    confidence: high
+    evidence: "a Delta table's transaction log folder"
+  - id: PG-ice-meta
+    pattern: "{t}/metadata"
+    tokens: {t: *table}
+    basis: convention
+    confidence: high
+    evidence: "an Iceberg table's metadata folder"
+  - id: PG-ice-data
+    pattern: "{t}/data"
+    tokens: {t: *table}
+    basis: convention
+    confidence: high
+    evidence: "an Iceberg table's data folder, which holds its partitions"
+  - id: PG-L1-alias
+    pattern: "{t}/date{rest}"
+    tokens: {t: *table, rest: &never {regex: "(?!)"}}
+    basis: convention
+    confidence: high
+    evidence: "non-canonical key spelling at level 1 below a table folder: date= is an alias of the canonical dt=; its token never matches, so every date... folder is reported misnamed (a convention of this profile, not a fault of the table)"
+    tuned_on: *tuned
+  - id: PG-L1-dt
+    pattern: "{t}/{k}={d}"
+    tokens: {t: *table, k: {values: [dt]}, d: &date {regex: "[0-9]{4}-[0-9]{2}-[0-9]{2}|__HIVE_DEFAULT_PARTITION__"}}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a date partition at level 1 below a table folder: dt=YYYY-MM-DD (shape only), or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-L1-slug
+    pattern: "{t}/{k}={s}"
+    tokens: {t: *table, k: {values: [region, site]}, s: &slug {regex: "[a-z0-9][a-z0-9-]*|__HIVE_DEFAULT_PARTITION__"}}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a region or site partition at level 1 below a table folder: a lower-case slug, or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-L1-bucket
+    pattern: "{t}/{k}={n}"
+    tokens: {t: *table, k: {values: [bucket]}, n: &bucket {regex: "[0-9]+"}}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a numeric bucket partition at level 1 below a table folder: bucket=<integer>"
+    tuned_on: *tuned
+  - id: PG-L1-kv
+    pattern: "{t}/{k}={v}"
+    tokens: {t: *table, k: &key {regex: "(?!(?:dt|date|region|site|bucket)=)[a-z_][a-z0-9_]*"}, v: &value {regex: "[A-Za-z0-9_.%-]+"}}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "any other Hive-style partition at level 1 below a table folder: key=value, the key a lower-case identifier that is none of the typed keys"
+    tuned_on: *tuned
+  - id: PG-L2-alias
+    pattern: "{t}/{p1}/date{rest}"
+    tokens: {t: *table, p1: &segment {regex: "dt=(?:[0-9]{4}-[0-9]{2}-[0-9]{2}|__HIVE_DEFAULT_PARTITION__)|(?:region|site)=(?:[a-z0-9][a-z0-9-]*|__HIVE_DEFAULT_PARTITION__)|bucket=[0-9]+|(?!(?:dt|date|region|site|bucket)=)[a-z_][a-z0-9_]*=[A-Za-z0-9_.%-]+"}, rest: *never}
+    basis: convention
+    confidence: high
+    evidence: "non-canonical key spelling at level 2 below a table folder: date= is an alias of the canonical dt=; its token never matches, so every date... folder is reported misnamed (a convention of this profile, not a fault of the table)"
+    tuned_on: *tuned
+  - id: PG-L2-dt
+    pattern: "{t}/{p1}/{k}={d}"
+    tokens: {t: *table, p1: *segment, k: {values: [dt]}, d: *date}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a date partition at level 2 below a table folder: dt=YYYY-MM-DD (shape only), or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-L2-slug
+    pattern: "{t}/{p1}/{k}={s}"
+    tokens: {t: *table, p1: *segment, k: {values: [region, site]}, s: *slug}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a region or site partition at level 2 below a table folder: a lower-case slug, or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-L2-bucket
+    pattern: "{t}/{p1}/{k}={n}"
+    tokens: {t: *table, p1: *segment, k: {values: [bucket]}, n: *bucket}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a numeric bucket partition at level 2 below a table folder: bucket=<integer>"
+    tuned_on: *tuned
+  - id: PG-L2-kv
+    pattern: "{t}/{p1}/{k}={v}"
+    tokens: {t: *table, p1: *segment, k: *key, v: *value}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "any other Hive-style partition at level 2 below a table folder: key=value, the key a lower-case identifier that is none of the typed keys"
+    tuned_on: *tuned
+  - id: PG-L3-alias
+    pattern: "{t}/{p1}/{p2}/date{rest}"
+    tokens: {t: *table, p1: *segment, p2: *segment, rest: *never}
+    basis: convention
+    confidence: high
+    evidence: "non-canonical key spelling at level 3 below a table folder: date= is an alias of the canonical dt=; its token never matches, so every date... folder is reported misnamed (a convention of this profile, not a fault of the table)"
+    tuned_on: *tuned
+  - id: PG-L3-dt
+    pattern: "{t}/{p1}/{p2}/{k}={d}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: {values: [dt]}, d: *date}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a date partition at level 3 below a table folder: dt=YYYY-MM-DD (shape only), or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-L3-slug
+    pattern: "{t}/{p1}/{p2}/{k}={s}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: {values: [region, site]}, s: *slug}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a region or site partition at level 3 below a table folder: a lower-case slug, or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-L3-bucket
+    pattern: "{t}/{p1}/{p2}/{k}={n}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: {values: [bucket]}, n: *bucket}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a numeric bucket partition at level 3 below a table folder: bucket=<integer>"
+    tuned_on: *tuned
+  - id: PG-L3-kv
+    pattern: "{t}/{p1}/{p2}/{k}={v}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: *key, v: *value}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "any other Hive-style partition at level 3 below a table folder: key=value, the key a lower-case identifier that is none of the typed keys"
+    tuned_on: *tuned
+  - id: PG-D1-alias
+    pattern: "{t}/data/date{rest}"
+    tokens: {t: *table, rest: *never}
+    basis: convention
+    confidence: high
+    evidence: "non-canonical key spelling at level 1 below an Iceberg table's data/ folder: date= is an alias of the canonical dt=; its token never matches, so every date... folder is reported misnamed (a convention of this profile, not a fault of the table)"
+    tuned_on: *tuned
+  - id: PG-D1-dt
+    pattern: "{t}/data/{k}={d}"
+    tokens: {t: *table, k: {values: [dt]}, d: *date}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a date partition at level 1 below an Iceberg table's data/ folder: dt=YYYY-MM-DD (shape only), or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-D1-slug
+    pattern: "{t}/data/{k}={s}"
+    tokens: {t: *table, k: {values: [region, site]}, s: *slug}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a region or site partition at level 1 below an Iceberg table's data/ folder: a lower-case slug, or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-D1-bucket
+    pattern: "{t}/data/{k}={n}"
+    tokens: {t: *table, k: {values: [bucket]}, n: *bucket}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a numeric bucket partition at level 1 below an Iceberg table's data/ folder: bucket=<integer>"
+    tuned_on: *tuned
+  - id: PG-D1-kv
+    pattern: "{t}/data/{k}={v}"
+    tokens: {t: *table, k: *key, v: *value}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "any other Hive-style partition at level 1 below an Iceberg table's data/ folder: key=value, the key a lower-case identifier that is none of the typed keys"
+    tuned_on: *tuned
+  - id: PG-D2-alias
+    pattern: "{t}/data/{p1}/date{rest}"
+    tokens: {t: *table, p1: *segment, rest: *never}
+    basis: convention
+    confidence: high
+    evidence: "non-canonical key spelling at level 2 below an Iceberg table's data/ folder: date= is an alias of the canonical dt=; its token never matches, so every date... folder is reported misnamed (a convention of this profile, not a fault of the table)"
+    tuned_on: *tuned
+  - id: PG-D2-dt
+    pattern: "{t}/data/{p1}/{k}={d}"
+    tokens: {t: *table, p1: *segment, k: {values: [dt]}, d: *date}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a date partition at level 2 below an Iceberg table's data/ folder: dt=YYYY-MM-DD (shape only), or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-D2-slug
+    pattern: "{t}/data/{p1}/{k}={s}"
+    tokens: {t: *table, p1: *segment, k: {values: [region, site]}, s: *slug}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a region or site partition at level 2 below an Iceberg table's data/ folder: a lower-case slug, or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-D2-bucket
+    pattern: "{t}/data/{p1}/{k}={n}"
+    tokens: {t: *table, p1: *segment, k: {values: [bucket]}, n: *bucket}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a numeric bucket partition at level 2 below an Iceberg table's data/ folder: bucket=<integer>"
+    tuned_on: *tuned
+  - id: PG-D2-kv
+    pattern: "{t}/data/{p1}/{k}={v}"
+    tokens: {t: *table, p1: *segment, k: *key, v: *value}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "any other Hive-style partition at level 2 below an Iceberg table's data/ folder: key=value, the key a lower-case identifier that is none of the typed keys"
+    tuned_on: *tuned
+  - id: PG-D3-alias
+    pattern: "{t}/data/{p1}/{p2}/date{rest}"
+    tokens: {t: *table, p1: *segment, p2: *segment, rest: *never}
+    basis: convention
+    confidence: high
+    evidence: "non-canonical key spelling at level 3 below an Iceberg table's data/ folder: date= is an alias of the canonical dt=; its token never matches, so every date... folder is reported misnamed (a convention of this profile, not a fault of the table)"
+    tuned_on: *tuned
+  - id: PG-D3-dt
+    pattern: "{t}/data/{p1}/{p2}/{k}={d}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: {values: [dt]}, d: *date}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a date partition at level 3 below an Iceberg table's data/ folder: dt=YYYY-MM-DD (shape only), or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-D3-slug
+    pattern: "{t}/data/{p1}/{p2}/{k}={s}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: {values: [region, site]}, s: *slug}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a region or site partition at level 3 below an Iceberg table's data/ folder: a lower-case slug, or Hive's null partition value"
+    tuned_on: *tuned
+  - id: PG-D3-bucket
+    pattern: "{t}/data/{p1}/{p2}/{k}={n}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: {values: [bucket]}, n: *bucket}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "a numeric bucket partition at level 3 below an Iceberg table's data/ folder: bucket=<integer>"
+    tuned_on: *tuned
+  - id: PG-D3-kv
+    pattern: "{t}/data/{p1}/{p2}/{k}={v}"
+    tokens: {t: *table, p1: *segment, p2: *segment, k: *key, v: *value}
+    yields: partition
+    basis: convention
+    confidence: high
+    evidence: "any other Hive-style partition at level 3 below an Iceberg table's data/ folder: key=value, the key a lower-case identifier that is none of the typed keys"
+    tuned_on: *tuned
+allowed_only:
+  - id: AO-root
+    under: "."
+    dirs: [PG-table]
+    basis: convention
+    confidence: high
+    evidence: "the scanned root holds the tables only; a stray file or a folder that is not a table name is unexpected"
+    tuned_on: *tuned
+  - id: AO-table
+    under: [PG-table]
+    dirs: [PG-delta-log, PG-ice-meta, PG-ice-data, PG-L1-alias, PG-L1-dt, PG-L1-slug, PG-L1-bucket, PG-L1-kv]
+    files: [_SUCCESS]
+    not_checked: &data_files ["*.parquet", "*.orc", "*.avro", "_*", ".*"]
+    basis: convention
+    confidence: high
+    evidence: "a table holds its log (_delta_log/) or metadata/ and data/, its level-1 partitions, and, unpartitioned, its data files and markers (not checked)"
+    tuned_on: *tuned
+  - id: AO-ice-data
+    under: [PG-ice-data]
+    dirs: [PG-D1-alias, PG-D1-dt, PG-D1-slug, PG-D1-bucket, PG-D1-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "an Iceberg table's data/ holds its level-1 partitions (and, unpartitioned, its data files)"
+    tuned_on: *tuned
+  - id: AO-L1
+    under: [PG-L1-dt, PG-L1-slug, PG-L1-bucket, PG-L1-kv]
+    dirs: [PG-L2-alias, PG-L2-dt, PG-L2-slug, PG-L2-bucket, PG-L2-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "a level-1 partition holds the level-2 partitions and its data files and markers (not checked)"
+    tuned_on: *tuned
+  - id: AO-L2
+    under: [PG-L2-dt, PG-L2-slug, PG-L2-bucket, PG-L2-kv]
+    dirs: [PG-L3-alias, PG-L3-dt, PG-L3-slug, PG-L3-bucket, PG-L3-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "a level-2 partition holds the level-3 partitions and its data files and markers (not checked)"
+    tuned_on: *tuned
+  - id: AO-L3
+    under: [PG-L3-dt, PG-L3-slug, PG-L3-bucket, PG-L3-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "a level-3 partition holds data files and markers only: a fourth partition level is unexpected (this profile models one to three levels)"
+    tuned_on: *tuned
+  - id: AO-D1
+    under: [PG-D1-dt, PG-D1-slug, PG-D1-bucket, PG-D1-kv]
+    dirs: [PG-D2-alias, PG-D2-dt, PG-D2-slug, PG-D2-bucket, PG-D2-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "a level-1 partition holds the level-2 partitions and its data files and markers (not checked)"
+    tuned_on: *tuned
+  - id: AO-D2
+    under: [PG-D2-dt, PG-D2-slug, PG-D2-bucket, PG-D2-kv]
+    dirs: [PG-D3-alias, PG-D3-dt, PG-D3-slug, PG-D3-bucket, PG-D3-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "a level-2 partition holds the level-3 partitions and its data files and markers (not checked)"
+    tuned_on: *tuned
+  - id: AO-D3
+    under: [PG-D3-dt, PG-D3-slug, PG-D3-bucket, PG-D3-kv]
+    files: [_SUCCESS]
+    not_checked: *data_files
+    basis: convention
+    confidence: high
+    evidence: "a level-3 partition holds data files and markers only: a fourth partition level is unexpected (this profile models one to three levels)"
+    tuned_on: *tuned

@@ -10,6 +10,20 @@ Link properties filter are in the 6.3.10 notes.
 
 ## New
 
+- **Layout recognition moves into pyegeria** (`pyegeria.layout`; see docs/layout-recognition.md). From a list of file
+  names and sizes it says what the folders of a tree are (components, source, tests, documentation, generated,
+  vendored, copies), checks the tree against a layout profile, and compares two surveys (drift). It never calls Egeria
+  and opens no file beyond a short, closed list of manifests a profile asks for.
+  - Twelve layout profiles ship as package data. **The profile format is provisional**: each profile carries a
+    `schema_version`, and the format may change in a minor release, with a note here when it does.
+  - Your own profiles: `available_profiles(extra_dirs=())` lists the shipped profiles and those in your folders, each
+    with its reason when it does not load; `load_profile(name_or_path, profiles_dir=None, *, search_dirs=())` looks an
+    id up across them. An id that more than one file defines is refused, naming the files.
+  - New dependency: `pyyaml` (it was already installed through other packages; it is now declared).
+  - No console scripts. The modules run with `python -m pyegeria.layout.<module>`.
+  - The `bids-dataset` profile restates facts from the BIDS specification v1.11.2 (CC-BY-4.0); the attribution is in
+    `pyegeria/layout/SOURCES.md`.
+
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
   cutoff, the first release carrying it, and whether later lines' SNAPSHOTs carry it. `METHOD_NEEDS` says which
@@ -89,6 +103,11 @@ Link properties filter are in the 6.3.10 notes.
 
 
 ## Changed
+
+- **Layout templates: a numeric escape inside a character class is refused** (`[\1]`, `[\12]`). Python reads it as a
+  control character (`[\12]` matches a newline) and Java refuses it, so a template using one would be read differently
+  by Egeria's folder survey. Dr.Egeria's layout commands and `check_layout` now refuse it with words, like the other
+  patterns outside the shared subset.
 
 - **No built-in password or admin credential in the library, from this release** (PY-33, PY-35; 6.3.0 still had the
   demo-password fallback). `resolve_egeria_credentials` no longer

@@ -1,0 +1,226 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# cae-sweep 0.1.0: the layout of a CAE design-of-experiments campaign (F1 step 1). File-NAME conventions only: no file is opened, so
+# _campaign_manifest.json, _directory_schema.json and _dp_manifest.json are recognized by their names and never read.
+#
+# The scanned root is the folder that holds the campaigns. Each campaign=<id>/ is one component (kind simulation-campaign); each design point
+# dp=NNN_pressure=…_cup=…_fric=…/ is a part of it.
+#
+# Conformance (names only):
+#   * a campaign holds _campaign_manifest.json, _directory_schema.json, baseline/ and design points only (closed set);
+#   * baseline/ holds the CAD (.step) and mesh (.msh) files and materials/ (the material cards);
+#   * a design point has one of two variants, told apart by its entries (required ... when_absent):
+#       single attempt: _dp_manifest.json, input_deck.inp, solve.log and kpis.json (results.frd, history_force.csv and probes.parquet optional);
+#       multi attempt:  _dp_manifest.json and attempt=NN/ folders, each with input_deck.inp, solve.log and attempt_status.json
+#                       (results.frd, history_force.csv, probes.parquet and kpis.json optional; an abandoned design point has no kpis.json at all);
+#   * any other folder in a campaign whose name starts with "dp" is a MISNAMED design point (PG-dp-any); anything else unmatched is unexpected.
+#
+# Known limits:
+#   G3  a folder is a misnamed design point when its NAME starts with "dp" (names only, the recognizer's promise), whether or not it holds a
+#       _dp_manifest.json; a folder holding one under another name is "unexpected".
+#   Variants are not mutually exclusive: the closed set of a design point is the union of both variants, so a design point that mixes them
+#       (deck files beside attempt=NN/) is not reported.
+#   G2  (follow-up) allowed_only.files takes exact names only (or a BIDS name grammar), so the baseline CAD, mesh and material files are listed by
+#       exact name. Campaigns with other file names need globs in allowed_only.files, which is not built.
+schema_version: 1
+profile_id: cae-sweep
+version: 0.1.0
+status: proposed
+applies_to: any
+extends: [generic-relevance]
+roles: [component, source, config, docs, generated, runtime-output]
+relevance:
+  primary: [component]
+  supporting: [source, config, docs]
+  hidden: [generated, runtime-output]
+rules:
+  - id: R-cae-campaign
+    match: {has_file: _campaign_manifest.json}
+    assign: {role: component, kind: simulation-campaign}
+    grain: component
+    basis: manifest
+    confidence: high
+    evidence: "a folder that holds _campaign_manifest.json is the root of a CAE campaign; the manifest is recognized by its name only and never read"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: R-cae-design-point
+    match: {path_glob: "campaign=*/dp=*"}
+    assign: {role: component, kind: design-point}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "each dp=… folder of a campaign is one design point (one point of the parameter grid), a part of the campaign"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: R-cae-baseline
+    match: {path_glob: "campaign=*/baseline/**"}
+    assign: {role: source, kind: cad-mesh-material}
+    grain: subtree
+    basis: convention
+    confidence: high
+    evidence: "baseline/ holds the shared CAD geometry (.step), the mesh (.msh) and the material cards every design point of the campaign uses"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+path_grammar:
+  - id: PG-campaign
+    pattern: "campaign={cid}"
+    tokens: {cid: {regex: "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}}
+    yields: campaign
+    basis: convention
+    confidence: high
+    evidence: "a campaign folder is campaign=<id>, the id a year-month and a lower-case name (2026-11-qbd-v1)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: PG-baseline
+    pattern: "campaign={cid}/baseline"
+    tokens: {cid: {regex: "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}}
+    basis: convention
+    confidence: high
+    evidence: "a campaign's shared inputs are in its baseline/ folder"
+  - id: PG-materials
+    pattern: "campaign={cid}/baseline/materials"
+    tokens: {cid: {regex: "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}}
+    basis: convention
+    confidence: high
+    evidence: "the material cards are in baseline/materials/"
+  - id: PG-dp
+    pattern: "campaign={cid}/dp={n}_pressure={p}_cup={c}_fric={f}"
+    tokens: {cid: {regex: "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}, n: {regex: "[0-9]{3}"}, p: {regex: "[0-9]+(\\.[0-9]+)?"},
+             c: {regex: "[0-9]+(\\.[0-9]+)?"}, f: {regex: "[0-9]+(\\.[0-9]+)?"}}
+    yields: design-point
+    basis: convention
+    confidence: high
+    evidence: "a design point is dp=<3-digit number>_pressure=<MPa>_cup=<mm>_fric=<coefficient> (Hive-style key=value segments joined by _)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: PG-dp-any
+    pattern: "campaign={cid}/dp{rest}"
+    tokens: {cid: {regex: "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}, rest: {regex: "(?!)"}}
+    basis: convention
+    confidence: high
+    evidence: "catch-all: any other folder of a campaign whose name starts with dp is a misnamed design point; its token regex (?!) never matches, so every such name is reported misnamed (names only; see G3 above)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: PG-attempt
+    pattern: "campaign={cid}/dp={n}_pressure={p}_cup={c}_fric={f}/attempt={a}"
+    tokens: {cid: {regex: "[0-9]{4}-[0-9]{2}-[a-z0-9-]+"}, n: {regex: "[0-9]{3}"}, p: {regex: "[0-9]+(\\.[0-9]+)?"},
+             c: {regex: "[0-9]+(\\.[0-9]+)?"}, f: {regex: "[0-9]+(\\.[0-9]+)?"}, a: {regex: "[0-9]{2}"}}
+    basis: convention
+    confidence: high
+    evidence: "a design point that was retried or abandoned keeps each solver attempt in attempt=NN/ (two digits)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+allowed_only:
+  - id: AO-root
+    under: "."
+    dirs: [PG-campaign]
+    basis: convention
+    confidence: high
+    evidence: "the scanned root is the folder that holds the campaigns"
+  - id: AO-campaign
+    under: [PG-campaign]
+    dirs: [PG-baseline, PG-dp, PG-dp-any]
+    files: [_campaign_manifest.json, _directory_schema.json]
+    basis: convention
+    confidence: high
+    evidence: "a campaign holds its two sidecars, baseline/ and its design points; anything else (an ad-hoc copy of a design point, a stray file) is unexpected"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: AO-baseline
+    under: [PG-baseline]
+    dirs: [PG-materials]
+    files: [tablet_die_nominal.step, tablet_die_idealized.step, tablet_die_coarse.msh, tablet_die_fine.msh]
+    basis: convention
+    confidence: medium
+    evidence: "baseline/ holds the nominal and idealized CAD (.step), the coarse or fine mesh (.msh) and materials/ (exact names: G2, globs not built)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: AO-materials
+    under: [PG-materials]
+    files: [api_excipient_v1.yaml, api_excipient_v2.yaml]
+    basis: convention
+    confidence: medium
+    evidence: "materials/ holds the material cards, one per version (exact names: G2, globs not built)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: AO-dp
+    under: [PG-dp]
+    dirs: [PG-attempt]
+    files: [_dp_manifest.json, input_deck.inp, solve.log, kpis.json, results.frd, history_force.csv, probes.parquet]
+    basis: convention
+    confidence: high
+    evidence: "a design point holds its manifest and either its deck, log, KPIs and results or attempt=NN/ folders (the union of the two variants)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: AO-attempt
+    under: [PG-attempt]
+    files: [input_deck.inp, solve.log, attempt_status.json, results.frd, history_force.csv, probes.parquet, kpis.json]
+    basis: convention
+    confidence: high
+    evidence: "an attempt folder holds that attempt's deck, log and status, and its results and KPIs when it got that far"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+required:
+  - id: RQ-campaign-manifest
+    of: PG-campaign
+    path: _campaign_manifest.json
+    basis: convention
+    confidence: high
+    evidence: "every campaign holds _campaign_manifest.json (presence by name only, never read)"
+  - id: RQ-campaign-schema
+    of: PG-campaign
+    path: _directory_schema.json
+    basis: convention
+    confidence: high
+    evidence: "every campaign holds _directory_schema.json, the grammar it was written to (presence by name only, never read)"
+  - id: RQ-campaign-baseline
+    of: PG-campaign
+    path: baseline
+    basis: convention
+    confidence: high
+    evidence: "every campaign has a baseline/ folder with its shared inputs"
+  - id: RQ-dp-manifest
+    of: PG-dp
+    path: _dp_manifest.json
+    basis: convention
+    confidence: high
+    evidence: "every design point holds _dp_manifest.json, whichever variant it is"
+  - id: RQ-dp-deck
+    of: PG-dp
+    path: input_deck.inp
+    when_absent: "attempt=*"
+    basis: convention
+    confidence: high
+    evidence: "a single-attempt design point (one with no attempt=NN/ folder) holds its input deck input_deck.inp"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: RQ-dp-log
+    of: PG-dp
+    path: solve.log
+    when_absent: "attempt=*"
+    basis: convention
+    confidence: high
+    evidence: "a single-attempt design point holds its solver log solve.log"
+  - id: RQ-dp-kpis
+    of: PG-dp
+    path: kpis.json
+    when_absent: "attempt=*"
+    basis: convention
+    confidence: high
+    evidence: "a single-attempt design point holds its KPI summary kpis.json (a converged run that lost its KPIs is a missing required node)"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: RQ-attempt-deck
+    of: PG-attempt
+    path: input_deck.inp
+    basis: convention
+    confidence: high
+    evidence: "every attempt holds the deck it ran"
+  - id: RQ-attempt-log
+    of: PG-attempt
+    path: solve.log
+    basis: convention
+    confidence: high
+    evidence: "every attempt holds its solver log"
+  - id: RQ-attempt-status
+    of: PG-attempt
+    path: attempt_status.json
+    basis: convention
+    confidence: high
+    evidence: "every attempt holds attempt_status.json (presence by name only, never read)"
+states:
+  - id: ST-multi-attempt
+    of: PG-dp
+    name: multi-attempt
+    absent: input_deck.inp
+    basis: convention
+    confidence: medium
+    evidence: "a design point without its own input_deck.inp keeps its runs in attempt=NN/ (retried or abandoned): a state, counted, never a finding"
+    tuned_on: ["generated (synthetic CAE campaigns)"]
