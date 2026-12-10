@@ -423,6 +423,144 @@ def _layout_answers():
     }
 
 
+# --- Linking an existing segment (link_path_segment) ------------------------------------------------------------
+
+SEG = "0b6f2a1c-5d3e-4f70-9a81-2c4d6e8f0a1b"            # the segment in related_path_segments.json
+PARENT_SEG = "5e4d3c2b-1a09-4f8e-8d7c-6b5a49382716"
+
+
+def _found(guid, type_name):
+    return {"class": "OpenMetadataRootElementResponse", "relatedHTTPCode": 200,
+            "element": _element(guid, type_name, supers=("SchemaAttribute",) if type_name == n.PATH_SEGMENT_ATTRIBUTE else ())}
+
+
+def _link_answers(parent_is_schema_type, linked, other_parent=None):
+    """The parent and the segment as Schema Maker retrieves them, and the segment's own parents as Classification
+    Explorer answers (from end 2 of each relationship). `linked` answers with the real-shape
+    related_path_segments.json, its element turned into the given parent; `other_parent` adds a second parent."""
+    import copy
+    parent = ST if parent_is_schema_type else PARENT_SEG
+    relationship = n.ATTRIBUTE_FOR_SCHEMA if parent_is_schema_type else n.NESTED_SCHEMA_ATTRIBUTE
+    answers = {_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=SEG): _found(SEG, n.PATH_SEGMENT_ATTRIBUTE)}
+    if parent_is_schema_type:
+        answers[_url(n.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=ST)] = _found(ST, n.DIRECTORY_SCHEMA_TYPE)
+    else:
+        answers[_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=PARENT_SEG)] = _found(PARENT_SEG, n.PATH_SEGMENT_ATTRIBUTE)
+    parents = {n.ATTRIBUTE_FOR_SCHEMA: [], n.NESTED_SCHEMA_ATTRIBUTE: []}
+    if linked:
+        answer = copy.deepcopy(_sample("related_path_segments"))["elements"][0]
+        answer["elementHeader"]["guid"] = parent
+        parents[relationship].append(answer)
+    if other_parent is not None:
+        parents[other_parent[1]].append(_element(other_parent[0], n.PATH_SEGMENT_ATTRIBUTE, 1))
+    for rel, elements in parents.items():
+        answers[_related(SEG, rel, 2)] = ({"class": "OpenMetadataRootElementsResponse", "relatedHTTPCode": 200,
+                                           "elements": elements} if elements else PyegeriaNotFoundException(None))
+    return answers
+
+
+def _attaches(calls):
+    return [c for c in calls if c["url"].endswith("/attach")]
+
+
+def test_the_related_segments_fixture_reads_as_a_linked_segment():
+    element = _sample("related_path_segments")["elements"][0]
+    assert dl.element_guid(element) == SEG and dl.is_type(element, n.PATH_SEGMENT_ATTRIBUTE)
+    assert dl.relationship_properties(element)["position"] == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("parent_is_schema_type, template, guids", [
+    (True, n.ATTRIBUTE_FOR_SCHEMA_ATTACH, {"schemaTypeGUID": ST}),
+    (False, n.NESTED_SCHEMA_ATTRIBUTE_ATTACH, {"schemaAttributeGUID": PARENT_SEG}),
+], ids=["top-level", "nested"])
+async def test_an_unlinked_segment_is_linked_as_create_links_it(parent_is_schema_type, template, guids, monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, _link_answers(parent_is_schema_type, linked=False))
+    parent = ST if parent_is_schema_type else PARENT_SEG
+
+    assert await client._async_link_path_segment(parent, SEG, 2, parent_is_schema_type=parent_is_schema_type) is True
+
+    link_class = n.ATTRIBUTE_FOR_SCHEMA_PROPERTIES if parent_is_schema_type else n.NESTED_SCHEMA_ATTRIBUTE_PROPERTIES
+    assert [(c["url"], c["body"]) for c in _attaches(calls)] == [
+        (_url(template, nestedSchemaAttributeGUID=SEG, **guids),
+         {"class": "NewRelationshipRequestBody", "properties": {"class": link_class, "position": 2}})]
+    assert not any(c["url"].endswith("/detach") for c in calls)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("other", [("elsewhere-1", n.NESTED_SCHEMA_ATTRIBUTE), (ST, n.NESTED_SCHEMA_ATTRIBUTE),
+                                   ("st-other", n.ATTRIBUTE_FOR_SCHEMA)], ids=["other-segment", "same-guid-other-link", "other-schema-type"])
+@pytest.mark.parametrize("linked", [False, True], ids=["not-here", "also-here"])
+async def test_a_segment_under_another_parent_is_refused_and_nothing_is_written(other, linked, monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, _link_answers(True, linked=linked, other_parent=other))
+
+    with pytest.raises(PyegeriaException) as raised:
+        await client._async_link_path_segment(ST, SEG, 1, parent_is_schema_type=True)
+
+    assert _attaches(calls) == []
+    assert "one parent" in str(raised.value) and other[0] in str(raised.value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("given", [SEG, f"PathSegmentAttribute-{SEG}", SEG.upper()], ids=["plain", "typed", "upper"])
+async def test_a_segment_already_linked_is_left_as_it_is(given, monkeypatch):
+    calls: list = []
+    answers = _link_answers(True, linked=True)
+    answers[_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=given)] = _found(given, n.PATH_SEGMENT_ATTRIBUTE)
+    for rel in (n.ATTRIBUTE_FOR_SCHEMA, n.NESTED_SCHEMA_ATTRIBUTE):
+        answers[_related(given, rel, 2)] = answers[_related(SEG, rel, 2)]
+    client = _client(SchemaMaker, calls, monkeypatch, answers)
+
+    assert await client._async_link_path_segment(ST, given, 5, parent_is_schema_type=True) is False
+    assert _attaches(calls) == [] and not any(c["url"].endswith("/detach") for c in calls)
+
+
+def test_the_sync_call_links_and_answers_as_the_async_one(monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, _link_answers(True, linked=False))
+
+    assert client.link_path_segment(ST, SEG, 1, parent_is_schema_type=True) is True
+    assert len(_attaches(calls)) == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("parent, segment, position, words", [
+    (ST, SEG, 0, "position"),
+    ("  ", SEG, 1, "parent_guid"),
+    (ST, None, 1, "segment_guid"),
+    (SEG, f"PathSegmentAttribute-{SEG}", 1, "under itself"),
+], ids=["position-0", "blank-parent", "no-segment", "itself"])
+async def test_a_bad_link_is_refused_before_anything_is_sent(parent, segment, position, words, monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch)
+
+    with pytest.raises(PyegeriaException) as raised:
+        await client._async_link_path_segment(parent, segment, position, parent_is_schema_type=True)
+
+    assert calls == []
+    assert words in str(raised.value)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("change, words", [
+    ({_url(n.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=ST): PyegeriaNotFoundException(None)}, "parent"),
+    ({_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=SEG): PyegeriaNotFoundException(None)}, "not found"),
+    ({_url(n.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=ST): _found(ST, "TabularSchemaType")}, "TabularSchemaType"),
+    ({_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=SEG): _found(SEG, "SchemaAttribute")}, "not a PathSegmentAttribute"),
+], ids=["no-parent", "no-segment", "parent-wrong-type", "segment-wrong-type"])
+async def test_a_missing_or_wrong_element_is_refused_and_nothing_is_written(change, words, monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, {**_link_answers(True, linked=False), **change})
+
+    with pytest.raises(PyegeriaException) as raised:
+        await client._async_link_path_segment(ST, SEG, 1, parent_is_schema_type=True)
+
+    assert _attaches(calls) == []
+    assert words in str(raised.value)
+
+
 @pytest.mark.asyncio
 async def test_a_layout_reads_back_in_the_surveys_order_as_a_plain_dict(monkeypatch):
     calls: list = []
