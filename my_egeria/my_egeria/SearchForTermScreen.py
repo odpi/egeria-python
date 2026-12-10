@@ -12,7 +12,7 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal
 from textual.screen import ModalScreen
-from textual.widgets import Header, Footer, Static, Input, Placeholder, Button, Markdown
+from textual.widgets import Header, Footer, Static, Input, Button, Markdown
 from pyegeria import load_app_config, settings, PyegeriaException, exec_report_spec
 from paging_support import none_words, report_empty_words, report_end_complete
 from profile_utils import set_screen_heading
@@ -54,7 +54,7 @@ class SearchForTermScreen(ModalScreen):
         set_screen_heading(self, "Search for Term")
 
     def compose(self) -> ComposeResult:
-        """Build the search input and button alongside a result area that starts as a placeholder."""
+        """Build the search input and button alongside a result area that starts with a short hint."""
         yield Header(show_clock=True)
         yield (Horizontal
             (
@@ -68,7 +68,7 @@ class SearchForTermScreen(ModalScreen):
             ScrollableContainer
                 (
             Static("Result:", id="search_for_term_result_header"),
-            Placeholder(id="search_term_result"),
+            Static("[dim]Key in a term and press return, or Search[/dim]", id="search_term_result"),
             id="search_term_result_container"
                 )))
         yield Footer()
@@ -89,10 +89,11 @@ class SearchForTermScreen(ModalScreen):
         self.search_term = event.value
         # self.log(f"Search term input changed: {self.search_term}")
 
+    @on(Input.Submitted, "#search_term_input")
     @on(Button.Pressed, "#search_term_btn")
     async def handle_search_term(self) -> None:
         # self.log("User requested search term")
-        """Search button pressed: run the search and replace the result area with the markdown it returns.
+        """Return in the search input, or the Search button: run the search and replace the result area with the markdown it returns.
 
         With no search term, shows a "No Content Found" heading instead.
         """

@@ -372,8 +372,8 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         """Parse raw profile structure and extract individual elements."""
         self.user_profile_struct = profile_struct
         # clear the target data structures.
-        self.my_blogs_data = [{}]
-        self.my_journal_data = [{}]
+        self.my_blogs_data = []
+        self.my_journal_data = []
 
         # strip out the individual profile elements
         self.user_profile = self.user_profile_struct[0]
@@ -673,16 +673,16 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         self.teams_table.loading = False
         for b in self.blogs if isinstance(self.blogs, list) else []:
             self.blogs_table.add_row(
-                str(b.get("qualifiedName", "")),
-                str(b.get("time", "")),
+                str(b.get("title") or b.get("displayName") or b.get("qualifiedName", "")),
+                str(b.get("time", ""))[:16].replace("T", " "),
                 str(b.get("text", "")),
                 str(b.get("GUID", "")),
             )
         self.blogs_table.loading = False
         for j in self.journal if isinstance(self.journal, list) else []:
             self.journal_table.add_row(
-                str(j.get("qualifiedName", "")),
-                str(j.get("time", "")),
+                str(j.get("title") or j.get("displayName") or j.get("qualifiedName", "")),
+                str(j.get("time", ""))[:16].replace("T", " "),
                 str(j.get("text", "")),
                 str(j.get("GUID", j.get("guid", ""))),
             )
