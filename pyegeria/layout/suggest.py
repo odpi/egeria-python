@@ -14,7 +14,9 @@ Signals (each in [0, 1]; a signal a profile cannot have is None and is left out 
                   docusaurus.config.{js,ts,mjs,cjs} are ONE item, found if any is present), one manifest reader (the exact file names
                   manifests.ALLOWED_FILES maps it to) or one literal required path. Each item weighs 1 / (the number of shipped profiles listing any of
                   its names), so a name only one profile uses (_campaign_manifest.json, sweep.yaml, mkdocs.yml) counts more than package.json.
-                  manifest = found-item weights / all item weights.
+                  manifest = found-item weights / all item weights. An item from a rule with a path_glob is found only in a folder that glob
+                  matches (worktree-copies' .git FILE only inside a top-level wt-*/ws-* folder, never at the tree's own root); an item any
+                  source lists without a glob is found anywhere.
   grammar     S2  Only for profiles with path_grammar: (share of the tree's directories, down to the deepest pattern's depth, that match a pattern
                   exactly + share of required items satisfied) / 2, or the first share alone when the profile has no evaluable required item.
                   The tree's root is the list's root (choosing another scan root is RE's step).
@@ -141,6 +143,38 @@ def manifest_items(profile) -> list:
     return sorted(set(items), key=lambda s: sorted(s))
 
 
+def manifest_item_where(profile) -> dict:
+    """{item: the compiled path globs of the folder the item's names must sit in, or None for anywhere}. An item from a rule
+    with a `path_glob` counts only where that rule can match (a `.git` FILE counts for worktree-copies only inside a
+    top-level wt-* or ws-* folder, never at the tree's own root); an item that any source lists without a glob counts
+    anywhere, as before."""
+    where: dict = {}
+    for r in profile.rules:
+        for s in (r.has_files, r.has_entries):
+            if not s:
+                continue
+            it = frozenset(s)
+            globs = tuple(r.globs) or None
+            if it in where and (where[it] is None or globs is None):
+                where[it] = None
+            elif it in where:
+                where[it] = where[it] + globs
+            else:
+                where[it] = globs
+    for it in manifest_items(profile):
+        where.setdefault(it, None)            # readers and required literals: anywhere
+    for rq in profile.required:
+        lit = rq.file if rq.file is not None else rq.path
+        if lit and "{" not in lit:
+            where[frozenset({lit.rsplit("/", 1)[-1]})] = None
+    if profile.manifest_reading is not None:
+        for reader in profile.manifest_reading.readers:
+            names = frozenset(n for n, rs in mf.ALLOWED_FILES.items() if reader in rs)
+            if names:
+                where[names] = None
+    return where
+
+
 def chain_ids(profile) -> set:
     return {pid for pid, _ in profile.composed_of} - {profile.profile_id}
 
@@ -163,12 +197,23 @@ def building_blocks(loaded: dict, items: dict) -> list:
 
 
 # ---- signals ----------------------------------------------------------------------------------------------------------------------------------
-def s_manifest(items, tree, weight_of):
+def _present(tree, n: str, globs) -> bool:
+    """Is the name `n` in the tree, in a folder the globs allow (anywhere when `globs` is None)?"""
+    dirs = tree.names.get(n)
+    if not dirs:
+        return False
+    return globs is None or any(g.match(d) for d in dirs for g in globs)
+
+
+def s_manifest(items, tree, weight_of, where=None):
+    """S1. `where` ({item: globs or None}, manifest_item_where): an item counts only in a folder its rule can match."""
     if not items:
         return None, []
+    where = where or {}
     total = sum(weight_of[it] for it in items)
-    found = [it for it in items if any(n in tree.names for n in it)]
-    return round(sum(weight_of[it] for it in found) / total, 4), sorted({n for it in found for n in it if n in tree.names})      # V4: a set
+    hits = {it: sorted(n for n in it if _present(tree, n, where.get(it))) for it in items}
+    found = [it for it in items if hits[it]]
+    return round(sum(weight_of[it] for it in found) / total, 4), sorted({n for it in found for n in hits[it]})      # V4: a set
 
 
 def s_grammar(profile, tree, sample_stride):
@@ -386,7 +431,7 @@ def suggest(pathlist: Path, profiles_dir: Path | None = None, top: int = 3, prof
             rows.append({"profile_id": pid, "version": p.version, "score": EPSILON, "signals": {"generic": True},
                          "reasons": ["the generic fallback: hides build output, vendored and runtime files in any tree"]})
             continue
-        m, found = s_manifest(items[pid], tree, weight_of)
+        m, found = s_manifest(items[pid], tree, weight_of, manifest_item_where(p))
         g, gdet = s_grammar(p, tree, stride)
         a, areason = s_applies(p, tree, code_names)
         sig = {"manifest": m, "grammar": g, "applies_to": a}
