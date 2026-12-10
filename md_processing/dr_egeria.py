@@ -926,6 +926,18 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
     console.print("\n")
     console.print(summary_table)
     console.print("\n")
+    if directive == "process":
+        # Per-command outcome, so a re-run reads as "unchanged" rather than as silence. Commands whose
+        # processor doesn't tell created/updated/unchanged apart are counted as such, never as unchanged.
+        succeeded = [r for r in results if r.get("is_command", True) and r.get("verb") != "Provenance"
+                     and r.get("status") == "success"]
+        if succeeded:
+            counts = {k: sum(1 for r in succeeded if r.get("outcome") == k) for k in ("created", "updated", "unchanged")}
+            unsaid = len(succeeded) - sum(counts.values())
+            line = f"Outcome: {counts['created']} created, {counts['updated']} updated, {counts['unchanged']} unchanged"
+            if unsaid:
+                line += f"; {unsaid} succeeded without saying which"
+            console.print(line + "\n")
     if directive == "process" and updated:
         # Re-assemble the file (using joined outputs)
         content_to_write = "\n".join(final_output)

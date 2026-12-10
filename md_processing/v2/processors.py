@@ -1475,6 +1475,7 @@ class AsyncBaseCommandProcessor(ABC):
                 update_element_dictionary(qn, {"guid": guid, "display_name": d_name})
 
             if guid and self.command.verb in ["Create", "Define", "Register", "Add", "Update", "Modify", "Upsert"]:
+                related_before = len(self.related_results)
                 if self.parsed_output.get("local_only"):
                     # Written to a local store only (e.g. a Dashboard Sheet with no Egeria connection):
                     # `guid` is not an Egeria GUID, so nothing is synced to Egeria.
@@ -1486,6 +1487,9 @@ class AsyncBaseCommandProcessor(ABC):
                     await self._sync_referenceable_classifications(guid, attributes)
                     await self._sync_search_keywords(guid, attributes)
                     await self._sync_referenceable_extras(guid, attributes)
+                # A processor that found nothing to change can't speak for these syncs: each says what it did.
+                if self.parsed_output.get("outcome") == "unchanged" and len(self.related_results) > related_before:
+                    self.parsed_output["outcome"] = "updated"
 
         deferred = bool(self.parsed_output.get("deferred")) and not self.context.get("final_round")
 
@@ -1515,6 +1519,8 @@ class AsyncBaseCommandProcessor(ABC):
             message = f"Deferred {self.command.verb} {self.command.object_type}: waiting on forward reference(s) to resolve"
         else:
             message = f"Executed {self.command.verb} {self.command.object_type}" + (f" (GUID: {guid})" if guid else "")
+            if self.parsed_output.get("outcome") == "unchanged":
+                message += " | unchanged: Egeria already held these values, so nothing was written"
             if not guid and self.command.verb == "Create" and not self.parsed_output.get("local_only"):
                 # A summary row must never claim a create it can't name (F-A 7).
                 message += " | no element GUID was returned, so the created element can't be named"
@@ -1542,6 +1548,9 @@ class AsyncBaseCommandProcessor(ABC):
             "guid": guid,
             "qualified_name": self.parsed_output.get("qualified_name"),
             "found": self.parsed_output.get("exists", False),
+            # created / updated / unchanged, from processors that tell them apart (Glossary Term so far);
+            # None means the processor didn't say, never "unchanged".
+            "outcome": self.parsed_output.get("outcome"),
             "warnings": self.parsed_output.get("warnings", [])
         }
 
@@ -1712,9 +1721,11 @@ class AsyncBaseCommandProcessor(ABC):
                 q_name = f"{q_name}::{version_identifier}"
             return q_name
 
-    async def render_result_markdown(self, guid: str) -> str:
+    async def render_result_markdown(self, guid: str, element: Optional[Dict[str, Any]] = None) -> str:
         """
         Fetch the element by GUID and render it into markdown using the appropriate report_spec.
+        `element`, when given, is rendered instead of fetching: for a command that wrote nothing, its
+        as-is fetch is still current.
         """
         if not guid:
             return self.command.raw_block
@@ -1730,7 +1741,8 @@ class AsyncBaseCommandProcessor(ABC):
         
         # 2. Fetch the element dictionary
         try:
-            element = await self.fetch_element(guid)
+            if not isinstance(element, dict):
+                element = await self.fetch_element(guid)
             if not element or isinstance(element, str):
                 logger.warning(f"Could not fetch element {guid} for rendering.")
                 self.parsed_output["render_failed"] = True  # the write happened; only the read-back did not
