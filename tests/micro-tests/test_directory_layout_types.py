@@ -434,19 +434,28 @@ def _found(guid, type_name):
             "element": _element(guid, type_name, supers=("SchemaAttribute",) if type_name == n.PATH_SEGMENT_ATTRIBUTE else ())}
 
 
-def _link_answers(parent_is_schema_type, linked):
-    """The parent and the segment as Schema Maker retrieves them, and the parent's segments as Classification
-    Explorer answers (the real-shape related_path_segments.json when the segment is already linked)."""
+def _link_answers(parent_is_schema_type, linked, other_parent=None):
+    """The parent and the segment as Schema Maker retrieves them, and the segment's own parents as Classification
+    Explorer answers (from end 2 of each relationship). `linked` answers with the real-shape
+    related_path_segments.json, its element turned into the given parent; `other_parent` adds a second parent."""
+    import copy
     parent = ST if parent_is_schema_type else PARENT_SEG
+    relationship = n.ATTRIBUTE_FOR_SCHEMA if parent_is_schema_type else n.NESTED_SCHEMA_ATTRIBUTE
     answers = {_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=SEG): _found(SEG, n.PATH_SEGMENT_ATTRIBUTE)}
     if parent_is_schema_type:
         answers[_url(n.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=ST)] = _found(ST, n.DIRECTORY_SCHEMA_TYPE)
-        relationship = n.ATTRIBUTE_FOR_SCHEMA
     else:
         answers[_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=PARENT_SEG)] = _found(PARENT_SEG, n.PATH_SEGMENT_ATTRIBUTE)
-        relationship = n.NESTED_SCHEMA_ATTRIBUTE
-    answers[_related(parent, relationship)] = (_sample("related_path_segments") if linked
-                                               else PyegeriaNotFoundException(None))
+    parents = {n.ATTRIBUTE_FOR_SCHEMA: [], n.NESTED_SCHEMA_ATTRIBUTE: []}
+    if linked:
+        answer = copy.deepcopy(_sample("related_path_segments"))["elements"][0]
+        answer["elementHeader"]["guid"] = parent
+        parents[relationship].append(answer)
+    if other_parent is not None:
+        parents[other_parent[1]].append(_element(other_parent[0], n.PATH_SEGMENT_ATTRIBUTE, 1))
+    for rel, elements in parents.items():
+        answers[_related(SEG, rel, 2)] = ({"class": "OpenMetadataRootElementsResponse", "relatedHTTPCode": 200,
+                                           "elements": elements} if elements else PyegeriaNotFoundException(None))
     return answers
 
 
@@ -480,11 +489,28 @@ async def test_an_unlinked_segment_is_linked_as_create_links_it(parent_is_schema
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("other", [("elsewhere-1", n.NESTED_SCHEMA_ATTRIBUTE), (ST, n.NESTED_SCHEMA_ATTRIBUTE),
+                                   ("st-other", n.ATTRIBUTE_FOR_SCHEMA)], ids=["other-segment", "same-guid-other-link", "other-schema-type"])
+@pytest.mark.parametrize("linked", [False, True], ids=["not-here", "also-here"])
+async def test_a_segment_under_another_parent_is_refused_and_nothing_is_written(other, linked, monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, _link_answers(True, linked=linked, other_parent=other))
+
+    with pytest.raises(PyegeriaException) as raised:
+        await client._async_link_path_segment(ST, SEG, 1, parent_is_schema_type=True)
+
+    assert _attaches(calls) == []
+    assert "one parent" in str(raised.value) and other[0] in str(raised.value)
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("given", [SEG, f"PathSegmentAttribute-{SEG}", SEG.upper()], ids=["plain", "typed", "upper"])
 async def test_a_segment_already_linked_is_left_as_it_is(given, monkeypatch):
     calls: list = []
     answers = _link_answers(True, linked=True)
     answers[_url(n.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=given)] = _found(given, n.PATH_SEGMENT_ATTRIBUTE)
+    for rel in (n.ATTRIBUTE_FOR_SCHEMA, n.NESTED_SCHEMA_ATTRIBUTE):
+        answers[_related(given, rel, 2)] = answers[_related(SEG, rel, 2)]
     client = _client(SchemaMaker, calls, monkeypatch, answers)
 
     assert await client._async_link_path_segment(ST, given, 5, parent_is_schema_type=True) is False

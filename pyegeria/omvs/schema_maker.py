@@ -1629,7 +1629,11 @@ class SchemaMaker(ServerClient):
         segment that was created but never linked (`create_path_segment` reports that case and leaves the segment).
 
         Once only: if the segment is already linked to this parent by that relationship, nothing is sent and the
-        existing link keeps its position (move it with `set_segment_position`).
+        existing link keeps its position (move it with `set_segment_position`). A segment already linked to ANOTHER
+        parent (by AttributeForSchema or NestedSchemaAttribute) is refused: a segment has one parent in a layout.
+
+        The check and the link are two requests, not one atomic step: two callers linking the same segment at the
+        same time can both find it unlinked. The caller serialises its own calls (one writer per layout).
 
         Parameters
         ----------
@@ -1652,7 +1656,8 @@ class SchemaMaker(ServerClient):
         PyegeriaInvalidParameterException
             Refused before anything is written: no layout types on the platform; a position below 1; a blank GUID
             or the same GUID twice; a parent or segment that Egeria does not have, or that is not of the type the
-            link needs (a DirectorySchemaType or a PathSegmentAttribute parent, a PathSegmentAttribute segment).
+            link needs (a DirectorySchemaType or a PathSegmentAttribute parent, a PathSegmentAttribute segment); a
+            segment already linked under another parent.
         PyegeriaAPIException
             Raised by the server when an issue arises in processing a valid request.
         """
@@ -1681,8 +1686,18 @@ class SchemaMaker(ServerClient):
             if not dl.is_type(element, wanted):
                 refuse(method, f"{method}: the {role} {guid} is a {dl.element_type(element) or 'element of no type'}, "
                                f"not a {wanted}.")
-        linked = await dl.async_related(self, parent_guid, relationship)
-        if any(_plain_guid(dl.element_guid(e) or "") == _plain_guid(segment_guid) for e in linked):
+        here, elsewhere = False, []                # the segment's own parent links: end 1 of either relationship
+        for rel in (layout.ATTRIBUTE_FOR_SCHEMA, layout.NESTED_SCHEMA_ATTRIBUTE):
+            for parent in await dl.async_related(self, segment_guid, rel, start_at_end=2):
+                same = rel == relationship and _plain_guid(dl.element_guid(parent) or "") == _plain_guid(parent_guid)
+                if same:
+                    here = True
+                else:
+                    elsewhere.append(f"{dl.element_guid(parent)} ({rel})")
+        if elsewhere:
+            refuse(method, f"{method}: segment {segment_guid} is already linked under {', '.join(elsewhere)}; a "
+                           f"segment has one parent. Nothing was sent.")
+        if here:
             logger.info(f"{method}: segment {segment_guid} is already linked to {parent_guid} by {relationship}; "
                         f"nothing was sent.")
             return False
