@@ -127,7 +127,10 @@ print(drift.headline(change))
 configuration change, not finding drift.
 
 `pyegeria.layout.suggest.suggest` ranks the shipped profiles for a path list by named signals (manifests found, how
-much of the tree a profile's grammar explains, and what the profile applies to).
+much of the tree a profile's grammar explains, and what the profile applies to). With `search_dirs=[...]` it also ranks
+the profiles in those folders beside the shipped ones, including one that extends a shipped profile. Each row then says
+its `source` ("shipped" or "user"), and a file that does not load is listed under `not_loaded` with its reason. The
+shipped profiles' scores do not change when a folder is added.
 
 ## From the command line
 
@@ -137,6 +140,7 @@ No console scripts are installed. The modules can be run with `python -m`:
 python -m pyegeria.layout.recognize PATHLIST --out OUTDIR --profile code-repo-conventions
 python -m pyegeria.layout.findings OUTDIR
 python -m pyegeria.layout.drift OLD_OUTDIR NEW_OUTDIR
+python -m pyegeria.layout.suggest PATHLIST --search-dir MY_PROFILES
 python -m pyegeria.layout.paths ROOT OUT.tsv
 ```
 

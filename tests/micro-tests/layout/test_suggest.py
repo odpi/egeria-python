@@ -258,3 +258,84 @@ def test_composition_alias_is_identical(tmp_path):
     for paths in (CODE + ["mkdocs.yml"], CODE):
         res = sg.suggest(write(tmp_path, paths), PROFILES)
         assert res["suggested_composition"] == res["composition"]
+
+
+# ---- profiles of one's own (search_dirs) ------------------------------------------------------------------------------------------------------
+SAMPLE_OWN = Path(__file__).resolve().parent / "samples" / "user-preferences-example.yaml"
+
+
+def own_profile(folder, pid, extends="code-repo-conventions"):
+    """A valid profile of one's own: the shipped sample under a new id, extending `extends`."""
+    text = SAMPLE_OWN.read_text(encoding="utf-8").replace("profile_id: user-preferences-example", f"profile_id: {pid}")
+    text = text.replace("extends: [code-repo-conventions]", f"extends: [{extends}]")
+    (folder / f"{pid}.yaml").write_text(text, encoding="utf-8")
+    return folder / f"{pid}.yaml"
+
+
+def test_a_profile_of_ones_own_that_extends_a_shipped_one_is_ranked_beside_it(tmp_path):
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    own_profile(mine, "my-conventions")
+    tree = write(tmp_path, CODE)
+    res = sg.suggest(tree, search_dirs=[mine])
+    r = by_id(res)
+    assert r["my-conventions"]["source"] == "user" and r["code-repo-conventions"]["source"] == "shipped"
+    assert r["my-conventions"]["score"] == r["code-repo-conventions"]["score"] > sg.EPSILON
+    ranked = [x["profile_id"] for x in res["suggestions"]]
+    assert ranked.index("my-conventions") < ranked.index("code-repo-conventions"), "an extender that ties its parent ranks above it"
+    assert res["not_loaded"] == [] and res["search_dirs"] == [str(mine)]
+
+
+def test_a_folder_of_ones_own_never_moves_a_shipped_profiles_score(tmp_path):
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    own_profile(mine, "my-conventions")
+    tree = write(tmp_path, CODE + ["package.json", "docs/mkdocs.yml"])
+    alone, beside = by_id(sg.suggest(tree)), by_id(sg.suggest(tree, search_dirs=[mine]))
+    for pid, row in alone.items():
+        assert beside[pid]["score"] == row["score"] and beside[pid]["signals"] == row["signals"], pid
+    assert [b["profile_id"] for b in sg.suggest(tree, search_dirs=[mine])["building_blocks"]] == \
+        [b["profile_id"] for b in sg.suggest(tree)["building_blocks"]]
+
+
+def test_without_search_dirs_the_result_is_unchanged(tmp_path):
+    tree = write(tmp_path, CODE)
+    a, b = sg.suggest(tree), sg.suggest(tree, PROFILES)
+    assert sg.dumps(a) == sg.dumps(b)
+    assert "not_loaded" not in a and "search_dirs" not in a and all("source" not in r for r in a["suggestions"])
+
+
+def test_a_profile_that_does_not_load_is_listed_with_its_reason_not_dropped(tmp_path):
+    import shutil
+
+    from pyegeria.layout.profiles import SHIPPED_DIR
+
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    (mine / "broken.yaml").write_text("profile_id: broken\nversion: 0.1.0\n", encoding="utf-8")
+    shutil.copy(SHIPPED_DIR / "worktree-copies.yaml", mine / "worktree-copies.yaml")
+    res = sg.suggest(write(tmp_path, CODE), search_dirs=[mine])
+    gone = {x["profile_id"]: x for x in res["not_loaded"]}
+    assert set(gone) == {"broken", "worktree-copies"} and all(x["source"] == "user" and x["error"] for x in gone.values())
+    assert by_id(res)["worktree-copies"]["source"] == "shipped", "the shipped profile is still ranked"
+    assert "broken" not in by_id(res)
+
+
+def test_profiles_dir_and_search_dirs_together_are_refused(tmp_path):
+    from pyegeria.layout.profiles import ProfileError
+
+    with pytest.raises(ProfileError, match="not both"):
+        sg.suggest(write(tmp_path, CODE), tmp_path, search_dirs=[tmp_path])
+
+
+def test_the_command_line_takes_search_dirs(tmp_path, capsys):
+    mine = tmp_path / "mine"
+    mine.mkdir()
+    own_profile(mine, "my-conventions")
+    (mine / "broken.yaml").write_text("profile_id: broken\nversion: 0.1.0\n", encoding="utf-8")
+    out = tmp_path / "s.json"
+    assert sg.main([str(write(tmp_path, CODE)), "--search-dir", str(mine), "--top", "5", "--json", str(out)]) == 0
+    printed = capsys.readouterr()
+    assert "my-conventions" in printed.out and "not ranked: broken (user" in printed.err
+    import json
+    assert json.loads(out.read_text(encoding="utf-8"))["search_dirs"] == [str(mine)]
