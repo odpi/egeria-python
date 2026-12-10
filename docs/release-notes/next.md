@@ -4,7 +4,10 @@ Notes collected on `release/next` for the next release. The version number is se
 in 6.2.42 (`NO_PASSWORD`, `AuthoringRefused.answer`, `can_edit`, `used_by`, the per-identity spec cache, the
 unique-name read fix, `get_elements` paging, and the `load_egeria_report_specs` deprecation) are in the 6.2.42
 notes and are not repeated here. Items that shipped in 6.3.4 (solution boundaries in pyegeria and Dr.Egeria, the
-boundary Update fix, the Content Status pointer and the Solution Role template fix) are in the 6.3.4 notes.
+boundary Update fix, the Content Status pointer and the Solution Role template fix) are in the 6.3.4 notes. The
+Data File/Folder path Update and the layout survey header (#650) are in the 6.3.9 notes. The layout check, the layout name pattern refusal and the Dr.Egeria
+Link properties filter are in the 6.3.10 notes. Layout recognition and the layout numeric-escape refusal are in the 6.3.11
+notes.
 
 ## New
 

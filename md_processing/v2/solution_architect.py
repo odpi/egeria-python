@@ -8,9 +8,10 @@ import json
 from pyegeria import EgeriaTech, PyegeriaException
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.md_processing_constants import get_command_spec
+from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
 from md_processing.md_processing_utils.common_md_utils import (
     set_element_prop_body, set_create_body, set_update_body,
-    set_rel_request_body, set_rel_prop_body, set_solution_architect_body,
+    set_rel_request_body, set_rel_prop_body, set_rel_properties, set_solution_architect_body,
     update_element_dictionary, add_note_in_dr_e, async_add_note_in_dr_e,
     set_delete_request_body, set_delete_rel_request_body
 )
@@ -904,7 +905,12 @@ class SolutionLinkProcessor(AsyncBaseCommandProcessor):
                      properties["dataExchanged"] = attributes.get('Data Exchanged', {}).get('value')
                      properties["iscQualifiedNames"] = attributes.get('ISC Qualified Names', {}).get('value')
             elif om_type == "CollectionMembership":
-                 properties["membershipRationale"] = attributes.get('Membership Rationale', {}).get('value') or description
+                 rationale = attributes.get('Membership Rationale', {}).get('value')
+                 properties["membershipRationale"] = rationale or description
+                 if not rationale:
+                     # CollectionMembership has no description: it is sent as the rationale, so nothing is lost.
+                     del properties["description"]
+                 properties["label"] = label     # not a CollectionMembership property: reported when given
                  # Additional CollectionMembership properties
                  properties["membershipType"] = attributes.get('Membership Type', {}).get('value')
                  properties["expression"] = attributes.get('Expression', {}).get('value')
@@ -917,13 +923,21 @@ class SolutionLinkProcessor(AsyncBaseCommandProcessor):
                  properties["role"] = attributes.get('Implementation Role', {}).get('value')
                  properties["transformation"] = attributes.get('Transformation', {}).get('value')
             else:
-                 # Composition and Design relationships use 'role'
-                 properties["role"] = attributes.get("Role", {}).get("value") or attributes.get("Solution Role", {}).get("value") or label
+                 # Composition relationships take the label as their 'role'; Design relationships have a 'label'
+                 # and no 'role'.
+                 role = attributes.get("Role", {}).get("value") or attributes.get("Solution Role", {}).get("value")
+                 declared = PROPERTIES_CLASS_FIELDS.get(f"{om_type}Properties", ("", ()))[1]
+                 if "role" in declared:
+                     properties["role"] = role or label
+                 else:
+                     properties["role"] = role
+                     properties["label"] = label
 
-            body = {
-                "class": "NewRelationshipRequestBody",
-                "properties": properties
-            }
+            if om_type == "SolutionBlueprintComposition":    # sent as, and checked as, a SolutionDesign link
+                properties["class"] = "SolutionDesignProperties"
+
+            body = set_rel_properties({"class": "NewRelationshipRequestBody"}, properties, attributes)
+            properties = body.get("properties") or {"class": f"{om_type}Properties"}
             
             if om_type == "SolutionLinkingWire":
                 # SolutionLinkingWire is a multi-link relationship (Egeria PR #9156,
@@ -963,7 +977,6 @@ class SolutionLinkProcessor(AsyncBaseCommandProcessor):
                 # Spec has Component1, Role. Role is id2.
                 await self.client._async_link_component_to_actor(id2, id1, body)
             elif om_type in ("SolutionBlueprintComposition", "SolutionDesign"):
-                body["properties"]["class"] = "SolutionDesignProperties"
                 await self.client._async_link_solution_design(id1, id2, body)
             elif om_type == "CollectionMembership":
                  from pyegeria.core.utils import body_slimmer

@@ -1,0 +1,365 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# code-repo-conventions: components that a manifest cannot find, by the conventional names and shapes of a code repository
+# (docs, config, scripts, docker, tests, requirements, a root import package, a node package's src), and manifests under examples/ that are
+# samples rather than components. Extends code-repo; its rules are checked FIRST, so a conventional name wins over a manifest in the same
+# directory (docs/ that happens to hold a package.json is documentation), and an example wins over its manifest.
+# Every rule here is basis: convention (or judgement) with its own evidence and a tuned_on note saying what the rule rests on (a closed list, or
+# repository path lists, names and sizes only; a rule motivated by one repository is suspect). The component rules are
+# FROZEN as in 0.1.0; 0.2.0 adds only the file_roles layer below (path rules, no file content), which can neither change a component nor un-hide a file.
+schema_version: 1
+profile_id: code-repo-conventions
+version: 0.12.0
+status: proposed
+applies_to: code-repo
+extends: [code-repo]
+roles: [component, example, fixture, test-support, tooling, source, test, docs, config, build, ci, other]
+relevance:
+  primary: [component]
+  supporting: [example, fixture, test-support, tooling, source, test, docs, config, build, ci, other]
+  hidden: []
+lists:
+  # The closed lists, named once and referred to as $name (a whole value or a list element) or {$name} inside a regex (the items, regex-escaped, joined by |).
+  # A rule that names a list cannot drift from another rule that names the same list. Lists are inherited through extends.
+  manifest-files: [pyproject.toml, setup.py, package.json, pom.xml, build.gradle, build.gradle.kts, Cargo.toml, go.mod, Chart.yaml, Dockerfile]
+  test-folder-names: [test, tests, testing, __tests__, testbed, testbeds, test-bed, test_bed, e2e, end-to-end, end2end, itest, itests]
+  fixture-folder-names: [testfixtures, fixture, fixtures, testdata, test-data]
+  lint-config-dirs: ["checkstyle", "codenarc", "pmd", "spotbugs", "findbugs", "detekt", "ktlint", "spotless", "eslint", "stylelint", "prettier", "ruff", "flake8", "pylint", "mypy", "scalastyle", "scalafmt", "rubocop", "clang-format", "editorconfig", "codestyle"]
+  lint-config-names: ["checkstyle*.xml", "*suppressions*.xml", "codenarc*.xml", "pmd*.xml", "spotbugs*.xml", "findbugs*.xml", "detekt*.yml", "detekt*.yaml", "ruff.toml", ".ruff.toml", ".flake8", ".pylintrc", "pylintrc", "mypy.ini", ".eslintrc*", "eslint.config.*", ".prettierrc*", "prettier.config.*", ".stylelintrc*", "stylelint.config.*", ".rubocop.yml", ".scalafmt.conf", "scalastyle*.xml", ".clang-format", ".clang-tidy", ".editorconfig", ".golangci.yml", ".golangci.yaml", "tslint.json", "biome.json", "HEADER", "HEADER.txt", "*license-header*", "*license.header*", "*.license.*", "required-header.txt"]
+  app-folders: [apps, app, applications, services, sites, website, web]
+  test-words: [test, tests, testing]
+  gradle-build-files: [build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts, gradle.properties]
+  docs-site-files: [mkdocs.yml, mkdocs.yaml, docusaurus.config.js, docusaurus.config.ts, docusaurus.config.mjs, docusaurus.config.cjs, conf.py, antora.yml, book.toml, _config.yml, package.json, pom.xml, build.gradle, build.gradle.kts, Makefile]
+  docs-extensions: [.md, .mdx, .rst, .adoc, .asciidoc, .txt, .ipynb]
+  # The shared-configuration file names of a private config-only package (file names only, case-insensitive globs;
+  # never read). R-conv-private-config-package adds the existing lint-config-names to it. Closed; no repository name.
+  shared-config-files: ["tsconfig*.json", "jsconfig*.json", ".eslintrc*", "eslint.config.*", ".eslintignore", ".prettierrc*", "prettier.config.*", ".prettierignore",
+                        ".stylelintrc*", "stylelint.config.*", "babel.config.*", ".babelrc*", "jest.config.*", "jest.preset.*", "vitest.config.*",
+                        "biome.json", "biome.jsonc", "tslint.json", ".editorconfig", "commitlint.config.*", ".commitlintrc*", "lint-staged.config.*", ".lintstagedrc*",
+                        ".markdownlint*", "postcss.config.*", "tailwind.config.*"]
+settings:
+  # Named switches with tested DEFAULTS. A profile that extends this one may set them (`settings: {name: value}`); only the defaults
+  # are the tested configuration. Fixed, never settings: the tooling principle of R-tool-package, the test-project principle rules, the names-only promise and
+  # the manifest-reading scope. A setting can only NARROW what is read.
+  scripts-are-tooling: {type: bool, default: true, doc: "a top-level scripts folder (and a manifest project under a scripts segment) is tooling, not a component (Phase 1h H1). Off: scripts folders are judged by the other rules"}
+  lint-config-is-tooling: {type: bool, default: true, doc: "a top-level config folder holding only linter or style configuration is tooling (Phase 1h H2). Off: every top-level config folder is a configuration component"}
+  docs-min-files: {type: int, default: 2, doc: "the number of documentation files that makes a docs folder (or src/docs, src/main/docs) a documentation component when it holds no site or build configuration (Phase 1g G2)"}
+  private-test-packages-internal: {type: bool, default: true, reads: [package-json.private], doc: "a private, test-named npm package is test support, not a component (Phase 1i I1/I1b). Off: the rule is inactive; the private field of package.json is not read when private-config-packages-are-components is off too (Phase 1k K1)"}
+  private-config-packages-are-components: {type: bool, default: true, reads: [package-json.private], doc: "a private npm package whose files are only shared configuration (eslint, tsconfig, prettier and the like) and package housekeeping is a component of kind shared-configuration (Phase 1k K1). Off: the rule is inactive (today's behaviour); the private field of package.json is not read when private-test-packages-internal is off too"}
+  gradle-test-projects-internal: {type: bool, default: true, doc: "a test-named Gradle project with no main source set and more than its build files is a test project, not a component (Phase 1i I1-G)"}
+  src-docs-is-documentation: {type: bool, default: true, doc: "src/docs or src/main/docs at the repository root is a documentation component (Phase 1i I3)"}
+rules:
+  - id: R-conv-tests
+    match: {path_glob: "*", name_regex: ['(?i)^(?:{$test-folder-names})$|(?:_|-)tests$']}
+    assign: {role: component, kind: test-suite}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a top-level folder named test, tests, testing or __tests__, or ending in the PLURAL _tests or -tests (integration_tests, unit-tests), is the repository's test suite; it is checked BEFORE the fixture rule so only the manifest projects INSIDE it are excluded. Phase 1i I2: also testbed, testbeds, test-bed, test_bed, e2e, end-to-end, end2end, itest and itests (case-insensitive, whole name; a closed list, the same names as in R-fx-test-project). Known limit: other names (qa, compat) are not test suites"
+    tuned_on: ["repository path lists (names and sizes only)", "a closed list, not fitted to a repository"]
+  - id: R-conv-test-group
+    match: {path_glob: "*", name_regex: ['(?i)(?:_|-)test$'], groups_projects: {min: 2, files: $manifest-files}}
+    assign: {role: component, kind: test-suite}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a top-level folder whose name ends in the SINGULAR _test or -test, that is not itself a project (no manifest of its own, not a declared member) and that has more than one project below it (at least 2), groups the repository's tests: it is a test-suite, like a plural -tests folder, and the projects inside it are excluded (R-fx-test-group-project). A leaf project named ...-test is a package and is not touched. Known limit: a real product folder that groups two or more published test libraries would be excluded"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-fx-test-project
+    match: {segment_regex: ['(?i)^(?:{$test-folder-names}|{$fixture-folder-names})$|(?:_|-)tests$', '(?i)(?:^|[-_.])(?:test|tests|testing)[-_.]+\d[\d.]*(?:[-_.]?[a-z0-9]{1,6})?$', '(?i)^tests?[-_]'], child_segment_regex: {parent: [src], regex: ['^[a-z][a-z0-9]*(?:[A-Z][a-z0-9]*)*Tests?$', '^tests?(?:[A-Z][a-z0-9]*)+$']}, has_file: $manifest-files}
+    assign: {role: fixture, kind: sample-project}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a manifest project whose path has a test, tests, testing, __tests__, testFixtures, fixture(s), testdata or test-data segment (Phase 1i I2: or a testbed, testbeds, test-bed, test_bed, e2e, end-to-end, end2end, itest or itests segment, the names R-conv-tests gained), or one ending in the plural _tests or -tests, is a fixture (the singular -test and _test are not: a package may be named for a statistical test). Also: a test word (test, tests, testing) followed by a version or number tail (foo-tests-44, tests_2, integration-tests-3.7), and a segment that STARTS with test-, test_, tests- or tests_. Known limit: a PUBLISHED test library named that way (a test-utils artifact) is excluded of the test suite, not a package of the repository. Also (F1): a camelCase TEST SOURCE SET, a segment whose PARENT segment is exactly src and whose name is camelCase ending in a capitalized Test or Tests (lower-case start), or starting with a lower-case test or tests followed by capitalized words; case-sensitive, no word list of prefixes. A project nested under it, or one whose own directory is the source set, is a fixture. Known limits: Maven's src/it is not matched (not camelCase); a source set without a test word (src/benchmarks) is not matched (src/e2e is matched since Phase 1i I2, by its e2e segment); a project under a Kotlin Multiplatform test source set (commonTest, jvmTest) is a fixture, as intended"
+    tuned_on: ["repository path lists (names and sizes only)", "a closed list, not fitted to a repository"]
+  - id: R-fx-test-group-project
+    match: {group_segment_regex: {min: 2, files: $manifest-files, regex: ['(?i)(?:_|-)test$']}, has_file: $manifest-files}
+    assign: {role: fixture, kind: sample-project}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a manifest project below a folder whose name ends in the SINGULAR _test or -test, when that folder is not itself a project and has more than one project below it, is a test project, not a package of the repository (the folder groups tests). A leaf project that is itself named ...-test is not below such a folder and stays a component. Known limit: a folder that groups two or more published test libraries"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-fx-sample-project
+    match: {segment_regex: ['(?i)^(?:sample|samples|example|examples|template|templates|demo|demos)$'], has_file: $manifest-files}
+    assign: {role: example, kind: sample-project}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a manifest project whose path has a sample(s), example(s), template(s) or demo(s) segment declares a sample, template or demo project, not a package of the repository"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-fx-benchmark-project
+    match: {segment_regex: ['(?i)^(?:benchmarks?|bench|jmh)$|^(?:benchmarks?|bench|jmh)[-_]|[-_](?:benchmarks?|bench|jmh)$'], has_file: $manifest-files}
+    assign: {role: test-support, kind: benchmark-project}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a manifest project whose path has a benchmark, benchmarks, bench or jmh segment, or one starting or ending with one of them joined by - or _, is a benchmark harness: test support, not a package the repository ships"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-fx-gradle-test-project
+    match: {has_file: [build.gradle, build.gradle.kts], test_project: {name_words: $test-words, not_child_dir: {parent: src, regex: ['^main$', 'Main$']}, other_than: $gradle-build-files}}
+    when: {gradle-test-projects-internal: true}
+    assign: {role: fixture, kind: test-project}
+    grain: dir
+    file_scope: true
+    basis: convention
+    confidence: medium
+    evidence: "a Gradle project (a directory holding build.gradle or build.gradle.kts, not the repository root) is an internal test project, not a component, when ALL of: a word of its directory name, split at - and _, is test, tests or testing (case-insensitive: x-codegen-test, x-protocol-test-codegen, test-x; not contest, attestation, latest-x); it has NO src/main folder and no src/<x>Main folder (a child of src whose name ends in a capitalised Main, such as the Kotlin Multiplatform commonMain or jvmMain; Phase 1i I1b): it ships no code; and it holds at least one file or folder other than build.gradle, build.gradle.kts, settings.gradle, settings.gradle.kts and gradle.properties (a project that is only a build file is a dependency starter or a BOM and stays a component). A Gradle project nested anywhere below such a project is one too, whatever its name. Names and folder presence only; no build file is opened. The test-folder and fixture rules above keep precedence. Its files keep their file roles (a file-role scope). Known limits: an internal test-support library WITH src/main (x-test-utils) stays a component; a test project that holds only its build file stays a component (it cannot be told from a starter)"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: R-conv-docs
+    match: {path_glob: [docs, doc, documentation], min_content: {files: $docs-site-files, min_files: $docs-min-files, extensions: $docs-extensions}}
+    assign: {role: component, kind: documentation}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a top-level docs, doc or documentation directory holds the repository's documentation ONLY when it holds a site or build configuration file (mkdocs.yml or .yaml, docusaurus.config.js/ts/mjs/cjs, conf.py, antora.yml, book.toml, _config.yml, package.json, pom.xml, build.gradle(.kts) or Makefile) directly or in a direct child folder (docs/source/conf.py), or at least 2 documentation files (.md, .mdx, .rst, .adoc, .asciidoc, .txt, .ipynb) anywhere below it; names only, no file is opened. The threshold of 2 is a judgement: a single notes file is not a documentation component. Otherwise the folder is not a component; its files are still classified and counted. Known limits: a site config deeper than one level below the folder is not seen (the folder is then judged by its documentation files); 2 notes make a component"
+    tuned_on: ["repository path lists (names and sizes only)", "a closed list, not fitted to a repository"]
+  - id: R-conv-src-docs
+    match: {path_glob: [src/docs, src/main/docs], min_content: {files: $docs-site-files, min_files: $docs-min-files, extensions: $docs-extensions}}
+    when: {src-docs-is-documentation: true}
+    assign: {role: component, kind: documentation}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a documentation folder under the ROOT project's src, at exactly src/docs or src/main/docs (the Gradle and Maven convention for a guide, such as an Asciidoctor manual), holds the repository's documentation, with the SAME minimum-content test as R-conv-docs (a site or build configuration file directly in it or in a direct child folder, or at least 2 documentation files anywhere below it; names only, no file is opened). The component is that docs folder, not a child such as guide/. Repository root only: a src/main/docs inside a sub-project is not matched. Its files keep their file roles. Known limit: src/docs and src/main/docs are recognised at the repository root only"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: R-conv-config-lint
+    match: {path_glob: [config, configs, conf], only_files: {child_dirs: $lint-config-dirs, names: $lint-config-names}}
+    when: {lint-config-is-tooling: true}
+    assign: {role: tooling, kind: lint-configuration}
+    grain: dir
+    file_scope: true
+    basis: convention
+    confidence: medium
+    evidence: "a top-level config, configs or conf directory ALL of whose files (anywhere below it, names only) are linter or style configuration is the repository's own tooling, not a component: a file below a direct child folder named for a linter or formatter (checkstyle, codenarc, pmd, spotbugs, findbugs, detekt, ktlint, spotless, eslint, stylelint, prettier, ruff, flake8, pylint, mypy, scalastyle, scalafmt, rubocop, clang-format, editorconfig, codestyle), a linter or formatter configuration file by name (checkstyle*.xml, *suppressions*.xml, .eslintrc*, ruff.toml, .editorconfig, ...), or a license or file header template those tools use (HEADER, *license-header*, *.license.*, required-header.txt); closed lists, case-insensitive. Its files keep their file roles (it is a file-role scope). Otherwise R-conv-config applies. Known limits: a linter outside the lists makes its config/ a component; a config/ mixing linter files with even one other file stays a component"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: R-conv-config
+    match: {path_glob: [config, configs, conf]}
+    assign: {role: component, kind: configuration}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a top-level config, configs or conf directory holds the repository's configuration"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-conv-scripts
+    match: {path_glob: "*", segment_regex: ['(?i)^scripts?$|^scripts?[-_]']}
+    when: {scripts-are-tooling: true}
+    assign: {role: tooling, kind: maintenance-scripts}
+    grain: dir
+    file_scope: true
+    basis: convention
+    confidence: medium
+    evidence: "a top-level directory named scripts or script, or starting scripts-, scripts_, script- or script_ (case-insensitive, whole segment), holds the repository's own maintenance scripts: it is tooling, not a component. Its files keep their file roles (it is a file-role scope, as a component directory is). Known limit: a scripts folder that is really a shipped package (a published CLI under scripts/) becomes tooling; names cannot tell the difference"
+    tuned_on: ["repository path lists (names and sizes only)", "a closed list, not fitted to a repository"]
+  - id: R-tool-package
+    match: {segment_regex: ['(?i)^(?:tools|tooling|devtools|dev-tools|build-tools|buildsrc|_ext)$|^(?:\.github|\.circleci|\.buildkite|ci|\.ci|\.teamcity|\.gitlab|\.azure-pipelines|\.azuredevops|\.woodpecker|\.tekton|\.semaphore|\.jenkins)$', {when: {scripts-are-tooling: true}, item: '(?i)^(?:scripts|script)$|^scripts?[-_]'}], has_file: $manifest-files}
+    assign: {role: tooling, kind: tooling-package}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a package under a tools, tooling, devtools, dev-tools, build-tools, buildSrc, _ext, scripts or script folder (or one starting scripts-, scripts_, script- or script_, Phase 1h H1), or under a CI-configuration folder (the closed list shared with F-ci: .github, .circleci, .buildkite, ci, .ci, .teamcity, .gitlab, .azure-pipelines, .azuredevops, .woodpecker, .tekton, .semaphore, .jenkins), is the repository's own tooling, not a package it ships (a CI tool keeps its own build file there, such as a pom.xml for a Kotlin DSL)"
+    tuned_on: ["repository path lists (names and sizes only)", "a closed list, not fitted to a repository"]
+  - id: R-conv-deployment
+    match: {path_glob: [docker, deploy, deployment, k8s]}
+    assign: {role: component, kind: deployment}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a top-level docker, deploy, deployment or k8s directory holds container and deployment definitions"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-conv-requirements
+    match: {path_glob: [requirements]}
+    assign: {role: component, kind: dependency-pins}
+    grain: component
+    basis: convention
+    confidence: low
+    evidence: "a top-level requirements directory holds the pinned dependency sets of a Python project that keeps them outside a manifest"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-conv-root-import-package
+    match: {path_glob: "*", has_file: __init__.py}
+    assign: {role: component, kind: python-package}
+    grain: component
+    basis: judgement
+    confidence: low
+    evidence: "a top-level directory with an __init__.py is an importable Python package even where the manifest sits at the repository root"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: R-conv-private-config-package
+    match:
+      has_file: package.json
+      manifest_private: true
+      config_package:
+        names: [$shared-config-files, $lint-config-names]
+        housekeeping: [package.json, "README*", "LICENSE*", "CHANGELOG*", .npmignore, .gitignore, .npmrc]
+        index: [index.js, index.cjs, index.mjs, index.json]
+        words: [config, configs, eslint, prettier, tsconfig, stylelint, babel, jest, vitest, lint, tailwind, postcss, commitlint]
+        word_extensions: [.json, .jsonc, .js, .cjs, .mjs, .ts, .cts, .mts, .yaml, .yml]
+        word_exclude_segments: [src, test, tests, __tests__]
+    when: {private-config-packages-are-components: true}
+    assign: {role: component, kind: shared-configuration}
+    grain: component
+    basis: manifest-content
+    confidence: medium
+    evidence: "a directory other than the repository root whose package.json (read from the git object database) has the top-level field private set to the boolean true (the field R-ts-private-package reads; no new field or file is read), and EVERY file anywhere below which is, by NAME only (case-insensitive), either (b) configuration: a name on the closed shared-config-files list (tsconfig*.json, jsconfig*.json, .eslintrc*, eslint.config.*, .eslintignore, .prettierrc*, prettier.config.*, .prettierignore, .stylelintrc*, stylelint.config.*, babel.config.*, .babelrc*, jest.config.*, jest.preset.*, vitest.config.*, biome.json, biome.jsonc, tslint.json, .editorconfig, commitlint.config.*, .commitlintrc*, lint-staged.config.*, .lintstagedrc*, .markdownlint*, postcss.config.*, tailwind.config.*) or on lint-config-names, or index.js, index.cjs, index.mjs or index.json directly in the package when another configuration file is in the package or the folder name has a config word; or package housekeeping (package.json, README*, LICENSE*, CHANGELOG*, .npmignore, .gitignore, .npmrc); and at least one of them is configuration, is a SHARED-CONFIGURATION package: a component. (b2) When a WORD of the package folder's own name, split at - and _ (case-insensitive; whole words, never a substring), is a closed config word (config, configs, eslint, prettier, tsconfig, stylelint, babel, jest, vitest, lint, tailwind, postcss, commitlint), its files ending .json, .jsonc, .js, .cjs, .mjs, .ts, .cts, .mts (so .d.ts too), .yaml or .yml also count as configuration, UNLESS a file lies below a src, test, tests or __tests__ folder of the package: then the package is not claimed. Earlier rules keep precedence (a private config package under tooling/ stays tooling, by R-tool-package). No file content is read. Its files keep their file roles. Known limits: a private config package that also ships code (a src folder, a plugin implementation) is not claimed; a config-word package's code-like files are counted as configuration by extension alone"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: R-ts-private-package
+    match: {has_file: package.json, manifest_private: true, name_word: $test-words, not_path_segment: $app-folders}
+    when: {private-test-packages-internal: true}
+    assign: {role: test-support, kind: private-package}
+    grain: dir
+    file_scope: true
+    basis: manifest-content
+    confidence: medium
+    evidence: "a directory other than the repository root whose package.json (read from the git object database) has the top-level field private set to the boolean true, AND whose own name has a word, split at - and _, that is test, tests or testing (case-insensitive; the words of R-fx-gradle-test-project; Phase 1i I1b), is an internal test package of the repository (a test harness such as util-test), not a component, UNLESS a whole segment of its path (its own name included, case-insensitive) is apps, app, applications, services, sites, website or web: a private application in a monorepo stays a component. Only the one boolean is read; the string \"true\", false or no field change nothing. Without manifest reading the rule never applies. Its files keep their file roles (a file-role scope). Known limits: a private internal package WITHOUT a test word in its name (a private example, model or fixture package under private/) stays a component; a private test-named package that is a real product outside those folder names becomes test-support"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: R-conv-node-src
+    match: {path_glob: "*/src", parent_has_file: package.json, parent_not_role: [tooling]}
+    assign: {role: component, kind: source-root}
+    grain: component
+    basis: judgement
+    confidence: low
+    evidence: "the src directory directly under a top-level folder that holds a package.json is that application's source root, the substantive part where the package.json is only a build wrapper; a src inside a nested package is part of that package, not a component. Not when the parent is claimed as tooling (Phase 1h H1: a tooling package and its parts are not components)"
+    tuned_on: ["repository path lists (names and sizes only)"]
+file_roles:
+  # The FILE-ROLE layer: every file that no rule above claimed (nothing hidden, no component rule) gets exactly one role from these path rules,
+  # FIRST match wins, in this order: ci, test, docs, config, build, source, other. Names and paths only. `other` is a
+  # classified result, reported beside the unclassified target, and is a catch-all the report must keep visible (flag it above 20%).
+  # 0.3.0: the build rules (exact manifest names, Makefile, Dockerfile*, *.gradle*) come BEFORE the config extensions, so pyproject.toml, Cargo.toml and
+  # Chart.yaml are `build`, not `config` (the brief's intent: a manifest is a build definition).
+  - id: F-ci
+    # 0.8.0: the CI-configuration folders are ONE closed list, the same as the CI part of R-tool-package's segment list (a test checks they agree);
+    # each is matched as a path SEGMENT at any depth (X/** and **/X/**), case-sensitive as before, EXCEPT the bare `ci`: top level only (ci/**), because a
+    # non-dot ci deeper down is often a source package (.../java/org/x/ci/). R-tool-package still matches ci at any depth (it needs a manifest there).
+    match: {path_glob: [".github/**", "**/.github/**", ".circleci/**", "**/.circleci/**", ".buildkite/**", "**/.buildkite/**", "ci/**", ".ci/**", "**/.ci/**", ".teamcity/**", "**/.teamcity/**", ".gitlab/**", "**/.gitlab/**", ".azure-pipelines/**", "**/.azure-pipelines/**", ".azuredevops/**", "**/.azuredevops/**", ".woodpecker/**", "**/.woodpecker/**", ".tekton/**", "**/.tekton/**", ".semaphore/**", "**/.semaphore/**", ".jenkins/**", "**/.jenkins/**", ".gitlab-ci.yml", "Jenkinsfile"]}
+    assign: {role: ci, kind: ci-definition}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "CI service definitions live in a CI-configuration folder (.github, .circleci, .buildkite, .ci, .teamcity, .gitlab, .azure-pipelines, .azuredevops, .woodpecker, .tekton, .semaphore, .jenkins at any depth; ci at the top level only, since a ci folder deeper down is often a source package), in .gitlab-ci.yml and in a Jenkinsfile"
+    tuned_on: ["a closed list, not fitted to a repository", "repository path lists (names and sizes only)"]
+  - id: F-test-dir
+    match: {path_segment: [tests, test, __tests__]}
+    assign: {role: test, kind: test-file}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "a file inside a folder named tests, test or __tests__ belongs to the test suite"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-test-maven
+    match: {path_glob: ["src/test/**", "**/src/test/**"]}
+    assign: {role: test, kind: test-file}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "src/test is the Maven and Gradle folder for tests"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-test-name
+    match: {name_regex: ["^test_.*\\.py$", "_test\\.py$", "_test\\.go$", "\\.test\\.tsx?$", "\\.spec\\.tsx?$"]}
+    assign: {role: test, kind: test-file}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "test_*.py, *_test.py, *_test.go, *.test.ts(x) and *.spec.ts(x) are the file names the language test runners collect"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-docs-folder
+    match: {path_glob: ["docs/**", "doc/**"]}
+    assign: {role: docs, kind: documentation-file}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "a file under the top-level docs or doc folder is documentation"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-docs-top-file
+    match: {path_glob: ["*.md", "*.rst", "LICENSE*"]}
+    assign: {role: docs, kind: documentation-file}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "a README, changelog or licence file at the top of the repository is documentation"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-docs-markup-anywhere
+    match: {extension: [.md, .mdx, .rst]}
+    assign: {role: docs, kind: documentation-file}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a Markdown or reStructuredText file anywhere in a repository is written documentation (a README inside a package, a design note); the brief's top-level *.md / *.rst is the special case of this"
+    tuned_on: ["repository path lists (names and sizes only)"]
+  - id: F-build-manifest
+    match: {name: [package.json, package-lock.json, pyproject.toml, setup.py, setup.cfg, Cargo.toml, Cargo.lock, pom.xml, go.mod, go.sum, go.work, Chart.yaml, MANIFEST.in, Makefile, CMakeLists.txt, build.sbt, Gemfile, settings.gradle, settings.gradle.kts]}
+    assign: {role: build, kind: build-definition}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "package manifests and make or build-tool definitions say how the component is built"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-build-docker
+    match: {name_regex: ["^Dockerfile", "\\.gradle(\\.kts)?$", "^gradlew(\\.bat)?$"]}
+    assign: {role: build, kind: build-definition}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "Dockerfile*, *.gradle and the Gradle wrapper scripts are build definitions"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-config-ext
+    match: {extension: [.yaml, .yml, .toml, .ini, .cfg]}
+    assign: {role: config, kind: configuration-file}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "YAML, TOML, INI and CFG files are configuration"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-config-editorconfig
+    match: {name: .editorconfig}
+    assign: {role: config, kind: configuration-file}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: ".editorconfig is editor configuration"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-config-component-dotfile
+    match: {name_regex: "^\\.[^/]+$", component_scope: root}
+    assign: {role: config, kind: configuration-file}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a dotfile directly in a component's directory (.gitignore, .dockerignore, .eslintrc) configures that component's tools"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-source-folder
+    match: {path_glob: ["src/**", "lib/**"]}
+    assign: {role: source, kind: source-file}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a file under the top-level src or lib folder is source"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-source-ext
+    match: {extension: [.py, .pyi, .js, .jsx, .mjs, .cjs, .ts, .tsx, .java, .kt, .scala, .go, .rs, .rb, .php, .c, .h, .cc, .cpp, .hpp, .cs, .swift, .sh, .sql], component_scope: within}
+    assign: {role: source, kind: source-file}
+    grain: dir
+    basis: convention
+    confidence: medium
+    evidence: "a file with a programming-language extension inside a component is source"
+    tuned_on: ["a closed list, not fitted to a repository"]
+  - id: F-other
+    match: {path_glob: "**"}
+    assign: {role: other, kind: not-recognized}
+    grain: dir
+    basis: convention
+    confidence: low
+    evidence: "no file-role pattern claims this file; it is classified as other and reported separately from unclassified"
+    tuned_on: ["catch-all"]
+structural_rules:
+  # Not a name list: a SHAPE. Five or more manifest directories of the same kind that are direct siblings under one parent directory, inside a
+  # manifest component, are a workspace-style layout (an npm or cargo workspace, a gradle multi-module build): the parent only aggregates them,
+  # so each one is a top-level component rather than a part. Four siblings stay parts.
+  - id: S-workspace-siblings
+    op: sibling-manifests-top-level
+    min: 5
+    basis: judgement
+    confidence: low
+    evidence: "workspace-style layout: many sibling manifests under one parent"
+    tuned_on: ["repository path lists (names and sizes only)"]
+path_grammar: []
+name_grammar: []

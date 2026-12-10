@@ -7,7 +7,6 @@ This module contains the Data Discovery View Service client.
 
 from pyegeria.core._no_password import NO_PASSWORD, carried_password, password_as_given, resolve_password
 import asyncio
-import uuid
 from typing import Optional
 
 from typing import Unpack
@@ -16,6 +15,7 @@ from pyegeria.core._server_client import ServerClient
 from pyegeria.core._globals import NO_ELEMENTS_FOUND
 from pyegeria.models import (
     NewElementRequestBody,
+    NewAnnotationRequestBody,
     DeleteElementRequestBody,
     UpdateElementRequestBody,
     TemplateRequestBody,
@@ -32,7 +32,12 @@ from pyegeria.view.output_formatter import (
     populate_common_columns,
     overlay_additional_values,
 )
-from pyegeria.core.utils import dynamic_catch
+from pyegeria.core.utils import dynamic_catch, is_guid_reference
+from pyegeria.core.egeria_6_4_bodies import e64_url, refuse, check_unbound_request_keys
+from pyegeria.core import directory_layout as dl
+from pyegeria.core import egeria_layout_names as layout
+from pyegeria.core._exceptions import PyegeriaNotFoundException
+from pyegeria.core.egeria_layout_gate import async_require_layout_types
 from pyegeria.core.async_runner import run_sync
 
 
@@ -96,31 +101,93 @@ class DataDiscovery(ServerClient):
             **kwargs,
         )
 
+    def _annotation_request_body(self, body: dict | NewElementRequestBody,
+                                 described_element_guid: Optional[str]) -> NewElementRequestBody:
+        """The validated body for create_annotation (see its docstring)."""
+        method = "create_annotation"
+        if described_element_guid is not None and not (isinstance(described_element_guid, str)
+                                                         and described_element_guid.strip()):
+            refuse(method, f"{method}: described_element_guid must be a non-blank GUID string.")
+        if isinstance(body, NewElementRequestBody):
+            data = body.model_dump(mode="json", by_alias=True, exclude_none=True)
+        elif isinstance(body, dict):
+            data = dict(body)
+        else:
+            refuse(method, f"{method} takes a dict, a NewElementRequestBody or a NewAnnotationRequestBody, "
+                           f"not a {type(body).__name__}.")
+        if described_element_guid is not None:
+            held = data.get("describedElementGUID")
+            if held is not None and held != described_element_guid:
+                refuse(method, f"{method}: the body describes element {held} but described_element_guid is "
+                               f"{described_element_guid}; give one of them.")
+            data["describedElementGUID"] = described_element_guid
+            if data.get("class") in (None, "NewElementRequestBody"):
+                data["class"] = "NewAnnotationRequestBody"
+        request_class = data.get("class")
+        if request_class not in ("NewElementRequestBody", "NewAnnotationRequestBody"):
+            refuse(method, f"{method} sends a NewElementRequestBody or a NewAnnotationRequestBody, "
+                           f"not a {request_class!r}.")
+        check_unbound_request_keys(data, request_class, method)
+        model = NewAnnotationRequestBody if request_class == "NewAnnotationRequestBody" else NewElementRequestBody
+        return self._validate_body(model.model_validate, data)
+
     @dynamic_catch
-    async def _async_create_annotation(self, body: dict | NewElementRequestBody) -> str:
+    async def _async_create_annotation(self, body: dict | NewElementRequestBody,
+                                       described_element_guid: Optional[str] = None) -> str:
         """Create an annotation. Async version.
 
         Parameters
         ----------
-        body : dict | NewElementRequestBody
-            The properties for the annotation.
+        body : dict | NewElementRequestBody | NewAnnotationRequestBody
+            The properties for the annotation, and where it goes.
+        described_element_guid : str, optional
+            The element the annotation describes, for example a column inside the table a survey report
+            describes. When given, the body is sent as a NewAnnotationRequestBody carrying it as
+            describedElementGUID. A body may also carry describedElementGUID itself, as a
+            NewAnnotationRequestBody.
 
         Returns
         -------
         str
-            The unique identifier of the newly created annotation.
+            The unique identifier of the annotation: a new one, or, on Egeria 6.4 with odpi/egeria #9499, an
+            existing one that was reused (see Notes).
 
         Raises
         ------
         PyegeriaException
-            If there are issues in communications, message format, or Egeria errors.
+            If there are issues in communications, message format, or Egeria errors. A dict body with a key its
+            class does not read (for example describedElementGUID in a NewElementRequestBody) is refused before
+            anything is sent, and so is a described_element_guid that differs from the body's own.
 
         Notes
         -----
+        On Egeria 6.4 with odpi/egeria #9499, an annotation added to a survey report (parentGUID is the
+        report and parentRelationshipTypeName is ReportedAnnotation) follows the survey framework's rules
+        (AnnotationHandler.createOrReuseAnnotation, line 195 on at odpi/egeria b66fa79c, #9500):
+
+        - An existing annotation that describes the same element, of the same type, with the same annotationType
+          and annotationSubject, is updated with the properties given (merged; it keeps its qualifiedName), linked
+          to the report, and its GUID is returned.
+        - If none matches and the new annotation has an annotationSubject, the oldest annotation of the same type
+          and annotationType that has no annotationSubject is adopted the same way (it was written before
+          annotations recorded their subject).
+        - measurementTime defaults to now and measurementState to "measured".
+        - Before #9500 (odpi/egeria #9499 to #9500) the match was the same properties class and the same
+          properties instead.
+        - A new annotation is anchored to the element the report describes, not to anchorGUID. anchorGUID is
+          used only when the report describes no element.
+        - describedElementGUID defaults to that element.
+        - A parent that is not a SurveyReport is refused by Egeria.
+
+        An older platform reads the body as a NewElementRequestBody and ignores describedElementGUID.
+
         Sample JSON body:
         ```json
         {
-          "class" : "NewElementRequestBody",
+          "class" : "NewAnnotationRequestBody",
+          "parentGUID": "add survey report guid here",
+          "parentRelationshipTypeName": "ReportedAnnotation",
+          "describedElementGUID": "add guid of the element the annotation describes here",
           "properties": {
             "class" : "AnnotationProperties",
             "typeName" : "Annotation",
@@ -131,33 +198,66 @@ class DataDiscovery(ServerClient):
         }
         ```
         """
+        validated = self._annotation_request_body(body, described_element_guid)
         url = f"{self.platform_url}/servers/{self.view_server}/api/open-metadata/data-discovery/annotations"
-        return await self._async_create_element_body_request(url, "AnnotationProperties", body)
+        return await self._async_create_element_body_request(url, "AnnotationProperties", validated)
 
-    def create_annotation(self, body: dict | NewElementRequestBody) -> str:
+    def create_annotation(self, body: dict | NewElementRequestBody,
+                          described_element_guid: Optional[str] = None) -> str:
         """Create an annotation.
 
         Parameters
         ----------
-        body : dict | NewElementRequestBody
-            The properties for the annotation.
+        body : dict | NewElementRequestBody | NewAnnotationRequestBody
+            The properties for the annotation, and where it goes.
+        described_element_guid : str, optional
+            The element the annotation describes, for example a column inside the table a survey report
+            describes. When given, the body is sent as a NewAnnotationRequestBody carrying it as
+            describedElementGUID. A body may also carry describedElementGUID itself, as a
+            NewAnnotationRequestBody.
 
         Returns
         -------
         str
-            The unique identifier of the newly created annotation.
+            The unique identifier of the annotation: a new one, or, on Egeria 6.4 with odpi/egeria #9499, an
+            existing one that was reused (see Notes).
 
         Raises
         ------
         PyegeriaException
-            If there are issues in communications, message format, or Egeria errors.
+            If there are issues in communications, message format, or Egeria errors. A dict body with a key its
+            class does not read (for example describedElementGUID in a NewElementRequestBody) is refused before
+            anything is sent, and so is a described_element_guid that differs from the body's own.
 
         Notes
         -----
+        On Egeria 6.4 with odpi/egeria #9499, an annotation added to a survey report (parentGUID is the
+        report and parentRelationshipTypeName is ReportedAnnotation) follows the survey framework's rules
+        (AnnotationHandler.createOrReuseAnnotation, line 195 on at odpi/egeria b66fa79c, #9500):
+
+        - An existing annotation that describes the same element, of the same type, with the same annotationType
+          and annotationSubject, is updated with the properties given (merged; it keeps its qualifiedName), linked
+          to the report, and its GUID is returned.
+        - If none matches and the new annotation has an annotationSubject, the oldest annotation of the same type
+          and annotationType that has no annotationSubject is adopted the same way (it was written before
+          annotations recorded their subject).
+        - measurementTime defaults to now and measurementState to "measured".
+        - Before #9500 (odpi/egeria #9499 to #9500) the match was the same properties class and the same
+          properties instead.
+        - A new annotation is anchored to the element the report describes, not to anchorGUID. anchorGUID is
+          used only when the report describes no element.
+        - describedElementGUID defaults to that element.
+        - A parent that is not a SurveyReport is refused by Egeria.
+
+        An older platform reads the body as a NewElementRequestBody and ignores describedElementGUID.
+
         Sample JSON body:
         ```json
         {
-          "class" : "NewElementRequestBody",
+          "class" : "NewAnnotationRequestBody",
+          "parentGUID": "add survey report guid here",
+          "parentRelationshipTypeName": "ReportedAnnotation",
+          "describedElementGUID": "add guid of the element the annotation describes here",
           "properties": {
             "class" : "AnnotationProperties",
             "typeName" : "Annotation",
@@ -168,7 +268,7 @@ class DataDiscovery(ServerClient):
         }
         ```
         """
-        return run_sync(self._async_create_annotation(body))
+        return run_sync(self._async_create_annotation(body, described_element_guid))
 
     @dynamic_catch
     async def _async_create_annotation_from_template(self, body: dict | TemplateRequestBody) -> str:
@@ -1775,12 +1875,11 @@ class DataDiscovery(ServerClient):
         return {"elementHeader": annotation.get("elementHeader", {}), "properties": props}
 
     async def _async_resolve_guid(self, name_or_guid: str, type_name: str) -> str:
-        """`name_or_guid` itself if it is a GUID, otherwise the GUID of the element with that name."""
-        try:
-            uuid.UUID(str(name_or_guid))
+        """`name_or_guid` itself if it is a GUID (plain or type-prefixed), otherwise the GUID of the element with that
+        name."""
+        if is_guid_reference(name_or_guid):
             return name_or_guid
-        except ValueError:
-            return await self._async_get_guid_for_name(name_or_guid, type_name=type_name)
+        return await self._async_get_guid_for_name(name_or_guid, type_name=type_name)
 
     def _generate_security_output(self, elements: list[dict], output_format: str,
                                   report_spec: str | dict, **kwargs) -> list | str:
@@ -2105,3 +2204,78 @@ class DataDiscovery(ServerClient):
     def detach_request_for_action_target(self, annotation_guid: str, element_guid: str, body: Optional[dict | DeleteRelationshipRequestBody] = None) -> None:
         """Detach a request for action target."""
         run_sync(self._async_detach_request_for_action_target(annotation_guid, element_guid, body))
+
+    #
+    # Directory layout results (see pyegeria.core.egeria_layout_names). A folder survey writes them; pyegeria only
+    # reads them, and returns each annotation's properties as Egeria returned them.
+    #
+
+    async def _layout_annotations(self, type_name: str, method: str, folder_guid: Optional[str],
+                                  survey_report_guid: Optional[str], start_from: int, page_size: int) -> list[dict]:
+        if (folder_guid is None) == (survey_report_guid is None):
+            refuse(method, f"{method}: give a folder_guid or a survey_report_guid, not both or neither.")
+        await async_require_layout_types(self, method)
+        if folder_guid is not None:
+            url = e64_url(self.platform_url, self.view_server, layout.ASSOCIATED_ANNOTATIONS, elementGUID=folder_guid)
+        else:
+            url = e64_url(self.platform_url, self.view_server, layout.NEW_ANNOTATIONS,
+                          surveyReportGUID=survey_report_guid)
+        body = {"class": "ResultsRequestBody", "metadataElementTypeName": type_name, "startFrom": start_from,
+                "pageSize": page_size}
+        try:
+            response = await self._async_make_request("POST", url, body)
+        except PyegeriaNotFoundException:
+            return []
+        out = []
+        for element in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []:
+            if dl.is_type(element, type_name):
+                # The header is kept as Egeria returned it: its versions say when the survey wrote the
+                # annotation and as whom (createTime, createdBy, ...).
+                out.append({"guid": dl.element_guid(element), "typeName": dl.element_type(element),
+                            "properties": dl.element_properties(element),
+                            "elementHeader": element.get("elementHeader")})
+        return out
+
+    @dynamic_catch
+    async def _async_get_layout_conformance(self, folder_guid: Optional[str] = None, *,
+                                            survey_report_guid: Optional[str] = None, start_from: int = 0,
+                                            page_size: int = 100) -> list[dict]:
+        """The DirectoryStructureAnnotations a folder survey wrote: a conformance score for a folder with a layout,
+        or a proposed layout for one without. Async version.
+
+        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties",
+        "elementHeader"}``, the properties and the header as Egeria returned them; the header's ``versions`` carry
+        createTime and createdBy. The properties are conformanceScore, proposedTemplate, homogeneity, annotationType,
+        jsonProperties and so on. An empty list when there are none.
+        """
+        return await self._layout_annotations(layout.DIRECTORY_STRUCTURE_ANNOTATION, "get_layout_conformance",
+                                              folder_guid, survey_report_guid, start_from, page_size)
+
+    @dynamic_catch
+    def get_layout_conformance(self, folder_guid: Optional[str] = None, *, survey_report_guid: Optional[str] = None,
+                               start_from: int = 0, page_size: int = 100) -> list[dict]:
+        """The DirectoryStructureAnnotations a folder survey wrote. See `_async_get_layout_conformance`."""
+        return run_sync(self._async_get_layout_conformance(folder_guid, survey_report_guid=survey_report_guid,
+                                                           start_from=start_from, page_size=page_size))
+
+    @dynamic_catch
+    async def _async_get_path_violations(self, folder_guid: Optional[str] = None, *,
+                                         survey_report_guid: Optional[str] = None, start_from: int = 0,
+                                         page_size: int = 100) -> list[dict]:
+        """The PathViolationAnnotations a folder survey wrote for a folder whose layout standard is enforced.
+        Async version.
+
+        Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties",
+        "elementHeader"}``, the properties and the header as Egeria returned them (the header's ``versions`` carry
+        createTime and createdBy). The properties are ruleViolated, offendingPath, expectedPattern, actionRequested and
+        actionProperties, untouched. pyegeria does not read a violation kind or an identity out of them.
+        """
+        return await self._layout_annotations(layout.PATH_VIOLATION_ANNOTATION, "get_path_violations",
+                                              folder_guid, survey_report_guid, start_from, page_size)
+
+    @dynamic_catch
+    def get_path_violations(self, folder_guid: Optional[str] = None, *, survey_report_guid: Optional[str] = None,
+                            start_from: int = 0, page_size: int = 100) -> list[dict]:
+        """The PathViolationAnnotations a folder survey wrote. See `_async_get_path_violations`."""
+        return run_sync(self._async_get_path_violations(folder_guid, survey_report_guid=survey_report_guid,
+                                                        start_from=start_from, page_size=page_size))

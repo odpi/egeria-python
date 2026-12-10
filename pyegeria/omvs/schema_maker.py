@@ -39,7 +39,13 @@ from pyegeria.view.output_formatter import (
 from pyegeria.core.utils import dynamic_catch
 from pyegeria.core.async_runner import run_sync
 from pyegeria.core import egeria_6_4_names as e64
-from pyegeria.core.egeria_6_4_bodies import checked_body, e64_url  # the shared Egeria 6.4 body check
+from pyegeria.core.egeria_6_4_bodies import checked_body, e64_url, refuse  # the shared Egeria 6.4 body check
+from pyegeria.core import directory_layout as dl
+from pyegeria.core import egeria_layout_names as layout
+from pyegeria.core._exceptions import PyegeriaNotFoundException
+from pyegeria.core.egeria_layout_gate import async_require_layout_types
+from pyegeria.core.directory_layout import check_name_pattern, check_position, check_segment_type
+from pyegeria.core.utils import is_guid_reference
 
 
 class SchemaTypeProperties(ReferenceableProperties):
@@ -1305,3 +1311,402 @@ class SchemaMaker(ServerClient):
         Needs Egeria 6.4 (odpi/egeria#9463). See `_async_detach_supported_variable_type`.
         """
         return run_sync(self._async_detach_supported_variable_type(element_guid, schema_type_guid, body))
+
+    #
+    # Directory layouts (DirectorySchemaType and PathSegmentAttribute; see pyegeria.core.egeria_layout_names)
+    #
+
+    async def _layout_create(self, path: str, body: dict, method: str, properties_class: str) -> str:
+        payload = checked_body(body, method, request_class="NewElementRequestBody",
+                               properties_classes={properties_class}, required=True)
+        response = await self._async_make_request("POST", e64_url(self.platform_url, self.view_server, path),
+                                                  payload)
+        guid = (response.json() or {}).get("guid")
+        if not guid:
+            refuse(method, f"{method}: Egeria returned no GUID for the new element.")
+        return guid
+
+    async def _layout_link_segment(self, parent_guid: str, segment_guid: str, position: int,
+                                   parent_is_schema_type: bool, method: str) -> None:
+        if parent_is_schema_type:
+            path, props_class, guids = (layout.ATTRIBUTE_FOR_SCHEMA_ATTACH, layout.ATTRIBUTE_FOR_SCHEMA_PROPERTIES,
+                                        {"schemaTypeGUID": parent_guid, "nestedSchemaAttributeGUID": segment_guid})
+        else:
+            path, props_class, guids = (layout.NESTED_SCHEMA_ATTRIBUTE_ATTACH,
+                                        layout.NESTED_SCHEMA_ATTRIBUTE_PROPERTIES,
+                                        {"schemaAttributeGUID": parent_guid, "nestedSchemaAttributeGUID": segment_guid})
+        body = {"class": "NewRelationshipRequestBody", "properties": {"class": props_class, "position": position}}
+        payload = checked_body(body, method, request_class="NewRelationshipRequestBody",
+                               properties_classes={props_class}, int_keys=("position",))
+        await self._async_make_request("POST", e64_url(self.platform_url, self.view_server, path, **guids), payload)
+
+    async def _layout_resolve_schema_type(self, schema_type: str, method: str) -> dict:
+        """The DirectorySchemaType element named by a GUID (plain or type-prefixed) or a qualifiedName."""
+        if is_guid_reference(schema_type):
+            element = await dl.async_retrieve(self, layout.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=schema_type.strip())
+        else:
+            body = {"class": "FilterRequestBody", "filter": schema_type,
+                    "metadataElementTypeName": layout.DIRECTORY_SCHEMA_TYPE, "startFrom": 0, "pageSize": 10}
+            try:
+                response = await self._async_make_request(
+                    "POST", e64_url(self.platform_url, self.view_server, layout.SCHEMA_TYPES_BY_NAME), body)
+                found = [e for e in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []
+                         if dl.element_properties(e).get("qualifiedName") == schema_type]
+            except PyegeriaNotFoundException:
+                found = []
+            if len(found) > 1:
+                refuse(method, f"{method}: {len(found)} schema types have the qualifiedName {schema_type!r}; "
+                               f"name one by GUID.")
+            element = found[0] if found else None
+        if element is None:
+            refuse(method, f"{method}: no DirectorySchemaType {schema_type!r} was found.")
+        if not dl.is_type(element, layout.DIRECTORY_SCHEMA_TYPE):
+            refuse(method, f"{method}: {schema_type!r} is a {dl.element_type(element) or 'element'}, "
+                           f"not a {layout.DIRECTORY_SCHEMA_TYPE}.")
+        return element
+
+    @dynamic_catch
+    async def _async_create_directory_schema_type(self, qualified_name: str, display_name: Optional[str] = None,
+                                                  *, description: Optional[str] = None,
+                                                  version_identifier: Optional[str] = None,
+                                                  additional_properties: Optional[dict] = None,
+                                                  folder_guid: Optional[str] = None,
+                                                  body: Optional[dict] = None) -> str:
+        """Create a DirectorySchemaType: one directory layout. Async version.
+
+        Needs an Egeria with the layout types (see pyegeria.core.egeria_layout_gate).
+
+        Parameters
+        ----------
+        qualified_name : str
+            The unique name. Egeria's own adopt action uses ``DirectorySchemaType::<folder qualifiedName>``.
+        display_name, description, version_identifier : str, optional
+            Sent only when given.
+        additional_properties : dict, optional
+            Sent exactly as given; pyegeria never fills it.
+        folder_guid : str, optional
+            A folder (any Referenceable) for a layout private to it: the schema type is anchored to the folder and
+            linked to it by Schema. Schema allows one schema type per element, so a folder that already has one
+            can only be given a layout through a LayoutStandardRule. Left out, the schema type is its own anchor,
+            to be shared through a rule (ImplementedBy).
+        body : dict, optional
+            A whole NewElementRequestBody instead of the arguments. Its properties must be
+            DirectorySchemaTypeProperties and carry only keys that class reads.
+
+        Returns
+        -------
+        str
+            The GUID of the new schema type, as Egeria returned it.
+
+        Raises
+        ------
+        PyegeriaInvalidParameterException
+            Refused locally, before Egeria: no layout types on the platform; a properties class other than
+            DirectorySchemaTypeProperties; keys that class does not read.
+        PyegeriaAPIException
+            Raised by the server when an issue arises in processing a valid request.
+        """
+        method = "create_directory_schema_type"
+        await async_require_layout_types(self, method)
+        if body is None:
+            props = {"class": layout.DIRECTORY_SCHEMA_TYPE_PROPERTIES, "typeName": layout.DIRECTORY_SCHEMA_TYPE,
+                     "qualifiedName": qualified_name, "displayName": display_name, "description": description,
+                     "versionIdentifier": version_identifier, "additionalProperties": additional_properties}
+            body = {"class": "NewElementRequestBody", "isOwnAnchor": folder_guid is None,
+                    "properties": {k: v for k, v in props.items() if v is not None}}
+            if folder_guid is not None:
+                body.update({"anchorGUID": folder_guid, "parentGUID": folder_guid,
+                             "parentRelationshipTypeName": layout.SCHEMA, "parentAtEnd1": True})
+        guid = await self._layout_create(layout.SCHEMA_TYPES, body, method, layout.DIRECTORY_SCHEMA_TYPE_PROPERTIES)
+        logger.info(f"Created DirectorySchemaType {guid}.")
+        return guid
+
+    @dynamic_catch
+    def create_directory_schema_type(self, qualified_name: str, display_name: Optional[str] = None, *,
+                                     description: Optional[str] = None, version_identifier: Optional[str] = None,
+                                     additional_properties: Optional[dict] = None, folder_guid: Optional[str] = None,
+                                     body: Optional[dict] = None) -> str:
+        """Create a DirectorySchemaType: one directory layout. See `_async_create_directory_schema_type`."""
+        return run_sync(self._async_create_directory_schema_type(
+            qualified_name, display_name, description=description, version_identifier=version_identifier,
+            additional_properties=additional_properties, folder_guid=folder_guid, body=body))
+
+    @dynamic_catch
+    async def _async_update_directory_schema_type(self, schema_type_guid: str, *, display_name: Optional[str] = None,
+                                                  description: Optional[str] = None,
+                                                  version_identifier: Optional[str] = None,
+                                                  additional_properties: Optional[dict] = None,
+                                                  merge_update: bool = True, body: Optional[dict] = None) -> None:
+        """Update a DirectorySchemaType. Only the arguments given are sent; with merge_update (the default) the
+        others keep their values. Async version. Refusals as for create."""
+        method = "update_directory_schema_type"
+        await async_require_layout_types(self, method)
+        if body is None:
+            props = {"class": layout.DIRECTORY_SCHEMA_TYPE_PROPERTIES, "typeName": layout.DIRECTORY_SCHEMA_TYPE,
+                     "displayName": display_name, "description": description,
+                     "versionIdentifier": version_identifier, "additionalProperties": additional_properties}
+            body = {"class": "UpdateElementRequestBody", "mergeUpdate": merge_update,
+                    "properties": {k: v for k, v in props.items() if v is not None}}
+        payload = checked_body(body, method, request_class="UpdateElementRequestBody",
+                               properties_classes={layout.DIRECTORY_SCHEMA_TYPE_PROPERTIES}, required=True)
+        await self._async_make_request("POST", e64_url(self.platform_url, self.view_server, layout.SCHEMA_TYPE_UPDATE,
+                                                       schemaTypeGUID=schema_type_guid), payload)
+
+    @dynamic_catch
+    def update_directory_schema_type(self, schema_type_guid: str, *, display_name: Optional[str] = None,
+                                     description: Optional[str] = None, version_identifier: Optional[str] = None,
+                                     additional_properties: Optional[dict] = None, merge_update: bool = True,
+                                     body: Optional[dict] = None) -> None:
+        """Update a DirectorySchemaType. See `_async_update_directory_schema_type`."""
+        return run_sync(self._async_update_directory_schema_type(
+            schema_type_guid, display_name=display_name, description=description,
+            version_identifier=version_identifier, additional_properties=additional_properties,
+            merge_update=merge_update, body=body))
+
+    @dynamic_catch
+    async def _async_create_path_segment(self, parent_guid: str, position: int, segment_type: str,
+                                         name_pattern: str, *, parent_is_schema_type: bool, qualified_name: str,
+                                         display_name: Optional[str] = None, required: Optional[bool] = None,
+                                         multiple: Optional[bool] = None, artifact_role: Optional[str] = None,
+                                         anchor_guid: Optional[str] = None,
+                                         additional_properties: Optional[dict] = None) -> str:
+        """Create a PathSegmentAttribute and link it to its parent at `position`. Async version.
+
+        The segment is created, then linked: to a DirectorySchemaType with AttributeForSchema
+        (``parent_is_schema_type=True``), or to a directory segment with NestedSchemaAttribute. The link carries
+        `position`, which orders the segments of one parent (Egeria's folder survey reads them in that order).
+        If the link fails the segment exists unlinked; the error says so.
+
+        Parameters
+        ----------
+        parent_guid : str
+            The schema type or the parent directory segment.
+        position : int
+            1 or more.
+        segment_type : str
+            ``directory`` or ``file``.
+        name_pattern : str
+            Literal text with optional ``{name}`` or ``{name:regex}`` variables; one name, no ``/``.
+        parent_is_schema_type : bool
+            Which link to make (see above).
+        qualified_name : str
+            The unique name. Egeria's adopt action uses ``<schema type qualifiedName>::<path>``.
+        display_name : str, optional
+            Egeria's adopt action uses the name pattern.
+        required, multiple, artifact_role, additional_properties : optional
+            Sent only when given; Egeria reads a missing required as true and a missing multiple as false.
+        anchor_guid : str, optional
+            The element the segment is anchored to. Egeria's adopt action anchors every segment of a layout to its
+            schema type (or, for a private layout, to the folder); pass that. Left out, the parent is the anchor.
+
+        Returns
+        -------
+        str
+            The GUID of the new segment.
+
+        Raises
+        ------
+        PyegeriaInvalidParameterException
+            Refused locally, before Egeria: no layout types on the platform; a segment type other than directory
+            or file; a position below 1; a name pattern with a '/' or an unclosed variable.
+        PyegeriaAPIException
+            Raised by the server when an issue arises in processing a valid request.
+        """
+        method = "create_path_segment"
+        check_position(position, method)
+        check_segment_type(segment_type, method)
+        check_name_pattern(name_pattern, method)
+        await async_require_layout_types(self, method)
+        props = {"class": layout.PATH_SEGMENT_ATTRIBUTE_PROPERTIES, "typeName": layout.PATH_SEGMENT_ATTRIBUTE,
+                 "qualifiedName": qualified_name, "displayName": display_name, "segmentType": segment_type,
+                 "namePattern": name_pattern, "required": required, "multiple": multiple,
+                 "artifactRole": artifact_role, "additionalProperties": additional_properties}
+        body = {"class": "NewElementRequestBody", "isOwnAnchor": False,
+                "anchorGUID": anchor_guid or parent_guid,
+                "properties": {k: v for k, v in props.items() if v is not None}}
+        guid = await self._layout_create(layout.SCHEMA_ATTRIBUTES, body, method,
+                                         layout.PATH_SEGMENT_ATTRIBUTE_PROPERTIES)
+        try:
+            await self._layout_link_segment(parent_guid, guid, position, parent_is_schema_type, method)
+        except Exception as error:
+            logger.error(f"{method}: segment {guid} ({qualified_name}) was created but not linked to "
+                         f"{parent_guid}: {error}")
+            raise
+        logger.info(f"Created PathSegmentAttribute {guid} at position {position} under {parent_guid}.")
+        return guid
+
+    @dynamic_catch
+    def create_path_segment(self, parent_guid: str, position: int, segment_type: str, name_pattern: str, *,
+                            parent_is_schema_type: bool, qualified_name: str, display_name: Optional[str] = None,
+                            required: Optional[bool] = None, multiple: Optional[bool] = None,
+                            artifact_role: Optional[str] = None, anchor_guid: Optional[str] = None,
+                            additional_properties: Optional[dict] = None) -> str:
+        """Create a PathSegmentAttribute and link it to its parent at `position`. See `_async_create_path_segment`."""
+        return run_sync(self._async_create_path_segment(
+            parent_guid, position, segment_type, name_pattern, parent_is_schema_type=parent_is_schema_type,
+            qualified_name=qualified_name, display_name=display_name, required=required, multiple=multiple,
+            artifact_role=artifact_role, anchor_guid=anchor_guid, additional_properties=additional_properties))
+
+    @dynamic_catch
+    async def _async_update_path_segment(self, segment_guid: str, *, segment_type: Optional[str] = None,
+                                         name_pattern: Optional[str] = None, required: Optional[bool] = None,
+                                         multiple: Optional[bool] = None, artifact_role: Optional[str] = None,
+                                         display_name: Optional[str] = None,
+                                         additional_properties: Optional[dict] = None,
+                                         merge_update: bool = True) -> None:
+        """Update a PathSegmentAttribute. Only the arguments given are sent. Async version. The position is on
+        the link: change it with `set_segment_position`."""
+        method = "update_path_segment"
+        if segment_type is not None:
+            check_segment_type(segment_type, method)
+        if name_pattern is not None:
+            check_name_pattern(name_pattern, method)
+        await async_require_layout_types(self, method)
+        props = {"class": layout.PATH_SEGMENT_ATTRIBUTE_PROPERTIES, "typeName": layout.PATH_SEGMENT_ATTRIBUTE,
+                 "displayName": display_name, "segmentType": segment_type, "namePattern": name_pattern,
+                 "required": required, "multiple": multiple, "artifactRole": artifact_role,
+                 "additionalProperties": additional_properties}
+        body = {"class": "UpdateElementRequestBody", "mergeUpdate": merge_update,
+                "properties": {k: v for k, v in props.items() if v is not None}}
+        payload = checked_body(body, method, request_class="UpdateElementRequestBody",
+                               properties_classes={layout.PATH_SEGMENT_ATTRIBUTE_PROPERTIES}, required=True)
+        await self._async_make_request("POST", e64_url(self.platform_url, self.view_server,
+                                                       layout.SCHEMA_ATTRIBUTE_UPDATE,
+                                                       schemaAttributeGUID=segment_guid), payload)
+
+    @dynamic_catch
+    def update_path_segment(self, segment_guid: str, *, segment_type: Optional[str] = None,
+                            name_pattern: Optional[str] = None, required: Optional[bool] = None,
+                            multiple: Optional[bool] = None, artifact_role: Optional[str] = None,
+                            display_name: Optional[str] = None, additional_properties: Optional[dict] = None,
+                            merge_update: bool = True) -> None:
+        """Update a PathSegmentAttribute. See `_async_update_path_segment`."""
+        return run_sync(self._async_update_path_segment(
+            segment_guid, segment_type=segment_type, name_pattern=name_pattern, required=required,
+            multiple=multiple, artifact_role=artifact_role, display_name=display_name,
+            additional_properties=additional_properties, merge_update=merge_update))
+
+    @dynamic_catch
+    async def _async_set_segment_position(self, parent_guid: str, segment_guid: str, position: int, *,
+                                          parent_is_schema_type: bool) -> None:
+        """Move a segment to `position` among its parent's segments: the link is detached and made again with
+        the new position (Schema Maker has no update for these links). Async version."""
+        method = "set_segment_position"
+        check_position(position, method)
+        await async_require_layout_types(self, method)
+        if parent_is_schema_type:
+            path, guids = layout.ATTRIBUTE_FOR_SCHEMA_DETACH, {"schemaTypeGUID": parent_guid,
+                                                               "nestedSchemaAttributeGUID": segment_guid}
+        else:
+            path, guids = layout.NESTED_SCHEMA_ATTRIBUTE_DETACH, {"schemaAttributeGUID": parent_guid,
+                                                                  "nestedSchemaAttributeGUID": segment_guid}
+        await self._async_make_request("POST", e64_url(self.platform_url, self.view_server, path, **guids), None)
+        await self._layout_link_segment(parent_guid, segment_guid, position, parent_is_schema_type, method)
+
+    @dynamic_catch
+    def set_segment_position(self, parent_guid: str, segment_guid: str, position: int, *,
+                             parent_is_schema_type: bool) -> None:
+        """Move a segment to `position` among its parent's segments. See `_async_set_segment_position`."""
+        return run_sync(self._async_set_segment_position(parent_guid, segment_guid, position,
+                                                         parent_is_schema_type=parent_is_schema_type))
+
+    @dynamic_catch
+    async def _async_get_directory_layout(self, schema_type: str, *, include_guids: bool = True) -> dict:
+        """A directory layout as a plain ordered dict (see pyegeria.core.directory_layout). Async version.
+
+        Parameters
+        ----------
+        schema_type : str
+            The DirectorySchemaType's GUID (plain or type-prefixed) or its qualifiedName.
+        include_guids : bool, default True
+            False leaves every GUID out, for an export that does not depend on the platform.
+
+        Returns
+        -------
+        dict
+            ``{"schemaType", "rule", "segments"}``. "rule" is the LayoutStandardRule that is ImplementedBy this
+            schema type (the first by qualifiedName if there are several), or None.
+        """
+        method = "get_directory_layout"
+        await async_require_layout_types(self, method)
+        element = await self._layout_resolve_schema_type(schema_type, method)
+        guid = dl.element_guid(element)
+        rules = [e for e in await dl.async_related(self, guid, layout.IMPLEMENTED_BY, start_at_end=2)
+                 if dl.is_type(e, layout.LAYOUT_STANDARD_RULE)]
+        rules.sort(key=lambda e: dl.element_properties(e).get("qualifiedName") or "")
+        segments = await dl.async_segment_tree(self, guid, layout.ATTRIBUTE_FOR_SCHEMA, include_guids)
+        return dl.layout_dict(element, segments, rules[0] if rules else None, include_guids=include_guids)
+
+    @dynamic_catch
+    def get_directory_layout(self, schema_type: str, *, include_guids: bool = True) -> dict:
+        """A directory layout as a plain ordered dict. See `_async_get_directory_layout`."""
+        return run_sync(self._async_get_directory_layout(schema_type, include_guids=include_guids))
+
+    @dynamic_catch
+    async def _async_get_folder_layout(self, folder_guid: str, *, include_guids: bool = True) -> Optional[dict]:
+        """The layout a folder is bound to, with the binding, as Egeria's folder survey finds it: the folder's own
+        DirectorySchemaType (Schema) first, otherwise the one its LayoutStandardRule (GovernedBy) is ImplementedBy.
+        None when the folder has neither. Async version.
+
+        Returns
+        -------
+        dict | None
+            ``{"schemaType", "rule", "binding", "segments"}``; "binding" lists the links found, each
+            ``{"folderGuid", "folderQualifiedName", "via"}``.
+        """
+        method = "get_folder_layout"
+        await async_require_layout_types(self, method)
+        own = [e for e in await dl.async_related(self, folder_guid, layout.SCHEMA)
+               if dl.is_type(e, layout.DIRECTORY_SCHEMA_TYPE)]
+        rules = [e for e in await dl.async_related(self, folder_guid, layout.GOVERNED_BY, start_at_end=0)
+                 if dl.is_type(e, layout.LAYOUT_STANDARD_RULE)]
+        rules.sort(key=lambda e: dl.element_properties(e).get("qualifiedName") or "")
+        rule = rules[0] if rules else None
+        schema_type = own[0] if own else None
+        if schema_type is None and rule is not None:
+            shared = [e for e in await dl.async_related(self, dl.element_guid(rule), layout.IMPLEMENTED_BY)
+                      if dl.is_type(e, layout.DIRECTORY_SCHEMA_TYPE)]
+            schema_type = shared[0] if shared else None
+        if schema_type is None:
+            return None
+        folder = await dl.async_retrieve(self, layout.ELEMENT_BY_GUID,
+                                         elementGUID=folder_guid)
+        folder_qn = dl.element_properties(folder).get("qualifiedName") if folder else None
+        binding = []
+        for via, present in ((layout.SCHEMA, bool(own)), (layout.GOVERNED_BY, rule is not None)):
+            if present:
+                entry = {"folderGuid": folder_guid, "folderQualifiedName": folder_qn, "via": via}
+                binding.append({k: v for k, v in entry.items() if v is not None})
+        segments = await dl.async_segment_tree(self, dl.element_guid(schema_type), layout.ATTRIBUTE_FOR_SCHEMA,
+                                               include_guids)
+        return dl.layout_dict(schema_type, segments, rule, binding, include_guids=include_guids)
+
+    @dynamic_catch
+    def get_folder_layout(self, folder_guid: str, *, include_guids: bool = True) -> Optional[dict]:
+        """The layout a folder is bound to, with the binding. See `_async_get_folder_layout`."""
+        return run_sync(self._async_get_folder_layout(folder_guid, include_guids=include_guids))
+
+    @dynamic_catch
+    async def _async_find_directory_layouts(self, search_string: str = "*", start_from: int = 0,
+                                            page_size: int = 100) -> list[dict]:
+        """The DirectorySchemaTypes whose properties match `search_string`, each as the "schemaType" part of the
+        layout dict (without segments). An empty list when none match. Async version."""
+        method = "find_directory_layouts"
+        await async_require_layout_types(self, method)
+        body = {"class": "SearchStringRequestBody", "searchString": None if search_string in ("*", "") else search_string,
+                "metadataElementTypeName": layout.DIRECTORY_SCHEMA_TYPE, "startFrom": start_from,
+                "pageSize": page_size}
+        body = {k: v for k, v in body.items() if v is not None}
+        try:
+            response = await self._async_make_request(
+                "POST", e64_url(self.platform_url, self.view_server, layout.SCHEMA_TYPES_BY_SEARCH_STRING), body)
+        except PyegeriaNotFoundException:
+            return []
+        return [dl.schema_type_dict(e) for e in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []
+                if dl.is_type(e, layout.DIRECTORY_SCHEMA_TYPE)]
+
+    @dynamic_catch
+    def find_directory_layouts(self, search_string: str = "*", start_from: int = 0,
+                               page_size: int = 100) -> list[dict]:
+        """The DirectorySchemaTypes whose properties match `search_string`. See `_async_find_directory_layouts`."""
+        return run_sync(self._async_find_directory_layouts(search_string, start_from, page_size))

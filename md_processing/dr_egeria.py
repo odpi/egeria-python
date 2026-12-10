@@ -436,6 +436,11 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
     from md_processing.v2.egeria_6_4_other import register_other_6_4_processors
     register_other_6_4_processors(reg)
 
+    # Directory layouts: Layout Standard Rule (Governance Officer; overrides the family walker above),
+    # Directory Schema Type, Path Segment and the three layout views (Schema Maker).
+    from md_processing.v2.directory_layouts import register_directory_layout_processors
+    register_directory_layout_processors(reg)
+
     # Lineage Linker -- a dedicated Link/Update command pair per relationship
     # type (2026-09-16 split from one generic selector-attribute command triple
     # -- see lineage_linker.py's module docstring for why), plus one shared
@@ -488,6 +493,11 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
     reg("Create UC Table Element", AssetMakerProcessor)
     reg("Create UC Function Element", AssetMakerProcessor)
     reg("Create UC Volume Element", AssetMakerProcessor)
+    # Asset Maker: Egeria's generic asset templates, one row each in asset_maker.GENERIC_TEMPLATES (needs 6.4+).
+    from md_processing.v2.asset_maker import GENERIC_TEMPLATES
+    for _template in GENERIC_TEMPLATES:
+        reg(_template.command, AssetMakerProcessor)
+        reg(_template.update_command, AssetMakerProcessor)
 
     # Schema Maker
     reg("Create Schema Type", SchemaElementProcessor)
@@ -542,6 +552,11 @@ def setup_dispatcher(client: EgeriaTech) -> V2Dispatcher:
         for finding in ("Security Finding", "Vulnerability Finding", "Penetration Test Finding",
                         "Security Posture Summary"):
             reg(f"{verb} {finding}", SecurityFindingProcessor)
+    # Location Arena: locations, their nesting, adjacency and known locations, and the Fixed / Cyber / Secure
+    # Location classifications (location_arena.py)
+    from md_processing.v2.location_arena import LOCATION_ARENA_PROCESSORS
+    for command_name, processor_cls in LOCATION_ARENA_PROCESSORS.items():
+        reg(command_name, processor_cls)
     reg("Create Saved Query", SavedQueryProcessor)
     reg("Update Saved Query", SavedQueryProcessor)
     reg("Link Saved Query to Results Set", SmartQueryLinkProcessor)

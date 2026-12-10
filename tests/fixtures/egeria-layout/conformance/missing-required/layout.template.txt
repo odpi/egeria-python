@@ -1,0 +1,5 @@
+README.md
+data/
+data/manifest.json
+data/{part:[0-9]+}.parquet [optional] [multiple]
+logs/ [optional]

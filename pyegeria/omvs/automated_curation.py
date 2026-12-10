@@ -661,14 +661,14 @@ class AutomatedCuration(ServerClient):
         See also: https://egeria-project.org/features/templated-cataloguing/overview/
         The full description of the body is shown below:
            {
-             "typeName" : "",
-             "initialClassifications" : "",
+             "metadataElementSubtypeName" : "",
+             "replacementClassifications" : {},
              "anchorGUID" : "",
              "isOwnAnchor" : "",
              "effectiveFrom" : "",
              "effectiveTo" : "",
              "templateGUID" : "",
-             "templateProperties" : {},
+             "replacementProperties" : {},
              "placeholderPropertyValues" : {
                "placeholderPropertyName1" : "placeholderPropertyValue1",
                "placeholderPropertyName2" : "placeholderPropertyValue2"
@@ -708,14 +708,14 @@ class AutomatedCuration(ServerClient):
          See also: https://egeria-project.org/features/templated-cataloguing/overview/
          The full description of the body is shown below:
              {
-               "typeName" : "",
-               "initialClassifications" : "",
+               "metadataElementSubtypeName" : "",
+               "replacementClassifications" : {},
                "anchorGUID" : "",
                "isOwnAnchor" : "",
                "effectiveFrom" : "",
                "effectiveTo" : "",
                "templateGUID" : "",
-               "templateProperties" : {},
+               "replacementProperties" : {},
                "placeholderPropertyValues" : {
                  "placeholderPropertyName1" : "placeholderPropertyValue1",
                  "placeholderPropertyName2" : "placeholderPropertyValue2"
@@ -731,6 +731,183 @@ class AutomatedCuration(ServerClient):
             self._async_create_elem_from_template(body)
         )
         return response
+
+    async def _async_check_catalog_template(self, technology_type: str, template_guid: str) -> None:
+        """Confirm that the named catalog template is registered for the technology type on this server.
+
+        Reads the technology type report (technology-types/by-name) and looks for template_guid among its
+        catalogTemplates; it never falls back to another template. A missing technology type or template raises
+        PyegeriaException naming the technology type and the Egeria release that adds the template.
+        """
+        details = await self._async_get_tech_type_detail(technology_type)
+        registered = []
+        if isinstance(details, dict):
+            for template in details.get("catalogTemplates") or []:
+                header = ((template or {}).get("relatedElement") or {}).get("elementHeader") or {}
+                registered.append(header.get("guid"))
+        if template_guid not in registered:
+            raise PyegeriaException(
+                response=f"The '{technology_type}' catalog template {template_guid} is not registered on this "
+                         f"Egeria server: creating a '{technology_type}' element from it needs Egeria 6.4+ "
+                         f"(generic asset templates). Nothing was created.",
+                context={"technology_type": technology_type, "template_guid": template_guid,
+                         "reason": "catalog template not registered for the technology type"},
+            )
+
+    async def _async_create_element_from_generic_template(self, technology_type: str, template_guid: str,
+                                                          placeholder_property_values: dict, *,
+                                                          parent_guid: Optional[str] = None,
+                                                          parent_relationship_type_name: Optional[str] = None,
+                                                          parent_relationship_properties: Optional[dict] = None,
+                                                          parent_at_end1: Optional[bool] = None,
+                                                          anchor_guid: Optional[str] = None,
+                                                          is_own_anchor: Optional[bool] = None,
+                                                          anchor_scope_guids: Optional[list] = None,
+                                                          effective_from: Optional[str] = None,
+                                                          effective_to: Optional[str] = None,
+                                                          external_source_guid: Optional[str] = None,
+                                                          external_source_name: Optional[str] = None) -> str:
+        """Create an element from one of Egeria's generic asset templates. Async version.
+
+        Parameters
+        ----------
+        technology_type : str
+            The technology type the template is linked to, for example "Data Store".
+        template_guid : str
+            The template's fixed GUID. It must be among the technology type's catalog templates on the server;
+            otherwise PyegeriaException is raised before the create is sent ("needs Egeria 6.4+").
+        placeholder_property_values : dict
+            Every placeholder to send. A None value is sent as JSON null, not dropped and not turned into "":
+            the body is built as a TemplateRequestBody and sent through model_dump_json(exclude_none=True), which
+            drops None fields of the model but keeps None values inside this dict. Neither body_slimmer nor
+            _placeholder_values is used.
+        parent_guid, parent_relationship_type_name, parent_relationship_properties, parent_at_end1 : optional
+            Link the new element to a parent in the same request (TemplateRequestBody parentGUID,
+            parentRelationshipTypeName, parentRelationshipProperties, parentAtEnd1). parent_relationship_properties
+            is a typed RelationshipProperties dict (with its "class"); a raw dict is refused by Egeria.
+        anchor_guid, is_own_anchor, anchor_scope_guids : optional
+            The new element's anchor (anchorGUID, isOwnAnchor, anchorScopeGUIDs).
+        effective_from, effective_to : optional
+            When the new element is effective (ISO 8601).
+        external_source_guid, external_source_name : optional
+            The external source that owns the new element.
+        Each of these is sent only when given (not None); left out, Egeria uses its own default.
+
+        Returns
+        -------
+        str
+            The GUID of the new element.
+
+        Raises
+        ------
+        PyegeriaException
+            If the template is not registered for the technology type, or the create fails.
+        """
+        await self._async_check_catalog_template(technology_type, template_guid)
+        options = {"parent_guid": parent_guid, "parent_relationship_type_name": parent_relationship_type_name,
+                   "parent_relationship_properties": parent_relationship_properties,
+                   "parent_at_end_1": parent_at_end1, "anchor_guid": anchor_guid, "is_own_anchor": is_own_anchor,
+                   "anchor_scope_guids": anchor_scope_guids, "effective_from": effective_from,
+                   "effective_to": effective_to, "external_source_guid": external_source_guid,
+                   "external_source_name": external_source_name}
+        body = TemplateRequestBody(class_="TemplateRequestBody", template_guid=template_guid,
+                                   placeholder_property_values=dict(placeholder_property_values),
+                                   **{k: v for k, v in options.items() if v is not None})
+        json_body = body.model_dump_json(exclude_none=True)
+        url = f"{self.ref_curation_command_base}/catalog-templates/new-element"
+        response = await self._async_make_request("POST", url, json_body, is_json=True)
+        return response.json().get("guid")
+
+    def create_element_from_generic_template(self, technology_type: str, template_guid: str,
+                                             placeholder_property_values: dict, **options) -> str:
+        """Create an element from one of Egeria's generic asset templates.
+
+        See _async_create_element_from_generic_template for the parameters (including the optional parent,
+        anchor, effectivity and external source keywords) and the null handling.
+        """
+        return run_sync(self._async_create_element_from_generic_template(technology_type, template_guid,
+                                                                         placeholder_property_values, **options))
+
+    async def _async_update_element_from_template(self, element_guid: str, template_guid: str,
+                                                  placeholder_property_values: Optional[dict] = None,
+                                                  merge_update: bool = True,
+                                                  merge_classifications: bool = True) -> None:
+        """Update an existing element from a catalog template (odpi/egeria #9498, Egeria 6.4+). Async version.
+
+        POST .../automated-curation/catalog-templates/{template_guid}/update-element/{element_guid} with an
+        UpdateWithTemplateRequestBody. The template's placeholders are replaced by placeholder_property_values and
+        the result is copied to the element, which keeps its own qualified name.
+
+        Parameters
+        ----------
+        element_guid : str
+            The element to update.
+        template_guid : str
+            The catalog template whose properties and classifications are copied.
+        placeholder_property_values : dict, optional
+            Placeholder name to value. The dict is sent exactly as given (no body_slimmer):
+            - a placeholder left out of the dict leaves the template property that uses it uncopied, so the element
+              keeps its own value (or has none when merge_update is False);
+            - a placeholder sent with None (JSON null) removes the property it fills from the element, even when
+              merge_update is True;
+            - a placeholder sent with "" sets the property to the empty string.
+        merge_update : bool, default True
+            True merges the template's properties into the element's; False replaces them.
+        merge_classifications : bool, default True
+            True merges the template's classifications with the element's; False replaces them.
+
+        Raises
+        ------
+        PyegeriaException
+            If the request fails, or the body has a key Egeria would not read.
+        """
+        from pyegeria.core.egeria_6_4_bodies import checked_body
+        validate_guid(element_guid)
+        validate_guid(template_guid)
+        body = {"class": "UpdateWithTemplateRequestBody", "mergeUpdate": merge_update,
+                "mergeClassifications": merge_classifications}
+        if placeholder_property_values is not None:
+            body["placeholderPropertyValues"] = dict(placeholder_property_values)
+        json_body = checked_body(body, "update_element_from_template",
+                                 request_class="UpdateWithTemplateRequestBody", required=True)
+        url = (f"{self.ref_curation_command_base}/catalog-templates/{template_guid}/update-element/"
+               f"{element_guid}")
+        await self._async_make_request("POST", url, json_body, is_json=True)
+
+    def update_element_from_template(self, element_guid: str, template_guid: str,
+                                     placeholder_property_values: Optional[dict] = None,
+                                     merge_update: bool = True, merge_classifications: bool = True) -> None:
+        """Update an existing element from a catalog template (Egeria 6.4+).
+
+        See _async_update_element_from_template for the parameters and how a placeholder that is left out, null
+        or "" is handled.
+        """
+        return run_sync(self._async_update_element_from_template(element_guid, template_guid,
+                                                                 placeholder_property_values, merge_update,
+                                                                 merge_classifications))
+
+    async def _async_update_element_from_generic_template(self, technology_type: str, template_guid: str,
+                                                          element_guid: str, placeholder_property_values: dict,
+                                                          merge_update: bool = True) -> None:
+        """Update an element from one of Egeria's generic asset templates. Async version.
+
+        First checks, as the create does, that template_guid is among the technology type's catalog templates on
+        this server; if not, raises PyegeriaException ("needs Egeria 6.4+") and sends no update. Then calls
+        _async_update_element_from_template with placeholder_property_values exactly as given.
+        """
+        await self._async_check_catalog_template(technology_type, template_guid)
+        await self._async_update_element_from_template(element_guid, template_guid, placeholder_property_values,
+                                                       merge_update=merge_update)
+
+    def update_element_from_generic_template(self, technology_type: str, template_guid: str, element_guid: str,
+                                             placeholder_property_values: dict, merge_update: bool = True) -> None:
+        """Update an element from one of Egeria's generic asset templates (Egeria 6.4+).
+
+        See _async_update_element_from_generic_template.
+        """
+        return run_sync(self._async_update_element_from_generic_template(technology_type, template_guid,
+                                                                         element_guid, placeholder_property_values,
+                                                                         merge_update))
 
     @staticmethod
     def _placeholder_values(values: dict) -> dict:
@@ -1530,7 +1707,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             is_own_anchor: bool = True,
-            initial_classifications: Optional[list] = None,
+            initial_classifications: Optional[dict] = None,
     ) -> str:
         """Create a File folder element from a template.
         Async version.
@@ -1556,8 +1733,9 @@ class AutomatedCuration(ServerClient):
         is_own_anchor : bool, optional
             Whether the element is its own anchor. Defaults to True.
 
-        initial_classifications : list, optional
-            A list of initial classifications to apply to the element. Defaults to None.
+        initial_classifications : dict, optional
+            Classifications to add to the new element, keyed by classification name, each a
+            ClassificationProperties dict (Egeria's replacementClassifications). Defaults to None.
 
 
 
@@ -1572,7 +1750,8 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": is_own_anchor,
-            "initialClassifications": initial_classifications,
+            # TemplateRequestBody reads replacementClassifications, a map; it has no initialClassifications.
+            "replacementClassifications": initial_classifications,
             "placeholderPropertyValues": self._placeholder_values({
                 "directoryPathName": path_name,
                 # ISSUE-160: the template's endpoint address is ~{directoryAddress}~.
@@ -1596,7 +1775,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             is_own_anchor: bool = True,
-            initial_classifications: Optional[list] = None,
+            initial_classifications: Optional[dict] = None,
     ) -> str:
         """Create a File folder element from a template.
 
@@ -1621,8 +1800,9 @@ class AutomatedCuration(ServerClient):
         is_own_anchor : bool, optional
             Whether the element is its own anchor. Defaults to True.
 
-        initial_classifications : list, optional
-            A list of initial classifications to apply to the element. Defaults to None.
+        initial_classifications : dict, optional
+            Classifications to add to the new element, keyed by classification name, each a
+            ClassificationProperties dict (Egeria's replacementClassifications). Defaults to None.
 
 
 

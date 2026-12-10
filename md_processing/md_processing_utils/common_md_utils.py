@@ -404,14 +404,25 @@ def set_create_body(object_type: str, attributes: dict)->dict:
         "parentRelationshipProperties": parent_props,
         "parentAtEnd1": attributes.get('Parent at End1', {}).get('value', True),
         # Egeria reads a list, anchorScopeGUIDs; the singular key was dropped (ISSUE-164)
-        "anchorScopeGUIDs": ([attributes['Anchor Scope ID']['guid']]
-                             if attributes.get('Anchor Scope ID', {}).get('guid') else None),
+        "anchorScopeGUIDs": anchor_scope_guids(attributes),
         "properties": "",
         "initialClassifications": {}}
 
     return body
 
 
+
+
+def anchor_scope_guids(attributes: dict) -> list[str] | None:
+    """The anchor scope GUIDs written on a create: Anchor Scope ID, and Anchor Scope Name (the attribute every
+    upsert command has). Both are single references, resolved to a "guid"; either may be used, and the same scope
+    written in both is sent once. None when neither is written."""
+    guids = []
+    for name in ("Anchor Scope ID", "Anchor Scope Name"):
+        guid = (attributes.get(name) or {}).get("guid")
+        if guid and guid not in guids:
+            guids.append(guid)
+    return guids or None
 
 
 def set_update_body(object_type: str, attributes: dict)->dict:
@@ -646,14 +657,15 @@ _GENERIC_ATTRIBUTES = {
 }
 
 
-def drop_unread_keys(props: dict, attributes: dict) -> dict:
+def drop_unread_keys(props: dict, attributes: dict, attribute_of: dict | None = None) -> dict:
     """Remove every key the properties class doesn't read; report the ones the document gave a value for.
 
     Strict Egeria (298e4ec1) rejects a body with a property its class doesn't declare, even a null one
     (OPEN-METADATA-400-028), so a key the class can't read is never sent. An empty value is a builder default and
     goes silently; a given one is reported "not applied: <attribute>: <class> has no <key> property". `class` is
     always kept. A class outside PROPERTIES_CLASS_FIELDS is left as it is. Callers that change `props["class"]`
-    after the builder returns call this again once the class is final.
+    after the builder returns call this again once the class is final. `attribute_of` names the attribute behind
+    a key where it is not the usual one.
     """
     from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
     cls = props.get("class") or ""
@@ -663,6 +675,7 @@ def drop_unread_keys(props: dict, attributes: dict) -> dict:
     labels = {key: attribute for table in (BUNDLE_PROPERTIES, BUNDLE_OPTIONAL, ONE_OFF_REPORTED)
               for attribute, key in table.items()}
     labels.update(_GENERIC_ATTRIBUTES)
+    labels.update(attribute_of or {})
     for key in [k for k in props if k != "class" and k not in fields]:
         value = props.pop(key)
         if value not in (None, "", [], {}):
@@ -672,6 +685,41 @@ def drop_unread_keys(props: dict, attributes: dict) -> dict:
             else:
                 record_not_applied(attributes, attribute, [f"not applied: {attribute}: {cls} has no {key} property"])
     return props
+
+
+#: The attribute behind each key of a relationship's properties, for the "not applied" report.
+_REL_ATTRIBUTES = {
+    "label": ("Label", "Link Label", "Wire Label"), "description": ("Description",),
+    "effectiveFrom": ("Effective From",), "effectiveTo": ("Effective To",),
+    "extendedProperties": ("Extended Properties",), "typeName": ("Type Name",), "role": ("Role", "Solution Role"),
+    "referenceId": ("Reference Id", "Reference ID"), "assignmentType": ("Assignment Type",),
+    "expectedTimeAllocationPercent": ("Expected Time Allocation Percent",), "pages": ("Pages",),
+    "mediaId": ("Media Id", "Media ID"), "mediaUsage": ("Media Usage",),
+    "mediaUsageOtherId": ("Media Usage Other Id",),
+}
+
+
+def set_rel_properties(body: dict, props: dict, attributes: dict) -> dict:
+    """Put a link's properties on its relationship request body, as Egeria will accept them. Returns `body`.
+
+    Only keys the properties class declares are sent (strict Egeria refuses the whole link otherwise,
+    OPEN-METADATA-400-028); each one the document gave a value for is reported "not applied". When nothing but the
+    class and type name is left, the body carries only the class. Call this last, with the final properties:
+    a key added afterwards is not checked.
+    """
+    attribute_of = {key: next((n for n in names if (attributes.get(n) or {}).get("value")), names[0])
+                    for key, names in _REL_ATTRIBUTES.items()}
+    sent = drop_unread_keys(dict(props), attributes, attribute_of)
+    if any(value not in (None, "", [], {}) for key, value in sent.items() if key not in ("class", "typeName")):
+        body["properties"] = sent
+    elif sent.get("class"):
+        # Seven Egeria link endpoints (person/team role appointment, identity to profile, action and catalog
+        # target, license, certification) refuse a body with no properties object (OMAG-COMMON-400-029); the
+        # rest take the class alone as they take none.
+        body["properties"] = {"class": sent["class"]}
+    else:
+        body.pop("properties", None)
+    return body
 
 
 def report_unsent_bundle(attributes: dict, sent: set, reason: str) -> None:
@@ -1099,14 +1147,13 @@ def set_rel_request_body(object_type: str, attributes: dict)->dict:
 
 def set_peer_gov_def_request_body(object_type: str, attributes: dict)->dict:
     rel_body = set_rel_request_body(object_type, attributes)
-    rel_body["properties"] = {
+    return set_rel_properties(rel_body, {
         "class" : "PeerDefinitionProperties",
         "description": attributes.get('Description', {}).get('value', None),
         "effectiveFrom": attributes.get('Effective From', {}).get('value', None),
         "effectiveTo": attributes.get('Effective To', {}).get('value', None),
         "label": attributes.get('Label', {}).get('value', None),
-        }
-    return rel_body
+        }, attributes)
 
 def set_rel_request_body_for_type(object_type: str, attributes: dict)->dict:
     """
@@ -1117,14 +1164,13 @@ def set_rel_request_body_for_type(object_type: str, attributes: dict)->dict:
     rel_body = set_rel_request_body(object_type, attributes)
     # class_prop = camel_to_title_case(object_type) + "Properties"
     class_prop = f"{object_type}Properties"
-    rel_body["properties"] = {
+    return set_rel_properties(rel_body, {
         "class" : class_prop,
         "description": attributes.get('Description', {}).get('value', None),
         "effectiveFrom": attributes.get('Effective From', {}).get('value', None),
         "effectiveTo": attributes.get('Effective To', {}).get('value', None),
         "label": attributes.get('Label', {}).get('value', None),
-        }
-    return rel_body
+        }, attributes)
 
 def set_delete_request_body(object_type: str, attributes: dict)->dict:
     return {

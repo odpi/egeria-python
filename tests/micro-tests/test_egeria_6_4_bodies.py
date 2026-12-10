@@ -42,7 +42,9 @@ def _refusal(fn, *args, **kwargs) -> str:
 
 def test_a_dict_body_is_sent_exactly_even_keys_the_model_lacks_and_timestamp_formats():
     body = {"class": "NewRelationshipRequestBody",
-            "aKeyNoPyegeriaModelHas": ["kept"],          # the model is extra='ignore': a dump would drop it
+            # Egeria binds strictPropertyValidation (BasicOptions.java:165, setStrictPropertyValidation) but
+            # pyegeria's NewRelationshipRequestBody model has no such field: extra='ignore', so a dump would drop it
+            "strictPropertyValidation": True,
             "effectiveTime": "2026-11-21T12:00:00.000+00:00",  # a dump would reformat it
             "properties": {"class": n.ASSESSMENT_PROPERTIES, "label": "first",
                            "assessmentTime": "2026-11-21T12:00:00.000+00:00"}}
@@ -53,6 +55,14 @@ def test_a_dict_body_is_sent_exactly_even_keys_the_model_lacks_and_timestamp_for
 
     assert json.loads(sent) == original
     assert body == original, "the caller's dict is not changed"
+
+
+def test_a_dict_body_key_the_request_class_does_not_read_is_refused():
+    body = {"class": "NewRelationshipRequestBody", "aKeyNoPyegeriaModelHas": ["kept"],
+            "properties": {"class": n.ASSESSMENT_PROPERTIES, "label": "first"}}
+    words = _refusal(bodies.checked_body, body, "link_assessment", request_class="NewRelationshipRequestBody",
+                     properties_classes={n.ASSESSMENT_PROPERTIES})
+    assert "does not read aKeyNoPyegeriaModelHas" in words
 
 
 def test_no_body_sends_no_body_on_attach_and_detach():

@@ -1,0 +1,16 @@
+{
+  "violations": [
+    {
+      "violationType": "MISSING_REQUIRED",
+      "relativePath": "",
+      "expectedPattern": "README.md"
+    },
+    {
+      "violationType": "MISSING_REQUIRED",
+      "relativePath": "data",
+      "expectedPattern": "manifest.json"
+    }
+  ],
+  "checkedCount": 5,
+  "conformanceScore": 60
+}

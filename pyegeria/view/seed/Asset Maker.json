@@ -55,6 +55,306 @@
    }
   },
   {
+   "label": "Analytic-Model-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Analytic-Model-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Analytic Model Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DeployedAnalyticsModel",
+    "aliases": ["Analytic Model Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DeployedAnalyticsModel",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DeployedAnalyticsModel",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Analytic-Model-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Analytic-Model-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Analytic Model Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DeployedAnalyticsModel",
+    "aliases": ["Analytic Model Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DeployedAnalyticsModel",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DeployedAnalyticsModel",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Analytic-Model-Run-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Analytic-Model-Run-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Analytic Model Run Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "AnalyticsModelRun",
+    "aliases": ["Analytic Model Run Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "AnalyticsModelRun",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "AnalyticsModelRun",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Analytic-Model-Run-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Analytic-Model-Run-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Analytic Model Run Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "AnalyticsModelRun",
+    "aliases": ["Analytic Model Run Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "AnalyticsModelRun",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "AnalyticsModelRun",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
    "label": "CSV-Data-File-Element-DrE-Advanced",
    "envelope": {
     "heading": "CSV-Data-File-Element-DrE-Advanced Attributes",
@@ -103,14 +403,20 @@
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "file_name", "label": "File Name"},
        {"field": "file_type", "label": "File Type"},
        {"field": "file_path_name", "label": "File Path Name"},
@@ -118,7 +424,18 @@
        {"field": "file_encoding", "label": "File Encoding"},
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
-       {"field": "description", "label": "Description"}
+       {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -173,14 +490,14 @@
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "file_name", "label": "File Name"},
        {"field": "file_type", "label": "File Type"},
        {"field": "file_path_name", "label": "File Path Name"},
@@ -188,7 +505,1072 @@
        {"field": "file_encoding", "label": "File Encoding"},
        {"field": "file_extension", "label": "File Extension"},
        {"field": "file_system_name", "label": "File System Name"},
-       {"field": "description", "label": "Description"}
+       {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Feed-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Data-Feed-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Data Feed Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DataFeed",
+    "aliases": ["Data Feed Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataFeed",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataFeed",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Feed-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Data-Feed-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Data Feed Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DataFeed",
+    "aliases": ["Data Feed Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataFeed",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataFeed",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-File-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Data-File-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Data File Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DataFile",
+    "aliases": ["Data File Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataFile",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataFile",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "description", "label": "Description"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "file_path_name", "label": "File Path Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "file_path_name", "label": "File Path Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-File-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Data-File-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Data File Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DataFile",
+    "aliases": ["Data File Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataFile",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataFile",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "description", "label": "Description"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "file_path_name", "label": "File Path Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "file_path_name", "label": "File Path Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Folder-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Data-Folder-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Data Folder Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DataFolder",
+    "aliases": ["Data Folder Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataFolder",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataFolder",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "description", "label": "Description"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "path_name", "label": "Directory Path Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "path_name", "label": "Directory Path Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Folder-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Data-Folder-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Data Folder Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DataFolder",
+    "aliases": ["Data Folder Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataFolder",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataFolder",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "description", "label": "Description"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "path_name", "label": "Directory Path Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "path_name", "label": "Directory Path Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Set-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Data-Set-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Data Set Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DataSet",
+    "aliases": ["Data Set Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataSet",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataSet",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "description", "label": "Description"},
+       {"field": "formula", "label": "Formula"},
+       {"field": "formula_type", "label": "Formula Type"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "formula", "label": "Formula"},
+       {"field": "formula_type", "label": "Formula Type"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Set-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Data-Set-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Data Set Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DataSet",
+    "aliases": ["Data Set Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataSet",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataSet",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Store-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Data-Store-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Data Store Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DataStore",
+    "aliases": ["Data Store Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataStore",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataStore",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Store-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Data-Store-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Data Store Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DataStore",
+    "aliases": ["Data Store Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataStore",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataStore",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Value-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Data-Value-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Data Value Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DataValue",
+    "aliases": ["Data Value Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataValue",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataValue",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Data-Value-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Data-Value-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Data Value Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DataValue",
+    "aliases": ["Data Value Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DataValue",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DataValue",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Deployed-API-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Deployed-API-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Deployed API Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DeployedAPI",
+    "aliases": ["Deployed API Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DeployedAPI",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DeployedAPI",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Deployed-API-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Deployed-API-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Deployed API Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DeployedAPI",
+    "aliases": ["Deployed API Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DeployedAPI",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DeployedAPI",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -240,19 +1622,36 @@
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "folder_name", "label": "Folder Name"},
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -304,19 +1703,24 @@
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "folder_name", "label": "Folder Name"},
        {"field": "path_name", "label": "Directory Path Name"},
        {"field": "file_system_name", "label": "File System Name"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -370,18 +1774,35 @@
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
-       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "kafka_server", "label": "Kafka Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -436,18 +1857,25 @@
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
-       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "kafka_server", "label": "Kafka Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
        {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "current_version", "label": "Version Identifier"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -505,15 +1933,21 @@
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_database", "label": "Postgres Database Name"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
@@ -522,6 +1956,17 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -579,15 +2024,15 @@
        {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_database", "label": "Postgres Database Name"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
@@ -596,6 +2041,11 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -653,15 +2103,20 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
@@ -670,6 +2125,16 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -727,15 +2192,15 @@
        {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "postgres_server", "label": "Postgres Server Name"},
        {"field": "host_name", "label": "Host Name"},
        {"field": "port", "label": "Port"},
@@ -744,7 +2209,170 @@
        {"field": "resource_name", "label": "Resource Name"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "description", "label": "Description"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Relational-Database-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Relational-Database-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Relational Database Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "RelationalDatabase",
+    "aliases": ["Relational Database Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "RelationalDatabase",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "RelationalDatabase",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Relational-Database-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Relational-Database-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Relational Database Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "RelationalDatabase",
+    "aliases": ["Relational Database Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "RelationalDatabase",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "RelationalDatabase",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -793,16 +2421,33 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -851,16 +2496,505 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Software-Component-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Software-Component-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Software Component Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "DeployedSoftwareComponent",
+    "aliases": ["Software Component Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DeployedSoftwareComponent",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DeployedSoftwareComponent",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Software-Component-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Software-Component-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Software Component Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "DeployedSoftwareComponent",
+    "aliases": ["Software Component Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "DeployedSoftwareComponent",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "DeployedSoftwareComponent",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "namespace_path", "label": "Namespace Path"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Software-Platform-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Software-Platform-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Software Platform Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "SoftwareServerPlatform",
+    "aliases": ["Software Platform Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SoftwareServerPlatform",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SoftwareServerPlatform",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Software-Platform-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Software-Platform-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Software Platform Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "SoftwareServerPlatform",
+    "aliases": ["Software Platform Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SoftwareServerPlatform",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SoftwareServerPlatform",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Software-Server-Element-DrE-Advanced",
+   "envelope": {
+    "heading": "Software-Server-Element-DrE-Advanced Attributes",
+    "description": "Auto-generated format for Software Server Element (Create, Advanced).",
+    "family": "Asset Maker",
+    "target_type_name": "SoftwareServer",
+    "aliases": ["Software Server Element DrE Advanced"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SoftwareServer",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SoftwareServer",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "Software-Server-Element-DrE-Basic",
+   "envelope": {
+    "heading": "Software-Server-Element-DrE-Basic Attributes",
+    "description": "Auto-generated format for Software Server Element (Create, Basic).",
+    "family": "Asset Maker",
+    "target_type_name": "SoftwareServer",
+    "aliases": ["Software Server Element DrE Basic"]
+   },
+   "microflow": {
+    "format": "microflow/1",
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SoftwareServer",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SoftwareServer",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
+    "formatters": {
+     "LIST": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
+      ]
+     },
+     "ALL": {
+      "columns": [
+       {"field": "display_name", "label": "Display Name"},
+       {"field": "server_name", "label": "Server Name"},
+       {"field": "resource_name", "label": "Resource Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "network_address", "label": "Network Address"},
+       {"field": "capability_name", "label": "Capability Name"},
+       {"field": "connection_user_id", "label": "Connection User Id"},
+       {"field": "secrets_store_path_name", "label": "Secrets Store Path Name"},
+       {"field": "secrets_collection_name", "label": "Secrets Collection Name"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -905,16 +3039,33 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -959,16 +3110,21 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
+       {"field": "description", "label": "Description"},
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "description", "label": "Description"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "url", "label": "URL"}
       ]
      }
     }
@@ -1019,17 +3175,32 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1081,17 +3252,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1143,17 +3319,34 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1205,17 +3398,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1267,17 +3465,32 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1329,17 +3542,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1391,17 +3609,34 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1453,17 +3688,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1515,17 +3755,34 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "element_status", "label": "Status"},
+       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "classifications", "label": "Classifications"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "effective_from", "label": "Effective From"},
+       {"field": "effective_to", "label": "Effective To"},
+       {"field": "additional_properties", "label": "Additional Properties"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }
@@ -1577,17 +3834,22 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
+       {"field": "identifier", "label": "Identifier"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"},
-       {"field": "version_identifier", "label": "Version Identifier"}
+       {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"}
       ]
      },
      "ALL": {
       "columns": [
        {"field": "display_name", "label": "Display Name"},
-       {"field": "qualified_name", "label": "Qualified Name"},
-       {"field": "guid", "label": "GUID"},
        {"field": "description", "label": "Description"},
        {"field": "version_identifier", "label": "Version Identifier"},
+       {"field": "category", "label": "Category"},
+       {"field": "identifier", "label": "Identifier"},
+       {"field": "qualified_name", "label": "Qualified Name"},
+       {"field": "guid", "label": "GUID"},
+       {"field": "url", "label": "URL"},
        {"field": "deployed_implementation_type", "label": "Deployed Implementation Type"}
       ]
      }

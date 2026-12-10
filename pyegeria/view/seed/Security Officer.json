@@ -223,8 +223,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "PenetrationTestFindingAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "PenetrationTestFindingAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -257,6 +280,10 @@
        {"field": "evidence", "label": "Evidence"},
        {"field": "remediation", "label": "Remediation"},
        {"field": "exploit_available", "label": "Exploit Available"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "attack_vector", "label": "Attack Vector"},
        {"field": "attack_techniques", "label": "Attack Techniques"},
        {"field": "privileges_gained", "label": "Privileges Gained"},
@@ -307,6 +334,10 @@
        {"field": "evidence", "label": "Evidence"},
        {"field": "remediation", "label": "Remediation"},
        {"field": "exploit_available", "label": "Exploit Available"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "attack_vector", "label": "Attack Vector"},
        {"field": "attack_techniques", "label": "Attack Techniques"},
        {"field": "privileges_gained", "label": "Privileges Gained"},
@@ -329,8 +360,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "PenetrationTestFindingAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "PenetrationTestFindingAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -403,8 +457,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SecurityFindingAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SecurityFindingAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -437,6 +514,10 @@
        {"field": "evidence", "label": "Evidence"},
        {"field": "remediation", "label": "Remediation"},
        {"field": "exploit_available", "label": "Exploit Available"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "classifications", "label": "Classifications"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "status", "label": "Status"},
@@ -482,6 +563,10 @@
        {"field": "evidence", "label": "Evidence"},
        {"field": "remediation", "label": "Remediation"},
        {"field": "exploit_available", "label": "Exploit Available"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "classifications", "label": "Classifications"}
       ]
      }
@@ -499,8 +584,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SecurityFindingAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SecurityFindingAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -563,8 +671,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SecurityPostureAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SecurityPostureAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -593,6 +724,10 @@
        {"field": "resources_tested_count", "label": "Resources Tested Count"},
        {"field": "new_finding_count", "label": "New Finding Count"},
        {"field": "resolved_finding_count", "label": "Resolved Finding Count"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "classifications", "label": "Classifications"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "status", "label": "Status"},
@@ -634,6 +769,10 @@
        {"field": "resources_tested_count", "label": "Resources Tested Count"},
        {"field": "new_finding_count", "label": "New Finding Count"},
        {"field": "resolved_finding_count", "label": "Resolved Finding Count"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "classifications", "label": "Classifications"}
       ]
      }
@@ -651,8 +790,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "SecurityPostureAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "SecurityPostureAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -1041,8 +1203,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "VulnerabilityAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "VulnerabilityAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [
@@ -1075,6 +1260,10 @@
        {"field": "evidence", "label": "Evidence"},
        {"field": "remediation", "label": "Remediation"},
        {"field": "exploit_available", "label": "Exploit Available"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "package_url", "label": "Package URL"},
        {"field": "installed_version", "label": "Installed Version"},
        {"field": "fixed_version", "label": "Fixed Version"},
@@ -1124,6 +1313,10 @@
        {"field": "evidence", "label": "Evidence"},
        {"field": "remediation", "label": "Remediation"},
        {"field": "exploit_available", "label": "Exploit Available"},
+       {"field": "annotation_subject", "label": "Annotation Subject"},
+       {"field": "measurement_scope", "label": "Measurement Scope"},
+       {"field": "measurement_state", "label": "Measurement State"},
+       {"field": "measurement_time", "label": "Measurement Time"},
        {"field": "package_url", "label": "Package URL"},
        {"field": "installed_version", "label": "Installed Version"},
        {"field": "fixed_version", "label": "Fixed Version"},
@@ -1145,8 +1338,31 @@
    },
    "microflow": {
     "format": "microflow/1",
-    "params": {},
-    "stages": [],
+    "params": {
+     "search_string": {"type": "string", "required": true},
+     "sequencing_order": {"type": "string", "required": false},
+     "sequencing_property": {"type": "string", "required": false},
+     "page_size": {"type": "string", "required": false},
+     "start_from": {"type": "string", "required": false},
+     "starts_with": {"type": "string", "required": false},
+     "ends_with": {"type": "string", "required": false},
+     "ignore_case": {"type": "string", "required": false},
+     "classification_names": {"type": "string", "required": false},
+     "metadata_element_subtypes": {"type": "string", "required": false},
+     "metadata_element_type": {"type": "string", "required": false}
+    },
+    "stages": [
+     {
+      "stage": "producer/find",
+      "type": "VulnerabilityAnnotation",
+      "function": "ClassificationExplorer.find_elements_by_property_value",
+      "params": {
+       "search_string": "$search_string",
+       "metadata_element_type": "VulnerabilityAnnotation",
+       "property_names": ["displayName", "qualifiedName"]
+      }
+     }
+    ],
     "formatters": {
      "LIST": {
       "columns": [

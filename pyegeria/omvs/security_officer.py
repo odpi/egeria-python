@@ -8,7 +8,6 @@ Copyright Contributors to the ODPi Egeria project.
 
 import asyncio
 import json
-import uuid
 from typing import Optional, Union, Any
 
 from typing import Unpack
@@ -33,7 +32,7 @@ from pyegeria.models import (
     SearchStringRequestBody,
     ControlImplementationStatus,
 )
-from pyegeria.core.utils import dynamic_catch
+from pyegeria.core.utils import dynamic_catch, is_guid_reference
 from pyegeria.core.async_runner import run_sync
 
 
@@ -1213,10 +1212,9 @@ class SecurityOfficer(ServerClient):
 
     async def _async_resolve_statement_of_applicability(self, soa_guid: str,
                                                         body: Optional[dict | GetRequestBody] = None) -> dict | str:
-        """Fetch a statement of applicability by GUID, or by qualified name when `soa_guid` is not a GUID."""
-        try:
-            uuid.UUID(str(soa_guid))
-        except ValueError:
+        """Fetch a statement of applicability by GUID (plain or type-prefixed), or by qualified name when `soa_guid`
+        is not a GUID."""
+        if not is_guid_reference(soa_guid):
             matches = await self._async_get_statements_of_applicability_by_name(soa_guid)
             if not isinstance(matches, list) or not matches:
                 return NO_ELEMENTS_FOUND

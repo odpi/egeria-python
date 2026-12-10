@@ -3,7 +3,7 @@
 
 [project]
 name = "pyegeria"
-version = "6.3.7"
+version = "6.3.11"
 license = 'Apache-2.0'
 license-files = ["LICENSE"]
 authors = [{name = "Dan Wolfson", email = "dan.wolfson@pdr-associates.com"},]
@@ -37,6 +37,7 @@ dependencies = [
     "pydantic-settings >= 2.10.1",
     "pydevd-pycharm >=253.27642.35",
     "wcwidth",
+    "pyyaml>=6.0",  # pyegeria.layout: layout profiles are YAML (declared: it was in the lock only through other packages)
     "altair==6.3.0",
     "mcp >=2.1.1",
     "markers>=0.3.0",
@@ -244,7 +245,7 @@ namespaces = false
 ]
 "my_egeria" = ["**/*.tcss"]
 "commands" = ["tech/spec_editor_static/*"]
-"pyegeria" = ["view/schemas/*.json", "view/seed/*.json", "view/data/dcat-ap-3/*", "view/static/*"]
+"pyegeria" = ["view/schemas/*.json", "view/seed/*.json", "view/data/dcat-ap-3/*", "view/static/*", "layout/profiles/*.yaml", "layout/SOURCES.md"]
 
 
 [project.optional-dependencies]

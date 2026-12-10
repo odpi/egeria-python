@@ -1,15 +1,7 @@
 ___
 
 ## Create Secrets Store Element
-> Create a YAML File Secrets Collection element from its Open Metadata catalog template.
-
-### File Path Name
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Full path name of the file, e.g. 'data/myFile.csv'.
-
+> Create a YAML File Secrets Collection element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.
 
 ### File Name
 >	**Input Required**: True
@@ -51,6 +43,14 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: 
+
+
+### File Path Name
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Full path name of the file, e.g. 'data/myFile.csv'. Required when creating; on an Update, left blank keeps the element's path.
 
 
 ### Version Identifier

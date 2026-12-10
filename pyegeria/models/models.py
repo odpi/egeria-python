@@ -282,6 +282,14 @@ class AnnotationProperties(AuthoredReferenceableProperties):
     analysis_step: str | None = None
     json_properties: str | None = None
     user_defined_content_status: str | None = None
+    # odpi/egeria #9500 (b66fa79c, Egeria 6.4): what the annotation is about and how it was measured. Egeria finds an
+    # annotation to update by its type, annotationType and annotationSubject. measurementState is free text here:
+    # Egeria's MeasurementState lists the usual values (egeria_layout_names.MEASUREMENT_STATES) and defaults it to
+    # "measured"; measurementTime defaults to now.
+    annotation_subject: str | None = None
+    measurement_scope: str | None = None
+    measurement_state: str | None = None
+    measurement_time: datetime | None = None
 
 
 class ResourceMeasureAnnotationProperties(AnnotationProperties):
@@ -540,7 +548,6 @@ class NewRelationshipRequestBody(RequestBody):
         serialization_alias="anchorScopeGUIDs",
     )
     properties: dict | None = None
-    relationship_properties: dict | None = Field(default=None, alias="relationshipProperties")
 
 
 class DeleteRequestBody(RequestBody):
@@ -758,6 +765,21 @@ class NewElementRequestBody(RequestBody):
     parent_at_end_1: bool | None = None
 
 
+class NewAnnotationRequestBody(NewElementRequestBody):
+    """The body Data Discovery's create-annotation endpoint reads (Egeria 6.4, odpi/egeria #9499).
+
+    A NewElementRequestBody plus describedElementGUID: the element the annotation describes, for example a column
+    inside the table a survey report describes. A platform without #9499 reads the endpoint's body as a
+    NewElementRequestBody and drops describedElementGUID.
+    """
+    class_: Annotated[Literal["NewAnnotationRequestBody"], Field(alias="class")]
+    described_element_guid: str | None = Field(
+        default=None,
+        validation_alias=AliasChoices("describedElementGUID", "describedElementGuid", "described_element_guid"),
+        serialization_alias="describedElementGUID",
+    )
+
+
 class NewExternalIdRequestBody(RequestBody):
     class_: Annotated[Literal["NewExternalIdRequestBody"], Field(alias="class")]
     properties: dict | None = None
@@ -817,8 +839,16 @@ class TemplateRequestBody(RequestBody):
     deep_copy: bool | None = None
     effective_from: datetime | None = None
     effective_to: datetime | None = None
-    template_substitute: bool | None = False
+    # Egeria's TemplateOptions binds this as "isTemplateSubstitute" (setIsTemplateSubstitute); "templateSubstitute"
+    # was dropped by the server. Both old spellings are still read. Default False, as in Egeria.
+    template_substitute: bool | None = Field(
+        default=False,
+        validation_alias=AliasChoices("isTemplateSubstitute", "templateSubstitute", "template_substitute"),
+        serialization_alias="isTemplateSubstitute",
+    )
     allow_retrieve: bool | None = True
+    # TemplateOptions.metadataElementSubtypeName: create the new element as this subtype of the template's type.
+    metadata_element_subtype_name: str | None = None
 
 
 class UpdateElementRequestBody(RequestBody):
@@ -832,6 +862,9 @@ class UpdateWithTemplateRequestBody(RequestBody):
     merge_update: bool | None = True
     merge_classifications: bool | None = True
     properties: dict[str, Any] | None = None
+    # UpdateWithTemplateOptions.placeholderPropertyValues (odpi/egeria #9498, Egeria 6.4+). A placeholder left out
+    # keeps the element's value; one sent as null removes the property the template sets from it.
+    placeholder_property_values: dict[str, Any] | None = None
 
 
 class UpdatePropertiesRequestBody(RequestBody):

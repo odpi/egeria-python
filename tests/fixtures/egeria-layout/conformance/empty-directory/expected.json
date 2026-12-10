@@ -1,0 +1,11 @@
+{
+  "violations": [
+    {
+      "violationType": "MISSING_REQUIRED",
+      "relativePath": "out",
+      "expectedPattern": "result.txt"
+    }
+  ],
+  "checkedCount": 2,
+  "conformanceScore": 50
+}

@@ -353,7 +353,7 @@ def test_async_twin_of_an_allowlisted_method_is_allowed():
 
 def test_allowlist_is_the_census_plus_additions_and_never_meets_the_denylist():
     assert mfm.FIND_METHOD_ALLOWLIST == mfm._CENSUS_FIND_METHODS | mfm.FIND_METHOD_ADDITIONS
-    assert len(mfm._CENSUS_FIND_METHODS) == 47  # +find_elements_by_property_value (generic-search specs, 6.2.28)
+    assert len(mfm._CENSUS_FIND_METHODS) == 48  # +find_elements_by_property_value (6.2.28), +find_locations (Location specs)
     assert not (mfm.FIND_METHOD_ALLOWLIST & mfm.FIND_METHOD_DENYLIST)
     denied = {e.rsplit(".", 1)[-1] for e in mfm.FIND_METHOD_DENYLIST}
     assert not {e.rsplit(".", 1)[-1] for e in mfm.FIND_METHOD_ALLOWLIST} & denied

@@ -19,6 +19,9 @@ URL and checks its body here, so the five modules follow one rule:
    PROPERTIES_CLASS_FIELDS (public setters through the whole superclass chain, as Jackson binds). Egeria
    would ignore them silently. A class that is not in the table at all is only warned about.
 5. The URL builder joins a path from pyegeria.core.egeria_6_4_names to the view server's open-metadata root.
+6. **Unbound top-level keys are refused** the same way, naming the request class and the keys it binds
+   (REQUEST_CLASS_FIELDS, traced through each class's options chain). Egeria's request bodies ignore unknown
+   keys, so a misspelt option (``anchorScopeGUID`` for ``anchorScopeGUIDs``) would otherwise be dropped silently.
 
 The generated table lives in md_processing (the same wheel); it is imported lazily, here and only here.
 """
@@ -97,6 +100,54 @@ def check_unread_keys(properties: dict, properties_class: str, method: str) -> N
                        f"{', '.join(reads)}.")
 
 
+# The top-level keys each request-body class binds: its public setters through the whole options chain, by
+# Jackson's default naming ("class" is the type id and always allowed). Traced from Egeria c1bea4b08b
+# (open-metadata-implementation/common-services/ffdc-services/.../ffdc/rest/ and the frameworks' search
+# options). Every one of these classes is @JsonIgnoreProperties(ignoreUnknown=true), so Egeria drops any other
+# key silently; checked_body refuses it instead.
+_BASIC_OPTIONS = ("requestId", "forLineage", "forDuplicateProcessing", "effectiveTime", "strictPropertyValidation")
+_METADATA_SOURCE_OPTIONS = ("externalSourceGUID", "externalSourceName") + _BASIC_OPTIONS
+_ANCHOR_OPTIONS = ("anchorGUID", "isOwnAnchor", "anchorScopeGUIDs") + _METADATA_SOURCE_OPTIONS
+_NEW_LINKED_ELEMENT_OPTIONS = ("parentGUID", "parentRelationshipTypeName", "parentAtEnd1") + _ANCHOR_OPTIONS
+_UPDATE_OPTIONS = ("mergeUpdate",) + _METADATA_SOURCE_OPTIONS
+_DELETE_OPTIONS = ("cascadedDelete", "deleteMethod", "archiveDate", "archiveProcess",
+                   "archiveProperties") + _METADATA_SOURCE_OPTIONS
+
+REQUEST_CLASS_FIELDS: dict[str, tuple[str, ...]] = {
+    "NewElementRequestBody": ("properties", "initialClassifications", "parentRelationshipProperties")
+                             + _NEW_LINKED_ELEMENT_OPTIONS,
+    # odpi/egeria #9499: Data Discovery's createAnnotation reads this subclass of NewElementRequestBody.
+    "NewAnnotationRequestBody": ("properties", "initialClassifications", "parentRelationshipProperties",
+                                 "describedElementGUID") + _NEW_LINKED_ELEMENT_OPTIONS,
+    "NewRelationshipRequestBody": ("properties", "makeAnchor", "anchorScopeGUIDs") + _METADATA_SOURCE_OPTIONS,
+    "UpdateElementRequestBody": ("properties",) + _UPDATE_OPTIONS,
+    "UpdateRelationshipRequestBody": ("properties",) + _UPDATE_OPTIONS,
+    # odpi/egeria #9498 (Egeria c079d9f8): UpdateWithTemplateRequestBody extends UpdateWithTemplateOptions.
+    "UpdateWithTemplateRequestBody": ("properties", "mergeClassifications", "placeholderPropertyValues")
+                                     + _UPDATE_OPTIONS,
+    "DeleteElementRequestBody": _DELETE_OPTIONS,
+    "DeleteRelationshipRequestBody": _DELETE_OPTIONS,
+    "TemplateRequestBody": ("templateGUID", "replacementProperties", "replacementClassifications",
+                            "placeholderPropertyValues", "parentRelationshipProperties", "effectiveFrom",
+                            "effectiveTo", "deepCopy", "isTemplateSubstitute", "allowRetrieve",
+                            "metadataElementSubtypeName") + _NEW_LINKED_ELEMENT_OPTIONS,
+    "NewClassificationRequestBody": ("properties",) + _METADATA_SOURCE_OPTIONS,
+    "MetadataSourceRequestBody": _METADATA_SOURCE_OPTIONS,
+}
+
+
+def check_unbound_request_keys(data: dict, request_class: str, method: str) -> None:
+    """Refuse top-level keys `request_class` does not bind (Egeria would drop them silently)."""
+    binds = REQUEST_CLASS_FIELDS.get(request_class)
+    if binds is None:
+        return
+    unbound = sorted(set(data) - {"class"} - set(binds))
+    if unbound:
+        refuse(method, f"{method}: a {request_class} does not read {', '.join(unbound)}; Egeria would drop "
+                       f"{'it' if len(unbound) == 1 else 'them'} silently. {request_class} reads: "
+                       f"{', '.join(binds)}.")
+
+
 def _request_model(request_class: str):
     import pyegeria.models as models
     return getattr(models, request_class, None)
@@ -149,6 +200,7 @@ def checked_body(body: Optional[dict | BaseModel], method: str, *, request_class
             data = {"class": request_class, **data}
         elif sent_class != request_class:
             refuse(method, f"{method} sends a {request_class}; the body is a {sent_class}.")
+        check_unbound_request_keys(data, request_class, method)
 
     props = data.get("properties")
     if properties_classes and props is not None:

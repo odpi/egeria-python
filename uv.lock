@@ -2271,7 +2271,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/f8/f6/8f49005d581cff883
 
 [[package]]
 name = "pyegeria"
-version = "6.3.7"
+version = "6.3.11"
 source = { editable = "." }
 dependencies = [
     { name = "altair" },
@@ -2297,6 +2297,7 @@ dependencies = [
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "python-dotenv" },
+    { name = "pyyaml" },
     { name = "rdflib" },
     { name = "requests" },
     { name = "rich" },
@@ -2353,6 +2354,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'test'" },
     { name = "pytest-asyncio", specifier = ">=1.2.0" },
     { name = "python-dotenv", specifier = ">=1.1.1" },
+    { name = "pyyaml", specifier = ">=6.0" },
     { name = "rdflib", specifier = ">=7.6.0" },
     { name = "requests" },
     { name = "rich", specifier = ">=14.2" },

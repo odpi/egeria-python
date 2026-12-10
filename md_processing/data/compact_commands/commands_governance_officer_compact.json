@@ -3967,6 +3967,28 @@
       "max_cardinality": 1,
       "level": "Domain",
       "Journal Entry": ""
+    },
+    "Enforcement Mode": {
+      "variable_name": "enforcement_mode",
+      "inUpdate": true,
+      "attr_labels": "",
+      "examples": "",
+      "default_value": "",
+      "valid_values": [
+        "enforced",
+        "advisory"
+      ],
+      "existing_element": "",
+      "description": "How a breach of the layout is handled: advisory (counted in the folder survey's conformance score) or enforced (also raised as a request for action). Left unset, the folder survey treats the rule as enforced.",
+      "generated": false,
+      "style": "Valid Value",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Basic",
+      "Journal Entry": ""
     }
   },
   "bundles": {
@@ -5333,6 +5355,27 @@
         "Assessment Time"
       ],
       "Journal Entry": "Added 2026-11-21 -- Egeria 6.4 (odpi/egeria#9463), 0018 Decisions."
+    },
+    "Create Layout Standard Rule": {
+      "display_name": "Layout Standard Rule",
+      "qn_prefix": "LayoutStandardRule",
+      "alternate_names": [],
+      "family": "Governance Officer",
+      "description": "A governance rule that shares a directory layout with the folders it governs (GovernedBy), and says how a breach is handled. Link the layout to it with Link Implemented By.",
+      "verb": "Create",
+      "upsert": true,
+      "attach": false,
+      "level": "Basic",
+      "find_method": "GovernanceOfficer.find_governance_definitions",
+      "find_constraints": "{\"metadata_element_type\": \"LayoutStandardRule\"}",
+      "extra_find": "",
+      "extra_constraints": "",
+      "OM_TYPE": "LayoutStandardRule",
+      "bundle": "Governance Control Base",
+      "custom_attributes": [
+        "Enforcement Mode"
+      ],
+      "Journal Entry": ""
     }
   }
 }

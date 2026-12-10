@@ -9,7 +9,7 @@ from md_processing.md_processing_utils.common_md_utils import person_action_extr
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import (
     set_actor_manager_prop_body, set_create_body, set_update_body,
-    update_element_dictionary, set_rel_request_body, set_rel_prop_body,
+    update_element_dictionary, set_rel_request_body, set_rel_prop_body, set_rel_properties,
     set_delete_rel_request_body, _to_egeria_type_name
 )
 
@@ -120,7 +120,7 @@ class ActorManagerLinkProcessor(AsyncBaseCommandProcessor):
             
             if verb in ["Link", "Attach", "Add"]:
                 body = set_rel_request_body(egeria_type, attributes)
-                body["properties"] = set_rel_prop_body(egeria_type, attributes)
+                set_rel_properties(body, set_rel_prop_body(egeria_type, attributes), attributes)
                 await self.client.people_organizer._async_link_team_structure(
                     super_team_guid=source_guid, subteam_guid=target_guid, body=body
                 )
@@ -154,7 +154,7 @@ class ActorManagerLinkProcessor(AsyncBaseCommandProcessor):
             
             if verb in ["Link", "Attach", "Add"]:
                 body = set_rel_request_body(egeria_type, attributes)
-                body["properties"] = set_rel_prop_body(egeria_type, attributes)
+                set_rel_properties(body, set_rel_prop_body(egeria_type, attributes), attributes)
                 await link_coro(role_guid, profile_guid, body=body)
             elif verb in ["Detach", "Remove", "Unlink"]:
                 body = set_delete_rel_request_body(egeria_type, attributes)
@@ -174,7 +174,7 @@ class ActorManagerLinkProcessor(AsyncBaseCommandProcessor):
             rel_egeria_type = "AssignmentScope"
             if verb in ["Link", "Attach", "Add"]:
                 body = set_rel_request_body(rel_egeria_type, attributes)
-                body["properties"] = set_rel_prop_body(rel_egeria_type, attributes)
+                set_rel_properties(body, set_rel_prop_body(rel_egeria_type, attributes), attributes)
                 await self.client.actor_manager._async_link_assignment_scope(
                     scope_element_guid=scope_guid, actor_guid=actor_guid, body=body
                 )
@@ -191,7 +191,7 @@ class ActorManagerLinkProcessor(AsyncBaseCommandProcessor):
             skill_set_guid = attributes.get("SkillSet Name", {}).get("guid")
             if verb in ["Link", "Attach", "Add"]:
                 body = set_rel_request_body(egeria_type, attributes)
-                body["properties"] = set_rel_prop_body(egeria_type, attributes)
+                set_rel_properties(body, set_rel_prop_body(egeria_type, attributes), attributes)
                 await self.client.collection_manager._async_link_associated_skill_set(
                     actor_guid=actor_guid, skill_set_guid=skill_set_guid, body=body
                 )
@@ -207,7 +207,7 @@ class ActorManagerLinkProcessor(AsyncBaseCommandProcessor):
             question_guid = attributes.get("Question Name", {}).get("guid")
             if verb in ["Link", "Attach", "Add"]:
                 body = set_rel_request_body("ScopedBy", attributes)
-                body["properties"] = set_rel_prop_body("ScopedBy", attributes)
+                set_rel_properties(body, set_rel_prop_body("ScopedBy", attributes), attributes)
                 await self.client.classification_manager._async_add_scope_to_element(
                     scoped_by_guid=perspective_guid, element_guid=question_guid, body=body
                 )

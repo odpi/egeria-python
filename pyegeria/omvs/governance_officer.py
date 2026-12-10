@@ -39,11 +39,17 @@ from pyegeria.models import (GetRequestBody, SearchStringRequestBody, FilterRequ
 from pyegeria.core.utils import dynamic_catch
 from pyegeria.core.async_runner import run_sync
 from pyegeria.core import egeria_6_4_names as e64
-from pyegeria.core.egeria_6_4_bodies import checked_body, e64_url
+from pyegeria.core.egeria_6_4_bodies import checked_body, e64_url, refuse
+from pyegeria.core import directory_layout as dl
+from pyegeria.core import egeria_layout_names as layout
+from pyegeria.core._exceptions import PyegeriaNotFoundException
+from pyegeria.core.egeria_layout_gate import async_require_layout_types
+from pyegeria.core.directory_layout import check_enforcement_mode
 
 # GovernanceDefinitionProperties and every subclass in its @JsonSubTypes tree, from Egeria main
-# (8de9572c, 2026-10-26). Regenerate from the Java when Egeria adds a type; a hand-kept list missed
-# DataQualityRuleProperties and others, so update_governance_definition refused them (ISSUE-158).
+# (8de9572c, 2026-10-26; LayoutStandardRuleProperties from c1bea4b08b, 2026-12-04). Regenerate from the
+# Java when Egeria adds a type; a hand-kept list missed DataQualityRuleProperties and others, so
+# update_governance_definition refused them (ISSUE-158).
 GOV_DEF_PROPERTIES_LIST = [
     "AnalyticalActionProcessProperties", "BusinessImperativeProperties", "CataloguingActionProcessProperties",
     "CertificationTypeProperties", "DataLensProperties", "DataProcessingPurposeProperties",
@@ -54,7 +60,8 @@ GOV_DEF_PROPERTIES_LIST = [
     "GovernanceMetricProperties", "GovernanceObligationProperties", "GovernancePolicyProperties",
     "GovernancePrincipleProperties", "GovernanceProcedureProperties", "GovernanceResponsibilityProperties",
     "GovernanceRuleProperties", "GovernanceStrategyProperties", "GovernanceZoneProperties",
-    "LicenseTypeProperties", "MethodologyProperties", "NamingStandardRuleProperties",
+    "LayoutStandardRuleProperties", "LicenseTypeProperties", "MethodologyProperties",
+    "NamingStandardRuleProperties",
     "NotificationTypeProperties", "ProvisioningActionProcessProperties", "RegulationArticleProperties",
     "RegulationProperties", "RequirementProperties", "ResearchQuestionProperties",
     "RiskProperties", "SecurityAccessControlProperties", "ServiceAccessControlProperties",
@@ -4981,6 +4988,158 @@ class GovernanceOfficer(ServerClient):
         PyegeriaException
         """
         run_sync(self._async_detach_assessment(assessment_guid, body))
+
+    #
+    # LayoutStandardRule (a GovernanceRule; see pyegeria.core.egeria_layout_names). Bind it with the existing
+    # attach_governed_by_definition (rule -> folder) and link_design_to_implementation (rule -> schema type).
+    #
+
+    @dynamic_catch
+    async def _async_create_layout_standard_rule(self, qualified_name: str, display_name: Optional[str] = None, *,
+                                                 enforcement_mode: Optional[str] = None,
+                                                 description: Optional[str] = None,
+                                                 version_identifier: Optional[str] = None,
+                                                 additional_properties: Optional[dict] = None,
+                                                 body: Optional[dict] = None) -> str:
+        """Create a LayoutStandardRule: the rule that the files and directories beneath the folders it governs
+        follow a layout. Async version.
+
+        Needs an Egeria with the layout types (see pyegeria.core.egeria_layout_gate). The rule is its own anchor.
+        Link it to its DirectorySchemaType with `link_design_to_implementation` (ImplementedBy) and to each folder
+        it governs with `attach_governed_by_definition` (GovernedBy).
+
+        Parameters
+        ----------
+        qualified_name : str
+            The unique name. Egeria's own adopt action uses ``LayoutStandardRule::<folder qualifiedName>``.
+        display_name, description, version_identifier : str, optional
+            Sent only when given.
+        enforcement_mode : str, optional
+            ``enforced`` (each violation a request for action) or ``advisory`` (violations only counted). Sent only
+            when given: pyegeria sends no default.
+        additional_properties : dict, optional
+            Sent exactly as given; pyegeria never fills it.
+        body : dict, optional
+            A whole NewElementRequestBody instead of the arguments. Its properties must be
+            LayoutStandardRuleProperties and carry only keys that class reads.
+
+        Returns
+        -------
+        str
+            The GUID of the new rule, as Egeria returned it.
+
+        Raises
+        ------
+        PyegeriaInvalidParameterException
+            Refused locally, before Egeria: no layout types on the platform; an enforcement mode other than
+            enforced or advisory; a properties class other than LayoutStandardRuleProperties; keys that class
+            does not read.
+        PyegeriaAPIException
+            Raised by the server when an issue arises in processing a valid request.
+        """
+        method = "create_layout_standard_rule"
+        check_enforcement_mode(enforcement_mode, method)
+        await async_require_layout_types(self, method)
+        if body is None:
+            props = {"class": layout.LAYOUT_STANDARD_RULE_PROPERTIES, "typeName": layout.LAYOUT_STANDARD_RULE,
+                     "qualifiedName": qualified_name, "displayName": display_name, "description": description,
+                     "versionIdentifier": version_identifier, "enforcementMode": enforcement_mode,
+                     "additionalProperties": additional_properties}
+            body = {"class": "NewElementRequestBody", "isOwnAnchor": True,
+                    "properties": {k: v for k, v in props.items() if v is not None}}
+        else:
+            check_enforcement_mode((body.get("properties") or {}).get("enforcementMode"), method)
+        payload = checked_body(body, method, request_class="NewElementRequestBody",
+                               properties_classes={layout.LAYOUT_STANDARD_RULE_PROPERTIES}, required=True)
+        response = await self._async_make_request(
+            "POST", e64_url(self.platform_url, self.view_server, layout.GOVERNANCE_DEFINITIONS), payload)
+        guid = (response.json() or {}).get("guid")
+        if not guid:
+            refuse(method, f"{method}: Egeria returned no GUID for the new rule.")
+        logger.info(f"Created LayoutStandardRule {guid}.")
+        return guid
+
+    @dynamic_catch
+    def create_layout_standard_rule(self, qualified_name: str, display_name: Optional[str] = None, *,
+                                    enforcement_mode: Optional[str] = None, description: Optional[str] = None,
+                                    version_identifier: Optional[str] = None,
+                                    additional_properties: Optional[dict] = None, body: Optional[dict] = None) -> str:
+        """Create a LayoutStandardRule. See `_async_create_layout_standard_rule`."""
+        return run_sync(self._async_create_layout_standard_rule(
+            qualified_name, display_name, enforcement_mode=enforcement_mode, description=description,
+            version_identifier=version_identifier, additional_properties=additional_properties, body=body))
+
+    @dynamic_catch
+    async def _async_update_layout_standard_rule(self, rule_guid: str, *, enforcement_mode: Optional[str] = None,
+                                                 display_name: Optional[str] = None,
+                                                 description: Optional[str] = None,
+                                                 version_identifier: Optional[str] = None,
+                                                 additional_properties: Optional[dict] = None,
+                                                 merge_update: bool = True, body: Optional[dict] = None) -> None:
+        """Update a LayoutStandardRule. Only the arguments given are sent; with merge_update (the default) the
+        others keep their values. Async version. Refusals as for create.
+
+        A full ``body`` (an UpdateElementRequestBody) may be given instead of the arguments, as for create: its
+        properties must be LayoutStandardRuleProperties and carry only keys that class reads."""
+        method = "update_layout_standard_rule"
+        check_enforcement_mode(enforcement_mode, method)
+        await async_require_layout_types(self, method)
+        if body is None:
+            props = {"class": layout.LAYOUT_STANDARD_RULE_PROPERTIES, "typeName": layout.LAYOUT_STANDARD_RULE,
+                     "displayName": display_name, "description": description,
+                     "versionIdentifier": version_identifier, "enforcementMode": enforcement_mode,
+                     "additionalProperties": additional_properties}
+            body = {"class": "UpdateElementRequestBody", "mergeUpdate": merge_update,
+                    "properties": {k: v for k, v in props.items() if v is not None}}
+        elif isinstance(body, dict):
+            check_enforcement_mode((body.get("properties") or {}).get("enforcementMode"), method)
+        payload = checked_body(body, method, request_class="UpdateElementRequestBody",
+                               properties_classes={layout.LAYOUT_STANDARD_RULE_PROPERTIES}, required=True)
+        await self._async_make_request("POST", e64_url(self.platform_url, self.view_server,
+                                                       layout.GOVERNANCE_DEFINITION_UPDATE,
+                                                       governanceDefinitionGUID=rule_guid), payload)
+
+    @dynamic_catch
+    def update_layout_standard_rule(self, rule_guid: str, *, enforcement_mode: Optional[str] = None,
+                                    display_name: Optional[str] = None, description: Optional[str] = None,
+                                    version_identifier: Optional[str] = None,
+                                    additional_properties: Optional[dict] = None, merge_update: bool = True,
+                                    body: Optional[dict] = None) -> None:
+        """Update a LayoutStandardRule. See `_async_update_layout_standard_rule`."""
+        return run_sync(self._async_update_layout_standard_rule(
+            rule_guid, enforcement_mode=enforcement_mode, display_name=display_name, description=description,
+            version_identifier=version_identifier, additional_properties=additional_properties,
+            merge_update=merge_update, body=body))
+
+    @dynamic_catch
+    async def _async_find_layout_standard_rules(self, search_string: str = "*", start_from: int = 0,
+                                                page_size: int = 100) -> list[dict]:
+        """The LayoutStandardRules whose properties match `search_string`, each as
+        ``{"guid", "qualifiedName", "displayName", "enforcementMode", "additionalProperties"}`` (keys Egeria did
+        not return are left out). An empty list when none match. Async version."""
+        method = "find_layout_standard_rules"
+        await async_require_layout_types(self, method)
+        body = {"class": "SearchStringRequestBody",
+                "searchString": None if search_string in ("*", "") else search_string,
+                "metadataElementTypeName": layout.LAYOUT_STANDARD_RULE, "startFrom": start_from,
+                "pageSize": page_size}
+        body = {k: v for k, v in body.items() if v is not None}
+        try:
+            response = await self._async_make_request(
+                "POST", e64_url(self.platform_url, self.view_server, layout.GOVERNANCE_DEFINITIONS_BY_SEARCH_STRING),
+                body)
+        except PyegeriaNotFoundException:
+            return []
+        return [dl.rule_dict(e) for e in (response.json() or {}).get(layout.ROOT_ELEMENTS_LIST_KEY) or []
+                if dl.is_type(e, layout.LAYOUT_STANDARD_RULE)]
+
+    @dynamic_catch
+    def find_layout_standard_rules(self, search_string: str = "*", start_from: int = 0,
+                                   page_size: int = 100) -> list[dict]:
+        """The LayoutStandardRules whose properties match `search_string`. See
+        `_async_find_layout_standard_rules`."""
+        return run_sync(self._async_find_layout_standard_rules(search_string, start_from, page_size))
+
 
 if __name__ == "__main__":
     print("Main-Metadata Explorer")
