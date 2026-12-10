@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for profile_utils module.
+
+   Author: Peter Coldicott
 """
 
 from types import SimpleNamespace

@@ -8,6 +8,7 @@ This module contains the Schema Maker View Service client.
 from pyegeria.core._route_all import routes_all_to
 from pyegeria.core._no_password import NO_PASSWORD, carried_password, password_as_given, resolve_password
 import asyncio
+import re
 from typing import Annotated, Literal, Optional
 
 from pydantic import Field
@@ -46,6 +47,14 @@ from pyegeria.core._exceptions import PyegeriaNotFoundException
 from pyegeria.core.egeria_layout_gate import async_require_layout_types
 from pyegeria.core.directory_layout import check_name_pattern, check_position, check_segment_type
 from pyegeria.core.utils import is_guid_reference
+
+_UUID_TAIL = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+
+
+def _plain_guid(guid: str) -> str:
+    """A GUID without Egeria's type-name prefix ("PathSegmentAttribute-<uuid>" and "<uuid>" are one element)."""
+    found = _UUID_TAIL.search(guid.strip())
+    return found.group(0).lower() if found else guid.strip()
 
 
 class SchemaTypeProperties(ReferenceableProperties):
@@ -1609,6 +1618,99 @@ class SchemaMaker(ServerClient):
         """Move a segment to `position` among its parent's segments. See `_async_set_segment_position`."""
         return run_sync(self._async_set_segment_position(parent_guid, segment_guid, position,
                                                          parent_is_schema_type=parent_is_schema_type))
+
+    @dynamic_catch
+    async def _async_link_path_segment(self, parent_guid: str, segment_guid: str, position: int, *,
+                                       parent_is_schema_type: bool) -> bool:
+        """Link an EXISTING PathSegmentAttribute under its parent at `position`, once only. Async version.
+
+        The link is the one `create_path_segment` makes: AttributeForSchema to a DirectorySchemaType
+        (``parent_is_schema_type=True``), or NestedSchemaAttribute to a directory segment. Use it to finish a
+        segment that was created but never linked (`create_path_segment` reports that case and leaves the segment).
+
+        Once only: if the segment is already linked to this parent by that relationship, nothing is sent and the
+        existing link keeps its position (move it with `set_segment_position`). A segment already linked to ANOTHER
+        parent (by AttributeForSchema or NestedSchemaAttribute) is refused: a segment has one parent in a layout.
+
+        The check and the link are two requests, not one atomic step: two callers linking the same segment at the
+        same time can both find it unlinked. The caller serialises its own calls (one writer per layout).
+
+        Parameters
+        ----------
+        parent_guid : str
+            The DirectorySchemaType, or the parent directory segment (a PathSegmentAttribute).
+        segment_guid : str
+            The PathSegmentAttribute to link.
+        position : int
+            1 or more.
+        parent_is_schema_type : bool
+            Which link to make (see above).
+
+        Returns
+        -------
+        bool
+            True when the link was made; False when it was already there.
+
+        Raises
+        ------
+        PyegeriaInvalidParameterException
+            Refused before anything is written: no layout types on the platform; a position below 1; a blank GUID
+            or the same GUID twice; a parent or segment that Egeria does not have, or that is not of the type the
+            link needs (a DirectorySchemaType or a PathSegmentAttribute parent, a PathSegmentAttribute segment); a
+            segment already linked under another parent.
+        PyegeriaAPIException
+            Raised by the server when an issue arises in processing a valid request.
+        """
+        method = "link_path_segment"
+        check_position(position, method)
+        for label, value in (("parent_guid", parent_guid), ("segment_guid", segment_guid)):
+            if not isinstance(value, str) or not value.strip():
+                refuse(method, f"{method}: {label} must be a GUID, not {value!r}.")
+        if _plain_guid(parent_guid) == _plain_guid(segment_guid):
+            refuse(method, f"{method}: a segment cannot be linked under itself ({segment_guid}).")
+        await async_require_layout_types(self, method)
+        if parent_is_schema_type:
+            parent_type, parent_path, parent_key = (layout.DIRECTORY_SCHEMA_TYPE, layout.SCHEMA_TYPE_RETRIEVE,
+                                                    "schemaTypeGUID")
+            relationship = layout.ATTRIBUTE_FOR_SCHEMA
+        else:
+            parent_type, parent_path, parent_key = (layout.PATH_SEGMENT_ATTRIBUTE, layout.SCHEMA_ATTRIBUTE_RETRIEVE,
+                                                    "schemaAttributeGUID")
+            relationship = layout.NESTED_SCHEMA_ATTRIBUTE
+        for role, guid, wanted, path, key in (("parent", parent_guid, parent_type, parent_path, parent_key),
+                                              ("segment", segment_guid, layout.PATH_SEGMENT_ATTRIBUTE,
+                                               layout.SCHEMA_ATTRIBUTE_RETRIEVE, "schemaAttributeGUID")):
+            element = await dl.async_retrieve(self, path, **{key: guid})
+            if element is None:
+                refuse(method, f"{method}: the {role} {guid} was not found.")
+            if not dl.is_type(element, wanted):
+                refuse(method, f"{method}: the {role} {guid} is a {dl.element_type(element) or 'element of no type'}, "
+                               f"not a {wanted}.")
+        here, elsewhere = False, []                # the segment's own parent links: end 1 of either relationship
+        for rel in (layout.ATTRIBUTE_FOR_SCHEMA, layout.NESTED_SCHEMA_ATTRIBUTE):
+            for parent in await dl.async_related(self, segment_guid, rel, start_at_end=2):
+                same = rel == relationship and _plain_guid(dl.element_guid(parent) or "") == _plain_guid(parent_guid)
+                if same:
+                    here = True
+                else:
+                    elsewhere.append(f"{dl.element_guid(parent)} ({rel})")
+        if elsewhere:
+            refuse(method, f"{method}: segment {segment_guid} is already linked under {', '.join(elsewhere)}; a "
+                           f"segment has one parent. Nothing was sent.")
+        if here:
+            logger.info(f"{method}: segment {segment_guid} is already linked to {parent_guid} by {relationship}; "
+                        f"nothing was sent.")
+            return False
+        await self._layout_link_segment(parent_guid, segment_guid, position, parent_is_schema_type, method)
+        logger.info(f"Linked PathSegmentAttribute {segment_guid} at position {position} under {parent_guid}.")
+        return True
+
+    @dynamic_catch
+    def link_path_segment(self, parent_guid: str, segment_guid: str, position: int, *,
+                          parent_is_schema_type: bool) -> bool:
+        """Link an existing PathSegmentAttribute under its parent, once only. See `_async_link_path_segment`."""
+        return run_sync(self._async_link_path_segment(parent_guid, segment_guid, position,
+                                                      parent_is_schema_type=parent_is_schema_type))
 
     @dynamic_catch
     async def _async_get_directory_layout(self, schema_type: str, *, include_guids: bool = True) -> dict:

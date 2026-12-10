@@ -1,0 +1,127 @@
+{
+  "class": "OpenMetadataRootElementsResponse",
+  "relatedHTTPCode": 200,
+  "elements": [
+    {
+      "class": "OpenMetadataRootElement",
+      "elementHeader": {
+        "class": "ElementHeader",
+        "headerVersion": 0,
+        "status": "ACTIVE",
+        "type": {
+          "typeId": "00000000-0000-0000-0000-000000000001",
+          "typeName": "PathSegmentAttribute",
+          "superTypeNames": [
+            "SchemaAttribute",
+            "SchemaElement",
+            "Referenceable",
+            "OpenMetadataRoot"
+          ],
+          "typeVersion": 1,
+          "typeDescription": "(made up for the test)",
+          "typeCategory": "ENTITY_DEF"
+        },
+        "origin": {
+          "sourceServer": "metadata-store",
+          "originCategory": "LOCAL_COHORT",
+          "homeMetadataCollectionId": "00000000-0000-0000-0000-0000000000aa",
+          "homeMetadataCollectionName": "metadata-store"
+        },
+        "versions": {
+          "createdBy": "user",
+          "updatedBy": "user",
+          "maintainedBy": [
+            "user"
+          ],
+          "createTime": "2026-04-01T06:45:49.989+00:00",
+          "updateTime": "2026-04-01T06:45:49.989+00:00",
+          "version": 1791116345633
+        },
+        "guid": "0b6f2a1c-5d3e-4f70-9a81-2c4d6e8f0a1b",
+        "anchor": {
+          "class": "ElementClassification",
+          "headerVersion": 0,
+          "status": "ACTIVE",
+          "type": {
+            "typeId": "aa44f302-2e43-4669-a1e7-edaae414fc6e",
+            "typeName": "Anchors",
+            "typeVersion": 1,
+            "typeDescription": "Identifies the anchor entity for an element that is part of a large composite object such as an asset.",
+            "typeCategory": "CLASSIFICATION_DEF"
+          },
+          "origin": {
+            "sourceServer": "metadata-store",
+            "originCategory": "LOCAL_COHORT",
+            "homeMetadataCollectionId": "00000000-0000-0000-0000-0000000000aa",
+            "homeMetadataCollectionName": "metadata-store"
+          },
+          "versions": {
+            "createdBy": "user",
+            "updatedBy": "user",
+            "maintainedBy": [
+              "user"
+            ],
+            "createTime": "2026-04-01T06:45:49.989+00:00",
+            "updateTime": "2026-04-01T06:45:49.989+00:00",
+            "version": 1791116345633
+          },
+          "classificationOrigin": "ASSIGNED",
+          "classificationName": "Anchors",
+          "classificationProperties": {
+            "class": "AnchorsProperties",
+            "typeName": "Anchors",
+            "anchorGUID": "d1f0c2a4-3b5e-4c6d-8e9f-0a1b2c3d4e5f",
+            "anchorTypeName": "DirectorySchemaType",
+            "anchorDomainName": "SchemaElement"
+          }
+        }
+      },
+      "relatedBy": {
+        "relationshipHeader": {
+          "class": "ElementHeader",
+          "headerVersion": 0,
+          "status": "ACTIVE",
+          "type": {
+            "typeId": "00000000-0000-0000-0000-000000000002",
+            "typeName": "AttributeForSchema",
+            "typeVersion": 1,
+            "typeDescription": "(made up for the test)",
+            "typeCategory": "RELATIONSHIP_DEF"
+          },
+          "origin": {
+            "sourceServer": "metadata-store",
+            "originCategory": "LOCAL_COHORT",
+            "homeMetadataCollectionId": "00000000-0000-0000-0000-0000000000aa",
+            "homeMetadataCollectionName": "metadata-store"
+          },
+          "versions": {
+            "createdBy": "user",
+            "updatedBy": "user",
+            "maintainedBy": [
+              "user"
+            ],
+            "createTime": "2026-04-01T06:45:49.989+00:00",
+            "updateTime": "2026-04-01T06:45:49.989+00:00",
+            "version": 1791116345633
+          },
+          "guid": "7c1e9d20-4a3b-4c5d-9e8f-1a2b3c4d5e6f"
+        },
+        "relationshipProperties": {
+          "class": "AttributeForSchemaProperties",
+          "typeName": "AttributeForSchema",
+          "position": 1
+        }
+      },
+      "properties": {
+        "class": "PathSegmentAttributeProperties",
+        "typeName": "PathSegmentAttribute",
+        "qualifiedName": "DirectorySchemaType::runs::run_{n:\\d+}/",
+        "displayName": "run_{n:\\d+}",
+        "segmentType": "directory",
+        "namePattern": "run_{n:\\d+}",
+        "required": true,
+        "multiple": true
+      }
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Guards the app-wide key binding convention so every My Profile screen behaves the same:
@@ -7,6 +7,8 @@
      q       the only plain-letter key: Main Menu on sub-screens, Quit on Main.
              Left off text-entry forms, where it would be typed into the Input instead.
      ctrl+*  every other action, one meaning per key (see docs/my_egeria_manual.md)
+
+   Author: Peter Coldicott
 """
 
 import inspect

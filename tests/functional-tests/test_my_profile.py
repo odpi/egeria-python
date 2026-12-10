@@ -1,4 +1,7 @@
 """
+SPDX-License-Identifier: Apache-2.0
+Copyright Contributors to the ODPi Egeria project.
+
 Functional tests for the MyProfile OMVS client against a live Egeria (e.g. the
 egeria-workspaces quick start). Run explicitly; not part of the CI unit suite:
 

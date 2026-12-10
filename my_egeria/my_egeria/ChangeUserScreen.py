@@ -1,9 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a screen to change the Egeria user that my_egeria is logged in as.
 
+   Author: Peter Coldicott
 """
 
 from typing import Any

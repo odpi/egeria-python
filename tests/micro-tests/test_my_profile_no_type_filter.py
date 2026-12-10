@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
 """
 ISSUE-115 / ISSUE-116: four MyProfile "linked to my profile" queries sent their
 rendering hint (the _type passed to _async_get_results_body_request) as

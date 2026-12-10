@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Automated Voiceover & Video Assembly Pipeline for My Profile Video Blog.
+"""
+SPDX-License-Identifier: Apache-2.0
+Copyright Contributors to the ODPi Egeria project.
+
+Automated Voiceover & Video Assembly Pipeline for My Profile Video Blog.
 
 Series: Coco Pharmaceuticals Data Governance Journey
 Persona: Callie Quartile (Data Scientist)
@@ -12,6 +16,8 @@ Features:
 - Merges voiceover tracks with VHS terminal recordings into 1080p narrated MP4s
 - Generates visual title cards and intro/outro slides for full episode assembly
 - Assembles complete multi-scene video episodes with seamless transitions
+
+Author: Peter Coldicott
 """
 
 import argparse

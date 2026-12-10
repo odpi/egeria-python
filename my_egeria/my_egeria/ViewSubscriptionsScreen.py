@@ -1,9 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a screen listing the current user's digital subscriptions.
 
+   Author: Peter Coldicott
 """
 
 from textual.app import ComposeResult

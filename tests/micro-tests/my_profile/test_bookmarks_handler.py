@@ -1,9 +1,11 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for the bookmarks mixin and screen (bookmarks are members of a
    personal collection).
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, patch

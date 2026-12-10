@@ -1,7 +1,12 @@
 """
+SPDX-License-Identifier: Apache-2.0
+Copyright Contributors to the ODPi Egeria project.
+
 Generate VHS tape scripts for all 7 Coco Pharmaceuticals Business Value episodes
 and execute them using Charm's `vhs` to create pixel-perfect, 1080p full-color
 terminal video walkthroughs.
+
+Author: Peter Coldicott
 """
 
 import subprocess

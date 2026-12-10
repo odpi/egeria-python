@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Work with Projects handler mixin for My Profile Textual App.
@@ -31,6 +31,8 @@
    Feedback on a blog post or a resource is its comments, likes and star ratings.
    Egeria keeps one like and one rating per user on an element: liking or rating
    again replaces the user's earlier one.
+
+   Author: Peter Coldicott
 """
 
 import sys

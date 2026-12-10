@@ -1,9 +1,11 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a generic data view screen to display sample data (up to 10 rows)
    for a selected data element from Shop for Data in My Profile App.
+
+   Author: Peter Coldicott
 """
 
 import json
