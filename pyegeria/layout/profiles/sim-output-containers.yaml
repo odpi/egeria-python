@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# sim-output-containers 0.1.0 (proposed): solver OUTPUT containers, by file and folder NAMES only. No file is opened: an XDMF file, an HDF5 file and a
+# zarr.json are recognized by their names and never read. This is the output of simulation runs, not a parameter sweep: a folder of runs here has
+# no campaign, no manifest and no design-point grammar (for those, see cae-sweep).
+#
+# Two container formats:
+#   XDMF/HDF5  a run folder whose every file is an XDMF file (.xdmf: the light XML that describes the mesh and the fields) or an HDF5 file (.h5,
+#              .hdf5: the heavy data the XDMF points at), with at least one .xdmf: the layout DOLFINx (FEniCSx) and other FE codes write. Each such
+#              folder is one component (kind simulation-output). A folder that holds only such run folders passes the same test and is a
+#              component too; its runs are listed beside it, not as its parts (the recognizer gives parts only to a component a manifest
+#              declares, and these formats have no manifest).
+#   Zarr       a folder named <name>.zarr that holds zarr.json (Zarr v3) or .zgroup / .zarray (Zarr v2) is one component (kind array-store). Its
+#              arrays, groups, metadata and chunk folders (c/0/1/...) are internal to the store: hidden, never read and not judged.
+#
+# No conformance block: these formats name their files freely (any stem for an XDMF/HDF5 pair; array names are the user's), so a closed set
+# would only restate the recognition rules.
+#
+# What this profile cannot see: whether an .xdmf file points at the .h5 beside it (that is in the XDMF text), and a Zarr store that is not named
+# <name>.zarr (a folder with a root zarr.json and no suffix): nested arrays and groups hold zarr.json too, and a rule on names alone cannot tell
+# the root of a store from an array inside it, so the suffix is required.
+schema_version: 1
+profile_id: sim-output-containers
+version: 0.1.0
+status: proposed
+applies_to: any
+extends: [generic-relevance]
+roles: [component, generated]
+relevance:
+  primary: [component]
+  hidden: [generated]
+rules:
+  - id: R-soc-xdmf-run
+    match:
+      path_glob: ["*", "**/*"]
+      only_files: {child_dirs: [], names: ["*.xdmf", "*.h5", "*.hdf5"]}
+      min_content: {files: [], min_files: 1, extensions: [.xdmf]}
+    assign: {role: component, kind: simulation-output}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a folder whose every file is XDMF (.xdmf) or HDF5 (.h5, .hdf5), with at least one .xdmf, holds simulation output in the XDMF/HDF5 layout (DOLFINx and other FE codes); a folder of such run folders is one too"
+    tuned_on: &tuned ["generated CAE testbed families (synthetic)", "published conventions (XDMF, DOLFINx, Zarr v2 and v3)"]
+  - id: R-soc-zarr-v3
+    match: {name_regex: '\.zarr$', has_file: zarr.json}
+    assign: {role: component, kind: array-store}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder named <name>.zarr that holds zarr.json is a Zarr v3 store; zarr.json is recognized by its name only and never read"
+    tuned_on: *tuned
+  - id: R-soc-zarr-v2
+    match: {name_regex: '\.zarr$', has_file: [.zgroup, .zarray]}
+    assign: {role: component, kind: array-store}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder named <name>.zarr that holds .zgroup or .zarray is a Zarr v2 store; the metadata is recognized by its name only and never read"
+    tuned_on: *tuned
+  - id: R-soc-zarr-internals
+    match: {path_glob: ["*.zarr/*/**", "**/*.zarr/*/**"]}
+    assign: {role: generated, kind: array-data}
+    grain: subtree
+    basis: convention
+    confidence: high
+    evidence: "everything inside a Zarr store (zarr.json or .z* metadata, groups, arrays and their chunks) is internal to the store: never read, not judged"
+    tuned_on: *tuned

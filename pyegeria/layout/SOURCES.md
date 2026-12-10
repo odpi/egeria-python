@@ -22,6 +22,9 @@ purpose in places; its header says where. It is not the BIDS validator, and is n
   (https://iceberg.apache.org/): `profiles/lakehouse-partitions.yaml` models folder-NAME conventions (`key=value`
   partition folders, `__HIVE_DEFAULT_PARTITION__`, `_delta_log/`, an Iceberg table's `metadata/` and `data/`, the
   `_SUCCESS` marker).
+- **XDMF** (https://www.xdmf.org/), **HDF5** (https://www.hdfgroup.org/), **DOLFINx** (https://github.com/FEniCS/dolfinx, LGPL-3.0-or-later)
+  and **Zarr** (https://zarr.dev/, specification CC-BY-4.0): `profiles/sim-output-containers.yaml` models their file and folder NAMES
+  (`.xdmf`, `.h5`, `.hdf5`, `<name>.zarr/`, `zarr.json`, `.zgroup`, `.zarray`). No file of these formats is read.
 
 No tool is shipped, installed or run.
 
