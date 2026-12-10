@@ -103,6 +103,14 @@ EGERIA_USER, EGERIA_USER_PASSWORD = resolve_egeria_credentials()
 # Legacy environment variables (deprecated, kept for backward compatibility)
 EGERIA_HOME_GLOSSARY_GUID = os.environ.get("EGERIA_HOME_GLOSSARY_GUID", None)
 
+# dr_egeria's exit status (also process_md_file_v2's return value). Before 2026-12-10 it always exited 0,
+# so a caller recording "ok" learnt only that the process ended.
+EXIT_OK = 0                # every command succeeded (an unchanged element is a success)
+EXIT_COMMANDS_FAILED = 1   # the file ran, and one or more commands failed or never ran (still deferred)
+EXIT_INPUT_ERROR = 2       # the input file or folder wasn't found or couldn't be read (Click's usage errors are 2 too)
+EXIT_NO_COMMANDS = 3       # the file holds no Dr.Egeria command that could be parsed
+EXIT_RUN_FAILED = 4        # the run couldn't complete: sign-in or connection failure, or the batch itself failed
+
 
 def register_actor_manager_processors(register_processor: Callable[[str, Type[AsyncBaseCommandProcessor]], None]) -> None:
     """Register actor manager processors from compact command specs."""
@@ -655,9 +663,12 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
 
                             parse_summary: str = "none", attribute_logs: str = "info",
                             usage_level: str = None, summary_only: bool = False,
-                            debug: bool = False) -> None:
+                            debug: bool = False) -> int:
     """
     Async processing path for Dr.Egeria v2.
+
+    Returns an exit status (EXIT_OK, EXIT_COMMANDS_FAILED, EXIT_INPUT_ERROR, EXIT_NO_COMMANDS or EXIT_RUN_FAILED).
+    For a folder, the highest status of its files.
     """
     if usage_level:
         set_usage_level(usage_level)
@@ -737,10 +748,11 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
         md_files.sort()
         if not md_files:
             console.print(f"[yellow]No .md files found in directory: {full_file_path}[/yellow]")
-            return
+            return EXIT_NO_COMMANDS
 
+        folder_status = EXIT_OK
         for md_file in md_files:
-            await process_md_file_v2(
+            file_status = await process_md_file_v2(
                 input_file=os.path.join(full_file_path, md_file),
                 output_folder=output_folder,
                 directive=directive,
@@ -751,8 +763,9 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
                 summary_only=summary_only,
                 debug=debug
             )
+            folder_status = max(folder_status, file_status or EXIT_OK)
         console.print(f"\n[bold green]v2: Processing complete for directory '{input_file}'[/bold green]")
-        return
+        return folder_status
 
     console.print(f"[cyan]v2: Processing Markdown File: {full_file_path}[/cyan]")
 
@@ -763,9 +776,9 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
     try:
         with open(full_file_path, 'r') as f:
             content = f.read()
-    except FileNotFoundError:
-        console.print(f"[red]Error: File not found at path: {full_file_path}[/red]")
-        return
+    except (FileNotFoundError, IsADirectoryError, PermissionError, UnicodeDecodeError) as e:
+        console.print(f"[red]Error: couldn't read {full_file_path}: {type(e).__name__}[/red]")
+        return EXIT_INPUT_ERROR
 
     # 1. Extract commands using UniversalExtractor
     extractor = UniversalExtractor(content)
@@ -775,7 +788,7 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
         logger.warning(f"No valid Egeria Markdown commands found in {full_file_path}")
         console.print(f"[bold yellow]Warning:[/bold yellow] No valid Egeria commands could be parsed from [cyan]'{input_file}'[/cyan].")
         console.print("Ensure your markdown file uses correctly formatted headers (e.g. `## Create Glossary`) that match known commands.")
-        return
+        return EXIT_NO_COMMANDS
         
     # 2. Setup v2 Dispatcher
     dispatcher = setup_dispatcher(client)
@@ -812,7 +825,7 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
             print_basic_exception(e)
         else:
             console.print(f"[red]{repr(e)}[/red]")
-        return
+        return EXIT_RUN_FAILED
 
     # 4. Handle results
     final_output = []
@@ -926,6 +939,19 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
     console.print("\n")
     console.print(summary_table)
     console.print("\n")
+    # Every command's status, so a caller can tell "all succeeded" from "some failed" (and the exit status says it).
+    counted = [r for r in results if r.get("is_command", True) and r.get("verb") != "Provenance"]
+    n_ok = sum(1 for r in counted if r.get("status") == "success")
+    n_failed = sum(1 for r in counted if r.get("status") == "failure")
+    n_pending = len(counted) - n_ok - n_failed      # still deferred when the rounds ran out: never ran
+    result_line = f"Result: {n_ok} succeeded, {n_failed} failed"
+    if n_pending:
+        result_line += f", {n_pending} never ran (still waiting on a reference)"
+    console.print(("[bold red]" if (n_failed or n_pending) else "[bold green]") + result_line + "[/]\n")
+    run_status = EXIT_COMMANDS_FAILED if (n_failed or n_pending) else EXIT_OK
+    if not counted:
+        console.print("[bold yellow]No Dr.Egeria command ran: the file holds only text.[/bold yellow]\n")
+        run_status = EXIT_NO_COMMANDS
     if directive == "process":
         # Per-command outcome, so a re-run reads as "unchanged" rather than as silence. Commands whose
         # processor doesn't tell created/updated/unchanged apart are counted as such, never as unchanged.
@@ -970,13 +996,14 @@ async def process_md_file_v2(input_file: str, output_folder: str, directive: str
 
     console.print(f"\n[bold green]v2: Processing complete for '{input_file}'[/bold green]")
     logger.info("v2: Processing complete")
+    return run_status
 
 
 @logger.catch
 def process_md_file(input_file: str, output_folder: str, directive: str, server: str, url: str, userid: str,
                           user_pass: str, parse_summary: str = "none",
                           attribute_logs: str = "debug", usage_level: str = None,
-                          summary_only: bool = False, debug: bool = False) -> None:
+                          summary_only: bool = False, debug: bool = False) -> int:
     """
     Process a markdown file by parsing and executing Dr. Egeria md_commands. Write output to a new file.
 
@@ -986,7 +1013,7 @@ def process_md_file(input_file: str, output_folder: str, directive: str, server:
         set_usage_level(usage_level)
     client = EgeriaTech(server, url, user_id=userid)
     client.create_egeria_bearer_token(userid, user_pass)
-    run_sync(process_md_file_v2(input_file, output_folder, directive, client, parse_summary, attribute_logs,
+    return run_sync(process_md_file_v2(input_file, output_folder, directive, client, parse_summary, attribute_logs,
                                 usage_level, summary_only, debug=debug))
 
 if __name__ == "__main__":

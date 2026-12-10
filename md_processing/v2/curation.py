@@ -60,7 +60,7 @@ from typing import Any, Dict, Optional
 from loguru import logger
 
 from pyegeria import PyegeriaException, PyegeriaInvalidParameterException
-from md_processing.v2.processors import AsyncBaseCommandProcessor
+from md_processing.v2.processors import AsyncBaseCommandProcessor, describe_exception
 
 
 def _v(attributes: dict, name: str, default=None):
@@ -355,6 +355,34 @@ def _build_classification_properties(spec: ClassificationSpec, attributes: dict)
     return props
 
 
+async def _record_journal_entry(processor: AsyncBaseCommandProcessor, element_guid: Optional[str]) -> None:
+    """Write a curation command's `Journal Entry` to the element it acted on, as Create/Update commands do
+    (async_add_note_in_dr_e: a Note in the element's `<qualifiedName>-NoteLog`). Every curation command
+    declares the attribute (Request Base bundle) and, before 2026-12-10, none wrote it or said it hadn't.
+    The outcome is a related result either way, so a journal entry is never dropped silently."""
+    attributes = processor.parsed_output.get("attributes", {})
+    entry = _v(attributes, "Journal Entry")
+    if not entry:
+        return
+    from md_processing.md_processing_utils.common_md_utils import async_add_note_in_dr_e
+    try:
+        if not element_guid:
+            raise PyegeriaException("the command has no element to write the journal entry to")
+        element = await processor.client._async_get_element_by_guid_(element_guid)
+        props = element.get("properties", {}) if isinstance(element, dict) else {}
+        qualified_name = props.get("qualifiedName")
+        if not qualified_name:
+            raise PyegeriaException(f"couldn't read the qualified name of {element_guid}")
+        note_guid = await async_add_note_in_dr_e(processor.client, qualified_name,
+                                                 props.get("displayName") or qualified_name, entry)
+        processor.add_related_result("Journal Entry", note_guid)
+    except Exception as e:
+        message = describe_exception(e) if isinstance(e, PyegeriaException) else str(e)
+        logger.error(f"Journal Entry not recorded for {element_guid}: {message}")
+        processor.add_related_result("Journal Entry", status="failure",
+                                     message=f"not recorded: {message}")
+
+
 class CurationClassifyProcessor(AsyncBaseCommandProcessor):
     """Standalone Classify/Reclassify/Update/Declassify commands (Curation family)."""
 
@@ -386,6 +414,11 @@ class CurationClassifyProcessor(AsyncBaseCommandProcessor):
         return super().effective_for_lineage()
 
     async def apply_changes(self) -> str:
+        output = await self._apply_classification()
+        await _record_journal_entry(self, self.parsed_output.get("guid"))
+        return output
+
+    async def _apply_classification(self) -> str:
         verb = self.command.verb
         object_type = self.canonical_object_type or self.command.object_type
         attributes = self.parsed_output.get("attributes", {})
@@ -448,6 +481,11 @@ class CurationLinkProcessor(AsyncBaseCommandProcessor):
         return None
 
     async def apply_changes(self) -> str:
+        output = await self._apply_link()
+        await _record_journal_entry(self, self.parsed_output.get("guid"))
+        return output
+
+    async def _apply_link(self) -> str:
         verb = self.command.verb
         object_type = self.canonical_object_type or self.command.object_type
         attributes = self.parsed_output.get("attributes", {})
