@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# sim-output-containers 0.1.0 (proposed): solver OUTPUT containers, by file and folder NAMES only. No file is opened: an XDMF file, an HDF5 file and a
+# zarr.json are recognized by their names and never read. This is the output of simulation runs, not a parameter sweep: a folder of runs here has
+# no campaign, no manifest and no design-point grammar (for those, see cae-sweep).
+#
+# Two container formats:
+#   XDMF/HDF5  a run folder whose every file is an XDMF file (.xdmf: the light XML that describes the mesh and the fields) or an HDF5 file (.h5,
+#              .hdf5: the heavy data the XDMF points at), with at least one .xdmf: the layout DOLFINx (FEniCSx) and other FE codes write. Each such
+#              folder is one component (kind simulation-output). A folder that holds only such run folders passes the same test and is a
+#              component too; its runs are listed beside it, not as its parts (the recognizer gives parts only to a component a manifest
+#              declares, and these formats have no manifest).
+#   Zarr       a folder that holds zarr.json (Zarr v3), or .zgroup, .zarray or .zmetadata (Zarr v2), or whose name ends in .zarr, is one
+#              component (kind array-store). The outermost store wins: a folder below a store (its groups, arrays, metadata and chunk folders,
+#              c/0/1/...) is internal to it: hidden, never read and not judged, even where it holds zarr.json itself.
+#
+# Against Egeria's compound asset rules (CompoundAssetRule, which Egeria's survey and cataloguing connectors share):
+#   * Zarr is the same: zarr-v3-store (zarr.json), zarr-v2-store (.zgroup, .zarray, .zmetadata) and zarr-directory (*.zarr), outermost first.
+#   * XDMF is NOT the same grain. Egeria's xdmf-hdf5-pair makes each .xdmf with its same-stem .h5/.hdf5 one data set (a pair of FILES); this
+#     recognizer makes components of folders only (a file is a component only for a one-page documentation section), so here the unit is the
+#     run FOLDER that holds the pairs. A folder of N pairs is N data sets to Egeria and one component here; the folder of run folders is a
+#     component here and nothing to Egeria. Same-stem pairing is not checked: a folder of x.xdmf and y.h5 passes here and is no pair to Egeria.
+#     A comparison with Egeria's findings should count XDMF units by pair, not by these components.
+#
+# No conformance block: these formats name their files freely (any stem for an XDMF/HDF5 pair; array names are the user's), so a closed set
+# would only restate the recognition rules.
+#
+# What this profile cannot see: whether an .xdmf file points at the .h5 beside it (that is in the XDMF text, never read).
+schema_version: 1
+profile_id: sim-output-containers
+version: 0.1.0
+status: proposed
+applies_to: any
+extends: [generic-relevance]
+roles: [component, generated]
+relevance:
+  primary: [component]
+  hidden: [generated]
+rules:
+  - id: R-soc-xdmf-run
+    match:
+      path_glob: ["*", "**/*"]
+      only_files: {child_dirs: [], names: ["*.xdmf", "*.h5", "*.hdf5"]}
+      min_content: {files: [], min_files: 1, extensions: [.xdmf]}
+    assign: {role: component, kind: simulation-output}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a folder whose every file is XDMF (.xdmf) or HDF5 (.h5, .hdf5), with at least one .xdmf, holds simulation output in the XDMF/HDF5 layout (DOLFINx and other FE codes); a folder of such run folders is one too"
+    tuned_on: &tuned ["generated CAE testbed families (synthetic)", "published conventions (XDMF, DOLFINx, Zarr v2 and v3)", "Egeria CompoundAssetRule (odpi/egeria b8c8bc6396)"]
+  - id: R-soc-zarr-internals
+    match: {path_glob: ["*.zarr/*/**", "**/*.zarr/*/**"]}
+    assign: {role: generated, kind: array-data}
+    grain: subtree
+    basis: convention
+    confidence: high
+    evidence: "everything inside a store named <name>.zarr (groups, arrays, metadata and chunks) is internal to the store: never read, not judged"
+    tuned_on: *tuned
+  - id: R-soc-zarr-internals-marked
+    match: {ancestor_has_entry: [zarr.json, .zgroup, .zarray, .zmetadata]}
+    assign: {role: generated, kind: array-data}
+    grain: subtree
+    basis: convention
+    confidence: high
+    evidence: "a folder below a folder that holds Zarr metadata is inside that store (the outermost store wins, as in Egeria's compound asset detector): never read, not judged"
+    tuned_on: *tuned
+  - id: R-soc-zarr-v3
+    match: {has_file: zarr.json}
+    assign: {role: component, kind: array-store}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder that holds zarr.json is a Zarr v3 store, whatever its name (Egeria's compound asset rule zarr-v3-store); zarr.json is recognized by its name only and never read"
+    tuned_on: *tuned
+  - id: R-soc-zarr-v2
+    match: {has_file: [.zgroup, .zarray, .zmetadata]}
+    assign: {role: component, kind: array-store}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder that holds .zgroup, .zarray or .zmetadata is a Zarr v2 store, whatever its name (Egeria's compound asset rule zarr-v2-store); never read"
+    tuned_on: *tuned
+  - id: R-soc-zarr-directory
+    match: {name_regex: '\.zarr$'}
+    assign: {role: component, kind: array-store}
+    grain: component
+    basis: convention
+    confidence: medium
+    evidence: "a folder whose name ends in .zarr is a Zarr store by its name alone (Egeria's compound asset rule zarr-directory)"
+    tuned_on: *tuned

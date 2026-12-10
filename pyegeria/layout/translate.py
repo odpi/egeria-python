@@ -15,7 +15,8 @@ check:
     the template, so nothing below it is checked;
   * a segment is required only when ``required`` names it unconditionally; everything else is ``[optional]``,
     variable directories included;
-  * a variable directory is ``[multiple]``;
+  * a variable directory is ``[multiple]``, and so is a file glob of ``allowed_only.files`` (``*.step``), written as
+    one variable file segment ``{file:<regex>}`` with the glob's regex;
   * siblings are written with the required ones first (in ``required`` order), then the other fixed names
     (directories, then files), then the variable directories.
 
@@ -39,6 +40,8 @@ from typing import Mapping, Optional
 from pyegeria.core import egeria_layout_names as names
 from pyegeria.core.directory_layout import LayoutTemplateError, segments_to_template, template_to_segments
 from pyegeria.core.directory_layout_regex import shared_regex_problem
+from pyegeria.layout.grammar import is_glob
+from pyegeria.layout.profiles import glob_to_regex
 
 #: A token regex that never matches: a path pattern written with it is a misnamed catch-all (gap 2).
 NEVER_MATCHES = "(?!)"
@@ -233,6 +236,13 @@ def _translate(profile: Mapping) -> Translation:
         ordered.extend((kid, kid.name, False) for kid in kids if kid.variable)     # 3. the variable directories
         result = []
         for pattern, name, is_required in ordered:
+            if pattern is None and is_glob(name):           # a glob of one entry: a variable file segment, its regex the glob's
+                rx = glob_to_regex(name)[1:-1]
+                if shared_regex_problem(rx):
+                    skip(9, f"file glob {name}")
+                    continue
+                result.append(segment(names.SEGMENT_TYPE_FILE, "{file:" + rx + "}", False, True))
+                continue
             if pattern is None:
                 result.append(segment(names.SEGMENT_TYPE_FILE, name, is_required, False))
                 continue
