@@ -68,6 +68,7 @@ from collections.abc import Iterable
 from pathlib import Path
 
 from . import manifests as mf
+from .grammar import absent_glob_matches
 from .profiles import ProfileError, available_profiles, load_profile
 
 DEFAULT_PROFILES = Path(__file__).resolve().parent / "profiles"
@@ -241,7 +242,7 @@ def s_grammar(profile, tree, sample_stride):
                 kids = tree.children.get(d, set())
                 if rq.when_present is not None and not _has(tree, f"{d}/{rq.when_present}"):
                     continue                              # not required here (as the recognizer: skipped, not counted)
-                if getattr(rq, "when_absent", None) is not None and any(fnmatch.fnmatchcase(k, rq.when_absent) for k in kids):
+                if getattr(rq, "when_absent", None) is not None and any(absent_glob_matches(rq.when_absent, k) for k in kids):
                     continue
                 checked += 1
                 ok += 1 if _has(tree, f"{d}/{rq.file}") else 0

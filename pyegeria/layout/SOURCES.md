@@ -22,6 +22,11 @@ purpose in places; its header says where. It is not the BIDS validator, and is n
   (https://iceberg.apache.org/): `profiles/lakehouse-partitions.yaml` models folder-NAME conventions (`key=value`
   partition folders, `__HIVE_DEFAULT_PARTITION__`, `_delta_log/`, an Iceberg table's `metadata/` and `data/`, the
   `_SUCCESS` marker).
+- **OpenFOAM** (https://www.openfoam.com/, GPL-3.0-or-later) and **CalculiX**, again: `profiles/cae-sweep.yaml` models
+  the folder and file NAMES of an OpenFOAM case (`system/controlDict`, `system/fvSchemes`, `system/fvSolution`,
+  `constant/`, time folders) and of a CalculiX run (`.inp`, `.frd`). Design points use Hive-style `key=value` folder names.
+- **RO-Crate** (https://www.researchobject.org/ro-crate/, CC-BY-4.0 specification): `profiles/cae-sweep.yaml` recognizes
+  `ro-crate-metadata.json` by its name only, and never reads it.
 
 No tool is shipped, installed or run.
 

@@ -49,7 +49,7 @@ GRAMMAR_DROP = {
     "PathPattern": ("evidence", "origin", "tuned_on", "token_names"),               # token_names: read from pattern
     "NameGrammar": ("evidence", "origin", "tuned_on"),
     "Required": ("evidence", "origin", "tuned_on"),
-    "AllowedOnly": ("evidence", "origin", "tuned_on", "not_checked_res"),            # not_checked_res: compiled from not_checked
+    "AllowedOnly": ("evidence", "origin", "tuned_on", "not_checked_res", "file_globs"),   # not_checked_res, file_globs: compiled from not_checked, files
     "ContentCheck": ("evidence", "origin", "tuned_on"),
     "State": ("evidence", "origin", "tuned_on"),
 }

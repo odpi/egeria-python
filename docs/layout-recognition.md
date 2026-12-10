@@ -106,9 +106,12 @@ A profile can also say what a conforming tree looks like. Every item carries `id
   of keys; an entity may be tied to a folder token, and `required_for` lists the suffixes that need it. `suffixes` may
   depend on a folder token (`by_token`), and `extensions` may differ by suffix (`by_suffix`).
 - **`required`**: a path that must exist, or `{of: <path_grammar id>, for_each: [tokens]}`: for each value of the
-  `for_each` tokens seen in the tree, every combination of the other tokens must exist.
+  `for_each` tokens seen in the tree, every combination of the other tokens must exist. `{of, path}` asks every folder
+  of the pattern for that path; `when_present: <path>` asks it only where that file or folder is there, and
+  `when_absent: <glob>` (or a list of globs) only where no entry of the folder matches, which tells variants apart.
 - **`allowed_only`**: a closed set below the folders `under` names: the sub-folders and files it allows, and
-  `not_checked` globs of names that are counted but never judged.
+  `not_checked` globs of names that are counted but never judged. A `files` entry is an exact name or a glob of one
+  entry (`*.step`); a name that matches only ignoring case is `misnamed`.
 
 A conformance finding has a `kind` (`structure`, `naming` or `content-type`) and a `status`: `missing` or `unexpected`
 for structure, `misnamed` for naming (with a short `reason`), and `missing-field`, `invalid-value` or `unreadable` for
