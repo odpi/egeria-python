@@ -10,16 +10,19 @@ A profile may declare four lists (all empty in every Phase 1 profile, which ther
                  extension list:  <key>-<label>[_<key>-<label>...]_<suffix><extension>
   required       paths that must exist: a literal `path`, or every path of a path_grammar pattern (`of`) for each value of the `for_each` tokens
                  seen in the tree, with the other tokens taken from the combinations seen (cardinality per parent token).
-                 With `of` and `path` (a file of each folder of a pattern): `when_present: <path>` requires it only where that path exists, and
-                 `when_absent: <glob>` only where NO direct entry of the folder matches the glob (a variant told apart by a sibling, e.g. attempt=*).
+                 With `of` and `path` (a file of each folder of a pattern): `when_present: <path>` requires it only where that path exists (a
+                 file, or a folder that holds a file), and
+                 `when_absent: <glob>` only where NO direct entry of the folder matches the glob (a variant told apart by a sibling, e.g. attempt=*);
+                 `when_absent: [<glob>, ...]` only where no direct entry matches any of them (a variant told apart from several others).
   allowed_only   a closed set below a directory (`under`: "." for the root, or path_grammar ids): the sub-directories it allows (path_grammar ids),
-                 the files (exact names and name_grammar ids), and the names declared `not_checked` (globs; counted, never judged).
+                 the files (exact names, globs of one entry such as `*.step`, and name_grammar ids), and the names declared `not_checked`
+                 (globs; counted, never judged). A `files` entry with `*`, `?` or `[` is a glob; any other is an exact name, as before.
 
 Every entry of a directory that an allowed_only item covers is judged once:
   * it matches an allowed pattern or name exactly: conformant (a directory takes the pattern's type and tokens, and is looked into);
   * it matches a `not_checked` glob: not checked (counted, with everything below it);
   * it has the SHAPE of an allowed pattern (the pattern with literals compared ignoring case and any text for a regex token; a value token
-    compared ignoring case; for a file, an entity key or a suffix of the grammar among its `_` parts; or an allowed exact name ignoring case):
+    compared ignoring case; for a file, an entity key or a suffix of the grammar among its `_` parts; or an allowed exact name or glob ignoring case):
     `naming`/`misnamed`, rule = that pattern, grammar or allowed_only item;
   * otherwise `structure`/`unexpected`, rule = the first allowed_only item that covers the directory.
 Nothing below a misnamed or unexpected directory is judged (no cascade). A `required` path that is absent is `structure`/`missing` and its
@@ -204,8 +207,8 @@ class Required(Claim):
     for_each: tuple = ()
     category: str = "standard"
     file: str | None = None                  # 04a F2: with `of`, the relative path every folder of that pattern must hold
-    when_present: str | None = None          # 04a F2: ... only where the folder holds this relative path
-    when_absent: str | None = None           # cae-sweep G1: ... only where NO direct entry of the folder matches this glob (names only)
+    when_present: str | None = None          # 04a F2: ... only where the folder holds this relative path (a file, or a folder with a file below it)
+    when_absent: str | tuple | None = None   # cae-sweep G1: ... only where NO direct entry of the folder matches this glob, or any of these globs (names only)
 
 
 @dataclass(frozen=True)
@@ -223,6 +226,7 @@ class AllowedOnly(Claim):
     name_grammar: tuple = ()
     not_checked: tuple = ()
     not_checked_res: tuple = ()
+    file_globs: tuple = ()                   # ((glob, regex, case-insensitive regex), ...): the `files` entries that are globs
 
 
 def _claim(where, raw, origin, bases, confidences):
@@ -372,11 +376,15 @@ def compile_required(where, raw, origin, bases, confidences, rule_id_re) -> Requ
         if not isinstance(v, str) or not v or v.startswith("/") or v.endswith("/") or any(s in ("", ".", "..") for s in v.split("/")) or "{" in v:
             raise GrammarError(f"{where}: {key} must be a literal relative path")
         return v
-    def entry_glob(key):                            # cae-sweep G1: a glob over ONE entry name (no '/'), e.g. "attempt=*"
+    def entry_glob(key):                            # cae-sweep G1: a glob over ONE entry name (no '/'), e.g. "attempt=*", or a list of them
         v = raw[key]
-        if not isinstance(v, str) or not v or "/" in v or v in (".", "..") or "{" in v:
-            raise GrammarError(f"{where}: {key} must be a glob over one entry name (no '/')")
-        return v
+        many = isinstance(v, list)
+        for g in (v if many else [v]):
+            if not isinstance(g, str) or not g or "/" in g or g in (".", "..") or "{" in g:
+                raise GrammarError(f"{where}: {key} must be a glob over one entry name (no '/'), or a non-empty list of them")
+        if many and not v:
+            raise GrammarError(f"{where}: {key} must be a glob over one entry name (no '/'), or a non-empty list of them")
+        return tuple(v) if many else v              # one glob stays a string, so a profile written before lists keeps its config_sha256
     if "of" in raw and "path" in raw:                # 04a F2: a file every folder of the pattern holds (optionally only where another is present)
         if "for_each" in raw:
             raise GrammarError(f"{where}: of with path names a file of each folder of the pattern; it takes no for_each")
@@ -431,8 +439,19 @@ def compile_allowed_only(where, raw, origin, bases, confidences, rule_id_re, glo
         if "/" in f:
             raise GrammarError(f"{where}: {f!r}: names and globs are of ONE entry, without '/'")
     res = tuple(re.compile(glob_to_regex(g)) for g in lists["not_checked"])
+    globs = tuple((g, re.compile(glob_to_regex(g)), re.compile(glob_to_regex(g), re.IGNORECASE)) for g in lists["files"] if is_glob(g))
     return AllowedOnly(**_claim(where, raw, origin, bases, confidences), under=under, dirs=lists["dirs"], files=lists["files"],
-                       name_grammar=lists["name_grammar"], not_checked=lists["not_checked"], not_checked_res=res)
+                       name_grammar=lists["name_grammar"], not_checked=lists["not_checked"], not_checked_res=res, file_globs=globs)
+
+
+def absent_glob_matches(when_absent, name: str) -> bool:
+    """`name` (one entry) matches a required item's when_absent: its glob, or any of its globs."""
+    return any(fnmatch.fnmatchcase(name, g) for g in ((when_absent,) if isinstance(when_absent, str) else when_absent))
+
+
+def is_glob(entry: str) -> bool:
+    """An allowed_only `files` entry is a glob when it has `*`, `?` or `[`; any other entry is an exact name."""
+    return any(ch in entry for ch in "*?[")
 
 
 def check_references(where, path_grammar, name_grammar, required, allowed_only, states=()) -> None:
@@ -552,7 +571,8 @@ def evaluate(paths, path_grammar, name_grammar, required, allowed_only, states=(
         for k in sorted(scopes):
             caps.update(scopes[k])
         allow_dirs = [x for a in aos for x in a.dirs]
-        allow_files = {x: a for a in reversed(aos) for x in a.files}
+        allow_files = {x: a for a in reversed(aos) for x in a.files if not is_glob(x)}
+        allow_globs = [(rx, rx_ci, a) for a in aos for _g, rx, rx_ci in a.file_globs]
         allow_ng = [x for a in aos for x in a.name_grammar]
         nc = [(a, rx) for a in aos for rx in a.not_checked_res]
         for c in sorted(sub_dirs | sub_files):
@@ -567,7 +587,7 @@ def evaluate(paths, path_grammar, name_grammar, required, allowed_only, states=(
                     continue
                 if c not in shown_dirs:
                     continue                              # a folder of hidden files only (F2 detail): typed when it matches, otherwise not judged
-            elif name in allow_files or any(ng[i].check(name, caps) == "" for i in allow_ng):
+            elif name in allow_files or any(rx.match(name) for rx, _ci, _a in allow_globs) or any(ng[i].check(name, caps) == "" for i in allow_ng):
                 res.checked_entries += 1
                 continue
             skip = next((a for a, rx in nc if rx.match(name)), None)
@@ -584,8 +604,11 @@ def evaluate(paths, path_grammar, name_grammar, required, allowed_only, states=(
                     finding = {"path": c, "kind": "naming", "status": "misnamed", "rule": shape, "reason": "pattern"}
             else:
                 lit = next((x for x in allow_files if x.lower() == name.lower()), None)
+                glob_ao = next((a for _rx, rx_ci, a in allow_globs if rx_ci.match(name)), None)
                 if lit is not None:
                     finding = {"path": c, "kind": "naming", "status": "misnamed", "rule": allow_files[lit], "reason": "case"}
+                elif glob_ao is not None:
+                    finding = {"path": c, "kind": "naming", "status": "misnamed", "rule": glob_ao, "reason": "case"}
                 else:
                     g = next((ng[i] for i in dict.fromkeys(allow_ng) if ng[i].shaped(name)), None)
                     if g is not None:
@@ -618,9 +641,9 @@ def evaluate(paths, path_grammar, name_grammar, required, allowed_only, states=(
     for r in required:
         if r.file is not None:                            # F2: every folder of the pattern holds the file (where `when_present` is there)
             for dd in sorted(d for d, t in res.typed.items() if r.of in t):
-                if r.when_present is not None and f"{dd}/{r.when_present}" not in names:
+                if r.when_present is not None and f"{dd}/{r.when_present}" not in names and f"{dd}/{r.when_present}" not in name_dirs:
                     continue
-                if r.when_absent is not None and any(fnmatch.fnmatchcase(e, r.when_absent) for e in _direct_entries(dd)):
+                if r.when_absent is not None and any(absent_glob_matches(r.when_absent, e) for e in _direct_entries(dd)):
                     continue                              # cae-sweep G1: a variant chosen by a sibling entry (e.g. attempt=NN/): not required here
                 path = f"{dd}/{r.file}"
                 res.checked_required += 1

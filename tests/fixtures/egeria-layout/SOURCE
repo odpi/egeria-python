@@ -10,3 +10,11 @@ main at c1bea4b08baf9ba3b9a16ba0a621f03a0745ca5b (2026-12-04):
 
 Only the JSON body of each request is kept, with {{$isoTimestamp}} replaced by 2026-12-04T12:00:00Z. The samples
 carry no host, user or path: their placeholders ("add guid here", ...) are kept as they are.
+
+related_path_segments.json, unlike the three above, is not one of Egeria's samples: no sample answers the
+by-relationship request for AttributeForSchema. It is the answer a DirectorySchemaType's segments come back in
+(OpenMetadataRootElementsResponse, "elements"), built on the SHAPE of a by-relationship answer captured read-only
+from a quickstart platform on 2026-11-11 (tests/micro-tests/data/catalog_target_related_2026_11_11.json: the
+elementHeader, its anchor, relatedBy with relationshipHeader and relationshipProperties). The type names, the
+properties and the position are a PathSegmentAttribute's under AttributeForSchema; the GUIDs, typeIds and the
+origin are made up.
