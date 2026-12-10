@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+SPDX-License-Identifier: Apache-2.0
+Copyright Contributors to the ODPi Egeria project.
+
 Egeria Coco Pharmaceuticals Business Value Video Series Generator.
 
 Generates 1080p slide cards, synthesized neural voiceovers with distinct persona
@@ -9,6 +12,8 @@ for Episodes 1 through 7 of the Coco Pharmaceuticals Business Value Series.
 Prerequisites:
     - uv pip install edge-tts Pillow textual
     - brew install vhs ffmpeg ttyd (optional for VHS raster captures)
+
+Author: Peter Coldicott
 """
 
 import argparse

@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Utility and data transformation functions for My Profile Textual App.
+
+   Author: Peter Coldicott
 """
 
 import re

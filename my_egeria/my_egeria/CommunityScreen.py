@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides the screen for a single community in My Profile: its members,
@@ -7,6 +7,7 @@
    the forms to join it, add a blog post or a comment, and to give feedback (comments,
    a like, a star rating) on a blog post or resource.
 
+   Author: Peter Coldicott
 """
 from textual import events, on
 from textual.app import ComposeResult

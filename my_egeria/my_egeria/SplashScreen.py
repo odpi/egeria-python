@@ -1,9 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a splash scrren and optional change of logged in user for my_egeria.
 
+   Author: Peter Coldicott
 """
 
 from typing import Any
@@ -54,7 +55,7 @@ class SplashScreen(ModalScreen):
             f"Welcome to My_Profile for Egeria Users, {self.user_name}!\n"
             "----------------------------------------\n"
             "Initializing secure packages...\n\n"
-            "© PDX-License-Identifier: Apache-2.0\n"    
+            "© SPDX-License-Identifier: Apache-2.0\n"    
             "Copyright Contributors to the ODPi Egeria project.\n\n"
             "This file provides a set of profile related functions for my_egeria."
         )

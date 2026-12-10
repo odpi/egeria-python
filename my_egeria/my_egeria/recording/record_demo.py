@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Automated Textual Pilot Demo Recorder for My Profile (Callie Quartile Video Script).
@@ -10,6 +10,8 @@
        python my_egeria/my_egeria/recording/record_demo.py
        python my_egeria/my_egeria/recording/record_demo.py --scene 5
        python my_egeria/my_egeria/recording/record_demo.py --output-dir ./custom_captures
+
+   Author: Peter Coldicott
 """
 
 import argparse

@@ -1,11 +1,12 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides the screens for the app-wide feedback mechanism in my_egeria:
    a form to leave feedback from any screen, and a viewer for the private feedback
    note log (see feedback_handler.py for the Egeria side).
 
+   Author: Peter Coldicott
 """
 from typing import Any
 

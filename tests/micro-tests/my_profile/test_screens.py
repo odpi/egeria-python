@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for My Profile UI modal screens.
+
+   Author: Peter Coldicott
 """
 
 import uuid

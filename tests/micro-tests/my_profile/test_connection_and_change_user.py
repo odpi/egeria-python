@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Tests for waiting on an unreachable Egeria at startup, and for changing the logged in user.
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, AsyncMock, patch

@@ -1,9 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides the Work with Communities screen for My Profile.
 
+   Author: Peter Coldicott
 """
 from textual import events, on
 from textual.app import ComposeResult

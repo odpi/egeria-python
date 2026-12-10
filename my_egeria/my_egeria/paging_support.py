@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Egeria's paging contract, as My Profile's handlers use it.
@@ -18,6 +18,8 @@
      for the guards keyed on a GUID (collection membership, a Peer link): create only on absent; on unknown,
      refuse (``refusal``) and write nothing.
    - ``none_words`` is the empty-state text: "No X" only after a confirmed end.
+
+   Author: Peter Coldicott
 """
 
 from __future__ import annotations

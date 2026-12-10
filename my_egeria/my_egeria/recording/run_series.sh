@@ -1,9 +1,14 @@
 #!/usr/bin/env bash
 # ==============================================================================
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
 # Egeria Coco Pharmaceuticals Business Value Video Series Orchestrator
 #
 # Generates 1080p slide cards, synthesized neural voiceovers, and assembled
 # narrated MP4 videos for Episodes 1 through 7 of the Business Value Series.
+#
+# Author: Peter Coldicott
 # ==============================================================================
 
 set -eo pipefail

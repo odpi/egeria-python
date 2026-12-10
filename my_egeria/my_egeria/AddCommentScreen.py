@@ -1,9 +1,10 @@
-""""
-   PDX-License-Identifier: Apache-2.0
+"""
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a screen for a user to show cooments attached to a community for my_egeria.
 
+   Author: Peter Coldicott
 """
 from textual import on
 from textual.app import ComposeResult

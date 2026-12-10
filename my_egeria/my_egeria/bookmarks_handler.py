@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Bookmarks handler mixin for My Profile Textual App.
@@ -9,6 +9,8 @@
    The collection is created the first time the user bookmarks something. It is
    anchored to the user's profile and linked from it by a ResourceList relationship
    whose resourceUse is "Bookmarks", so MyProfile.get_my_resources() finds it.
+
+   Author: Peter Coldicott
 """
 
 import sys
