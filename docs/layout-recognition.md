@@ -28,9 +28,9 @@ for entry in shipped_profiles():                 # the profiles that ship with p
 profile = load_profile("bids-dataset")           # a shipped profile, by id
 ```
 
-Twelve profiles ship with pyegeria, in `pyegeria/layout/profiles/`: `generic-relevance`, `code-repo`,
+Thirteen profiles ship with pyegeria, in `pyegeria/layout/profiles/`: `generic-relevance`, `code-repo`,
 `code-repo-conventions`, `docs-site`, `workspace-repo`, `workspace-runtime-data`, `worktree-copies`,
-`egeria-workspace`, `bids-dataset`, `fea-sweep`, `cae-sweep` and `lakehouse-partitions`.
+`egeria-workspace`, `bids-dataset`, `fea-sweep`, `cae-sweep`, `lakehouse-partitions` and `sim-output-containers`.
 
 ## Your own profiles
 

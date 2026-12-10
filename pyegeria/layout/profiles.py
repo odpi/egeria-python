@@ -525,9 +525,9 @@ def _compile_rule(where: str, raw: dict, roles: tuple, rel_map: dict, origin: st
     if "min_content" in match:
         mc = match["min_content"]
         if not isinstance(mc, dict) or set(mc) != {"files", "min_files", "extensions"} or not isinstance(mc["min_files"], int) or isinstance(mc["min_files"], bool) or mc["min_files"] < 1 \
-                or not _as_list(mc["files"]) or not all(isinstance(x, str) and x and "/" not in x for x in _as_list(mc["files"])) \
+                or not isinstance(mc["files"], (list, str)) or not all(isinstance(x, str) and x and "/" not in x for x in _as_list(mc["files"])) \
                 or not _as_list(mc["extensions"]) or not all(isinstance(x, str) and len(x) > 1 and x.startswith(".") and "/" not in x for x in _as_list(mc["extensions"])):
-            raise ProfileError(f"{where}: match.min_content needs a mapping with files (configuration file names, no '/'), min_files (an integer of 1 or more) and extensions ('.md', ...)")
+            raise ProfileError(f"{where}: match.min_content needs a mapping with files (configuration file names, no '/'; [] for none), min_files (an integer of 1 or more) and extensions ('.md', ...)")
         content_files, content_min, content_exts = frozenset(_as_list(mc["files"])), mc["min_files"], tuple(_as_list(mc["extensions"]))
     only_dirs, only_res = frozenset(), []
     if "only_files" in match:
