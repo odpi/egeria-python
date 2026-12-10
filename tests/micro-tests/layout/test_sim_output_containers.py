@@ -68,14 +68,34 @@ def test_a_zarr_v2_store_is_recognized_by_zgroup(tmp_path):
     assert comps["old.zarr"]["kind"] == "array-store"
 
 
-def test_a_folder_named_zarr_without_metadata_is_not_a_store(tmp_path):
+@pytest.mark.parametrize("marker", ["zarr.json", ".zgroup", ".zarray", ".zmetadata"])
+def test_a_folder_with_zarr_metadata_is_a_store_whatever_its_name(marker, tmp_path):
+    _, comps, _ = run(tmp_path, ["README.md", f"fields/{marker}", "fields/a/zarr.json", "fields/a/c/0"])
+    assert comps["fields"]["kind"] == "array-store"
+
+
+def test_the_outermost_store_wins_and_arrays_inside_it_are_hidden(tmp_path):
+    _, comps, fs = run(tmp_path, ["README.md", "fields/zarr.json", "fields/g/zarr.json", "fields/g/b/zarr.json", "fields/g/b/c/0",
+                                  "fields/inner.zarr/zarr.json"])
+    assert {p for p, x in comps.items() if x["kind"] == "array-store"} == {"fields"}
+    assert {f["path"]: f.get("role") for f in fs if f.get("grain") == "subtree"} == {"fields/g": "generated", "fields/inner.zarr": "generated"}
+
+
+def test_a_folder_named_zarr_is_a_store_by_its_name_alone(tmp_path):
     _, comps, _ = run(tmp_path, ["README.md", "empty.zarr/notes.txt"])
-    assert "empty.zarr" not in comps
+    assert comps["empty.zarr"]["kind"] == "array-store" and comps["empty.zarr"]["rule_id"] == "R-soc-zarr-directory"
 
 
-def test_a_folder_with_zarr_json_but_no_zarr_suffix_is_not_a_store(tmp_path):
-    _, comps, _ = run(tmp_path, ["README.md", "fields/zarr.json", "fields/a/zarr.json", "fields/a/c/0"])
+def test_a_folder_with_no_zarr_metadata_or_name_is_not_a_store(tmp_path):
+    _, comps, _ = run(tmp_path, ["README.md", "fields/data.json", "fields/a/c/0"])
     assert not any(x.get("kind") == "array-store" for x in comps.values())
+
+
+def test_the_header_states_the_xdmf_grain_differs_from_egeria():
+    header = (PROFILES / "sim-output-containers.yaml").read_text().split("schema_version:")[0]
+    assert "xdmf-hdf5-pair" in header and "NOT the same grain" in header
+    for rule in ("zarr-v3-store", "zarr-v2-store", "zarr-directory"):
+        assert rule in header
 
 
 def test_min_content_takes_an_empty_files_list_but_not_a_missing_one():
