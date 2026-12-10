@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    My Network handler mixin for My Profile Textual App.
@@ -7,6 +7,8 @@
    A user's network is the set of people linked to their profile by a Peer
    relationship. Peers are found with find_actor_profiles, linked with
    link_peer_person and removed with unlink_peer_person.
+
+   Author: Peter Coldicott
 """
 
 import sys

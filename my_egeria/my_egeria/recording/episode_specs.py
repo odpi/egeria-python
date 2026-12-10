@@ -1,8 +1,13 @@
 """
+SPDX-License-Identifier: Apache-2.0
+Copyright Contributors to the ODPi Egeria project.
+
 Egeria Coco Pharmaceuticals Business Value Video Series - Episode Specifications.
 
 Defines the complete narrative scripts, scene breakdowns, UI cues, and persona
 voice/accent profiles for the 7 business value video episodes.
+
+Author: Peter Coldicott
 """
 
 from dataclasses import dataclass, field

@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
 """
+SPDX-License-Identifier: Apache-2.0
+Copyright Contributors to the ODPi Egeria project.
+
 Egeria Coco Pharmaceuticals Video Vault Exporter.
 
 Automates the synchronization and export of rendered master videos, audio tracks,
@@ -11,6 +14,8 @@ Usage:
     uv run python export_vault.py --vault-path /Volumes/pdr-vault
     uv run python export_vault.py --all-assets
     uv run python export_vault.py --dry-run
+
+Author: Peter Coldicott
 """
 
 import argparse

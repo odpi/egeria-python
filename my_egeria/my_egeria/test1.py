@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Scratch Textual app that lists the comment-related methods available on an EgeriaTech client.
+
+   Author: Peter Coldicott
 """
 from textual.app import App
 

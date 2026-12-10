@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Profile elements CRUD and comments handler mixin for My Profile Textual App.
+
+   Author: Peter Coldicott
 """
 
 import sys

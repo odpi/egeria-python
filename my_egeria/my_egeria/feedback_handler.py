@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    App-wide feedback handler mixin for My Profile Textual App.
@@ -11,6 +11,8 @@
    Note: the Egeria server itself does not restrict who can read the log (the
    quickstart deployment enforces no zone security), so "private" is enforced by
    this app, not by Egeria.
+
+   Author: Peter Coldicott
 """
 
 import sys

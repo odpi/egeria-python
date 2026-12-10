@@ -1,5 +1,5 @@
 /* *********************************************************************************************** */
-/*   PDX-License-Identifier: Apache-2.0                                                            */
+/*   SPDX-License-Identifier: Apache-2.0                                                           */
 /*   Copyright Contributors to the ODPi Egeria project.                                            */
 /*                                                                                                 */
 /*   This file provides a set of report specification related functions for my_egeria.             */
@@ -7,6 +7,8 @@
 /*    Unless you are running Microsoft's Studio Product with the Textual Extension installed       */
 /*    the file will show multiple errors, for example I use the PyCharm IDE for which there are    */
 /*    no extensions for Textual, regardless of the errors the file will run correctly with Textual.*/
+/*                                                                                                 */
+/*   Author: Peter Coldicott                                                                       */
 /* *********************************************************************************************** */
 
 Screen {

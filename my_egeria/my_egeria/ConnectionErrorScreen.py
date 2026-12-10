@@ -1,9 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides the screen my_egeria shows while it cannot reach Egeria.
 
+   Author: Peter Coldicott
 """
 
 from typing import Any

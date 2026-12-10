@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Headless Recording Client for Egeria Coco Pharmaceuticals Business Value Series (Episodes 1-7).
@@ -9,6 +9,8 @@
    Usage:
        uv run python my_egeria/my_egeria/recording/record_episode_screens.py --episode all
        uv run python my_egeria/my_egeria/recording/record_episode_screens.py --episode episode1
+
+   Author: Peter Coldicott
 """
 
 import argparse

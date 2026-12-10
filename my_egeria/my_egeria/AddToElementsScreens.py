@@ -1,10 +1,11 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides the screens that add elements (todos, blog and journal entries, projects,
    communities, roles, teams, collections and user identities) to Egeria for My Profile.
 
+   Author: Peter Coldicott
 """
 
 from datetime import datetime
