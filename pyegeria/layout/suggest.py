@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 """Suggest the layout profile(s) that fit a tree, from its path list ONLY (F1 step 3). Names only: no file of the tree is ever opened.
 
-    python -m pyegeria.layout.suggest PATHLIST [--profiles-dir profiles] [--top 3] [--json OUT]
+    python -m pyegeria.layout.suggest PATHLIST [--profiles-dir profiles | --search-dir DIR ...] [--top 3] [--json OUT]
 
 Reads the path list (the recognizer's format: `path[TAB]size`) and the shipped profiles (through the loader and their compiled grammar items; the
 recognizer itself is never run), and ranks every profile by a transparent weighted sum of named signals (WEIGHTS, below). The output is
@@ -48,6 +48,10 @@ With each class's share of the non-hidden files inside first-level folders: W = 
   Known limits (D-LS-5): a deployment folder with >= 25% vendored source reads as C; W counts FILES, so a folder of very many generated files
   (notebook output images, say) dominates it.
 
+Profiles of one's own (search_dirs): ranked beside the shipped ones, each loaded through the loader's search (so `extends` of a shipped
+profile resolves), each row with its `source`. The manifest weights and the building blocks are the SHIPPED profiles' own, so a folder of one's
+own never moves a shipped profile's score; a file that does not load is listed under `not_loaded` with its reason.
+
 Cost: one streaming pass. Above MAX_FULL paths the grammar share is computed on a deterministic stride sample of the directories (said in the
 output); manifests and cues always use every path.
 """
@@ -56,11 +60,13 @@ from __future__ import annotations
 import argparse
 import fnmatch
 import json
+import os
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 from . import manifests as mf
-from .profiles import load_profile
+from .profiles import ProfileError, available_profiles, load_profile
 
 DEFAULT_PROFILES = Path(__file__).resolve().parent / "profiles"
 WEIGHTS = {"manifest": 0.45, "grammar": 0.40, "applies_to": 0.15}
@@ -313,13 +319,54 @@ def s_structure(rules: dict, tree) -> tuple:
 
 
 # ---- ranking ----------------------------------------------------------------------------------------------------------------------------------
-def suggest(pathlist: Path, profiles_dir: Path = DEFAULT_PROFILES, top: int = 3, profiles: list | None = None) -> dict:
+def _from_search_dirs(search_dirs: tuple, profiles: list | None) -> tuple[list, dict, set, dict, list]:
+    """(ids, loaded, shipped ids, source per id, not loaded) from the shipped profiles and `search_dirs` (available_profiles: one file per id).
+    A file that does not load is reported under `not_loaded` with its reason, never dropped silently."""
+    entries = available_profiles(search_dirs)
+    wanted = set(profiles) if profiles else None
+    loaded, source, not_loaded = {}, {}, []
+    for e in entries:
+        if wanted is not None and e.profile_id not in wanted:
+            continue
+        if e.ok:
+            loaded[e.profile_id] = e.profile
+            source[e.profile_id] = e.source
+        else:
+            not_loaded.append({"profile_id": e.profile_id, "source": e.source, "path": str(e.path), "error": e.error})
+    ids = sorted(loaded)
+    if wanted is not None:
+        missing = sorted(wanted - set(loaded) - {x["profile_id"] for x in not_loaded})
+        if missing:
+            raise ProfileError(f"no such profile: {', '.join(missing)}")
+    return ids, loaded, {pid for pid, s in source.items() if s == "shipped"}, source, not_loaded
+
+
+def suggest(pathlist: Path, profiles_dir: Path | None = None, top: int = 3, profiles: list | None = None, *,
+            search_dirs: Iterable[str | os.PathLike] = ()) -> dict:
+    """Rank the profiles for the tree in `pathlist` (the module's docstring says how).
+
+    * `profiles_dir` (default: the shipped profiles): every `<id>.yaml` there, each loaded from that folder. The original behaviour.
+    * `search_dirs` (keyword only): the shipped profiles AND every profile in these folders (available_profiles: one file per id), each loaded
+      with load_profile(search_dirs=...), so a profile of one's own that extends a shipped one is ranked beside it. Each row then says its
+      `source` ("shipped" or "user"), and a file that does not load is listed under `not_loaded` with its reason. The manifest weights and the
+      building blocks stay the SHIPPED profiles' own, so adding a folder never moves a shipped profile's score.
+    """
+    search_dirs = tuple(search_dirs)
+    if search_dirs and profiles_dir is not None and Path(profiles_dir).resolve() != DEFAULT_PROFILES:
+        raise ProfileError("give profiles_dir or search_dirs, not both")
     tree = Tree(read_paths(Path(pathlist)))
-    ids = profiles or sorted(p.stem for p in Path(profiles_dir).glob("*.yaml"))
-    loaded = {pid: load_profile(pid, Path(profiles_dir)) for pid in ids}
+    if search_dirs:
+        ids, loaded, basis, source, not_loaded = _from_search_dirs(search_dirs, profiles)
+    else:
+        pdir = Path(profiles_dir) if profiles_dir is not None else DEFAULT_PROFILES
+        ids = profiles or sorted(p.stem for p in pdir.glob("*.yaml"))
+        loaded = {pid: load_profile(pid, pdir) for pid in ids}
+        basis, source, not_loaded = set(loaded), None, None
     items = {pid: manifest_items(p) for pid, p in loaded.items()}
     listing: dict = {}
     for pid, its in items.items():
+        if pid not in basis:
+            continue                                  # a profile of one's own never changes how much a shipped name weighs
         for it in its:
             for n in it:
                 listing.setdefault(n, set()).add(pid)
@@ -328,7 +375,8 @@ def suggest(pathlist: Path, profiles_dir: Path = DEFAULT_PROFILES, top: int = 3,
     dir_count = len(tree.dirs)
     stride = 1 if tree.n <= MAX_FULL else max(1, -(-dir_count // (MAX_FULL // 10)))
 
-    blocks = [b for b in building_blocks(loaded, items) if b != GENERIC]
+    blocks = [b for b in building_blocks({k: v for k, v in loaded.items() if k in basis}, {k: v for k, v in items.items() if k in basis})
+              if b != GENERIC]
     rows = []
     for pid in ids:
         p = loaded[pid]
@@ -396,7 +444,12 @@ def suggest(pathlist: Path, profiles_dir: Path = DEFAULT_PROFILES, top: int = 3,
     if ws is not None and ws["signals"].get("structure", 0.0) >= TAU_W:      # SC-W: workspace-repo first, above any composition
         ranked.remove(COMPOSER)
         ranked.insert(0, COMPOSER)
+    if source is not None:
+        for r in rows:
+            r["source"] = source[r["profile_id"]]
+    extra_keys = {} if source is None else {"not_loaded": not_loaded, "search_dirs": [str(d) for d in search_dirs]}
     return {
+        **extra_keys,
         "tree": {"paths": tree.n, "directories": dir_count, "sampled": False if stride == 1 else {"stride": stride, "applies_to": "grammar share"}},
         "weights": WEIGHTS, "epsilon": EPSILON,
         "top": ranked[:top],
@@ -415,11 +468,13 @@ def dumps(result: dict) -> str:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("pathlist", type=Path)
-    ap.add_argument("--profiles-dir", type=Path, default=DEFAULT_PROFILES)
+    ap.add_argument("--profiles-dir", type=Path, default=None)
+    ap.add_argument("--search-dir", type=Path, action="append", default=[], metavar="DIR",
+                    help="also rank the profiles in DIR beside the shipped ones (repeatable; not with --profiles-dir)")
     ap.add_argument("--top", type=int, default=3)
     ap.add_argument("--json", type=Path, metavar="OUT")
     a = ap.parse_args(argv)
-    res = suggest(a.pathlist, a.profiles_dir, a.top)
+    res = suggest(a.pathlist, a.profiles_dir, a.top, search_dirs=a.search_dir)
     if a.json:
         a.json.write_text(dumps(res), encoding="utf-8")
     byid = {r["profile_id"]: r for r in res["suggestions"]}
@@ -429,6 +484,8 @@ def main(argv=None) -> int:
             print(f"{res['composition']['score']:.4f}  {pid}  (composition)  {'; '.join(res['composition']['reasons'])}")
         else:
             print(f"{r['score']:.4f}  {pid}  {'; '.join(r['reasons'])}")
+    for x in res.get("not_loaded") or []:
+        print(f"not ranked: {x['profile_id']} ({x['source']}, {x['path']}): {x['error']}", file=sys.stderr)
     return 0
 
 
