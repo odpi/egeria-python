@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Fixtures and mock data for My Profile App test suite.
@@ -7,6 +7,8 @@
    The suite runs against in-memory fakes by default. Set ``PYEG_LIVE_EGERIA=1``
    to run the same tests against a real Egeria view server — see
    ``egeria_backend.py`` and this folder's README for the details.
+
+   Author: Peter Coldicott
 """
 
 import contextlib

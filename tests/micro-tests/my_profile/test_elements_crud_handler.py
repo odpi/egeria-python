@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for elements_crud_handler module.
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, AsyncMock, patch

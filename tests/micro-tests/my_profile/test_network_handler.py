@@ -1,9 +1,11 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for the My Network mixin and screen (a user's network is the people
    linked to their profile by a Peer relationship).
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, patch

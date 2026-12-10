@@ -1,11 +1,13 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for shop_for_data_handler module.
 
    Tests marked `live_capable` run against fakes by default and against a real
    Egeria view server when PYEG_LIVE_EGERIA=1 is set.
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, AsyncMock, patch

@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for GenericDataViewScreen and its data sampling functionality in My Profile App.
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, AsyncMock

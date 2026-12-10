@@ -1,10 +1,12 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Unit tests for the Work with Projects mixin and screens (a user belongs to a
    project when their profile, or a role they hold, is linked to it by an
    AssignmentScope relationship; a project has a blog/note log and comments).
+
+   Author: Peter Coldicott
 """
 
 from unittest.mock import MagicMock, patch

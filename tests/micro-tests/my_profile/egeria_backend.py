@@ -1,5 +1,5 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Fake/live backend switch for the My Profile App test suite.
@@ -20,6 +20,8 @@
    WARNING: live mode is not read-only. ``create_profile``,
    ``create_digital_subscription`` and ``initiate_gov_action_process`` are
    executed for real against the configured server.
+
+   Author: Peter Coldicott
 """
 
 from __future__ import annotations
