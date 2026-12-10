@@ -339,3 +339,40 @@ def test_the_command_line_takes_search_dirs(tmp_path, capsys):
     assert "my-conventions" in printed.out and "not ranked: broken (user" in printed.err
     import json
     assert json.loads(out.read_text(encoding="utf-8"))["search_dirs"] == [str(mine)]
+
+
+# ---- a manifest name counts only where its rule can match (worktree-copies and a lone worktree's .git file) -----------------------------------
+REPO = ["pyproject.toml", "src/pkg/__init__.py", "src/pkg/a.py", "src/pkg/b.py", "src/pkg/c.py", "README.md"]
+
+
+def test_a_lone_worktree_no_longer_ranks_worktree_copies_above_code_repo(tmp_path):
+    """A tree that IS a linked worktree has a .git FILE at its root; worktree-copies' rule names a .git file inside a top-level wt-*/ws-*
+    folder, so the root's does not count for it."""
+    res = sg.suggest(write(tmp_path, [".git"] + REPO), PROFILES)
+    r = by_id(res)
+    assert r["worktree-copies"]["signals"]["manifest"] == 0.0 and r["worktree-copies"]["score"] <= sg.EPSILON
+    assert r["code-repo"]["score"] > r["worktree-copies"]["score"]
+    assert r["code-repo-conventions"]["score"] > r["worktree-copies"]["score"]
+    assert res["top"][0] != "worktree-copies"
+
+
+def test_a_clone_does_not_suggest_worktree_copies(tmp_path):
+    r = by_id(sg.suggest(write(tmp_path, [".git/HEAD", ".git/config", ".git/objects/ab/cdef"] + REPO), PROFILES))
+    assert r["worktree-copies"]["signals"]["manifest"] == 0.0 and r["worktree-copies"]["score"] <= sg.EPSILON
+
+
+def test_a_workspace_holding_wt_copies_still_suggests_worktree_copies(tmp_path):
+    tree = ["wt-one/.git", "wt-one/pyproject.toml", "wt-one/src/x.py", "ws-two/.git", "ws-two/README.md", "main/pyproject.toml", "main/src/x.py"]
+    res = sg.suggest(write(tmp_path, tree), PROFILES)
+    r = by_id(res)
+    assert r["worktree-copies"]["signals"]["manifest"] == 1.0 and ".git" in r["worktree-copies"]["signals"]["manifests_found"]
+    assert res["top"].index("worktree-copies") < 3
+
+
+def test_a_name_counts_anywhere_when_any_source_lists_it_without_a_glob(tmp_path):
+    from pyegeria.layout.profiles import load_profile
+
+    where = sg.manifest_item_where(load_profile("worktree-copies", PROFILES))
+    assert where[frozenset({".git"})] is not None, "worktree-copies' .git is placed by its rule's path_glob"
+    where = sg.manifest_item_where(load_profile("cae-sweep", PROFILES))
+    assert where[frozenset({"_campaign_manifest.json"})] is None, "a rule with no path_glob: anywhere"
