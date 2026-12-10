@@ -302,7 +302,7 @@ GOOD_MC = {"files": ["conf.py"], "min_files": 2, "extensions": [".md"]}
 
 
 @pytest.mark.parametrize("bad", [{"files": ["conf.py"], "min_files": 2}, {**GOOD_MC, "extra": 1}, {**GOOD_MC, "min_files": 0}, {**GOOD_MC, "min_files": True},
-                                 {**GOOD_MC, "min_files": "2"}, {**GOOD_MC, "files": []}, {**GOOD_MC, "files": ["a/conf.py"]}, {**GOOD_MC, "files": [""]},
+                                 {**GOOD_MC, "min_files": "2"}, {**GOOD_MC, "files": None}, {**GOOD_MC, "files": ["a/conf.py"]}, {**GOOD_MC, "files": [""]},
                                  {**GOOD_MC, "extensions": []}, {**GOOD_MC, "extensions": ["md"]}, {**GOOD_MC, "extensions": ["."]}, "conf.py"])
 def test_min_content_is_validated(tmp_path, bad):
     import yaml

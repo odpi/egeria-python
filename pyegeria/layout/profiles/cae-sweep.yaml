@@ -1,31 +1,50 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 #
-# cae-sweep 0.1.0: the layout of a CAE design-of-experiments campaign. File-NAME conventions only: no file is opened, so
-# _campaign_manifest.json, _directory_schema.json and _dp_manifest.json are recognized by their names and never read.
+# cae-sweep 0.2.0: the layout of a CAE design-of-experiments campaign. File-NAME conventions only: no file is opened, so
+# _campaign_manifest.json, _directory_schema.json, _dp_manifest.json and ro-crate-metadata.json are recognized by their names and never read.
 #
-# The scanned root is the folder that holds the campaigns. Each campaign=<id>/ is one component (kind simulation-campaign); each design point
-# dp=NNN_pressure=…_cup=…_fric=…/ is a part of it.
+# A campaign is a parameter sweep: a campaign root, an optional baseline/ of shared inputs, and one folder per design point named by its
+# parameters as Hive-style key=value pairs joined by _. Three variants of the root, told apart by their names:
+#   * campaign=<yyyy-mm-name>/ in the scanned root, holding _campaign_manifest.json and _directory_schema.json; its design points are
+#       dp=NNN_pressure=…_cup=…_fric=…/ (the 0.1.0 layout, unchanged: its rule, grammar and finding ids are the same);
+#   * <name>-<yyyy>-<mm>/ in the scanned root, holding _campaign_manifest.json; its design points are named by key=value pairs only;
+#   * the scanned root itself, an RO-Crate (ro-crate-metadata.json) with baseline/; its design points (key=value pairs) are in the root.
+# Each campaign is one component (kind simulation-campaign); each design point is a part of it (kind design-point).
 #
 # Conformance (names only):
-#   * a campaign holds _campaign_manifest.json, _directory_schema.json, baseline/ and design points only (closed set);
-#   * baseline/ holds the CAD (.step) and mesh (.msh) files and materials/ (the material cards);
-#   * a design point has one of two variants, told apart by its entries (required ... when_absent):
+#   * campaign=…/ holds _campaign_manifest.json, _directory_schema.json, baseline/ and design points only (closed set); a dated campaign
+#       holds _campaign_manifest.json, _directory_schema.json, baseline/ and key=value design points; an RO-Crate root holds
+#       ro-crate-metadata.json, baseline/ and key=value design points;
+#   * baseline/ holds the CAD (.step, .stp), mesh (.msh) and surface (.stl) files, _references.json (a campaign that names its parts
+#       instead of copying them) and, in campaign=…/, materials/ with the material cards (.yaml); file globs, not exact names;
+#   * a dp=… design point has one of two variants, told apart by its entries (required ... when_absent):
 #       single attempt: _dp_manifest.json, input_deck.inp, solve.log and kpis.json (results.frd, history_force.csv and probes.parquet optional);
 #       multi attempt:  _dp_manifest.json and attempt=NN/ folders, each with input_deck.inp, solve.log and attempt_status.json
 #                       (results.frd, history_force.csv, probes.parquet and kpis.json optional; an abandoned design point has no kpis.json at all);
-#   * any other folder in a campaign whose name starts with "dp" is a MISNAMED design point (PG-dp-any); anything else unmatched is unexpected.
+#   * a key=value design point is one run, or keeps its runs in attempt=NN/ folders (retried or abandoned), told apart by its entries;
+#       a run is a CalculiX run (input_deck.inp and solve.log; results.frd optional) or an OpenFOAM case (it has system/:
+#       system/controlDict, system/fvSchemes, system/fvSolution and constant/; its time folders 0, 0.5, … and postProcessing/ are
+#       counted, not judged); a single-run design point holds kpis.json, an attempt holds attempt_status.json (and kpis.json when it got
+#       that far);
+#   * any other folder of a campaign=…/ whose name starts with "dp" is a MISNAMED design point (PG-dp-any); anything else unmatched is unexpected.
 #
 # Known limits:
 #   * a folder is a misnamed design point when its NAME starts with "dp" (names only, the recognizer's promise), whether or not it holds a
 #       _dp_manifest.json; a folder holding one under another name is "unexpected".
-#   * Variants are not mutually exclusive: the closed set of a design point is the union of both variants, so a design point that mixes them
-#       (deck files beside attempt=NN/) is not reported.
-#   * allowed_only.files takes exact names only (or a BIDS name grammar), so the baseline CAD, mesh and material files are listed by
-#       exact name. Campaigns with other file names need globs in allowed_only.files, which is not built.
+#   * Variants are not mutually exclusive: the closed set of a design point is the union of its variants, so a design point that mixes them
+#       (deck files beside attempt=NN/, or beside system/) is not reported. The scanned root's closed set is the union of the three root
+#       variants too.
+#   * A key=value design point needs at least one key=value pair; a folder of a dated campaign or an RO-Crate root that holds an = sign
+#       but not in that form is a misnamed design point. A key is lower-case letters and digits, starting with a letter; the key "campaign"
+#       is the campaign=… variant's, never a design point's.
+#   * The inside of an OpenFOAM case's system/, constant/ and time folders is not a closed set: their files vary by solver and model.
+#   * When the scanned root is itself the campaign (an RO-Crate), the root is a component (root-project) and its design points are
+#       components of their own, not parts: the recognizer never makes the scanned root a parent. Scan the folder that holds it to get parts.
+#   * A folder of the scanned root whose name has two dashes (old-run-copy) is read as a misnamed dated campaign, not as unexpected.
 schema_version: 1
 profile_id: cae-sweep
-version: 0.1.0
+version: 0.2.0
 status: proposed
 applies_to: any
 extends: [generic-relevance]
@@ -43,6 +62,14 @@ rules:
     confidence: high
     evidence: "a folder that holds _campaign_manifest.json is the root of a CAE campaign; the manifest is recognized by its name only and never read"
     tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: R-cae-crate
+    match: {has_file: ro-crate-metadata.json, has_child_dir: baseline}
+    assign: {role: component, kind: simulation-campaign}
+    grain: component
+    basis: manifest
+    confidence: medium
+    evidence: "a folder that is an RO-Crate (ro-crate-metadata.json, recognized by its name only and never read) with a baseline/ of shared inputs is the root of a CAE campaign"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
   - id: R-cae-design-point
     match: {path_glob: "campaign=*/dp=*"}
     assign: {role: component, kind: design-point}
@@ -51,14 +78,22 @@ rules:
     confidence: high
     evidence: "each dp=… folder of a campaign is one design point (one point of the parameter grid), a part of the campaign"
     tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: R-cae-design-point-kv
+    match: {name_regex: "^(?!campaign(?:=|$))[a-z][a-z0-9]*=[^/=_]+(_[a-z][a-z0-9]*=[^/=_]+)*$", parent_has_file: [_campaign_manifest.json, ro-crate-metadata.json]}
+    assign: {role: component, kind: design-point}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a folder of a campaign named by its parameters as key=value pairs joined by _ (Hive-style, speed=100_flow=1.5) is one design point, a part of the campaign"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
   - id: R-cae-baseline
-    match: {path_glob: "campaign=*/baseline/**"}
+    match: {path_glob: ["campaign=*/baseline/**", "*/baseline/**", "baseline/**"]}
     assign: {role: source, kind: cad-mesh-material}
     grain: subtree
     basis: convention
     confidence: high
     evidence: "baseline/ holds the shared CAD geometry (.step), the mesh (.msh) and the material cards every design point of the campaign uses"
-    tuned_on: ["generated (synthetic CAE campaigns)"]
+    tuned_on: ["generated (synthetic CAE campaigns)", "generated CAE testbed families (synthetic)"]
 path_grammar:
   - id: PG-campaign
     pattern: "campaign={cid}"
@@ -104,13 +139,64 @@ path_grammar:
     confidence: high
     evidence: "a design point that was retried or abandoned keeps each solver attempt in attempt=NN/ (two digits)"
     tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: PG-campaign-dated
+    pattern: "{cname}-{yyyy}-{mm}"
+    tokens: {cname: {regex: "[a-z][a-z0-9-]*"}, yyyy: {regex: "[0-9]{4}"}, mm: {regex: "[0-9]{2}"}}
+    yields: campaign
+    basis: convention
+    confidence: medium
+    evidence: "a campaign folder may be named <name>-<yyyy>-<mm> (a lower-case name, then the year and month), holding _campaign_manifest.json"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: PG-baseline-dated
+    pattern: "{cname}-{yyyy}-{mm}/baseline"
+    tokens: {cname: {regex: "[a-z][a-z0-9-]*"}, yyyy: {regex: "[0-9]{4}"}, mm: {regex: "[0-9]{2}"}}
+    basis: convention
+    confidence: high
+    evidence: "a dated campaign's shared inputs are in its baseline/ folder"
+  - id: PG-point-dated
+    pattern: "{cname}-{yyyy}-{mm}/{key}={rest}"
+    tokens: {cname: {regex: "[a-z][a-z0-9-]*"}, yyyy: {regex: "[0-9]{4}"}, mm: {regex: "[0-9]{2}"}, key: {regex: "(?!campaign(?:=|$))[a-z][a-z0-9]*"}, rest: {regex: "[^/=_]+(_[a-z][a-z0-9]*=[^/=_]+)*"}}
+    yields: design-point
+    basis: convention
+    confidence: high
+    evidence: "a design point of a dated campaign is named by its parameters, key=value pairs joined by _ (speed=100_flow=1.5)"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: PG-baseline-root
+    pattern: "baseline"
+    tokens: {}
+    basis: convention
+    confidence: high
+    evidence: "a campaign that is the scanned root (an RO-Crate) keeps its shared inputs in baseline/"
+  - id: PG-point-root
+    pattern: "{key}={rest}"
+    tokens: {key: {regex: "(?!campaign(?:=|$))[a-z][a-z0-9]*"}, rest: {regex: "[^/=_]+(_[a-z][a-z0-9]*=[^/=_]+)*"}}
+    yields: design-point
+    basis: convention
+    confidence: high
+    evidence: "a design point of a campaign that is the scanned root is named by its parameters, key=value pairs joined by _ (run=01_load=40N)"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: PG-attempt-dated
+    pattern: "{cname}-{yyyy}-{mm}/{key}={rest}/attempt={a}"
+    tokens: {cname: {regex: "[a-z][a-z0-9-]*"}, yyyy: {regex: "[0-9]{4}"}, mm: {regex: "[0-9]{2}"}, key: {regex: "(?!campaign(?:=|$))[a-z][a-z0-9]*"}, rest: {regex: "[^/=_]+(_[a-z][a-z0-9]*=[^/=_]+)*"}, a: {regex: "[0-9]{2}"}}
+    basis: convention
+    confidence: high
+    evidence: "a key=value design point that was retried or abandoned keeps each run in attempt=NN/ (two digits)"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: PG-attempt-root
+    pattern: "{key}={rest}/attempt={a}"
+    tokens: {key: {regex: "(?!campaign(?:=|$))[a-z][a-z0-9]*"}, rest: {regex: "[^/=_]+(_[a-z][a-z0-9]*=[^/=_]+)*"}, a: {regex: "[0-9]{2}"}}
+    basis: convention
+    confidence: high
+    evidence: "a key=value design point that was retried or abandoned keeps each run in attempt=NN/ (two digits)"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
 allowed_only:
   - id: AO-root
     under: "."
-    dirs: [PG-campaign]
+    dirs: [PG-campaign, PG-campaign-dated, PG-baseline-root, PG-point-root]
+    files: [ro-crate-metadata.json]
     basis: convention
     confidence: high
-    evidence: "the scanned root is the folder that holds the campaigns"
+    evidence: "the scanned root is the folder that holds the campaigns, or a campaign itself (an RO-Crate with baseline/ and its design points); the union of the variants"
   - id: AO-campaign
     under: [PG-campaign]
     dirs: [PG-baseline, PG-dp, PG-dp-any]
@@ -122,17 +208,17 @@ allowed_only:
   - id: AO-baseline
     under: [PG-baseline]
     dirs: [PG-materials]
-    files: [tablet_die_nominal.step, tablet_die_idealized.step, tablet_die_coarse.msh, tablet_die_fine.msh]
+    files: ["*.step", "*.stp", "*.msh", "*.stl", _references.json]
     basis: convention
     confidence: medium
-    evidence: "baseline/ holds the nominal and idealized CAD (.step), the coarse or fine mesh (.msh) and materials/ (exact names: G2, globs not built)"
-    tuned_on: ["generated (synthetic CAE campaigns)"]
+    evidence: "baseline/ holds the CAD (.step, .stp), mesh (.msh) and surface (.stl) files and materials/, or _references.json naming the parts instead of copies"
+    tuned_on: ["generated (synthetic CAE campaigns)", "generated CAE testbed families (synthetic)"]
   - id: AO-materials
     under: [PG-materials]
-    files: [api_excipient_v1.yaml, api_excipient_v2.yaml]
+    files: ["*.yaml"]
     basis: convention
     confidence: medium
-    evidence: "materials/ holds the material cards, one per version (exact names: G2, globs not built)"
+    evidence: "materials/ holds the material cards (.yaml), one per material version"
     tuned_on: ["generated (synthetic CAE campaigns)"]
   - id: AO-dp
     under: [PG-dp]
@@ -149,6 +235,38 @@ allowed_only:
     confidence: high
     evidence: "an attempt folder holds that attempt's deck, log and status, and its results and KPIs when it got that far"
     tuned_on: ["generated (synthetic CAE campaigns)"]
+  - id: AO-campaign-dated
+    under: [PG-campaign-dated]
+    dirs: [PG-baseline-dated, PG-point-dated]
+    files: [_campaign_manifest.json, _directory_schema.json]
+    basis: convention
+    confidence: high
+    evidence: "a dated campaign holds its manifest (and its directory schema, when it has one), baseline/ and its design points"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: AO-baseline-kv
+    under: [PG-baseline-dated, PG-baseline-root]
+    files: ["*.step", "*.stp", "*.msh", "*.stl", _references.json]
+    basis: convention
+    confidence: medium
+    evidence: "baseline/ holds the CAD (.step, .stp), mesh (.msh) and surface (.stl) files, or _references.json naming the parts instead of copies"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: AO-point-kv
+    under: [PG-point-dated, PG-point-root]
+    dirs: [PG-attempt-dated, PG-attempt-root]
+    files: [_dp_manifest.json, input_deck.inp, solve.log, kpis.json, results.frd, history_force.csv, probes.parquet]
+    not_checked: [system, constant, postProcessing, "[0-9]*"]
+    basis: convention
+    confidence: high
+    evidence: "a key=value design point holds its KPIs and either a CalculiX run (deck, log, results) or an OpenFOAM case (system/, constant/, time folders, postProcessing/: counted, not judged)"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
+  - id: AO-attempt-kv
+    under: [PG-attempt-dated, PG-attempt-root]
+    files: [input_deck.inp, solve.log, attempt_status.json, results.frd, kpis.json, history_force.csv, probes.parquet]
+    not_checked: [system, constant, postProcessing, "[0-9]*"]
+    basis: convention
+    confidence: high
+    evidence: "an attempt holds its status and either a CalculiX run or an OpenFOAM case (counted, not judged inside), and its KPIs when it got that far"
+    tuned_on: ["generated CAE testbed families (synthetic)"]
 required:
   - id: RQ-campaign-manifest
     of: PG-campaign
@@ -215,6 +333,212 @@ required:
     basis: convention
     confidence: high
     evidence: "every attempt holds attempt_status.json (presence by name only, never read)"
+  - id: RQ-dated-manifest
+    of: PG-campaign-dated
+    path: _campaign_manifest.json
+    basis: convention
+    confidence: high
+    evidence: "every dated campaign holds _campaign_manifest.json (presence by name only, never read)"
+  - id: RQ-dated-baseline
+    of: PG-campaign-dated
+    path: baseline
+    basis: convention
+    confidence: high
+    evidence: "every dated campaign has a baseline/ folder with its shared inputs"
+  - id: RQ-point-dated-kpis
+    of: PG-point-dated
+    path: kpis.json
+    when_absent: "attempt=*"
+    basis: convention
+    confidence: high
+    evidence: "a single-run key=value design point (no attempt=NN/) holds its KPI summary kpis.json"
+  - id: RQ-point-dated-deck
+    of: PG-point-dated
+    path: input_deck.inp
+    when_absent: [system, "attempt=*"]
+    basis: convention
+    confidence: high
+    evidence: "a key=value design point that is not an OpenFOAM case (no system/) is a CalculiX run and holds its deck"
+  - id: RQ-point-dated-log
+    of: PG-point-dated
+    path: solve.log
+    when_absent: [system, "attempt=*"]
+    basis: convention
+    confidence: high
+    evidence: "a CalculiX design point (no system/) holds its solver log solve.log"
+  - id: RQ-point-dated-controldict
+    of: PG-point-dated
+    path: system/controlDict
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds system/controlDict"
+  - id: RQ-point-dated-fvschemes
+    of: PG-point-dated
+    path: system/fvSchemes
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds system/fvSchemes"
+  - id: RQ-point-dated-fvsolution
+    of: PG-point-dated
+    path: system/fvSolution
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds system/fvSolution"
+  - id: RQ-point-dated-constant
+    of: PG-point-dated
+    path: constant
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds constant/"
+  - id: RQ-point-root-kpis
+    of: PG-point-root
+    path: kpis.json
+    when_absent: "attempt=*"
+    basis: convention
+    confidence: high
+    evidence: "a single-run key=value design point (no attempt=NN/) holds its KPI summary kpis.json"
+  - id: RQ-point-root-deck
+    of: PG-point-root
+    path: input_deck.inp
+    when_absent: [system, "attempt=*"]
+    basis: convention
+    confidence: high
+    evidence: "a key=value design point that is not an OpenFOAM case (no system/) is a CalculiX run and holds its deck"
+  - id: RQ-point-root-log
+    of: PG-point-root
+    path: solve.log
+    when_absent: [system, "attempt=*"]
+    basis: convention
+    confidence: high
+    evidence: "a CalculiX design point (no system/) holds its solver log solve.log"
+  - id: RQ-point-root-controldict
+    of: PG-point-root
+    path: system/controlDict
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds system/controlDict"
+  - id: RQ-point-root-fvschemes
+    of: PG-point-root
+    path: system/fvSchemes
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds system/fvSchemes"
+  - id: RQ-point-root-fvsolution
+    of: PG-point-root
+    path: system/fvSolution
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds system/fvSolution"
+  - id: RQ-point-root-constant
+    of: PG-point-root
+    path: constant
+    when_present: "system"
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM case (it has system/) holds constant/"
+  - id: RQ-attempt-dated-status
+    of: PG-attempt-dated
+    path: attempt_status.json
+    basis: convention
+    confidence: high
+    evidence: "every attempt holds attempt_status.json (presence by name only, never read)"
+  - id: RQ-attempt-dated-deck
+    of: PG-attempt-dated
+    path: input_deck.inp
+    when_absent: system
+    basis: convention
+    confidence: high
+    evidence: "an attempt that is not an OpenFOAM case (no system/) is a CalculiX run and holds its deck"
+  - id: RQ-attempt-dated-log
+    of: PG-attempt-dated
+    path: solve.log
+    when_absent: system
+    basis: convention
+    confidence: high
+    evidence: "a CalculiX attempt (no system/) holds its solver log solve.log"
+  - id: RQ-attempt-dated-controldict
+    of: PG-attempt-dated
+    path: system/controlDict
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds system/controlDict"
+  - id: RQ-attempt-dated-fvschemes
+    of: PG-attempt-dated
+    path: system/fvSchemes
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds system/fvSchemes"
+  - id: RQ-attempt-dated-fvsolution
+    of: PG-attempt-dated
+    path: system/fvSolution
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds system/fvSolution"
+  - id: RQ-attempt-dated-constant
+    of: PG-attempt-dated
+    path: constant
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds constant"
+  - id: RQ-attempt-root-status
+    of: PG-attempt-root
+    path: attempt_status.json
+    basis: convention
+    confidence: high
+    evidence: "every attempt holds attempt_status.json (presence by name only, never read)"
+  - id: RQ-attempt-root-deck
+    of: PG-attempt-root
+    path: input_deck.inp
+    when_absent: system
+    basis: convention
+    confidence: high
+    evidence: "an attempt that is not an OpenFOAM case (no system/) is a CalculiX run and holds its deck"
+  - id: RQ-attempt-root-log
+    of: PG-attempt-root
+    path: solve.log
+    when_absent: system
+    basis: convention
+    confidence: high
+    evidence: "a CalculiX attempt (no system/) holds its solver log solve.log"
+  - id: RQ-attempt-root-controldict
+    of: PG-attempt-root
+    path: system/controlDict
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds system/controlDict"
+  - id: RQ-attempt-root-fvschemes
+    of: PG-attempt-root
+    path: system/fvSchemes
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds system/fvSchemes"
+  - id: RQ-attempt-root-fvsolution
+    of: PG-attempt-root
+    path: system/fvSolution
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds system/fvSolution"
+  - id: RQ-attempt-root-constant
+    of: PG-attempt-root
+    path: constant
+    when_present: system
+    basis: convention
+    confidence: high
+    evidence: "an OpenFOAM attempt (it has system/) holds constant"
 states:
   - id: ST-multi-attempt
     of: PG-dp

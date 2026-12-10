@@ -157,6 +157,84 @@ class TermProcessor(AsyncBaseCommandProcessor):
         except PyegeriaException:
             return None
 
+    # --- Re-run speed (2026-12-10) -------------------------------------------------------------
+    # A re-run of a file whose terms all exist used to cost 3-7 s a term, enough to time a 240-term
+    # file out at 900 s. Almost all of it was _async_get_related_elements(CollectionMembership):
+    # it returns every collection the term is in *with all of that collection's members* (4 MB and
+    # 5.2 s for one term in a 394-member glossary), and it ran twice, once for the preview
+    # (analyze_relationships) and once for the sync. The term fetch already lists the term's own
+    # memberships (memberOfCollections, 0.05 s). Then came an update that changed nothing, and a
+    # second fetch to render the result. Now: the memberships come from the term fetch where an
+    # add-only sync allows it, the full read is made at most once, an update whose properties
+    # already match is skipped, and each command says whether it created, updated or left the term
+    # unchanged.
+
+    def _element_collection_guids(self, guid_to_name: Optional[Dict[str, str]] = None) -> Optional[set]:
+        """The collections the as-is term is a member of, from its own fetch (memberOfCollections); None when
+        the fetch didn't carry the list, so a caller can't mistake "not given" for "in no collection"."""
+        element = getattr(self, "as_is_element", None)
+        if not isinstance(element, dict) or not isinstance(element.get("memberOfCollections"), list):
+            return None
+        guids = set()
+        for rel in element["memberOfCollections"]:
+            related = (rel or {}).get("relatedElement") or {}
+            guid = related.get("elementHeader", {}).get("guid")
+            if guid:
+                guids.add(guid)
+                if guid_to_name is not None:
+                    props = related.get("properties") or {}
+                    guid_to_name[guid] = props.get("displayName") or props.get("qualifiedName") or guid
+        return guids
+
+    async def _current_collections(self, term_guid: str, complete: bool,
+                                   guid_to_name: Optional[Dict[str, str]] = None) -> set:
+        """The term's current collections. `complete=False` (an add-only sync or preview) takes them from the
+        term's own fetch when it has them: a list that missed one can only cause an add Egeria already holds,
+        and Egeria's addToCollection doesn't duplicate a membership. A sync that removes needs the complete
+        list, so it reads the relationships, once per command."""
+        if not complete:
+            from_element = self._element_collection_guids(guid_to_name)
+            if from_element is not None:
+                return from_element
+        cached = self.__dict__.get("_full_collection_read")
+        if cached is None:
+            current = await self.client._async_get_related_elements(
+                term_guid, relationship_type="CollectionMembership", start_at_end=2
+            )
+            cached = {}
+            if current and not isinstance(current, str):
+                for c in current:
+                    g = c['elementHeader']['guid']
+                    cached[g] = c.get('properties', {}).get('displayName') or c.get('properties', {}).get('qualifiedName') or g
+            self._full_collection_read = cached
+        if guid_to_name is not None:
+            guid_to_name.update(cached)
+        return set(cached)
+
+    def _properties_unchanged(self, properties: Dict[str, Any]) -> bool:
+        """Whether every property an update would send already has that value on the as-is term. Only for a
+        merge update (absent properties are left alone). Anything it can't compare counts as a change, so the
+        worst case is the update the code always made."""
+        element = getattr(self, "as_is_element", None)
+        stored = (element or {}).get("properties") if isinstance(element, dict) else None
+        if not isinstance(stored, dict):
+            return False
+
+        def norm(value):
+            if isinstance(value, str):
+                return value.strip()
+            if isinstance(value, (list, tuple)):
+                return [norm(v) for v in value]
+            if isinstance(value, dict):
+                return {k: norm(v) for k, v in value.items() if v is not None}
+            return value
+
+        for key, value in properties.items():
+            if key == "class" or value is None:
+                continue
+            if key not in stored or norm(stored[key]) != norm(value):
+                return False
+        return True
 
     async def _classify_term(self, guid: str, classifications: dict) -> None:
         """On an update, attach the term-flag classifications with the generic metadata-expert classify call."""
@@ -205,18 +283,31 @@ class TermProcessor(AsyncBaseCommandProcessor):
 
             self.last_body = body = set_update_body(om_type or "GlossaryTerm", attributes)
             body['properties'] = self.filter_update_properties(prop_body, body.get('mergeUpdate', True))
-            
-            await self.client._async_update_glossary_term(guid, body)
+
+            # Compare before writing: a merge update whose properties Egeria already holds is skipped.
+            changed = False
+            if body.get('mergeUpdate', True) and self._properties_unchanged(body['properties']):
+                logger.debug(f"Term '{display_name}': properties unchanged, no update sent")
+            else:
+                await self.client._async_update_glossary_term(guid, body)
+                changed = True
             self.parsed_output["guid"] = guid
             if status:
                 await self.client._async_update_glossary_term_status(guid, status)
+                changed = True
 
             # Sync memberships: if merge_update is True, we only add (replace_all=False)
             # If merge_update is False, we synchronize (replace_all=True)
-            await self._sync_term_memberships(guid, to_be_collection_guids, not merge_update)
+            if await self._sync_term_memberships(guid, to_be_collection_guids, not merge_update):
+                changed = True
+            # These write only when their attributes are given; a command that gives any is not "unchanged".
+            naming = [a for a in self._TERM_NAMING_CLASSIFICATION_MAP if "value" in attributes.get(a, {})]
+            if naming or term_classifications or journal_entry:
+                changed = True
             await self._sync_term_naming_classifications(guid, attributes)
             await self._classify_term(guid, term_classifications)
-            
+            self.parsed_output["outcome"] = "updated" if changed else "unchanged"
+
             if journal_entry:
                 try:
                     j_guid = await async_add_note_in_dr_e(self.client, qualified_name, display_name, journal_entry)
@@ -225,9 +316,10 @@ class TermProcessor(AsyncBaseCommandProcessor):
                 except Exception as e:
                     self.add_related_result("Journal Entry", status="failure", message=str(e))
             
-            logger.success(f"Updated Term '{display_name}' with GUID {guid}")
+            logger.success(f"{'Updated' if changed else 'Unchanged'} Term '{display_name}' with GUID {guid}")
             update_element_dictionary(qualified_name, {'guid': guid, 'display_name': display_name})
-            return await self.render_result_markdown(guid)
+            # Nothing was written, so the as-is fetch is still current: render it instead of fetching again.
+            return await self.render_result_markdown(guid, element=None if changed else self.as_is_element)
 
         elif verb == "Create":
             self.last_body = body = set_create_body(om_type or "GlossaryTerm", attributes)
@@ -246,6 +338,7 @@ class TermProcessor(AsyncBaseCommandProcessor):
             guid = self.extract_guid_or_raise(raw_guid, "Create Glossary Term")
             if guid:
                 self.parsed_output["guid"] = guid
+                self.parsed_output["outcome"] = "created"
                 # For Create, we always want to ensure it's in all listed collections.
                 # known_new=True: this GUID was just created, so it cannot have any
                 # existing CollectionMembership relationships -- skip the as-is fetch.
@@ -267,19 +360,18 @@ class TermProcessor(AsyncBaseCommandProcessor):
         return self.command.raw_block
 
     async def _sync_term_memberships(self, term_guid: str, to_be_guids: List[str], replace_all: bool,
-                                      known_new: bool = False):
+                                      known_new: bool = False) -> bool:
         """
-        Standardized helper for term collection sync.
+        Standardized helper for term collection sync. Returns whether it added or removed a membership.
 
         known_new=True (pass this for a just-created term) skips the
-        "what does this element currently have" relationship fetch entirely
-        -- a brand-new term cannot have any existing CollectionMembership
-        relationships, so there is nothing to fetch. Otherwise the fetch is
-        made lazily (only actually issued if sync_members determines it's
-        needed -- e.g. not when replace_all=False with an empty to_be_guids)
-        via _async_get_related_elements against the classification-explorer
-        by-relationship/CollectionMembership endpoint, which is the single
-        most expensive call in this whole sync path on a loaded server.
+        "what does this element currently have" lookup entirely -- a brand-new
+        term cannot have any existing CollectionMembership relationships.
+        Otherwise the lookup is made lazily (only if sync_members needs it --
+        e.g. not when replace_all=False with an empty to_be_guids) through
+        _current_collections: from the term's own fetch for an add-only sync,
+        and from the full (expensive) relationship read, at most once per
+        command, when memberships may be removed.
         """
         guid_to_name: Dict[str, str] = {}
 
@@ -287,16 +379,7 @@ class TermProcessor(AsyncBaseCommandProcessor):
             as_is_source: set = set()
         else:
             async def fetch_as_is() -> set:
-                current_collections = await self.client._async_get_related_elements(
-                    term_guid, relationship_type="CollectionMembership", start_at_end=2
-                )
-                if not current_collections or isinstance(current_collections, str):
-                    return set()
-                for c in current_collections:
-                    g = c['elementHeader']['guid']
-                    name = c.get('properties', {}).get('displayName') or c.get('properties', {}).get('qualifiedName') or g
-                    guid_to_name[g] = name
-                return {c['elementHeader']['guid'] for c in current_collections}
+                return await self._current_collections(term_guid, complete=replace_all, guid_to_name=guid_to_name)
 
             as_is_source = fetch_as_is
 
@@ -333,6 +416,7 @@ class TermProcessor(AsyncBaseCommandProcessor):
             
         if sync_res.get("errors"):
             self.add_related_result("Collection Memberships Sync", status="failure", message="; ".join(sync_res["errors"]))
+        return bool(sync_res.get("added") or sync_res.get("removed") or sync_res.get("errors"))
 
     async def analyze_relationships(self) -> List[Dict[str, Any]]:
         results = []
@@ -369,16 +453,10 @@ class TermProcessor(AsyncBaseCommandProcessor):
         # with nothing to add means the result can't change regardless of
         # current state.
         if guid and not guid.startswith("(Planned:") and (replace_all or to_be_set):
+            # Same source as _sync_term_memberships (the term's own fetch for add-only, otherwise one full
+            # read shared with the sync), so the preview no longer pays for its own copy of the slow read.
             try:
-                current_collections = await self.client._async_get_related_elements(
-                    guid, relationship_type="CollectionMembership", start_at_end=2
-                )
-                if current_collections and not isinstance(current_collections, str):
-                    for c in current_collections:
-                        c_guid = c['elementHeader']['guid']
-                        as_is_guids.add(c_guid)
-                        name = c.get('properties', {}).get('displayName') or c.get('properties', {}).get('qualifiedName') or c_guid
-                        guid_to_name[c_guid] = name
+                as_is_guids = await self._current_collections(guid, complete=replace_all, guid_to_name=guid_to_name)
             except Exception:
                 pass
 
