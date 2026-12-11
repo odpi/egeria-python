@@ -15,6 +15,7 @@ profile_id: docs-site
 version: 0.5.0
 status: proposed
 applies_to: docs-site
+description: "A documentation site (MkDocs, Docusaurus or Antora) or a repository's documentation folder: its pages, assets and build output."
 extends: [generic-relevance]
 roles: [component, docs, generated, archive, static-assets, theme, include-fragments, config, other]
 relevance:

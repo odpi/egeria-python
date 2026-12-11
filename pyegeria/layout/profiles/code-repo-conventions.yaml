@@ -13,6 +13,7 @@ profile_id: code-repo-conventions
 version: 0.12.0
 status: proposed
 applies_to: code-repo
+description: "Components a manifest cannot find, by the conventional names of a code repository (docs, config, scripts, docker, tests), and examples that are samples."
 extends: [code-repo]
 roles: [component, example, fixture, test-support, tooling, source, test, docs, config, build, ci, other]
 relevance:

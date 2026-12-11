@@ -8,6 +8,7 @@ profile_id: egeria-workspace
 version: 0.4.0
 status: proposed
 applies_to: workspace-of-repos
+description: "A workspace that holds many repositories and their working copies, such as an Egeria development workspace."
 extends: [generic-relevance, worktree-copies, workspace-runtime-data]
 roles: [component]
 relevance:

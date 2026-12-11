@@ -21,6 +21,7 @@ profile_id: fea-sweep
 version: 0.1.0
 status: proposed
 applies_to: any
+description: "A finite-element parametric sweep laid out for CalculiX and Gmsh: a study, its cases and their parameter tokens."
 extends: [generic-relevance]
 roles: [component, source, config, docs, test, generated, runtime-output, scratch, backup]
 relevance:

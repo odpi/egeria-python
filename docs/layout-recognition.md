@@ -32,6 +32,12 @@ Thirteen profiles ship with pyegeria, in `pyegeria/layout/profiles/`: `generic-r
 `code-repo-conventions`, `docs-site`, `workspace-repo`, `workspace-runtime-data`, `worktree-copies`,
 `egeria-workspace`, `bids-dataset`, `fea-sweep`, `cae-sweep`, `lakehouse-partitions` and `sim-output-containers`.
 
+What each profile is, whether Egeria can validate it through a published layout template (and what the template
+cannot carry), which notebook covers it, and Egeria's own compound asset rules are listed in
+[Layout standards and formats](layout-standards-and-formats.md). That page is generated: a pull request that adds or
+changes a shipped profile updates `pyegeria/layout/coverage.yaml` and runs `python -m pyegeria.layout.standards_page`,
+and a test fails if it does not. A profile may carry a one-line `description:` for that page.
+
 ## Your own profiles
 
 Keep your own profiles in a folder of your own, one `<id>.yaml` per profile, and pass the folder:

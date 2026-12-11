@@ -32,6 +32,7 @@ profile_id: sim-output-containers
 version: 0.1.0
 status: proposed
 applies_to: any
+description: "Simulation output containers: XDMF with HDF5, DOLFINx output and Zarr stores (versions 2 and 3)."
 extends: [generic-relevance]
 roles: [component, generated]
 relevance:

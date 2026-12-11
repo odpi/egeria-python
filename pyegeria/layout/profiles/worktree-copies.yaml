@@ -12,6 +12,7 @@ profile_id: worktree-copies
 version: 0.3.0
 status: proposed
 applies_to: workspace-of-repos
+description: "Working copies of other trees (git worktrees) that sit beside the real ones in a workspace, hidden when they carry a .git file."
 roles: [worktree-copy]
 relevance:
   primary: []
