@@ -60,165 +60,202 @@ class SceneSpec:
     callouts: Optional[List[str]] = None
 
 
-# Structured Scene Dialogue based on VIDEO_SCRIPT_DRAFT.md
+# Structured scene dialogue; VIDEO_SCRIPT_DRAFT.md is the readable version of the same script.
+# Terminal scenes play the matching recording from scenes/ (run_recordings.sh --scenes); camera and
+# slide scenes are rendered as title cards.
 SCENES: Dict[int, SceneSpec] = {
     0: SceneSpec(
         number=0,
         title="Cold Open & Introduction",
         dialogue=(
-            "Hi, I'm Callie Quartile. I'm a data scientist here at Coco Pharmaceuticals, "
-            "working across our Clinical Trials research and AI Pilot teams. "
-            "If you've been following Jules Keeper's video blogs, you've heard our Chief Data Officer "
-            "talk about his mission to establish business-led data governance without creating bureaucratic roadblocks. "
-            "But as someone building cancer research models on patient cohorts, my immediate question was: "
-            "how does Jules's 'better data for everyone' initiative help me get my daily work done? Where do I actually start? "
-            "It turns out, I start with me."
+            "Hi, I'm Callie Quartile, a data scientist at Coco Pharmaceuticals. "
+            "I build treatment response models for our clinical trials and AI pilot teams. "
+            "A little while ago I showed you My Profile, my personal window onto Egeria. "
+            "Since then it has grown: communities and projects I can join and contribute to, "
+            "a network of colleagues, feedback on each other's work, and a lot of polish. "
+            "So let me take you round the latest version."
         ),
         scene_type="camera",
         slide_title="Coco Pharmaceuticals",
-        slide_subtitle="Better Data for Everyone — Powered by Egeria\nMeeting Egeria Through My Profile: The Practitioner's Cockpit",
+        slide_subtitle="Better Data for Everyone — Powered by Egeria\nMeeting Egeria Through My Profile: What's New",
         callouts=["Callie Quartile — Data Scientist", "Clinical Trials & AI Pilot Teams"],
     ),
     1: SceneSpec(
         number=1,
-        title="The Context: Operationalizing Governance Roles",
+        title="Why My Profile",
         dialogue=(
-            "In his recent video on Establishing Data Governance, Jules pointed out that governance policies on paper "
-            "remain passive until you attach responsibilities to named roles with real people appointed to them. "
-            "Egeria already knows the appointed roles I hold, the clinical trial teams I collaborate with under Dr. Tessa Tube, "
-            "the data definitions curated by Peter Profile, and the privacy classifications set by Faith Broker. "
-            "But having that information fragmented across multiple tools slows us down. "
-            "We needed one fast, interactive, keyboard-driven cockpit where any team member can see their governance ecosystem, "
-            "keep it up to date, and take immediate action. "
-            "That workspace is My Profile."
+            "Jules Keeper, our Chief Data Officer, likes to say that governance only works "
+            "when responsibilities belong to named roles with real people in them. "
+            "Egeria already knows my roles, my teams, the communities and projects I belong to, "
+            "and the people I work with. "
+            "My Profile brings all of that into one fast, keyboard-driven screen, "
+            "where I can see it, keep it up to date, and act on it."
         ),
         scene_type="slide",
-        slide_title="Operationalizing Data Governance",
-        slide_subtitle="Attaching Governance Principles to Named Roles & Active Teams",
+        slide_title="One Place for My Part in Governance",
+        slide_subtitle="Roles, teams, communities, projects and colleagues, kept in Egeria",
         callouts=[
-            "Jules Keeper — CDO (Governance Principles)",
-            "Faith Broker — Privacy Officer (Classifications)",
-            "Peter Profile — Information Analyst (Curated Catalogs)",
-            "Dr. Tessa Tube — Lead Researcher (Clinical Trials)",
+            "Jules Keeper — CDO: responsibilities belong to named roles",
+            "Tessa Tube — Lead Researcher, Clinical Trials Team",
+            "Erin Overview — Information Architect, Data Science community",
+            "Peter Profile & Faith Broker — data definitions and privacy",
         ],
     ),
     2: SceneSpec(
         number=2,
-        title="Launch & Parallel Background Startup",
+        title="Launch, Reconnect & Change User",
         dialogue=(
-            "My Profile is a terminal application built with Textual and pyegeria. When you launch it, there's no waiting around. "
-            "While this welcome screen greets you, the application is already querying the Egeria metadata highway asynchronously in the background. "
-            "By the time you hit Continue, your full profile, role appointments, and collections are already loaded in memory. "
-            "And if I'm pairing with Peter Profile or auditing permissions with Faith Broker, Change User lets us switch identities "
-            "right from the start with live credential validation."
+            "When I start My Profile, I'm greeted by name while my profile loads in the background. "
+            "If Egeria isn't running yet, it doesn't give up. "
+            "It shows where it is trying to connect and why it failed, and tries again every ten seconds, "
+            "so I can start the app first and the platform afterwards. "
+            "Once Egeria answers, my profile appears. "
+            "Change User lets a colleague sign in with their own user and password, "
+            "checked with Egeria before anything changes. "
+            "I'll stay as myself and continue."
         ),
         scene_type="terminal",
         video_file="scene2_launch_and_startup.mp4",
-        slide_title="Launch & Background Startup",
-        callouts=["Async background profile loading", "Live credential validation", "Instant keyboard response"],
+        slide_title="Launch, Reconnect & Change User",
+        callouts=["Waits for Egeria and retries every 10 seconds", "Profile loads in the background",
+                  "Change User, checked with Egeria first"],
     ),
     3: SceneSpec(
         number=3,
-        title="The Main Dashboard Tour",
+        title="The Main Screen",
         dialogue=(
-            "Here is my daily home base. Every single panel is synchronized live with Egeria. "
-            "At the top, my User Associations and Collections organize the clinical datasets and glossaries I care about. "
-            "In the middle, you see my appointed Roles and Teams. Notice how governance comes alive here: "
-            "pressing Enter on my Clinical Trials team role instantly opens My Team, showing colleagues like Tessa Tube and Tanya Tidie "
-            "along with their active responsibilities. "
-            "Down here is my daily activity stream: team Blogs, my personal Journal, and my To-Dos. "
-            "And at the top right, Egeria tracks my Karma Points, calculated quietly in the background by Egeria's Simon housekeeping connector "
-            "to recognize active curation and collaboration across Coco Pharmaceuticals!"
+            "This is my home screen, and every panel comes live from Egeria. "
+            "Along the top are my communities, my collections, and the menu of everything else My Profile can do. "
+            "Below are the roles I've been appointed to and the teams I belong to. "
+            "Pressing Enter on a team role opens My Team: here's the Clinical Trials Team, led by Tessa Tube. "
+            "On the right are my blog, my journal and my to-dos, "
+            "and at the bottom, my user identity and my projects. "
+            "The header shows my Karma Points, which Egeria awards as I contribute."
         ),
         scene_type="terminal",
         video_file="scene3_main_dashboard.mp4",
-        slide_title="Main Dashboard & Roles",
-        callouts=["Live metadata synchronization", "Role & Team drill-down", "Simon Housekeeping & Karma Points"],
+        slide_title="The Main Screen",
+        callouts=["Live panels from Egeria", "Role to team drill-down", "Karma Points"],
     ),
     4: SceneSpec(
         number=4,
-        title="Real-Time Curation: To-Dos, Comments & Bookmarks",
+        title="Everyday Curation: To-Dos, Comments & Bookmarks",
         dialogue=(
-            "Data governance only works if metadata is maintained as part of our normal flow of work, not as an afterthought. "
-            "Pressing Control plus T lets me edit any highlighted table in place, adding action items from morning stand-ups or updating project milestones. "
-            "Behind the scenes, Egeria's Pasteur connector automatically archives completed tasks while preserving full audit lineage, "
-            "and Mendel deduplicates our tags. "
-            "With Control plus O and Control plus N, threaded discussions attach directly to the metadata asset or task itself. "
-            "Instead of losing critical context in email threads, Dr. Tube and I keep our clinical trial discussions permanently linked to the data. "
-            "And with Control plus K and Control plus B, I can bookmark key assets and retrieve them instantly with a single keystroke."
+            "Keeping metadata current has to fit into my normal day. "
+            "Control T opens the highlighted table for editing, and Control N adds a row. "
+            "Here I'll add a to-do to book the patient cohort review, and back on the main screen it's already there. "
+            "Control O shows the comments on any row, and Control N adds one, "
+            "so the discussion stays attached to the work it's about. "
+            "Control K bookmarks a row, and Control B opens my bookmarks, "
+            "which Egeria keeps in a private collection of my own."
         ),
         scene_type="terminal",
         video_file="scene4_curation_todos_comments.mp4",
-        slide_title="Real-Time Metadata Curation",
-        callouts=[
-            "Ctrl+T Edit Table",
-            "Ctrl+O View Comments / Ctrl+N Add Comment",
-            "Ctrl+K Bookmark Row / Ctrl+B View Bookmarks",
-        ],
+        slide_title="Everyday Curation",
+        callouts=["Ctrl+T Edit Table / Ctrl+N Add Row", "Ctrl+O Comments / Ctrl+N Add Comment",
+                  "Ctrl+K Bookmark / Ctrl+B Bookmarks"],
     ),
     5: SceneSpec(
         number=5,
-        title="The Hero Workflow: Shopping for Governed Data Products",
+        title="Shop for Data & Subscriptions",
         dialogue=(
-            "Now for the most powerful feature in my workflow: Shop for Data. "
-            "Before Jules Keeper established our open metadata catalog, finding trusted clinical data meant weeks of meetings and manual approvals. "
-            "Here, Egeria brings together Business Domains, Glossaries, Data Dictionaries, and Digital Product Catalogs into a unified data marketplace, "
-            "with external hospital data ingested via standard W3C DCAT version 3 connectors. "
-            "I can explore standardized terminology, verify classifications, and hit Control plus L to sample the dataset right in my terminal "
-            "to ensure it fits my AI model requirements. "
-            "When it's right, Control plus U lets me submit a formal Subscription Request under Bitol Open Data Contract standards. "
-            "Egeria ensures Faith Broker's privacy rules and compliance policies are satisfied, and our Baudot connector delivers differential delta updates "
-            "directly to subscribers without redundant event traffic. "
-            "In less than sixty seconds, governed access is requested, validated, and tracked in Subscriptions."
+            "When I need data, I go shopping. "
+            "Catalogs and Shop for Data brings together Egeria's glossaries, digital product catalogs, "
+            "data dictionaries, business domains and root collections, each loading in the background. "
+            "Control G searches the glossary terms; let's look for patient. "
+            "When I find what I need, Control U opens a subscription request, "
+            "which Egeria links to what I chose and to me as the subscriber. "
+            "Where a product publishes sample data, Control L previews it first. "
+            "And my subscriptions are listed under Subscriptions in the menu."
         ),
         scene_type="terminal",
         video_file="scene5_shop_for_data.mp4",
-        slide_title="Governed Data Marketplace",
-        callouts=[
-            "Unified Data Marketplace",
-            "Bitol ODCS Contracts & DCAT v3",
-            "Instant Data Sampling (Ctrl+L)",
-            "Governed Subscriptions (Ctrl+U)",
-        ],
+        slide_title="Shop for Data",
+        callouts=["Five catalogs in one marketplace", "Ctrl+G Glossary search",
+                  "Ctrl+U Subscribe / Ctrl+L Sample data", "Subscriptions"],
     ),
     6: SceneSpec(
         number=6,
-        title="Collaboration, Networks & Technology Curation",
+        title="Working with Communities",
         dialogue=(
-            "My Profile also strengthens our human network across Coco Pharmaceuticals. "
-            "My Network visualizes collaboration graphs and reporting relationships across departments, "
-            "using bounded OpenLineage graph queries to keep navigation lightning fast across multi-layer data supply chains. "
-            "Work with Communities connects us to cross-functional working groups, like our Oncology Research and Sustainability circles. "
-            "If I notice something that needs improvement, pressing Control plus F lets me log feedback directly into Egeria from anywhere in the app. "
-            "And for our integration architects like Bob Nitter, the Technology Types screen displays the automated governance action templates "
-            "and engine connectors Egeria executes behind the scenes."
+            "Communities are where people with shared interests work together. "
+            "Work with Communities lists the ones I belong to, directly or through a role, and helps me find others. "
+            "I'll join the observability special interest group as a contributor. "
+            "Opening a community shows its latest blog posts, its members, its resources and the comments on it. "
+            "Erin has posted about our shared feature store, and Tessa has asked a question. "
+            "I can like Erin's post with Control L, and rate it with Control R, with stars and a short review. "
+            "And Control T creates a brand new community, with me taking whatever part I choose."
         ),
         scene_type="terminal",
-        video_file="scene6_network_communities_feedback.mp4",
-        slide_title="Collaboration & Networks",
-        callouts=[
-            "Interactive Network Graph",
-            "Community Workspaces",
-            "In-App Feedback (Ctrl+F)",
-            "Technology Curation Types",
-        ],
+        video_file="scene6_communities.mp4",
+        slide_title="Working with Communities",
+        callouts=["Find and join communities", "Blog posts, members, resources, comments",
+                  "Ctrl+L Like / Ctrl+R Rate", "Ctrl+T Create a community"],
     ),
     7: SceneSpec(
         number=7,
+        title="Working with Projects",
+        dialogue=(
+            "Projects work the same way. Work with Projects shows the projects I'm involved in, "
+            "like the GHG calculators I manage. "
+            "Opening one shows its team, its blog and notes, its resources and dependencies, and its comments. "
+            "Tessa has asked us to include laboratory energy use. "
+            "To start something new, Control T creates a project. "
+            "I'll set up a study project for the oncology treatment response model, with me as leader, "
+            "and it's ready straight away. "
+            "Find Project helps me discover and join projects across the company."
+        ),
+        scene_type="terminal",
+        video_file="scene7_projects.mp4",
+        slide_title="Working with Projects",
+        callouts=["Team, blog and notes, resources and dependencies", "Comments and feedback",
+                  "Ctrl+T Create a project", "Find and join projects"],
+    ),
+    8: SceneSpec(
+        number=8,
+        title="My Network & Feedback",
+        dialogue=(
+            "My Network is the people I work with most. "
+            "Control O shows a colleague's details, such as how to contact them. "
+            "To add someone, I search by name, choose them, and add a nickname and a note about how we work together. "
+            "Here's Faith Broker, our privacy officer. "
+            "And if anything in My Profile could be better, Control F leaves feedback from any screen, "
+            "stored in Egeria along with the screen I was on."
+        ),
+        scene_type="terminal",
+        video_file="scene8_network_feedback.mp4",
+        slide_title="My Network & Feedback",
+        callouts=["Peers with nicknames and notes", "Ctrl+O Person details", "Ctrl+F Feedback from any screen"],
+    ),
+    9: SceneSpec(
+        number=9,
+        title="Technology Types, Profile & Browser",
+        dialogue=(
+            "For more technical colleagues, Technology Types browses every kind of technology Egeria understands. "
+            "Selecting one shows its catalog templates, for creating new elements, "
+            "and the governance action processes it supports, which I can start from right here. "
+            "Edit Profile keeps my own details up to date. "
+            "And My Profile also runs in a web browser, with serve my profile."
+        ),
+        scene_type="terminal",
+        video_file="scene9_tech_types_profile.mp4",
+        slide_title="Technology Types, Profile & Browser",
+        callouts=["Templates and governance action processes", "Edit Profile", "serve_my_profile in a browser"],
+    ),
+    10: SceneSpec(
+        number=10,
         title="Wrap-Up & Call to Action",
         dialogue=(
-            "That is My Profile: a fast, intuitive, and governed personal cockpit that turns enterprise metadata into everyday productivity. "
-            "When Jules Keeper says 'better data for everyone', this is what it looks like in practice: "
-            "researchers and data scientists spending less time searching for data and more time discovering breakthroughs. "
-            "My Profile is fully open source as part of the egeria-python project. "
-            "Try it out in your own terminal, connect it to the Coco Pharmaceuticals demo environment, "
-            "and experience how open metadata can transform your working day. "
-            "Thanks for watching, and see you next time!"
+            "That's the latest My Profile: my roles, teams, communities, projects and colleagues, "
+            "my data shopping and my everyday curation, all in one place and all kept in Egeria. "
+            "It's open source, in the egeria-python project. "
+            "Run my profile, connect it to the Coco Pharmaceuticals demo, and try it for yourself. "
+            "Thanks for watching!"
         ),
         scene_type="camera",
         slide_title="Better Data for Everyone",
         slide_subtitle="Open Metadata & Governed Productivity with Egeria\nhttps://egeria-project.org\nhttps://github.com/odpi/egeria-python",
-        callouts=["Launch: uv run my_profile", "Web: uv run serve_my_profile"],
+        callouts=["Launch: uv run my_profile", "Browser: uv run serve_my_profile"],
     ),
 }
 
@@ -710,18 +747,11 @@ async def generate_all_audio(
     for num, audio_file in results:
         audio_map[num] = audio_file
 
-    # Generate combined walkthrough audio (terminal scenes 2-6) via fast audio concatenation
-    if all(k in audio_map for k in (2, 3, 4, 5, 6)):
-        wt_audio = processor.audio_dir / "my_profile_full_walkthrough_narration.mp3"
-        print("  [Assembling Walkthrough Audio] Scenes 2 to 6 combined ...", flush=True)
-        processor.concatenate_audio_files([audio_map[i] for i in (2, 3, 4, 5, 6)], wt_audio, gap_seconds=1.0)
-        print(f"    ✓ Generated: {wt_audio.name}", flush=True)
-
-    # Generate full episode audio (Scenes 0 to 7) via fast audio concatenation
-    if all(k in audio_map for k in range(8)):
+    # Generate full episode audio (every scene, in order) via fast audio concatenation
+    if all(k in audio_map for k in SCENES):
         full_audio = processor.audio_dir / "coco_pharma_my_profile_full_episode_audio.mp3"
-        print("  [Assembling Full Episode Audio] Scenes 0 to 7 combined ...", flush=True)
-        processor.concatenate_audio_files([audio_map[i] for i in range(8)], full_audio, gap_seconds=1.2)
+        print(f"  [Assembling Full Episode Audio] Scenes 0 to {max(SCENES)} combined ...", flush=True)
+        processor.concatenate_audio_files([audio_map[i] for i in sorted(SCENES)], full_audio, gap_seconds=1.2)
         print(f"    ✓ Generated: {full_audio.name}", flush=True)
 
     return audio_map
@@ -732,7 +762,7 @@ def build_narrated_videos(
     audio_map: Dict[int, Path],
     target_scenes: Optional[List[int]] = None,
 ) -> List[Path]:
-    """Assemble individual narrated scene videos and master walkthrough."""
+    """Assemble the individual narrated scene videos."""
     scenes_to_run = target_scenes if target_scenes is not None else list(SCENES.keys())
     narrated_clips: List[Path] = []
 
@@ -765,31 +795,26 @@ def build_narrated_videos(
             narrated_clips.append(output_clip)
             print(f"    ✓ Rendered: {output_clip.name}", flush=True)
 
-    # Process full continuous walkthrough if present
-    full_wt_video = processor.videos_dir / "my_profile_full_walkthrough.mp4"
-    full_wt_audio = processor.audio_dir / "my_profile_full_walkthrough_narration.mp3"
-    if full_wt_video.exists() and full_wt_audio.exists():
-        wt_out = processor.narrated_dir / "my_profile_full_walkthrough_narrated.mp4"
-        print("\n  [Merging Full Walkthrough Video] Scenes 2 to 6 continuous ...", flush=True)
-        processor.merge_audio_video(full_wt_video, full_wt_audio, wt_out, lead_in_seconds=0.0, lead_out_seconds=0.5)
-        print(f"    ✓ Rendered: {wt_out.name}", flush=True)
-
     return narrated_clips
 
 
 def assemble_full_episode(processor: MediaProcessor, narrated_clips: List[Path]) -> Optional[Path]:
-    """Concatenate scenes into a complete seamless 5-minute video blog."""
+    """Concatenate every narrated scene, in scene order, into the complete video blog.
+
+    Each terminal scene's recording starts on the app's main screen (the launch is hidden in the tape),
+    so the scenes join without repeated launches. Scenes rendered on an earlier run are reused, so one
+    scene can be re-recorded and the master rebuilt with --scene N --assemble.
+    """
     print("\n>>> Assembling Master Complete Video Blog...")
 
-    scene0 = processor.narrated_dir / f"scene0_{slugify(SCENES[0].title)}_narrated.mp4"
-    scene1 = processor.narrated_dir / f"scene1_{slugify(SCENES[1].title)}_narrated.mp4"
-    walkthrough = processor.narrated_dir / "my_profile_full_walkthrough_narrated.mp4"
-    scene7 = processor.narrated_dir / f"scene7_{slugify(SCENES[7].title)}_narrated.mp4"
-
-    if scene0.exists() and scene1.exists() and walkthrough.exists() and scene7.exists():
-        sequence = [scene0, scene1, walkthrough, scene7]
-        print("  Using seamless continuous terminal walkthrough (Scenes 2-6) without redundant terminal re-launches.")
-    else:
+    sequence = []
+    for num in sorted(SCENES):
+        clip = processor.narrated_dir / f"scene{num}_{slugify(SCENES[num].title)}_narrated.mp4"
+        if clip.exists():
+            sequence.append(clip)
+        else:
+            print(f"  [WARNING] Scene {num} has no narrated clip ({clip.name}); it is left out of the master.")
+    if not sequence:
         sequence = narrated_clips
 
     master_output = processor.narrated_dir / "coco_pharma_my_profile_complete_video_blog.mp4"
@@ -817,7 +842,7 @@ async def main_async() -> None:
     parser.add_argument(
         "--scene",
         default="all",
-        help="Target scene number (0-7), 'walkthrough' (2-6), or 'all' (default: all)",
+        help="Target scene number, 'terminal' (the recorded scenes only), or 'all' (default: all)",
     )
     parser.add_argument("--audio-only", action="store_true", help="Generate audio tracks without merging video")
     parser.add_argument("--merge-only", action="store_true", help="Merge existing audio without re-synthesizing")
@@ -844,8 +869,8 @@ async def main_async() -> None:
     target_scenes: Optional[List[int]] = None
     if args.scene.isdigit():
         target_scenes = [int(args.scene)]
-    elif args.scene.lower() == "walkthrough":
-        target_scenes = [2, 3, 4, 5, 6]
+    elif args.scene.lower() == "terminal":
+        target_scenes = [n for n, scene in SCENES.items() if scene.scene_type == "terminal"]
     elif args.scene.lower() == "all":
         target_scenes = list(SCENES.keys())
 
@@ -865,7 +890,7 @@ async def main_async() -> None:
         # Load existing audio
         for num in (target_scenes or SCENES.keys()):
             scene = SCENES[num]
-            f = processor.audio_dir / f"scene{num}_{scene.title.lower().replace(' ', '_').replace(':', '')}.mp3"
+            f = processor.audio_dir / f"scene{num}_{slugify(scene.title)}.mp3"   # the name synth_scene writes
             if f.exists():
                 audio_map[num] = f
 

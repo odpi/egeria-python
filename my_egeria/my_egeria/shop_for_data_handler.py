@@ -9,6 +9,7 @@
 
 import sys
 import time
+import re
 import asyncio
 from pathlib import Path
 from typing import Any
@@ -45,6 +46,9 @@ from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
 from StatusScreen import StatusScreen
 from GenericDataViewScreen import GenericDataViewScreen
 from paging_support import NOT_CONFIRMED, lookup, report_empty_cells, report_empty_words
+
+# An Egeria GUID; anything else (a qualified name, say) is refused by the GUID parameters
+GUID_PATTERN = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 
 #: Rows per request when looking for a product's data set. Never 1: on Egeria builds before odpi/egeria #9453
 #: a page of 1 can say "No elements found" though a match exists (the B5 bug), so the old page_size=1 lookup
@@ -1026,8 +1030,11 @@ class ShopForDataMixin():
 
         problems = []
         try:
-            if item_guid:
+            if item_guid and GUID_PATTERN.fullmatch(item_guid):
                 s_client.link_agreement_item(agreement_guid=subscription_guid, agreement_item_guid=item_guid)
+            elif item_guid:
+                # e.g. a data dictionary row, which lists a qualified name but no GUID
+                problems.append(f"the selected item has no GUID ({item_guid})")
             else:
                 problems.append("no item was selected")
             user_guid = getattr(self, "user_GUID", "")

@@ -99,7 +99,7 @@ class MyNetworkScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("My Network", classes="span-3", id="my_network_title")
         yield ScrollableContainer(
-            Static("The people in your network. 'v' shows the highlighted person's details; 'd' removes them."),
+            Static("The people in your network. ctrl+o shows the highlighted person's details; ctrl+d removes them."),
             DataTable(id="my_network_table", zebra_stripes=True, cursor_type="row"),
             Horizontal(
                 Button("Person Details", id="peer_details_btn", variant="primary"),

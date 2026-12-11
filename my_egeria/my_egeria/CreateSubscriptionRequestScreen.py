@@ -62,7 +62,7 @@ class CreateSubscriptionRequestScreen(ModalScreen):
             Input(placeholder="Please enter an identifier", id="sub_ID"),
             Static("By default the user defined status for this subscription will be set to DRAFT, you can override"),
             Input("User defined Status - optional", id = "sub_status"),
-            Static("When all input is completed please click the 'Create Subscription' (c) key"),
+            Static("When all input is completed press ctrl+s to create the subscription"),
             id = "subscription_input_container")
         yield Footer()
 

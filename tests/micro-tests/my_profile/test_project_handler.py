@@ -255,6 +255,18 @@ class TestProjectsMixin:
         properties = client.create_project.call_args.kwargs["body"]["properties"]
         assert properties["mission"] == "Goal 1" and "plannedResults" not in properties
 
+    def test_create_project_kind_is_a_classification(self, client):
+        # Egeria refuses StudyProject, Campaign, Task... as a typeName: they classify a Project
+        client.get_element_by_unique_name.return_value = "No elements found"
+        client.create_project.return_value = "new-proj-guid"
+        DummyApp().create_project("Study", "Desc", "", "", "StudyProject")
+        body = client.create_project.call_args.kwargs["body"]
+        assert body["properties"]["typeName"] == "Project"
+        assert body["initialClassifications"] == {"StudyProject": {"class": "StudyProjectProperties"}}
+
+        DummyApp().create_project("Plain", "Desc", "", "", "Project")
+        assert "initialClassifications" not in client.create_project.call_args.kwargs["body"]
+
     def test_create_project_without_mission_sends_none(self, client):
         client.create_project.return_value = "new-proj-guid"
         DummyApp().create_project("New Trial", "Trial Description", "", "", "Project")

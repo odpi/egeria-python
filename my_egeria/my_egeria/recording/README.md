@@ -7,7 +7,7 @@ Automated video generation, slide rendering, terminal interaction recording, neu
 ## Series Architecture
 
 The repository contains two complementary video suites:
-1. **Practitioner Walkthrough (Callie Quartile - Episode 0)**: In-depth interactive walkthrough of the `my_profile.py` textual cockpit (launch, dashboard, to-dos/curation, shop for data, subscriptions, and networks).
+1. **Practitioner Walkthrough (Callie Quartile - Episode 0)**: Recorded walkthrough of the `my_profile` app against a live Egeria: launch and reconnect, Change User, the main screen and My Team, to-dos, comments and bookmarks, Shop for Data and subscriptions, communities (join, like, rate, create), projects (open, create), My Network, feedback, Technology Types and Edit Profile.
 2. **Business Value Series (Episodes 1 through 7)**: 7 modular video blog episodes covering enterprise ROI and governance value propositions presented by authentic Coco Pharmaceuticals personas with unique regional accents and voices.
 
 ---
@@ -35,8 +35,10 @@ recording/
 ├── generate_series_videos.py     # Multi-episode video & slide generator (Episodes 1 to 7)
 ├── generate_voiceover.py         # Callie Quartile foundational walkthrough generator (Episode 0)
 ├── run_series.sh                 # Master CLI runner for the Business Value Video Series
-├── run_recordings.sh             # Terminal recording runner (VHS tapes + headless pilot)
-├── my_profile_full_walkthrough.tape  # Full 1080p VHS terminal recording script
+├── run_recordings.sh             # Episode 0 runner: record scene tapes, narrate, assemble
+├── scenes/scene2..9_*.tape       # Episode 0 VHS scene tapes, one per narrated scene
+├── seed_demo_data.py             # Seeds Callie's demo content; --reset undoes on-camera changes
+├── delayed_proxy.py              # Stand-in for "Egeria starting up" in the Launch scene
 ├── record_demo.py                # Headless Textual Pilot automated SVG/PNG frame capture
 ├── README.md                     # This documentation guide
 └── output/
@@ -49,6 +51,30 @@ recording/
     ├── videos/                   # Raw raster terminal recordings from VHS
     └── videos_narrated/          # Callie Quartile assembled video blog master
 ```
+
+---
+
+## Rebuilding Episode 0 (Callie Quartile, My Profile walkthrough)
+
+Needs the Egeria quickstart running on `https://localhost:9443` with the Coco Pharmaceuticals
+sample people (calliequartile, erinoverview, tessatube, ...). From the repository root:
+
+```bash
+# 1. Once: seed Callie's to-dos, blog, journal, collection and peers, plus the community and project
+#    posts, comments and ratings the scenes open (safe to re-run)
+EGERIA_USER=calliequartile .venv/bin/python my_egeria/my_egeria/recording/seed_demo_data.py
+
+# 2. Record the eight terminal scenes (each tape resets the previous take's changes first)
+my_egeria/my_egeria/recording/run_recordings.sh --scenes      # or --scene 6 for one
+
+# 3. Speak the narration, merge it with each scene and assemble the episode
+my_egeria/my_egeria/recording/run_recordings.sh --assemble    # --merge-only reuses existing audio
+```
+
+The master is `output/videos_narrated/coco_pharma_my_profile_complete_video_blog.mp4`. The narration
+for every scene is in `generate_voiceover.py` (`SCENES`); a tape's pauses follow its scene's
+narration, so re-time the tape after changing the words. Scene tapes write their screenshots to
+`output/captures/`, which is the quickest way to check a take.
 
 ---
 

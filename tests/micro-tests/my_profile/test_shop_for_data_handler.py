@@ -23,6 +23,9 @@ from StatusScreen import StatusScreen
 from pyegeria import PyegeriaException
 
 
+ITEM_GUID = "7a9b2e4d-8abc-4391-8e85-df94a3000001"
+
+
 class DummyShopApp(App, ShopForDataMixin):
     """Test harness implementing ShopForDataMixin."""
 
@@ -351,14 +354,14 @@ class TestShopForDataMixin:
             client = mock_pm_cls.return_value
             client.create_digital_subscription.return_value = "sub-guid-1"
             app.create_subscription_callback({
-                "guid": "item-guid-123", "displayName": "Sales Feed", "Status": "PROPOSED",
+                "guid": ITEM_GUID, "displayName": "Sales Feed", "Status": "PROPOSED",
                 "description": "Daily", "identifier": "SF1",
             })
             body = client.create_digital_subscription.call_args.args[0]
             assert body["properties"]["contentStatus"] == "PROPOSED"
             assert body["properties"]["displayName"] == "Sales Feed"
             client.link_agreement_item.assert_called_once_with(
-                agreement_guid="sub-guid-1", agreement_item_guid="item-guid-123")
+                agreement_guid="sub-guid-1", agreement_item_guid=ITEM_GUID)
             client.link_subscriber.assert_called_once_with(
                 subscriber_guid="profile-guid-1", subscription_guid="sub-guid-1")
             client.close_session.assert_called_once()
@@ -370,8 +373,21 @@ class TestShopForDataMixin:
         with patch("shop_for_data_handler.ProductManager") as mock_pm_cls:
             client = mock_pm_cls.return_value
             client.create_digital_subscription.return_value = "sub-guid-1"
-            client.link_agreement_item.side_effect = Exception("not a GUID")
+            client.link_agreement_item.side_effect = Exception("Egeria refused the link")
+            assert app._create_subscription("Feed", "", "", "DRAFT", ITEM_GUID) == "sub-guid-1"
+            assert app.notify.call_args.kwargs.get("severity") == "warning"
+
+    def test_create_subscription_does_not_send_a_qualified_name_as_a_guid(self):
+        # a data dictionary row has a qualified name but no GUID; Egeria rejects it as agreementItemGUID
+        app = DummyShopApp()
+        app.user_GUID = "profile-guid-1"
+        app.notify = MagicMock()
+        with patch("shop_for_data_handler.ProductManager") as mock_pm_cls:
+            client = mock_pm_cls.return_value
+            client.create_digital_subscription.return_value = "sub-guid-1"
             assert app._create_subscription("Feed", "", "", "DRAFT", "Some::QName") == "sub-guid-1"
+            client.link_agreement_item.assert_not_called()
+            assert "has no GUID" in app.notify.call_args.args[0]
             assert app.notify.call_args.kwargs.get("severity") == "warning"
 
     @pytest.mark.live_capable

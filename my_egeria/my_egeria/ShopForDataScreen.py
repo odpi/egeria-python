@@ -255,13 +255,9 @@ class ShopForDataScreen(Screen):
             self.business_domain_table,
             self.root_collection_table,
         ]
+        # The focused table comes first: every table reports a highlighted row as it loads, so
+        # data_table_highlighted alone is often just the last table to finish loading
         target_table = None
-        if getattr(self, "data_table_highlighted", None):
-            for t in tables:
-                if t is not None and getattr(t, "id", None) == self.data_table_highlighted:
-                    target_table = t
-                    break
-
         if target_table is None:
             focused = getattr(self, "focused", None)
             if isinstance(focused, DataTable):
@@ -272,6 +268,12 @@ class ShopForDataScreen(Screen):
                     self.row_highlighted = list(focused.rows.keys())[focused.cursor_row] if focused.cursor_row is not None and focused.cursor_row < len(focused.rows) else None
                 except Exception:
                     self.row_highlighted = None
+
+        if target_table is None and getattr(self, "data_table_highlighted", None):
+            for t in tables:
+                if t is not None and getattr(t, "id", None) == self.data_table_highlighted:
+                    target_table = t
+                    break
 
         if target_table is None:
             for t in tables:
@@ -317,13 +319,9 @@ class ShopForDataScreen(Screen):
             self.business_domain_table,
             self.root_collection_table,
         ]
+        # The focused table comes first: every table reports a highlighted row as it loads, so
+        # data_table_highlighted alone is often just the last table to finish loading
         target_table = None
-        if getattr(self, "data_table_highlighted", None):
-            for t in tables:
-                if t is not None and getattr(t, "id", None) == self.data_table_highlighted:
-                    target_table = t
-                    break
-
         if target_table is None:
             focused = getattr(self, "focused", None)
             if isinstance(focused, DataTable):
@@ -334,6 +332,12 @@ class ShopForDataScreen(Screen):
                     self.row_highlighted = list(focused.rows.keys())[focused.cursor_row] if focused.cursor_row is not None and focused.cursor_row < len(focused.rows) else None
                 except Exception:
                     self.row_highlighted = None
+
+        if target_table is None and getattr(self, "data_table_highlighted", None):
+            for t in tables:
+                if t is not None and getattr(t, "id", None) == self.data_table_highlighted:
+                    target_table = t
+                    break
 
         if target_table is None:
             for t in tables:

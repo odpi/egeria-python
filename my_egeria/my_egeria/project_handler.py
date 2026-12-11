@@ -64,8 +64,10 @@ MEMBER_DIRECT = "Direct"
 BLOG_LOG_QN = "NoteLog::{project_guid}::ProjectBlog"
 # How many of a project's most recent blog posts are listed
 LATEST_POSTS = 20
-# The relationships that link a project to its resources, and the "Linked As" text of a scoped element
-RESOURCE_RELATIONSHIPS = ["ResourceList", "ScopedBy", "ProjectDependency", "SupportedProject"]
+# The relationships that link a project to its resources, and the "Linked As" text of a scoped element.
+# Every name must be a relationship type Egeria knows: one unknown name (SupportedProject was one)
+# makes Egeria refuse the whole request, so no resources are listed at all.
+RESOURCE_RELATIONSHIPS = ["ResourceList", "ScopedBy", "ProjectDependency"]
 IN_SCOPE = "In scope"
 LIKE_EMOJI = "👍"
 
@@ -347,7 +349,6 @@ class ProjectsMixin:
             links.append((link, f"Resource: {use}" if use else "Resource"))
         links += [(link, IN_SCOPE) for link in project.get("relevantToScopes") or []]
         links += [(link, "Dependency") for link in project.get("projectDependencies") or []]
-        links += [(link, "Supported Project") for link in project.get("supportedProjects") or []]
 
         resources: dict[str, dict] = {}
         for link, linked_as in links:
@@ -526,12 +527,17 @@ class ProjectsMixin:
            returns the GUID, because the project exists."""
         if project_type not in PROJECT_TYPES:
             project_type = PROJECT_TYPES[0]
+        # Only Project is an entity type; Campaign, Task, StudyProject and the rest are ProjectKind
+        # classifications on it, so Egeria refuses them as a typeName
         properties = {
             "class": "ProjectProperties",
-            "typeName": project_type,
+            "typeName": "Project",
             "displayName": name,
             "description": description,
         }
+        body = {"class": "NewElementRequestBody", "isOwnAnchor": True, "properties": properties}
+        if project_type != "Project":
+            body["initialClassifications"] = {project_type: {"class": f"{project_type}Properties"}}
         if mission:
             properties["mission"] = mission
         client = None
@@ -548,8 +554,7 @@ class ProjectsMixin:
                 self.notify(unique_refusal(f"a project called {name}", existing), timeout=10, severity="warning")
                 return None
             properties["qualifiedName"] = qualified_name
-            project_guid = client.create_project(body={"class": "NewElementRequestBody", "isOwnAnchor": True,
-                                                       "properties": properties})
+            project_guid = client.create_project(body=body)
             if not assignment_type:
                 self.notify(f"Project {name} created", timeout=10, severity="information")
                 return project_guid
