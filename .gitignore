@@ -197,3 +197,11 @@ my_egeria/my_egeria/recording/output/
 # Generated output, not sources: they were committed by accident, and their old names (with colons) broke a
 # Windows checkout.
 /sample-data/egeria-inbox/**/dr-egeria-help-*.md
+
+# Generated Dr.Egeria output and audit reports: rebuildable, never committed
+**/dr-egeria-outbox/
+/sample-data/question-spec-install/dr-egeria-outbox/
+/sample-data/processed-*
+/reports/
+/dr_egeria_audit_report.md
+/omvs_audit_report.md

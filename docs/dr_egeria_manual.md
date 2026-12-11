@@ -226,7 +226,7 @@ Several "advanced" attributes available on every Create/Update command are baked
 
   Valid values follow Egeria's `0422 Governed Data Classifications` model, e.g. Confidentiality: `UNCLASSIFIED`, `INTERNAL`, `CONFIDENTIAL`, `SENSITIVE`, `RESTRICTED`, `OTHER`. Use `gen_dr_help`/`dr_egeria_help` to see the valid values for each classification attribute on a specific command.
 
-  **`Retention Classification` does not currently work** on either verb, due to an Egeria server-side issue unrelated to Dr.Egeria (see `BACKLOG.md`) — it fails cleanly as a per-item error rather than silently doing nothing.
+  **`Retention Classification` does not currently work** on either verb, due to an Egeria server-side issue unrelated to Dr.Egeria — it fails cleanly as a per-item error rather than silently doing nothing.
 
 - **`Anchor ID` / `Anchor Scope ID` / `Anchor Scope Name`** — **Create-time only, by design.** `Anchor Scope Name` names the scope element instead of giving its GUID; from pyegeria 6.3.9 a Create sends it in `anchorScopeGUIDs` with `Anchor Scope ID` (the same scope in both is sent once). Before 6.3.9 it was resolved and then dropped. Anchoring in Egeria is create-time-only plumbing; there is no supported way to change an element's anchor after creation. Setting these on an `Update` command has no effect.
 

@@ -113,5 +113,5 @@ def main():
 if __name__ == "__main__":
     # EGERIA_USER = os.environ.get("EGERIA_USER", "erinoverview")
     # EGERIA_USER_PASSWORD = os.environ.get("EGERIA_USER_PASSWORD", "secret")
-    # PYEGERIA_ROOT_PATH = os.environ.get("PYEGERIA_ROOT_PATH", "/Users/dwolfson/localGit/egeria-v5-3/egeria-python")
+    # PYEGERIA_ROOT_PATH = os.environ.get("PYEGERIA_ROOT_PATH", "~/localGit/egeria-python")
     main()

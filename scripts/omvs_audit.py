@@ -1406,6 +1406,7 @@ def audit(service_filter: str | None, report_path: str, quiet: bool,
         ]
     header.append("")
 
+    os.makedirs(os.path.dirname(os.path.abspath(report_path)), exist_ok=True)
     with open(report_path, "w", encoding="utf-8") as f:
         f.write("\n".join(header + lines) + "\n")
 
@@ -1428,7 +1429,7 @@ def audit(service_filter: str | None, report_path: str, quiet: bool,
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--report", default="omvs_audit_report.md", help="output path")
+    ap.add_argument("--report", default="reports/omvs_audit_report.md", help="output path (reports/ is gitignored)")
     ap.add_argument("--service", help="audit a single service, e.g. location-arena")
     ap.add_argument("--quiet", action="store_true", help="omit OK rows from the report")
     ap.add_argument(

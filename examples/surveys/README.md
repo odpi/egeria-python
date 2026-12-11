@@ -11,9 +11,9 @@ The `json_inspector.py` module provides a way to:
 
 ## Files
 
-- [json_inspector.py](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/examples/surveys/json_inspector.py): The core implementation of the file identification and parsing logic.
-- [survey_crawler.py](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/examples/surveys/survey_crawler.py): A CLI script to recursively scan directories and report JSON file types.
-- [test_json_inspector.py](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/examples/surveys/test_json_inspector.py): Unit tests for the inspector.
+- [json_inspector.py](json_inspector.py): The core implementation of the file identification and parsing logic.
+- [survey_crawler.py](survey_crawler.py): A CLI script to recursively scan directories and report JSON file types.
+- [test_json_inspector.py](test_json_inspector.py): Unit tests for the inspector.
 
 ## Supported File Types
 

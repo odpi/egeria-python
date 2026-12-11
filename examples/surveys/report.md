@@ -1,6 +1,6 @@
 # Egeria Survey Scan Report
 Generated on: 2026-02-22 19:37:30
-Root Path: `/Users/dwolfson/localGit/dw`
+Root Path: `/path/to/data`
 
 ## Summary
 - **Total Files Scanned:** 176691

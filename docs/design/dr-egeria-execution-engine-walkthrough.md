@@ -6,7 +6,7 @@ We have successfully implemented the core execution engine for Dr.Egeria v2, ado
 
 ### 1. `AsyncBaseCommandProcessor`
 
-- **Location**: [processors.py](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/md_processing/v2/processors.py)
+- **Location**: [processors.py](../../md_processing/v2/processors.py)
 - **Features**:
   - **Standardized Async Flow**: Orchestrates `Parse -> Validate -> Execute` using `asyncio`.
   - **Relationship Sync**: Generic `async sync_members` method handles one-to-many relationship cleanup with set logic.
@@ -14,14 +14,14 @@ We have successfully implemented the core execution engine for Dr.Egeria v2, ado
 
 ### 2. `v2Dispatcher`
 
-- **Location**: [dispatcher.py](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/md_processing/v2/dispatcher.py)
+- **Location**: [dispatcher.py](../../md_processing/v2/dispatcher.py)
 - **Features**:
   - Routes extracted commands to class-based processors.
   - Decouples command identification from execution logic.
 
 ### 3. v2 as the Only Engine
 
-- **Location**: [dr_egeria.py](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/md_processing/dr_egeria.py)
+- **Location**: [dr_egeria.py](../../md_processing/dr_egeria.py)
 - **Features**:
   - All processing uses the v2 async pipeline exclusively.
   - The legacy v1 engine (`md_processing/v1_legacy/`) has been removed.
@@ -67,7 +67,7 @@ PYTHONPATH=. EGERIA_ROOT_PATH=sample-data python commands/cat/dr_egeria.py Simpl
 
 ### 3. Comprehensive Documentation
 
-- Created [README.md](file:///Users/dwolfson/antigravity-pyegeria/egeria-python/md_processing/v2/README.md) for the v2 architecture.
+- Created [README.md](../../md_processing/v2/README.md) for the v2 architecture.
 - Documents the Extractor, Parser, Dispatcher, and Processor design.
 - Provides a clear extension guide for adding new command families.
 

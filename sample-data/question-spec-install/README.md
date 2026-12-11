@@ -15,7 +15,7 @@ Process with:
 dr_egeria <file> --process
 ```
 
-`dr-egeria-outbox/` holds the output from a prior processing run.
+Processing output is written to a `dr-egeria-outbox/` folder, which is generated and gitignored.
 
 This is demo/bootstrap data for setting up a server with realistic sample
 content, not a test fixture set — see `tests/dr-egeria-command-tests/`

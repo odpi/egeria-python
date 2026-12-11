@@ -66,7 +66,7 @@ class TestAutomatedCuration:
             )
             token = a_client.create_egeria_bearer_token()
             # body = {"templateGUID": "379e6c05-9cfa-4d31-a837-0ed4eee6482a", "isOwnAnchor": "true",
-            #     "placeholderPropertyValues": {"pathName": "/Users/dwolfson/localGit/datahub",
+            #     "placeholderPropertyValues": {"pathName": "/path/to/datahub",
             #         "deployedImplementationType": "File Folder", "folderName": "Sample Data"}}
             # body for a omag server
             body = {

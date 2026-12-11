@@ -28,8 +28,7 @@ def test_placement_defaults():
     assert p.span == "1"
     assert p.emphasis == "kpi"
     assert p.content is None
-    # BACKLOG.md NEXT-19/NEXT-21 (egeria-workspaces-fs) -- empty perspectives
-    # means "relevant to every perspective" (fail-open), not "relevant to none".
+    # Empty perspectives mean "relevant to every perspective" (fail-open), not "relevant to none".
     assert p.perspectives == []
     assert p.detail_spec is None
 

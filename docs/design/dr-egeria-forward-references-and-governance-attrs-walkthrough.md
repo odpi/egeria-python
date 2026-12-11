@@ -1,6 +1,6 @@
 # Walkthrough — Forward References, Parent Relationships, and Governance Classifications on Update
 
-Three related gaps closed in the same pass, all following the same shape: an attribute was resolved/parsed correctly but the effect was never actually applied. See `BACKLOG.md` for the full investigation history (including two pyegeria bugs found only by live-verifying these fixes, and one apparent Egeria server-side gap that remains open for `Retention Classification`).
+Three related gaps closed in the same pass, all following the same shape: an attribute was resolved/parsed correctly but the effect was never actually applied. The investigation turned up two pyegeria bugs found only by live-verifying these fixes, and one apparent Egeria server-side gap that remains open for `Retention Classification`.
 
 ## 1. Forward references now resolve
 
@@ -72,7 +72,7 @@ Executed Update Project (GUID: 8a8a9e1d-...) | Related: Parent Relationship (GUI
 
 Direct fetch confirmed the relationship. Re-running the identical command a second time produced **no** `Related:` line at all (idempotent no-op — the sync method found the relationship already correct and returned early). Changing `Parent ID` to a different project correctly removed the old relationship and created the new one (re-parenting), confirmed via direct fetch both times.
 
-Fixing this surfaced three pyegeria bugs along the way (all fixed, see `BACKLOG.md` for detail): a validator using the wrong `TypeAdapter`, `NewRelatedElementsRequestBody`'s field names not matching the real Java DTO, and `_async_get_all_related_elements()` returning a differently-shaped dict rather than the list the original code assumed.
+Fixing this surfaced three pyegeria bugs along the way (all fixed): a validator using the wrong `TypeAdapter`, `NewRelatedElementsRequestBody`'s field names not matching the real Java DTO, and `_async_get_all_related_elements()` returning a differently-shaped dict rather than the list the original code assumed.
 
 ### `Anchor ID` / `Anchor Scope ID` — investigated, confirmed NOT the same kind of fix
 
@@ -84,7 +84,7 @@ Anchoring is a **classification**, not a relationship. The obvious equivalent (`
 >>> target STILL EXISTS after owner cascade-delete: True
 ```
 
-Traced into `OpenMetadataAPIAnchorHandler.java`: anchor maintenance is wired into specific entity-*creation* flows, not any generic post-creation path. Reads as intentional (anchoring governs lifecycle/security scope — reasonable to keep immutable). No code change; documented in `BACKLOG.md` as a confirmed constraint.
+Traced into `OpenMetadataAPIAnchorHandler.java`: anchor maintenance is wired into specific entity-*creation* flows, not any generic post-creation path. Reads as intentional (anchoring governs lifecycle/security scope — reasonable to keep immutable). No code change; this is a confirmed constraint.
 
 ## 3. Governance classifications were completely unwired (Confidentiality/Confidence/Criticality/Impact fixed; Retention blocked separately)
 

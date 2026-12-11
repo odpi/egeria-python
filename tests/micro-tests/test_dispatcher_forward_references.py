@@ -1,9 +1,7 @@
 """
 Tests for the two-pass batch mechanism in V2Dispatcher/AsyncBaseCommandProcessor
 that lets a command reference (by display name) an element defined LATER in
-the same Dr.Egeria file (a forward reference) - see BACKLOG.md, "Forward
-references to elements later in the same Dr.Egeria file don't actually
-resolve".
+the same Dr.Egeria file (a forward reference).
 
 These use a minimal fake processor registered directly with a fresh
 V2Dispatcher (not the real ProjectProcessor) so the test is scoped to the

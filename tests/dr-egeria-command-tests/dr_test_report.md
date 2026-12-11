@@ -618,7 +618,7 @@ ___
 > asset (DataSet -> Asset -> Referenceable) carrying a Report Spec reference
 > plus optional default execution parameters, so a Dashboard Sheet placement
 > can reference a concrete, parameterized instance instead of a bare Report
-> Spec (see egeria-workspaces-fs BACKLOG.md NEXT-14).
+> Spec.
 >
 > Unlike View Report: Create Report DOES create/update an element (has a
 > GUID, a Qualified Name, and upserts -- rerunning with the same Display

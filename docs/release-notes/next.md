@@ -161,8 +161,9 @@ notes.
   type has them (34 specs gained columns). The Unity Catalog specs now target real types (Namespace, SoftwareServer,
   DeployedDatabaseSchema, ...).
 - **The Subscription Type spec and Dr.Egeria command are removed** (PY-49): Egeria has no such type. The hand-written
-  specs were checked against the 6.4 type tables; the columns that could not be checked are in
-  `docs/audits/PY-49-q7-unverified-columns.md`.
+  specs were checked against the 6.4 type tables. The 30 columns that no type defines (values that come straight from a
+  runtime, registry or type-definition response, such as registered-service and severity-definition fields) could not be
+  checked that way, and were left as written.
 - **The registered-service "URL Marker" column fills** (PY-49): it read the wrong key and was always empty.
 
 

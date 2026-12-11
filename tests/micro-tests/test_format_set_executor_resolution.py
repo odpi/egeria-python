@@ -217,7 +217,7 @@ async def test_async_run_report_coerces_inherited_list_filters_from_strings(monk
     assert kwargs["governance_zone_filter"] == ["PersonalZone", "BusinessZone"]
 
 
-# ── run_analytic_action (BACKLOG.md NEXT-18 -- fetch+analytic action shape) ──
+# ── run_analytic_action (the fetch+analytic action shape) ──
 # Fake fetch/analytic functions are monkeypatched onto the real, importable
 # overview_metrics module (same pattern test_overview_metrics.py's
 # test_metric_trend_snapshot_failure_yields_none_not_raise already uses for

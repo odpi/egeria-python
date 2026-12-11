@@ -12,7 +12,7 @@ from json_inspector import identify_file
 
 def test_identify_mcp_server_config():
     """Test identifying the MCP server configuration file provided by the user."""
-    filepath = "/Users/dwolfson/antigravity-pyegeria/egeria-python/docs/pyegeria-mcp.json"
+    filepath = os.path.join(os.path.dirname(__file__), "..", "..", "docs", "pyegeria-mcp.json")
     
     if not os.path.exists(filepath):
         pytest.skip(f"File {filepath} not found")
