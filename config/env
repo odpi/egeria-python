@@ -1,8 +1,9 @@
 #
 # This file contains default Environment variable settings
 
-PYEGERIA_CONFIG_DIRECTORY="~/localGit/egeria-python/config"
-PYEGERIA_ROOT_PATH="~/localGit/egeria-python/sample-data"
+# Paths are relative to the directory you run from (the repo root); the loader does not expand "~".
+PYEGERIA_CONFIG_DIRECTORY="config"
+PYEGERIA_ROOT_PATH="sample-data"
 PYEGERIA_CONFIG_FILE="config.json"
 EGERIA_INBOX="egeria-inbox"
 EGERIA_OUTBOX="egeria-outbox"
