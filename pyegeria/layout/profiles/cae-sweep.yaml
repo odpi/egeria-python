@@ -47,6 +47,7 @@ profile_id: cae-sweep
 version: 0.2.0
 status: proposed
 applies_to: any
+description: "A CAE design-of-experiments campaign: a campaign root, an optional baseline, one folder per design point, and OpenFOAM or CalculiX run files."
 extends: [generic-relevance]
 roles: [component, source, config, docs, generated, runtime-output]
 relevance:

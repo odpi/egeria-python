@@ -51,6 +51,16 @@ To run tests:
 To run against a live Egeria instance:
 `pytest --live-egeria` (Requires environment variables for credentials).
 
+### Layout profiles
+
+A pull request that adds or changes a shipped layout profile (`pyegeria/layout/profiles/*.yaml`) also updates its row
+in `pyegeria/layout/coverage.yaml` (what covers it, its scenario level, what is underway; write "none" rather than
+leaving a field blank) and regenerates `docs/layout-standards-and-formats.md`:
+
+`python -m pyegeria.layout.standards_page`
+
+`tests/micro-tests/layout/test_standards_page.py` fails when the page is stale or a shipped profile has no row.
+
 ## Pull Request Process
 
 ### Developer Certificate of Origin (DCO)

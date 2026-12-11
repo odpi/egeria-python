@@ -11,6 +11,7 @@ profile_id: workspace-repo
 version: 0.1.0
 status: proposed
 applies_to: workspace-of-repos
+description: "A repository whose parts are deployments, notebooks, templates and documents rather than packages."
 extends: [code-repo-conventions, docs-site]
 roles: [component]
 relevance:

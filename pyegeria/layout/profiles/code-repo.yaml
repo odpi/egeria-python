@@ -14,6 +14,7 @@ profile_id: code-repo
 version: 0.5.0
 status: proposed
 applies_to: code-repo
+description: "A code repository's components, found from the manifests that declare them (package.json, pyproject.toml, pom.xml, Gradle, Cargo, Go, sbt and others)."
 extends: [generic-relevance]
 roles: [component, other, tooling]
 relevance:

@@ -19,6 +19,7 @@ profile_id: generic-relevance
 version: 0.5.0
 status: proposed
 applies_to: any
+description: "The base profile: what is not worth showing (build output, installed packages, VCS internals, runtime output, backups, copies). Every other shipped profile extends it or is composed with it."
 roles: [component, source, test, docs, config, generated, vendored, scratch, archive, audit,
         runtime-output, vcs-internal, worktree-copy, backup, secret, example, ci, tooling]
 relevance:

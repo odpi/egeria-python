@@ -43,7 +43,8 @@ COMPONENT_SCOPES = ("within", "root")                  # file rules only: under 
 FILE_ONLY_KEYS = ("extension",)                        # meaningful only for a file name
 ASSIGN_KEYS = ("role", "relevance", "kind")
 TOP_KEYS = ("profile_id", "version", "status", "applies_to", "extends", "roles", "relevance", "rules", "file_roles", "manifest_reading", "structural_rules", "path_grammar", "name_grammar",
-            "required", "allowed_only", "content_checks", "states", "lists", "disable", "settings", "schema_version")   # required, allowed_only, content_checks, states: conformance (grammar.py, Phase 2 notebook 05; states: 04a)
+            "required", "allowed_only", "content_checks", "states", "lists", "disable", "settings", "schema_version",
+            "description")   # required, allowed_only, content_checks, states: conformance (grammar.py, Phase 2 notebook 05; states: 04a)
 LIST_NAME = re.compile(r"^[a-z0-9][a-z0-9-]*$")                     # J0: a named list (`lists:`), referred to as `$name` (a whole value or list element) or `{$name}` in a regex
 LIST_REF = re.compile(r"^\$([a-z0-9][a-z0-9-]*)$")
 LIST_INTERP = re.compile(r"\{\$([a-z0-9][a-z0-9-]*)\}")
@@ -245,6 +246,7 @@ class Profile:
     settings_set: tuple = ()                     # J3: names a profile of the chain SET (with `settings: {name: value}`), in order
     all_rules: tuple = ()                        # J3: every rule, active or not (a `when:` that does not hold), for profiles that extend this one
     all_file_roles: tuple = ()
+    description: str = ""                        # one line: what the profile is for (the standards-and-formats page); not inherited
     shipped: bool | None = None                  # J3b: loaded from the package's own profiles/ folder (True), from anywhere else (False); None: a composition made in code
     chain_shipped: tuple = ()                    # J3b: ((profile_id, shipped), ...) for this profile and every profile it extends, in composed_of order
     has_overlay: bool = False                    # J3b: an overlay is somewhere in the chain
@@ -866,6 +868,9 @@ def parse_profile(doc: Any, source: str = "<profile>", profiles_dir: Path | None
         raise ProfileError(f"{source}: status {doc['status']!r} is not one of {list(STATUSES)}")
     if doc["applies_to"] not in APPLIES_TO:
         raise ProfileError(f"{source}: applies_to {doc['applies_to']!r} is not one of {list(APPLIES_TO)}")
+    description = doc.get("description", "")
+    if not isinstance(description, str):
+        raise ProfileError(f"{source}: description must be a string (one line, for the standards-and-formats page)")
     roles = doc["roles"]
     if not isinstance(roles, list) or not roles:
         raise ProfileError(f"{source}: roles must be a non-empty list")
@@ -1137,7 +1142,7 @@ def parse_profile(doc: Any, source: str = "<profile>", profiles_dir: Path | None
             raise ProfileError(f"{source}: an overlay may only tighten the reading caps (D-J4)")
     chain = [(pid, shipped)] + [x for b in bases for x in b.chain_shipped]
     chain = list(dict.fromkeys(chain))
-    return Profile(profile_id=pid, version=version, status=doc["status"], applies_to=doc["applies_to"], roles=tuple(all_roles),
+    return Profile(profile_id=pid, version=version, status=doc["status"], applies_to=doc["applies_to"], description=description.strip(), roles=tuple(all_roles),
                    relevance=merged_rel, rules=rules, file_roles=tuple(fr_out), manifest_reading=mreading, extends=tuple(extends), path_grammar=gram["path_grammar"], name_grammar=gram["name_grammar"],
                    required=gram["required"], allowed_only=gram["allowed_only"], content_checks=gram["content_checks"], states=gram["states"],
                    composed_of=tuple(composed), structural=tuple(structural), lists=lists,

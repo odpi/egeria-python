@@ -10,6 +10,7 @@ profile_id: workspace-runtime-data
 version: 0.1.0
 status: proposed
 applies_to: workspace-of-repos
+description: "In a workspace of repositories, everything under a runtime-volumes folder: data the running services wrote, hidden."
 roles: [runtime-output]
 relevance:
   primary: []

@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# What code cannot know about the shipped layout profiles, for docs/layout-standards-and-formats.md
+# (python -m pyegeria.layout.standards_page writes it). A profile PR updates its row here.
+#
+# Every shipped profile has a row (a test checks it). Say "none" rather than leaving a field out: an empty
+# cell would read as "nothing to say" when it means "not covered yet".
+#   covered_by: PUBLIC notebooks or scenarios only. Private test corpora are named only as
+#               "checked against a private ground-truth corpus", with their level.
+#   level:      the scenario level, 0-5 (0 not started; 1 data with ground truth; 2 a notebook walks it and
+#               runs clean; 3 discovered and checked in Resource Explorer; 4 registered and governed in Egeria;
+#               5 polished), or "none" when no scenario exercises the profile.
+#   underway:   plans, worded without dates, or "none".
+as_of: "2026-12-10"
+
+# Egeria's own compound asset rules (CompoundAssetRule), as they stand at this Egeria build. They are Egeria's
+# facts, not pyegeria's: re-read them from Egeria's source when the build changes
+# (open-metadata-framework .../refdata/CompoundAssetRule.java).
+egeria_build: b8c8bc6396
+compound_asset_rules:
+  - {rule: openfoam-case, kind: directory signature, marker: "constant/ and system/ directories and a time directory such as 0/", profiles: [cae-sweep]}
+  - {rule: zarr-v3-store, kind: marker file, marker: "zarr.json", profiles: [sim-output-containers]}
+  - {rule: zarr-v2-store, kind: marker file, marker: ".zgroup, .zarray or .zmetadata", profiles: [sim-output-containers]}
+  - {rule: zarr-directory, kind: name suffix, marker: "a directory named *.zarr", profiles: [sim-output-containers]}
+  - {rule: delta-lake-table, kind: directory signature, marker: "a _delta_log/ directory", profiles: [lakehouse-partitions]}
+  - {rule: ro-crate, kind: manifest, marker: "ro-crate-metadata.json", profiles: [cae-sweep]}
+  - {rule: frictionless-data-package, kind: manifest, marker: "datapackage.json", profiles: []}
+  - {rule: xdmf-hdf5-pair, kind: sibling pairing, marker: "an .xdmf file with a same-stem .h5 or .hdf5 file", profiles: [sim-output-containers]}
+
+profiles:
+  generic-relevance:
+    covered_by: ["Coco workbook 7 (layout semantics), notebooks 06 regenerate-or-keep and 07 copies-and-versions (overlays that extend it)"]
+    level: 2
+    underway: "none"
+  code-repo:
+    covered_by: ["none: used by Resource Explorer on code repositories, with no scenario"]
+    level: none
+    underway: "none"
+  code-repo-conventions:
+    covered_by: ["none: used by Resource Explorer on code repositories, with no scenario"]
+    level: none
+    underway: "none"
+  docs-site:
+    covered_by: ["none: used by Resource Explorer on documentation sites, with no scenario"]
+    level: none
+    underway: "none"
+  workspace-repo:
+    covered_by: ["none: used by Resource Explorer on workspace repositories, with no scenario"]
+    level: none
+    underway: "none"
+  workspace-runtime-data:
+    covered_by: ["none: used by Resource Explorer on Egeria workspaces, with no scenario"]
+    level: none
+    underway: "none"
+  worktree-copies:
+    covered_by: ["none: used by Resource Explorer on Egeria workspaces, with no scenario"]
+    level: none
+    underway: "none"
+  egeria-workspace:
+    covered_by: ["none: used by Resource Explorer on Egeria workspaces, with no scenario"]
+    level: none
+    underway: "none"
+  bids-dataset:
+    covered_by: ["Coco workbook 7 (layout semantics), notebook 05 conformance-and-drift"]
+    level: 2
+    underway: "Level 3 once layouts are discovered and checked in Resource Explorer. BIDS name grammar and content checks need Egeria support before Egeria can validate them (gap 5)."
+  fea-sweep:
+    covered_by: ["Coco workbook 7 (layout semantics), notebook 04a simulation-case-layout"]
+    level: 2
+    underway: "Level 3 once layouts are discovered and checked in Resource Explorer."
+  cae-sweep:
+    covered_by: ["checked against a private ground-truth corpus"]
+    level: 2
+    underway: "Publishing the layout to Egeria and comparing Egeria's survey with the recognizer, toward level 4."
+  lakehouse-partitions:
+    covered_by: ["none yet"]
+    level: none
+    underway: "A notebook that walks lakehouse partitions."
+  sim-output-containers:
+    covered_by: ["none yet"]
+    level: none
+    underway: "A notebook cell for simulation output containers."
