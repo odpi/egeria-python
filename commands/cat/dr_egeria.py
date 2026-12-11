@@ -76,6 +76,15 @@ def process_markdown_file(input_file: str, output_folder: str, directive: str,
       1. --process flag  → process
       2. --validate flag → validate
       3. --directive     → value provided (default: validate)
+
+    \b
+    Exit status:
+      0  every command succeeded (an element already up to date counts)
+      1  the file ran, and one or more commands failed or never ran
+      2  the input file or folder wasn't found or couldn't be read, or a usage error
+      3  the file holds no Dr.Egeria command
+      4  the run couldn't complete (sign-in or connection failure, or the batch failed)
+    For a folder, the highest status of its files. Validate mode uses the same codes.
     """
     # Resolve directive: explicit shortcut flags take priority
     if do_process:
@@ -87,6 +96,8 @@ def process_markdown_file(input_file: str, output_folder: str, directive: str,
     usage_level = "Advanced" if advanced else "Basic"
     if local_only:
         os.environ["PYEGERIA_DASHBOARD_SHEETS_LOCAL_ONLY"] = "1"
+    from md_processing.dr_egeria import EXIT_OK, EXIT_RUN_FAILED
+    status = EXIT_OK
     try:
         # Instantiate the client
         from pyegeria import EgeriaTech
@@ -94,7 +105,7 @@ def process_markdown_file(input_file: str, output_folder: str, directive: str,
         client = EgeriaTech(server, url, userid, user_pass)
         client.create_egeria_bearer_token()
 
-        asyncio.run(process_md_file_v2(
+        status = asyncio.run(process_md_file_v2(
             input_file=input_file,
             output_folder=output_folder,
             directive=directive,
@@ -110,9 +121,13 @@ def process_markdown_file(input_file: str, output_folder: str, directive: str,
         console.print_exception()
         print_basic_exception(e)
         logger.error(f"Error processing markdown file {input_file}: {e}")
+        status = EXIT_RUN_FAILED
     except Exception as e:
         console.print_exception()
         logger.error(f"Unexpected error processing markdown file {input_file}: {e}")
+        status = EXIT_RUN_FAILED
+    # The exit status says whether the commands succeeded (see EXIT_* in md_processing/dr_egeria.py).
+    sys.exit(status if isinstance(status, int) else EXIT_OK)
 
 
 def _running_in_pycharm_debugger() -> bool:
