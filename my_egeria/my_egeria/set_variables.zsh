@@ -8,7 +8,7 @@
 #
 
 
-#export PYTHONPATH=/Users/dwolfson/localGit/egeria-v5-3/egeria_tui/src:$PYTHONPATH
+#export PYTHONPATH=~/localGit/egeria_tui/src:$PYTHONPATH
 
 export PYTHONPATH=/User/petercoldicott/PycharmProjects/egeria/my_egeria:$PYTHONPATH
 export EGERIA_DEBUG_METHODS=true

@@ -616,7 +616,7 @@ class TestGlossaryManager:
             )
             start_time = time.perf_counter()
             glossary_guid = "70ae4d54-05bb-4411-96e6-697d0640a10e"
-            file_name = f"/Users/dwolfson/localGit/test_export-{glossary_guid}.csv"
+            file_name = f"/tmp/test_export-{glossary_guid}.csv"
             response = g_client.export_glossary_to_csv(glossary_guid, file_name)
             duration = time.perf_counter() - start_time
             print(f"\n\tDuration was {duration} seconds")
@@ -802,7 +802,7 @@ class TestGlossaryManager:
             )
             token = g_client.create_egeria_bearer_token(self.good_user_3, "secret")
             glossary = "Egeria-Markdown"
-            file_path = "/Users/dwolfson/localGit/egeria-v5-1/egeria-workspaces/exchange/loading-bay/glossary"
+            file_path = "/path/to/exchange/loading-bay/glossary"
             file_name = "Test1.om-terms"
             response = g_client.load_terms_from_csv_file(glossary, file_name, file_path)
             print(f"type is {type(response)}")

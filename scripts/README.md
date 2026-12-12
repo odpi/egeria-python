@@ -10,7 +10,7 @@ package or the pytest suite.
   `pyegeria/omvs/*.py` against its reference `pyegeria/http-clients/*.http`
   file (URL, HTTP verb, request-body class) and reports MISSING/VERB
   MISMATCH/PATH MISMATCH/BODY MISMATCH/ELSEWHERE/LINT findings (see
-  `omvs_audit_report.md` at the repo root for the latest run's output).
+  `reports/omvs_audit_report.md`, written by the run and gitignored).
   When an Egeria Java checkout is present (`--java-dir`, `$EGERIA_JAVA_DIR`,
   default `~/localGit/egeria-v6/egeria`) it also checks against the Spring
   `@RequestBody` types: JAVA-BODY REJECTED / CLASS-IGNORED, UNKNOWN-CLASS,

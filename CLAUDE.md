@@ -4,6 +4,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **See also:** `AGENTS.md` (deep architecture map + high-signal rules) and `INSTRUCTIONS.md` (contributor scope per sub-project).
 
+Machine-specific notes, if present: @~/.claude/egeria-machines.md
+
 ---
 
 ## Development setup
@@ -167,7 +169,7 @@ misspelled field is silently ignored by the server). A local checkout is at
 # Point the script at a checkout that has it:
 export PYEGERIA_HTTP_DIR="/path/to/egeria-python/pyegeria/http-clients"
 
-python scripts/omvs_audit.py --quiet              # full audit -> omvs_audit_report.md
+python scripts/omvs_audit.py --quiet              # full audit -> reports/omvs_audit_report.md (gitignored)
 python scripts/omvs_audit.py --service location-arena   # one service
 ```
 

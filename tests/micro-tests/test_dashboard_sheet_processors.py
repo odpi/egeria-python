@@ -5,8 +5,7 @@ Unit tests for md_processing.v2.dashboard_sheet's attribute-parsing helpers.
 
 No live server, no AsyncBaseCommandProcessor scaffolding -- targets the pure
 parsing logic Step 3 of the dr-egeria-command-sync skill requires verifying
-whenever a compact-spec attribute changes (BACKLOG.md NEXT-19/NEXT-21,
-egeria-workspaces-fs): that "Placement Perspectives"/"Placement Detail Spec"
+whenever a compact-spec attribute changes: that "Placement Perspectives"/"Placement Detail Spec"
 are actually read by the processors that execute Link Report to Dashboard
 Sheet / Add Text on Dashboard Sheet, not just declared in the spec.
 """

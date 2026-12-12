@@ -208,6 +208,7 @@ def write_report(result: AuditResult, path: str):
             lines.append(f"- **{f.file}** / `{f.command}` — {f.detail}")
         lines.append("")
 
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as out:
         out.write("\n".join(lines))
 
@@ -220,7 +221,7 @@ def main():
     parser.add_argument("--view-server", default=os.environ.get("PYEGERIA_VIEW_SERVER", "qs-view-server"))
     parser.add_argument("--user-id", default=os.environ.get("PYEGERIA_USER_ID", "erinoverview"))
     parser.add_argument("--user-pwd", default=os.environ.get("PYEGERIA_USER_PWD", "secret"))
-    parser.add_argument("--report", default="dr_egeria_audit_report.md")
+    parser.add_argument("--report", default="reports/dr_egeria_audit_report.md")
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 

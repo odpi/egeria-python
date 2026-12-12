@@ -160,7 +160,7 @@ def test_counts_by_type_composes_count_elements():
     ]
 
 
-# ── sum_counts / sum_type_counts (BACKLOG.md NEXT-18) ────────────────────────
+# ── sum_counts / sum_type_counts ─────────────────────────────────────────────
 
 def test_sum_counts_totals_a_counts_by_type_result():
     by_type = [

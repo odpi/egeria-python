@@ -5,7 +5,7 @@
 > Dashboard Sheet — none of these had regression coverage before this file
 > (dr_test_report.md covers View Report/Create Report only). Primary focus:
 > the two attributes added to Link Report to Dashboard Sheet / Add Text on
-> Dashboard Sheet (BACKLOG.md NEXT-19/NEXT-21, egeria-workspaces-fs):
+> Dashboard Sheet:
 >   - Placement Perspectives — comma-separated viewer-role tags (governance,
 >     steward, owner, consumer, engineer, builder, privacy, community)
 >   - Placement Detail Spec — a drill-down target Report Spec name
