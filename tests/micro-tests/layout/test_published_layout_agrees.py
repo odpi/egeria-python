@@ -180,7 +180,7 @@ def run_with(**changes):
 def test_unjudged_names_are_one_entry_for_files_and_one_for_folders(tmp_path):
     t = agree(tmp_path, small(allowed_only=run_with(not_checked=["case", "try-*"])), "run-1/case/x", "run-2/case", "run-2/deck.inp", "run-1/try-1/y")
     assert t.template.splitlines()[2:] == ["run-{n:[0-9]+}/{ignored:case|try\\-[^/]*}/ [optional] [multiple]",
-                                           "run-{n:[0-9]+}/{ignored:case|try\\-[^/]*} [optional] [multiple]"]
+                                           "run-{n:[0-9]+}/{ignored_file:case|try\\-[^/]*} [optional] [multiple]"]
     assert t.not_carried == []
 
 
@@ -207,6 +207,99 @@ def test_a_hidden_folder_name_comes_before_a_pattern_it_matches(tmp_path):
     grammar = [{"id": "PG-run", "pattern": "{t}", "tokens": {"t": {"regex": "[a-z0-9-]+"}}, **C}]
     t = agree(tmp_path, small([{"path_segment": ["venv"], "grain": "subtree"}], path_grammar=grammar), "venv/lib/a.py")
     assert t.template.splitlines()[0] == "{ignored:venv}/ [optional] [multiple]"
+
+
+def pattern(pid, text, **tokens):
+    return {"id": pid, "pattern": text, "tokens": {k: {"regex": v} for k, v in tokens.items()}, **C}
+
+
+def closed(under, *dirs, files=(), **more):
+    item = {"id": f"AO-{under}", "under": under if under == "." else [under], **more, **C}
+    return {**item, **({"dirs": list(dirs)} if dirs else {}), **({"files": list(files)} if files else {})}
+
+
+def test_a_hidden_folder_that_is_also_an_allowed_one_is_not_looked_into(tmp_path):
+    doc = small([{"path_segment": ["build"], "grain": "subtree"}], path_grammar=[pattern("PG-build", "build")],
+                allowed_only=[closed(".", "PG-build", files=["a.txt"]), closed("PG-build", files=["a.o"])])
+    t = agree(tmp_path, doc, "a.txt", "build/x.txt")
+    assert t.template.splitlines() == ["build/ [optional]", "a.txt [optional]"]
+
+
+def test_a_fixed_name_that_a_variable_one_takes_too_is_not_looked_into(tmp_path):
+    grammar = [pattern("PG-base", "baseline"), pattern("PG-any", "{t}", t="[a-z]+")]
+    doc = small(path_grammar=grammar, allowed_only=[closed(".", "PG-base", "PG-any"), closed("PG-base", files=["a.step"]),
+                                                    closed("PG-any", files=["b.csv"])])
+    t = agree(tmp_path, doc, "baseline/a.step", "baseline/b.csv", "other/b.csv")
+    assert t.not_judged == ["baseline"] and (11, "PG-base contents") in [(n["gap"], n["item"]) for n in t.not_carried]
+    assert "{t:[a-z]+}/b.csv [optional]" in t.template.splitlines()
+    # It stays checked when the other pattern allows nothing more there.
+    doc["allowed_only"][2] = closed("PG-any", files=["a.step"])
+    assert agree(tmp_path, doc, "baseline/a.step").not_judged == []
+
+
+@pytest.mark.parametrize("second, unjudged", [("[a-z]+", ["x{n}"]), ("[a-w]+", []), ("(?!x)[a-z]+", [])],
+                         ids=["overlap", "no-x", "lookahead"])
+def test_two_variable_names_are_not_looked_into_only_when_a_name_fits_both(tmp_path, second, unjudged):
+    grammar = [pattern("PG-x", "x{n}", n="[a-z0-9]+"), pattern("PG-any", "{t}", t=second)]
+    doc = small(path_grammar=grammar, allowed_only=[closed(".", "PG-x", "PG-any"), closed("PG-x", files=["a.step"]),
+                                                    closed("PG-any", files=["b.csv"])])
+    t = agree(tmp_path, doc, "x1/a.step", "a/b.csv", *(["xa/b.csv"] if unjudged else []))
+    assert t.not_judged == unjudged and "{t:" + second + "}/b.csv [optional]" in t.template.splitlines()
+
+
+def test_two_patterns_written_alike_are_one_entry(tmp_path):
+    grammar = [pattern("PG-a", "{t}", t="[a-z]+"), pattern("PG-b", "{t}", t="[a-z]+")]
+    doc = small(path_grammar=grammar, allowed_only=[closed(".", "PG-a", "PG-b"), closed("PG-a", files=["a"]), closed("PG-b", files=["b"])])
+    assert agree(tmp_path, doc, "x/a", "x/b").template.splitlines() == ["{t:[a-z]+}/ [optional] [multiple]"]
+
+
+@pytest.mark.parametrize("change, entry", [
+    ({"path_grammar": [pattern("PG-any", "{t}", t="[a-z]+")], "allowed_only": [closed(".", "PG-any"), closed("PG-any", files=["b.csv"])]}, "data/b.csv"),
+    ({"path_grammar": [], "allowed_only": [closed(".", files=["a"], not_checked=["da*"])]}, "data/x"),
+    ({"path_grammar": [], "allowed_only": [closed(".", files=["a"])],
+      "rules": [{"path_segment": ["data"], "grain": "subtree"}]}, "data/x")],
+    ids=["variable", "not-checked", "hidden"])
+def test_a_required_name_that_a_folder_may_have_is_not_a_required_file(tmp_path, change, entry):
+    doc = small(**{"required": [{"id": "RQ-data", "path": "data", **C}], **change})
+    t = profile_to_template(doc)
+    assert only_in_layout(tmp_path, parse_profile(doc), t.template, [entry]) == []
+    assert "data [optional]" in t.template.splitlines() and (5, "RQ-data") in [(n["gap"], n["item"]) for n in t.not_carried]
+
+
+def test_a_file_and_a_folder_may_be_allowed_under_one_name(tmp_path):
+    doc = small(path_grammar=[pattern("PG-data", "data")], allowed_only=[closed(".", "PG-data", files=["data"]), closed("PG-data", files=["a"])])
+    t = profile_to_template(doc)
+    assert t.template.splitlines() == ["data/ [optional]", "data/a [optional]", "{file:data} [optional]"]
+    for tree in (["data"], ["data/a"]):
+        assert only_in_layout(tmp_path, parse_profile(doc), t.template, tree) == []
+
+
+def test_a_file_entry_and_a_folder_entry_are_never_written_alike(tmp_path):
+    """Egeria names an entry by its path, the same for a file and a folder."""
+    doc = small(allowed_only=[closed(".", files=["a"], not_checked=["tmp*"])])
+    assert agree(tmp_path, doc, "a", "tmp1", "tmp2/x").template.splitlines() == [
+        "a [optional]", "{ignored:tmp[^/]*}/ [optional] [multiple]", "{ignored_file:tmp[^/]*} [optional] [multiple]"]
+
+
+def test_a_folder_name_both_hidden_and_not_checked_is_one_entry(tmp_path):
+    doc = small([{"path_segment": ["build"], "grain": "subtree"}], path_grammar=[pattern("PG-any", "{t}", t="[a-z]+")],
+                allowed_only=[closed(".", "PG-any", not_checked=["build"]), closed("PG-any", files=["a"])])
+    assert agree(tmp_path, doc, "x/a", "build/b").template.splitlines() == [
+        "{ignored:build}/ [optional] [multiple]", "{t:[a-z]+}/ [optional] [multiple]", "{t:[a-z]+}/a [optional]",
+        "{t:[a-z]+}/{ignored:build}/ [optional] [multiple]", "{ignored_file:build} [optional] [multiple]"]
+
+
+@pytest.mark.parametrize("parent, lines, unjudged", [
+    ("[a-z]+", ["{t:[a-z]+}/ [optional] [multiple]", "{t:[a-z]+}/sub/ [optional]"], ["{p}/sub"]),      # fits some of them
+    ("[a-c]", ["{t:[a-c]}/ [optional] [multiple]", "{t:[a-c]}/sub/ [optional]", "{t:[a-c]}/sub/f [optional]"], []),   # all
+    ("[0-9]", ["{t:[0-9]}/ [optional] [multiple]", "{t:[0-9]}/a [optional]"], [])],                         # none
+    ids=["some", "all", "none"])
+def test_a_folder_pattern_is_used_where_its_path_fits(tmp_path, parent, lines, unjudged):
+    grammar = [pattern("PG-p", "{t}", t=parent), pattern("PG-sub", "{p}/sub", p="[a-d]")]
+    doc = small(path_grammar=grammar, allowed_only=[closed(".", "PG-p"), closed("PG-p", "PG-sub", **({"files": ["a"]} if parent == "[0-9]" else {})),
+                                                    closed("PG-sub", files=["f"])])
+    t = agree(tmp_path, doc, "a/sub/f", "z/sub/x", "1/sub/x")
+    assert t.template.splitlines() == lines and t.not_judged == unjudged
 
 
 @pytest.mark.parametrize("rules, hidden", [

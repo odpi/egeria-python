@@ -22,13 +22,23 @@ check:
 
 The names never judged in a folder are those of ``allowed_only.not_checked`` (files and directories) and those a rule of
 the profile hides there (hidden.py). They are one directory segment and one file segment, ``{ignored:<names>}``, both
-``[optional] [multiple]`` and with nothing below, so they are accepted and never looked into. A hidden directory name that
-a variable directory would also match comes before it.
+``[optional] [multiple]`` and with nothing below, so they are accepted and never looked into. When the two would be
+written alike, the file one is ``{ignored_file:<names>}``: Egeria would give both the same qualified name. A hidden directory name that
+a variable directory would also match comes before it. Egeria counts them as checked, so they raise its score a little.
 
-Leaving something out may make Egeria find less. It must never make Egeria report an entry the profile allows. So a
-folder is written with no children, and Egeria checks nothing inside it, when one of the entries it allows cannot be
-written (gap 5, a name grammar; gap 9), or when the profile requires something in it without a closed set for it. It is
-in ``not_carried`` and its path pattern is in ``not_judged``. When it is the top folder there is nothing to publish.
+Leaving something out may make Egeria find less. It should not make Egeria report an entry the profile allows. So a
+folder is written with no children, and Egeria checks nothing inside it, when
+
+  * one of the entries it allows cannot be written (gap 5, a name grammar; gap 9);
+  * the profile requires something in it without a closed set for it;
+  * another path pattern takes one of its names too and allows more there (gap 11): the profile accepts what either
+    allows, and Egeria uses one, the fixed name or else the first variable;
+  * its path pattern fits only some of the folders it is allowed in (gap 11);
+  * the profile hides it. This one is not listed: the profile does not look inside it either.
+
+It is in ``not_carried`` and its path pattern is in ``not_judged``. When it is the top folder there is nothing to publish.
+Two cases are only listed, and there Egeria can still report what the profile allows: a hide rule for every folder that
+names and places cannot say, and a folder that holds only hidden files (both gap 10).
 
 What an Egeria template cannot say is listed in ``not_carried`` and never guessed, each with a gap number:
 
@@ -36,14 +46,16 @@ What an Egeria template cannot say is listed in ``not_carried`` and never guesse
     a path below another folder (writing it would make that folder required, and closed);
   * 2: a misnamed catch-all (a path pattern with a token that never matches, ``(?!)``): left out, so the folder is
     reported as unexpected;
-  * 5: name grammars, content checks, manifest reading, structural rules, and a requirement below another folder;
+  * 5: name grammars, content checks, manifest reading, structural rules, and a requirement below another folder, and
+    a required name that the profile also accepts as the other kind of entry (a folder for a file): written ``[optional]``;
   * 6: a token shared across levels: each level's variable stands alone;
   * 9: a token regex Java and Python would read differently: that pattern and what is below it are left out, and the
     folder that allows it is not checked inside;
   * 10: files the profile hides. A hide rule that names and places cannot say: when it is about one kind of folder, that
     folder is not checked inside; when it applies everywhere it is only listed, because leaving every folder unchecked
     would empty the layout. Nor can a layout say that a folder holding only hidden files is ignored. And a file hidden
-    in most folders of a kind, but shown in some by an earlier rule, is accepted in all of them: Egeria finds less.
+    in most folders of a kind, but shown in some by an earlier rule, is accepted in all of them: Egeria finds less;
+  * 11: a folder that two path patterns describe differently.
 
 Other keys of the dict are not read.
 """
@@ -56,6 +68,7 @@ from typing import Mapping, Optional
 from pyegeria.core import egeria_layout_names as names
 from pyegeria.core.directory_layout import (LayoutTemplateError, compile_name_pattern, segments_to_template,
                                               template_to_segments)
+from pyegeria.core.directory_layout_overlap import may_share_a_name, surely_covers
 from pyegeria.core.directory_layout_regex import shared_regex_problem
 from pyegeria.layout.grammar import is_glob
 from pyegeria.layout.hidden import HiddenNames, HideRules
@@ -74,6 +87,7 @@ GAP_WORDS = {
     6: "a token shared across levels (not compared)",
     9: "a token regex Java and Python would read differently",
     10: "files the profile hides, which Egeria may report",
+    11: "a folder that two path patterns describe differently",
 }
 
 
@@ -239,7 +253,7 @@ def _translate(profile: Mapping, extended: Mapping[str, Mapping]) -> Translation
             directories.extend(d for d in raw.get("dirs") or [] if d not in directories)
             files.extend(f for f in raw.get("files") or [] if f not in files)
 
-    required: dict = {}                               # parent -> [(name, condition or None)]
+    required: dict = {}                               # parent -> [(name, condition or None, rule id)]
     for raw in profile.get("required") or []:
         of, name = raw.get("of") or ".", raw.get("path") or raw.get("file")
         if not name or raw.get("for_each"):
@@ -250,7 +264,7 @@ def _translate(profile: Mapping, extended: Mapping[str, Mapping]) -> Translation
         if "/" in name:                               # written, it would make the folder that holds it required, and closed
             required.setdefault(of, [])
             continue
-        required.setdefault(of, []).append((name, condition))
+        required.setdefault(of, []).append((name, condition, raw["id"]))
     for key in _UNCARRIED_KEYS:
         if profile.get(key):
             skip(5, key)
@@ -280,6 +294,33 @@ def _translate(profile: Mapping, extended: Mapping[str, Mapping]) -> Translation
                     out.not_carried.append(item)
         return hidden[parent]
 
+    def allows_more(other: _Pattern, kid: _Pattern) -> bool:
+        """A folder of both patterns may hold an entry that the closed set of `kid` does not have."""
+        if other.id not in allowed or kid.id not in allowed:      # without a closed set it adds nothing to the other's
+            return False
+        return other.id in unwritable or any(set(a) - set(b) for a, b in zip(allowed[other.id], allowed[kid.id]))
+
+    def taken_twice(kid: _Pattern, kids: list) -> bool:
+        """Egeria would judge a folder by `kid` that another pattern takes too and allows more in."""
+        if kid.variable:                              # names a fixed pattern or an earlier variable takes are judged by that one
+            rivals = [k for k in kids[kids.index(kid) + 1:] if k.variable]
+        else:
+            rivals = [k for k in kids if k is not kid]
+        return any(allows_more(k, kid) and may_share_a_name(kid.rendered(), k.rendered()) for k in rivals)
+
+    def above(kid: _Pattern, parent: str) -> list:
+        """(the path level as `kid` writes it, as its parent does), for each level above `kid` written differently."""
+        if parent == ".":
+            return []
+        mine, theirs = ([_Pattern("", [x], p.tokens).rendered() for x in p.levels] for p in (kid, patterns[parent]))
+        return [(a, b) for a, b in zip(mine, theirs) if a != b]
+
+    def not_inside(pattern_id: str, gap: int) -> None:
+        path = "." if pattern_id == "." else "/".join(patterns[pattern_id].levels)
+        if path not in out.not_judged:
+            out.not_judged.append(path)
+            out.not_carried.append({"gap": gap, "item": f"{pattern_id} contents", "what": NOT_JUDGED_WORDS})
+
     def children(parent: str, ancestors: tuple) -> list:
         if parent in ancestors:
             _refuse(f"path pattern {parent} is allowed below itself")
@@ -287,36 +328,51 @@ def _translate(profile: Mapping, extended: Mapping[str, Mapping]) -> Translation
             hidden_in(parent)
         gap = unwritable.get(parent) or (5 if parent in required and parent not in allowed else None)
         if gap:
-            path = "." if parent == "." else "/".join(patterns[parent].levels)
-            if path not in out.not_judged:
-                out.not_judged.append(path)
-                out.not_carried.append({"gap": gap, "item": f"{parent} contents", "what": NOT_JUDGED_WORDS})
+            not_inside(parent, gap)
             return []
         directories, files, unchecked = allowed.get(parent, ([], [], []))
         depth = 1 if parent == "." else len(patterns[parent].levels) + 1
         for d in directories:
             if d == parent or d in ancestors:
                 _refuse(f"path pattern {d} is allowed below itself")
-        kids = [patterns[d] for d in directories if d in patterns and len(patterns[d].levels) == depth]
-        by_name = {k.name: k for k in kids if not k.variable}
-        done: set = set()
-        ordered: list = []
-        for name, condition in required.get(parent, []):      # 1. the required ones, in `required` order
-            if name not in done:
-                done.add(name)
-                ordered.append((by_name.get(name), name, not condition and (name in by_name or name not in unchecked)))
-        for kid in kids:                                      # 2. the other fixed names: directories, then files
-            if not kid.variable and kid.name not in done:
-                done.add(kid.name)
-                ordered.append((kid, kid.name, False))
-        for file_name in files:
-            if file_name not in done:
-                done.add(file_name)
-                ordered.append((None, file_name, False))
-        ordered.extend((kid, kid.name, False) for kid in kids if kid.variable)     # 3. the variable directories
+        kids = [patterns[d] for d in directories if d in patterns and len(patterns[d].levels) == depth
+                and all(may_share_a_name(*pair) for pair in above(patterns[d], parent))]
+        by_name: dict = {}
+        for kid in kids:
+            if not kid.variable:
+                by_name.setdefault(kid.name, kid)
         secret = hidden_in(parent) if parent in allowed else HiddenNames()
         taken = [compile_name_pattern(k.rendered(), "profile_to_template") for k in kids if k.variable]
-        early = [n for n in secret.directories if any(t.fullmatch(n) for t in taken)]     # else they would be looked into
+        unjudged = [glob_to_regex(n)[1:-1] if is_glob(n) else re.escape(n) for n in unchecked]
+        # A requirement is met by a file or a folder; a segment is one of them. These are the names accepted as the other.
+        as_file = unjudged + secret.files + [glob_to_regex(f)[1:-1] if is_glob(f) else re.escape(f) for f in files]
+        as_folder = unjudged + [t.pattern for t in taken] + [re.escape(n) for n in secret.directories]
+        done: set = set()                                     # (is it a directory, name)
+        ordered: list = []
+        for name, condition, rule in required.get(parent, []):      # 1. the required ones, in `required` order
+            kid = by_name.get(name)
+            if (kid is not None, name) in done:
+                continue
+            done.add((kid is not None, name))
+            either = any(re.fullmatch(rx, name) for rx in (as_folder if kid is None else as_file))
+            if either and not condition and {"gap": 5, "item": rule, "what": GAP_WORDS[5]} not in out.not_carried:
+                skip(5, rule)
+            ordered.append((kid, name, not condition and not either))
+        for kid in by_name.values():                          # 2. the other fixed names: directories, then files
+            if (True, kid.name) not in done:
+                ordered.append((kid, kid.name, False))
+        for file_name in files:
+            if (False, file_name) not in done:
+                done.add((False, file_name))
+                ordered.append((None, file_name, False))
+        # 3. the variable directories. Two written alike are one segment, the first: see `taken_twice`.
+        written: dict = {}
+        for kid in kids:
+            if kid.variable:
+                written.setdefault(kid.rendered(), kid)
+        ordered.extend((kid, kid.name, False) for kid in written.values())
+        early = [n for n in secret.directories if n not in by_name and any(t.fullmatch(n) for t in taken)]     # else looked into
+        written_early = [re.escape(n) for n in early]
         result = []
         for pattern, name, is_required in ordered:
             if pattern is None and is_glob(name):           # a glob of one entry: a variable file segment, its regex the glob's
@@ -325,15 +381,28 @@ def _translate(profile: Mapping, extended: Mapping[str, Mapping]) -> Translation
                 result.append(segment(names.SEGMENT_TYPE_FILE, name, is_required, False))
             else:
                 if pattern.variable and early and pattern is next(k for k in kids if k.variable):
-                    result.append(never_judged(names.SEGMENT_TYPE_DIRECTORY, [re.escape(n) for n in early]))
+                    result.append(never_judged(names.SEGMENT_TYPE_DIRECTORY, written_early))
                 entry = segment(names.SEGMENT_TYPE_DIRECTORY, pattern.rendered(), is_required, pattern.variable)
-                entry["children"] = children(pattern.id, ancestors + (parent,))
+                if not pattern.variable and name in secret.directories:
+                    entry["children"] = []
+                elif pattern.id not in unwritable and (taken_twice(pattern, kids)
+                                                      or not all(surely_covers(*pair) for pair in above(pattern, parent))):
+                    not_inside(pattern.id, 11)
+                    entry["children"] = []
+                else:
+                    entry["children"] = children(pattern.id, ancestors + (parent,))
                 result.append(entry)
-        unjudged = [glob_to_regex(n)[1:-1] if is_glob(n) else re.escape(n) for n in unchecked]
-        for segment_type, extra in ((names.SEGMENT_TYPE_DIRECTORY, [re.escape(n) for n in secret.directories if n not in early]),
-                                    (names.SEGMENT_TYPE_FILE, secret.files)):
-            if unjudged or extra:
-                result.append(never_judged(segment_type, unjudged + extra))
+        ignored_folders = unjudged + [re.escape(n) for n in secret.directories if n not in by_name]
+        for segment_type, ignored in ((names.SEGMENT_TYPE_DIRECTORY, [rx for rx in ignored_folders if rx not in written_early]),
+                                      (names.SEGMENT_TYPE_FILE, unjudged + secret.files)):
+            if ignored:
+                result.append(never_judged(segment_type, ignored))
+        # Egeria names a segment by its path, without saying file or directory: two written alike would be one element.
+        folder_names = {s[names.NAME_PATTERN] for s in result if s[names.SEGMENT_TYPE] == names.SEGMENT_TYPE_DIRECTORY}
+        for s in result:
+            text = s[names.NAME_PATTERN]
+            if s[names.SEGMENT_TYPE] == names.SEGMENT_TYPE_FILE and text in folder_names:
+                s[names.NAME_PATTERN] = re.sub(r"^\{(\w+)", r"{\1_file", text) if text.startswith("{") else "{file:" + re.escape(text) + "}"
         return result
 
     segments = children(".", ())

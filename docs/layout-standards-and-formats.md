@@ -39,6 +39,7 @@ This page lists the folder layouts and file formats that pyegeria's layout recog
 - **6:** a token shared across levels (not compared).
 - **9:** a token regex Java and Python would read differently.
 - **10:** files the profile hides, which Egeria may report.
+- **11:** a folder that two path patterns describe differently.
 
 **Levels** say how far a scenario that uses the profile has been taken. *none* means no scenario exercises it:
 
