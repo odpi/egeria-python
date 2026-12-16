@@ -54,13 +54,20 @@ SMALL = {"profile_id": "tiny", "version": "1.0.0",
 def test_values_tokens_conditions_and_other_gaps():
     t = profile_to_template(SMALL)
 
+    # PG-odd cannot be written, so Egeria must not judge the folder that allows it.
+    assert t.template.splitlines() == ["run-{r:[0-9]+}/ [optional] [multiple]"]
+    assert t.not_judged == ["run-{r}"]
+    assert [(n["gap"], n["item"]) for n in t.not_carried] == [
+        (9, "PG-odd (x)"), (1, "RQ-done"), (5, "content_checks"), (9, "PG-run contents"), (6, "{r}")]
+
+    t = profile_to_template({**SMALL, "path_grammar": SMALL["path_grammar"][:2],
+                             "allowed_only": [SMALL["allowed_only"][0], {**SMALL["allowed_only"][1], "dirs": ["PG-part"]}]})
     assert t.template.splitlines() == [
         "run-{r:[0-9]+}/ [optional] [multiple]",
         "run-{r:[0-9]+}/done.flag [optional]",
         "run-{r:[0-9]+}/notes.txt [optional]",
         "run-{r:[0-9]+}/part={k:aa|b}/ [optional] [multiple]"]
-    assert [(n["gap"], n["item"]) for n in t.not_carried] == [
-        (9, "PG-odd (x)"), (1, "RQ-done"), (5, "content_checks"), (6, "{r}")]
+    assert t.not_judged == []
     assert dl.segments_to_template(dl.template_to_segments(t.template)) == t.template
 
 
