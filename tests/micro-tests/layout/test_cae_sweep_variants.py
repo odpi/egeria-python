@@ -129,7 +129,7 @@ def test_one_when_absent_glob_hashes_as_before_and_a_list_hashes_differently():
 
 # ---- cae-sweep 0.2.0 -------------------------------------------------------------------------------------------------------------------------
 def test_the_profile_is_minor_bumped_so_finding_ids_compare_with_0_1():
-    assert CAE.version == "0.2.0"
+    assert CAE.version == "0.3.0"
     ids = {r.id for r in CAE.rules} | {p.id for p in CAE.path_grammar} | {a.id for a in CAE.allowed_only} | {q.id for q in CAE.required}
     for kept in ("R-cae-campaign", "R-cae-design-point", "R-cae-baseline", "PG-campaign", "PG-dp", "PG-dp-any", "PG-attempt",
                  "AO-root", "AO-campaign", "AO-baseline", "AO-materials", "AO-dp", "AO-attempt", "RQ-dp-kpis", "RQ-dp-deck"):
