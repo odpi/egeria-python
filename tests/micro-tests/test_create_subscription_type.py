@@ -22,7 +22,8 @@ from pyegeria.omvs.product_manager import ProductManager
 pytestmark = pytest.mark.unit
 
 COCO = Path(__file__).parents[1] / "fixtures" / "dr-egeria" / "coco_subscription_types.md"
-# Imported by dr_egeria.py and registered for no command.
+# Registered for Create Data Specification and Create Data Dictionary, then replaced by a later registration of
+# CollectionManagerProcessor for the same commands, so no command reaches it.
 KNOWN_UNREGISTERED = {"DataCollectionProcessor"}
 
 

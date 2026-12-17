@@ -1,7 +1,7 @@
 ___
 
 ## Create Subscription Type
-> Add a way to subscribe to a digital product: one-time, periodic or ongoing-update. A subscription type is not an Egeria type: Egeria creates the product's notification type and returns the governance action process that Initiate Subscription runs to set up a subscription. Safe to re-run: an existing subscription type with the same Identifier is brought into line with the request rather than duplicated.
+> Add a way to subscribe to a digital product: one-time, periodic or ongoing-update. A subscription type is not an Egeria type: Egeria creates the product's notification type and returns the governance action process that Initiate Subscription runs to set up a subscription. Safe to re-run: an existing subscription type with the same Identifier isn't duplicated. Its interval is updated and missing monitored resources are added; its name, description and service level stay as they were.
 
 ### Digital Product
 >	**Input Required**: True

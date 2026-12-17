@@ -7,8 +7,10 @@ Handles the commands of the "Digital Products" family that wrap
 - Create Subscription Type: add a one-time, periodic or ongoing-update subscription
   type to a digital product. Egeria creates the product's notification type and the
   governance action process that `Initiate Subscription` (Automation family) runs to
-  provision a subscription of that type. Egeria reconciles an existing subscription
-  type with the request rather than duplicating it, so the command is safe to re-run.
+  provision a subscription of that type. The command is safe to re-run: Egeria doesn't
+  duplicate an existing subscription type with the same identifier. It updates the
+  interval and adds missing monitored resources; the name, description and service
+  level stay as they were.
 - Import Data Contract / Import Data Product: catalog an Open Data Contract Standard
   (ODCS) / Open Data Product Standard (ODPS) document directly as an Agreement
   classified as a DataSharingAgreement / as a DigitalProduct. Re-importing the same
