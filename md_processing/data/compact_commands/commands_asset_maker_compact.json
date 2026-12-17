@@ -827,7 +827,7 @@
       "qn_prefix": "SecretsStore",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a YAML File Secrets Collection element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a YAML File Secrets Collection element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from File System Name and File Path Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same File Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -848,14 +848,14 @@
         "File Extension",
         "File Encoding"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create Kafka Server Element": {
       "display_name": "Kafka Server Element",
       "qn_prefix": "KafkaServer",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create an Apache Kafka server element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create an Apache Kafka server element from its Open Metadata catalog template. A written Qualified Name is the new element's name; choose it once, since an update never changes it. Without one, the template makes it from Kafka Server Name. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -872,14 +872,14 @@
         "Port",
         "Description"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create CSV Data File Element": {
       "display_name": "CSV Data File Element",
       "qn_prefix": "CSVDataFile",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a CSV data file element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a CSV data file element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from File System Name and File Path Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same File Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -900,14 +900,14 @@
         "File System Name",
         "Description"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create Postgres Server Element": {
       "display_name": "Postgres Server Element",
       "qn_prefix": "PostgresServer",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a PostgreSQL server element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a PostgreSQL server element from its Open Metadata catalog template. A written Qualified Name is the new element's name; choose it once, since an update never changes it. Without one, the template makes it from Postgres Server Name. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -928,14 +928,14 @@
         "Version Identifier",
         "Description"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. Updated 2026-10-21 (ISSUE-160 follow-up): Database User Id / Database Password replaced by Secrets Store Path Name / Secrets Collection Name; Version Identifier added (and Resource Name on the server)."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. Updated 2026-10-21 (ISSUE-160 follow-up): Database User Id / Database Password replaced by Secrets Store Path Name / Secrets Collection Name; Version Identifier added (and Resource Name on the server). 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create Postgres Database Element": {
       "display_name": "Postgres Database Element",
       "qn_prefix": "PostgresDatabase",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a PostgreSQL relational database element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a PostgreSQL relational database element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Postgres Server Name and Postgres Database Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same Postgres Database Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -956,14 +956,14 @@
         "Version Identifier",
         "Description"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. Updated 2026-10-21 (ISSUE-160 follow-up): Database User Id / Database Password replaced by Secrets Store Path Name / Secrets Collection Name; Version Identifier added (and Resource Name on the server)."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. Updated 2026-10-21 (ISSUE-160 follow-up): Database User Id / Database Password replaced by Secrets Store Path Name / Secrets Collection Name; Version Identifier added (and Resource Name on the server). 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create Folder Element": {
       "display_name": "Folder Element",
       "qn_prefix": "Folder",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a file system directory (folder) element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a file system directory (folder) element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from File System Name and Directory Path Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same Folder Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -981,14 +981,14 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create UC Server Element": {
       "display_name": "Unity Catalog Server Element",
       "qn_prefix": "UCServer",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Unity Catalog server element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a Unity Catalog server element from its Open Metadata catalog template. A written Qualified Name is the new element's name; choose it once, since an update never changes it. Without one, the template makes it from UC Server Name. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1006,14 +1006,14 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create UC Catalog Element": {
       "display_name": "Unity Catalog Catalog Element",
       "qn_prefix": "UCCatalog",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Unity Catalog catalog element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a Unity Catalog catalog element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Network Address and UC Catalog Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same UC Catalog Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1030,14 +1030,14 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create UC Schema Element": {
       "display_name": "Unity Catalog Schema Element",
       "qn_prefix": "UCSchema",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Unity Catalog schema element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a Unity Catalog schema element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Network Address, UC Catalog Name and UC Schema Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same UC Schema Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1055,14 +1055,14 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create UC Table Element": {
       "display_name": "Unity Catalog Table Element",
       "qn_prefix": "UCTable",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Unity Catalog table element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a Unity Catalog table element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Network Address, UC Catalog Name, UC Schema Name and UC Table Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same UC Table Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1084,14 +1084,14 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create UC Function Element": {
       "display_name": "Unity Catalog Function Element",
       "qn_prefix": "UCFunction",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Unity Catalog function element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a Unity Catalog function element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Network Address, UC Catalog Name, UC Schema Name and UC Function Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same UC Function Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1110,14 +1110,14 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create UC Volume Element": {
       "display_name": "Unity Catalog Volume Element",
       "qn_prefix": "UCVolume",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Unity Catalog volume element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
+      "description": "Create a Unity Catalog volume element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Network Address, UC Catalog Name, UC Schema Name and UC Volume Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same UC Volume Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1138,7 +1138,7 @@
         "Description",
         "Version Identifier"
       ],
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family, wraps automated_curation.py's create-element-from-template methods. OM_TYPE is best-effort (not yet confirmed against a live server's type system); create-only (no Update) since the underlying OMVS methods have no update counterpart. 2026-12-17: sends the written properties; the element is found by the name its template makes."
     },
     "Create Software Server Element": {
       "display_name": "Software Server Element",
