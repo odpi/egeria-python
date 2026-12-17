@@ -108,6 +108,9 @@ notes.
     Process, Report, Dashboard and Saved Query was always blank and now shows its value.
   - In pyegeria, `create_element_from_generic_template` takes `replacement_properties` and `deep_copy`, and
     `update_element_from_template` and `update_element_from_generic_template` take `properties`.
+- **Dictionary names are shown as they are stored** in the documents Dr.Egeria writes back (output formats MD and FORM).
+  A name in Additional Properties such as `checkRound` was shown as `Check Round`, so using that table in a command
+  added a second name beside the first. Reports still show titles.
 
 ## Planned for pyegeria 6.4 or the next release
 

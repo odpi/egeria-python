@@ -978,7 +978,13 @@ def render_rich_value(value: Any, output_format: str) -> str:
     - LIST: summarized string (handled elsewhere)
     - FORM: keep compact summary to preserve editability (or table if flat dict)
     - REPORT/MD: nested bullet lists (or table if flat dict)
+
+    FORM and MD are read back in as Dr.Egeria commands, so a dict's names are shown as they are stored there:
+    `checkRound` shown as `Check Round` would be written back as a different name. REPORT shows titles.
     """
+    def dict_name(name: Any) -> Any:
+        return camel_to_title_case(name) if isinstance(name, str) and output_format not in ("FORM", "MD") else name
+
     def is_flat_dict(d: Any) -> bool:
         if not isinstance(d, dict):
             return False
@@ -993,8 +999,7 @@ def render_rich_value(value: Any, output_format: str) -> str:
             "| :--- | :--- |"
         ]
         for k, v in d.items():
-            label = camel_to_title_case(k) if isinstance(k, str) else k
-            table_lines.append(f"| {markdown_cell(label)} | {markdown_cell(v)} |")
+            table_lines.append(f"| {markdown_cell(dict_name(k))} | {markdown_cell(v)} |")
         return "\n".join(table_lines)
 
     if isinstance(value, dict) and is_flat_dict(value):
@@ -1034,7 +1039,7 @@ def render_rich_value(value: Any, output_format: str) -> str:
                 if k == 'nested_elements':
                     out.append(bullets(val, indent + 1))
                 else:
-                    out.append(f"{prefix}- **{camel_to_title_case(k)}**: {'' if val is None else val}".rstrip())
+                    out.append(f"{prefix}- **{dict_name(k)}**: {'' if val is None else val}".rstrip())
         return "\n".join(out)
 
     return bullets(value, 0)
