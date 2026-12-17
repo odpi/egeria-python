@@ -68,7 +68,8 @@ from md_processing.md_processing_utils.typed_properties import not_applied_notes
 from md_processing.v2.additional_properties import (AdditionalPropertiesUnreadable, merge_additional_properties,
                                                     replace_note, stored_additional_properties, unreadable_message)
 from md_processing.v2.processors import AsyncBaseCommandProcessor
-from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
+from md_processing.md_processing_utils.common_md_utils import (find_key_with_value, forget_element,
+                                                               update_element_dictionary)
 from md_processing.md_processing_utils.typed_properties import (classification_map, entity_properties,
                                                                   parent_relationship_properties)
 from pyegeria.core._exceptions import PyegeriaException
@@ -796,6 +797,9 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         name_placeholder = "serverName" if template.group == "server" else "displayName"
         display_name = values[name_placeholder]
         update_element_dictionary(display_name, {"guid": guid, "display_name": display_name})
+        if _given(attributes, "Qualified Name"):    # a later command may name it that way
+            update_element_dictionary(str(_v(attributes, "Qualified Name")).strip(),
+                                      {"guid": guid, "display_name": display_name})
         logger.success(f"Created {template.technology_type} Element '{display_name}' with GUID {guid}")
         return await self.render_result_markdown(guid)
 
@@ -874,6 +878,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         another type or the lookup cannot tell."""
         if not _given(attributes, "Qualified Name"):
             guid, _tried = await self._lookup_generic_element(template, attributes, strict_guid_only=True)
+            for attribute in template.lookup_attributes if not guid else ():
+                self._raise_if_undecided(template.command, attribute, str(_v(attributes, attribute) or "").strip())
             return guid
         if not _blank(_v(attributes, "GUID")):
             guid, _tried = await self._lookup_generic_element(template, attributes, strict_guid_only=True,
@@ -882,12 +888,9 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 return guid
         written = str(_v(attributes, "Qualified Name")).strip()
         for name in dict.fromkeys(n for n in (written, template_qualified_name(template, attributes)) if n):
-            guid = await self.resolve_element_guid(name, tech_type=template.om_type)
-            element = None
-            if guid and not str(guid).startswith("(Planned:"):
-                element = await self.fetch_element(guid)
-                if not (isinstance(element, dict) and element):
-                    raise ValueError(self._unreadable_words(template.command, "Qualified Name", name, guid))
+            guid, element = await self._resolve_and_read(name, template.om_type)
+            if guid and not element:
+                raise ValueError(self._unreadable_words(template.command, "Qualified Name", name, guid))
             if element:
                 self._found_qualified_name = (element.get("properties") or {}).get("qualifiedName")
                 if self._found_qualified_name == name:
@@ -907,18 +910,52 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         return (not type_info.get("typeName")
                 or om_type in [type_info["typeName"], *(type_info.get("superTypeNames") or [])])
 
+    async def _resolve_and_read(self, name: str, om_type: str) -> Tuple[Optional[str], Optional[dict]]:
+        """The GUID a name or qualified name resolves to, and that element; (None, None) when there is none yet.
+        (guid, None) means Egeria's own lookup found the element but it could not be read.
+
+        The names this process remembers outlive a deleted element. So when a remembered one cannot be read, Egeria
+        is asked, not this batch's own records of what it looked up or plans to create. The name is forgotten only
+        when Egeria answers that there is no such element; the command looks it up again when it runs, and must then
+        get the same answer."""
+        guid = await self.resolve_element_guid(name, tech_type=om_type)
+        batch, forgotten, element = self.context, {}, None
+        try:
+            while guid and not str(guid).startswith("(Planned:"):
+                element = await self.fetch_element(guid)
+                element = element if isinstance(element, dict) and element else None
+                if element or not find_key_with_value(name):
+                    break
+                forgotten.update(forget_element(guid))
+                self.context = {**batch, "_resolve_guid_query_cache": {},
+                                "planned_elements": set(batch.get("planned_elements") or ()) - {name}}
+                guid = await self.resolve_element_guid(name, tech_type=om_type)
+            else:
+                guid = None
+        finally:
+            self.context = batch
+        if forgotten and guid:
+            update_element_dictionary(name, {"guid": guid, "display_name": name})
+        elif forgotten and self._why_undecided("", name):
+            for key, entry in forgotten.items():
+                update_element_dictionary(key, entry)
+        return guid, element
+
     @staticmethod
     def _unreadable_words(command: str, attribute: str, value: str, guid: str) -> str:
         return (f"{command}: {attribute} '{value}' is already in Egeria (GUID {guid}), but the element could not be "
                 f"read, so this command cannot tell whether it is the one meant. Nothing was created; run it again.")
 
+    def _why_undecided(self, attribute: str, value: str) -> str:
+        """Why the lookup of value could not tell whether its element exists, or "" when it simply found nothing."""
+        if f"Multiple elements found for name '{value}'" in " ".join(self.parsed_output.get("errors") or []):
+            return f"{attribute} '{value}' matches more than one element"
+        return f"the lookup of {attribute} '{value}' failed" if self._lookup_was_unknown(value) else ""
+
     def _raise_if_undecided(self, command: str, attribute: str, value: str) -> None:
         """Raise ValueError when the lookup of value could not tell whether its element exists."""
-        if f"Multiple elements found for name '{value}'" in " ".join(self.parsed_output.get("errors") or []):
-            reason = f"{attribute} '{value}' matches more than one element"
-        elif self._lookup_was_unknown(value):
-            reason = f"the lookup of {attribute} '{value}' failed"
-        else:
+        reason = self._why_undecided(attribute, value)
+        if not reason:
             return
         raise ValueError(f"{command}: could not tell whether the element already exists ({reason}). "
                          f"Nothing was created, so a re-run cannot make a second element; give its GUID or "
@@ -936,9 +973,11 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             if _blank(value):
                 continue
             guid = _guid(attributes, attribute) if attribute == "GUID" else None
-            guid = guid or await self.resolve_element_guid(str(value).strip(), tech_type=template.om_type)
-            if guid and not str(guid).startswith("(Planned:"):
+            if guid:
                 element = await self.fetch_element(guid)
+            else:
+                guid, element = await self._resolve_and_read(str(value).strip(), template.om_type)
+            if guid:
                 if isinstance(element, dict) and element:
                     if not self._is_of_type(element, template.om_type):
                         type_info = element["elementHeader"]["type"]

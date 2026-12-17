@@ -153,6 +153,9 @@ async def test_apply_changes_refuses_a_blank_required_placeholder_without_a_requ
     class _Client:
         automated_curation = _Curation()
 
+        async def __async_get_guid__(self, *args, **kwargs):
+            return h.NO_ELEMENTS_FOUND      # a failed lookup would stop the create first
+
     row = BY_TECH["Data File"]
     p = AssetMakerProcessor(client=_Client(), command=DrECommand(verb="Create", object_type="Data File Element",
                                                                  attributes={}, raw_block=f"## {row.command}"),

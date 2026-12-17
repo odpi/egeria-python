@@ -99,6 +99,8 @@ notes.
   - Updating one of these elements, or running its Create again, no longer resets its Deployed Implementation Type, status
     or (for a server) Identifier to the template's own values. Merge Update False still does.
   - If the element is found but can't be read, the command stops instead of creating another.
+    An element that was deleted is created again, also in a program that has been running since before that.
+    A Create whose lookup fails now stops too.
   - The endpoint, connection and capability made with the element keep names made from its Server Name or Display Name.
   - **Deep Copy** is new on the eight of these commands that have a Network Address. False makes the element alone,
     without an endpoint, connection or capability, and Network Address is then not required.

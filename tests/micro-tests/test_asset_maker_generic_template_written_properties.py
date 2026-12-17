@@ -24,6 +24,7 @@ import pytest
 from md_processing.md_processing_utils.common_md_utils import clear_element_dictionary
 from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
 from md_processing.v2.asset_maker import GENERIC_TEMPLATES, template_qualified_name, written_properties
+from pyegeria.core._exceptions import PyegeriaException
 from pyegeria.omvs.automated_curation import AutomatedCuration
 from pyegeria.omvs.metadata_expert import MetadataExpert
 
@@ -60,7 +61,7 @@ class Store:
     template's values are its name placeholder and the ones in fixed(); the qualified name is never updated."""
 
     def __init__(self, monkeypatch, *elements):
-        self.elements = {}
+        self.elements, self.deleted = {}, 0
         for om_type, properties in elements:
             self.add(om_type, properties)
         self.egeria = h.FakeEgeria(monkeypatch, names={}, respond=self.respond)
@@ -78,9 +79,14 @@ class Store:
         self.egeria._async_get_element_by_guid_ = get_element
 
     def add(self, om_type, properties):
-        guid = _guid(len(self.elements) + 1)
+        guid = _guid(self.deleted + len(self.elements) + 1)
         self.elements[guid] = (om_type, properties)
         return guid
+
+    def delete_all(self):
+        self.deleted += len(self.elements)      # a GUID is never used again
+        self.elements.clear()
+        self._name()
 
     def _name(self):
         """The name lookup matches a display name as well as a qualified name, as the shared one does."""
@@ -126,9 +132,10 @@ class Store:
             return {"relatedHTTPCode": 200, "elementList": []}
         return None
 
-    async def run(self, command, values, directive="process"):
+    async def run(self, command, values, directive="process", same_process=False):
         doc = f"## {command}\n" + "".join(f"### {a}\n{v}\n\n" for a, v in values.items())
-        clear_element_dictionary()      # each run is a new process
+        if not same_process:
+            clear_element_dictionary()      # each run is a new process
         [result] = await h.run_doc(self.egeria, doc, directive=directive)
         return result
 
@@ -340,6 +347,125 @@ async def test_an_update_stops_when_it_cannot_read_what_to_keep(monkeypatch):
     result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), "Qualified Name": "Trial::one"})
     assert result["status"] == "failure" and "could overwrite values it should keep" in json.dumps(result)
     assert store.updates == [] and store.creates == []
+
+
+DELETED = pytest.mark.parametrize("values", [{}, WRITTEN], ids=["without a qualified name", "with one"])
+
+
+@pytest.mark.asyncio
+@DELETED
+async def test_a_deleted_element_is_created_again_in_the_same_process(monkeypatch, values):
+    """The names a process remembers outlive the element (the Portal runs many documents in one process)."""
+    store = Store(monkeypatch)
+    doc = {**_required(SERVER_ROW), **values}
+    await store.run(SERVER_ROW.command, doc)
+    store.delete_all()
+    result = await store.run(SERVER_ROW.command, doc, same_process=True)
+    assert result["status"] == "success", result
+    assert len(store.creates) == 2 and store.updates == []
+    result = await store.run(SERVER_ROW.command, doc, same_process=True)     # the new one is remembered instead
+    assert result["status"] == "success", result
+    assert len(store.creates) == 2 and len(store.updates) == 1
+
+
+@pytest.mark.asyncio
+@DELETED
+async def test_a_remembered_element_egeria_still_finds_is_not_created_again(monkeypatch, values):
+    store = Store(monkeypatch)
+    doc = {**_required(SERVER_ROW), **values}
+    await store.run(SERVER_ROW.command, doc)
+    _unreadable(monkeypatch, store)
+    result = await store.run(SERVER_ROW.command, doc, same_process=True)
+    assert result["status"] == "failure" and "could not be read" in json.dumps(result)
+    assert len(store.creates) == 1 and store.updates == []
+
+
+@pytest.mark.asyncio
+@DELETED
+@pytest.mark.parametrize("error", ["Multiple elements found for this name", "503 the server is busy"],
+                         ids=["several matches", "failed lookup"])
+async def test_a_remembered_element_and_a_lookup_that_cannot_tell_creates_nothing(monkeypatch, values, error):
+    store = Store(monkeypatch)
+    doc = {**_required(SERVER_ROW), **values}
+    await store.run(SERVER_ROW.command, doc)
+    store.delete_all()
+
+    async def cannot_tell(*args, **kwargs):
+        raise PyegeriaException(response=error)
+    store.egeria.__async_get_guid__ = cannot_tell
+    for _ in range(2):      # nor on a second try
+        result = await store.run(SERVER_ROW.command, doc, same_process=True)
+        assert result["status"] == "failure", result
+    assert len(store.creates) == 1 and store.updates == []
+
+
+@pytest.mark.asyncio
+@ROWS
+@pytest.mark.parametrize("values", [{}, WRITTEN], ids=["without a qualified name", "with one"])
+async def test_a_failed_first_lookup_creates_nothing(monkeypatch, row, values):
+    store = Store(monkeypatch)
+
+    async def fails(*args, **kwargs):
+        raise PyegeriaException(response="503 the server is busy")
+    store.egeria.__async_get_guid__ = fails
+    result = await store.run(row.command, {**_required(row), **values})
+    assert result["status"] == "failure" and "could not tell" in json.dumps(result), result
+    assert store.creates == []
+
+
+@pytest.mark.asyncio
+@DELETED
+async def test_the_batchs_own_records_never_stand_in_for_egeria(monkeypatch, values):
+    """Twice in one document: the first Create's lookup recorded "not found", and the name is also planned. Neither
+    may make the second Create go ahead when the element it finds cannot be read."""
+    store = Store(monkeypatch)
+    _unreadable(monkeypatch, store)
+    doc = {**_required(SERVER_ROW), **values}
+    text = "".join(f"## {SERVER_ROW.command}\n" + "".join(f"### {a}\n{v}\n\n" for a, v in doc.items()) + "___\n\n"
+                   for _ in range(2))
+    first, second = await h.run_doc(store.egeria, text)
+    assert first["status"] == "success", first
+    assert second["status"] == "failure" and "could not be read" in json.dumps(second)
+    assert len(store.creates) == 1 and store.updates == []
+
+
+@pytest.mark.asyncio
+@DELETED
+async def test_repeats_in_one_document_when_the_later_lookups_fail(monkeypatch, values):
+    """The first Create's "not found" is on record; the later ones find it remembered, unreadable, and Egeria's
+    lookup now fails. None may fall back on that record."""
+    store = Store(monkeypatch)
+    _unreadable(monkeypatch, store)
+    find = store.egeria.__async_get_guid__
+
+    async def fails_once_created(*args, **kwargs):
+        if store.creates:
+            raise PyegeriaException(response="503 the server is busy")
+        return await find(*args, **kwargs)
+    store.egeria.__async_get_guid__ = fails_once_created
+    doc = {**_required(SERVER_ROW), **values}
+    text = "".join(f"## {SERVER_ROW.command}\n" + "".join(f"### {a}\n{v}\n\n" for a, v in doc.items()) + "___\n\n"
+                   for _ in range(3))
+    first, *later = await h.run_doc(store.egeria, text)
+    assert first["status"] == "success", first
+    for result in later:
+        assert result["status"] == "failure" and "could not tell" in json.dumps(result)
+    assert len(store.creates) == 1 and store.updates == []
+
+
+@pytest.mark.asyncio
+async def test_a_name_this_batch_plans_is_still_looked_up_in_egeria(monkeypatch):
+    from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
+    from md_processing.v2.asset_maker import AssetMakerProcessor
+    from md_processing.v2.extraction import DrECommand
+    store = Store(monkeypatch, ("SoftwareServer", {"qualifiedName": "Trial::one", "displayName": "x"}))
+    update_element_dictionary("Trial::one", {"guid": _guid(9), "display_name": "x"})       # an older one, deleted
+    processor = AssetMakerProcessor(client=store.egeria, context={"planned_elements": {"Trial::one"}},
+                                    command=DrECommand(verb="Create", object_type="Software Server Element",
+                                                       attributes={}, raw_block=f"## {SERVER_ROW.command}"))
+    guid, element = await processor._resolve_and_read("Trial::one", "SoftwareServer")
+    assert guid == _guid(1) and element["properties"]["qualifiedName"] == "Trial::one"
+    assert processor.context["planned_elements"] == {"Trial::one"}
 
 
 @pytest.mark.asyncio

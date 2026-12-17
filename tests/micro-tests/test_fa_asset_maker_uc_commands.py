@@ -11,20 +11,11 @@ from typing import Any, cast
 
 import pytest
 
-from md_processing.md_processing_utils.common_md_utils import clear_element_dictionary
 from md_processing.v2.asset_maker import AssetMakerProcessor
 from md_processing.v2.extraction import DrECommand
 from pyegeria import PyegeriaException
 from pyegeria.core._globals import NO_ELEMENTS_FOUND
 from pyegeria.omvs.automated_curation import AutomatedCuration
-
-
-@pytest.fixture(autouse=True)
-def _fresh_element_cache():
-    """A create remembers its element's name; the next case must not find it."""
-    clear_element_dictionary()
-    yield
-    clear_element_dictionary()
 
 
 class _Curation:
