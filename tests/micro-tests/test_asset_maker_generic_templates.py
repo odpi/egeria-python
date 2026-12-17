@@ -252,7 +252,7 @@ def test_all_13_commands_in_the_spec():
         command = spec["commands"][row.command]
         assert command["verb"] == "Create" and command["family"] == "Asset Maker"
         assert command["OM_TYPE"] == row.om_type
-        assert command["custom_attributes"] == [a for _, a in row.placeholders]
+        assert command["custom_attributes"] == [a for _, a in row.placeholders] + ["Deployed Implementation Type"]
         assert "Needs Egeria 6.4+" in command["description"]
         assert command["upsert"] and not command["attach"]      # upsert: a re-run updates; adds the option attributes
         assert "Run again when the element already exists" in command["description"]

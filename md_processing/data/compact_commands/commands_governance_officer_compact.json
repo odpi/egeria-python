@@ -2482,7 +2482,7 @@
       "default_value": "",
       "valid_values": [],
       "existing_element": "",
-      "description": "The implementation type for a deploymed resource.",
+      "description": "The technology of the deployed resource, for example Oracle Database Server.",
       "generated": false,
       "style": "Simple",
       "user_specified": true,

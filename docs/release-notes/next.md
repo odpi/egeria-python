@@ -88,6 +88,17 @@ notes.
   `securityRoles` or `securityGroups` you send is now the complete list the user should have: any direct membership
   missing from it is removed. Earlier versions only add. To add one group, use `add_user_to_security_list`. A password,
   role list or group list left out of the request is now kept.
+- **The thirteen generic creates send the Qualified Name and other details you write** (Dr.Egeria `Create Software
+  Server Element`, `Create Data Store Element` and so on). A written Qualified Name used to be dropped, so the new
+  element had the name its template makes and later commands couldn't find it. Category, Identifier, URL, Additional
+  Properties, Status and the new Deployed Implementation Type attribute are sent too. A document that writes none of
+  these sends what it did before.
+  - **Running a document again:** an element made by an earlier version has its template's name. It is updated and
+    keeps that name, with a warning that shows both. With a Qualified Name written, an element that only has the same
+    display name is no longer updated; a new one is created.
+  - The endpoint, connection and capability made with the element keep names made from its Server Name or Display Name.
+  - In pyegeria, `create_element_from_generic_template` takes `replacement_properties`, and
+    `update_element_from_template` and `update_element_from_generic_template` take `properties`.
 
 ## Planned for pyegeria 6.4 or the next release
 

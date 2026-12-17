@@ -1,0 +1,265 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+"""The thirteen generic Asset Maker creates send the Qualified Name and properties a document writes.
+
+They used to send only the template's placeholders: a written Qualified Name was used to look for the element and
+then dropped, so the new element had the template's name and later commands could not find it.
+
+- What is written goes in replacementProperties; a spec default never does, and a block that writes none of these
+  sends the request it always sent.
+- With a written Qualified Name, a re-run finds the element by that name or by the name the template would have made
+  (an element from before this change, which keeps its name, with a warning). An element that only shares the display
+  name is a different one.
+
+The commands go through the real extractor, dispatcher, processor and client against a stand-in that stores what it
+is sent. GUIDs are made up, except Egeria's template GUIDs. No live server.
+"""
+import importlib.util
+import json
+import pathlib
+
+import pytest
+
+from md_processing.md_processing_utils.common_md_utils import clear_element_dictionary
+from md_processing.v2.asset_maker import GENERIC_TEMPLATES, template_qualified_name, written_properties
+from pyegeria.omvs.automated_curation import AutomatedCuration
+from pyegeria.omvs.metadata_expert import MetadataExpert
+
+_here = pathlib.Path(__file__).parent
+_spec = importlib.util.spec_from_file_location("e64_dre_harness", _here / "e64_dre_harness.py")
+h = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(h)
+
+ROWS = pytest.mark.parametrize("row", GENERIC_TEMPLATES, ids=[t.technology_type for t in GENERIC_TEMPLATES])
+BY_TECH = {t.technology_type: t for t in GENERIC_TEMPLATES}
+SERVER_ROW = BY_TECH["Software Server"]
+WRITTEN = {"Qualified Name": "Trial::one", "Identifier": "T-1", "Category": "trial category",
+           "URL": "https://example.org/one", "Deployed Implementation Type": "Trial Technology",
+           "Additional Properties": '{"owner": "a team", "floor": "2"}'}
+SENT = {"qualifiedName": "Trial::one", "identifier": "T-1", "category": "trial category",
+        "url": "https://example.org/one", "deployedImplementationType": "Trial Technology",
+        "additionalProperties": {"owner": "a team", "floor": "2"}}
+
+
+@pytest.fixture(autouse=True)
+def _fresh_element_cache():
+    clear_element_dictionary()
+    yield
+    clear_element_dictionary()
+
+
+def _guid(n):
+    return f"5e1ec7ed-0000-4000-8000-{n:012d}"
+
+
+class Store:
+    """Elements by GUID: (type, properties). A create stores the replacement properties over the template's name; an
+    update lays its properties over the element's, as Egeria does."""
+
+    def __init__(self, monkeypatch, *elements):
+        self.elements = {}
+        for om_type, properties in elements:
+            self.add(om_type, properties)
+        self.egeria = h.FakeEgeria(monkeypatch, names={}, respond=self.respond)
+        self._name()
+        for cls in (AutomatedCuration, MetadataExpert):
+            monkeypatch.setattr(cls, "check_connection", lambda self: "test")
+        self.egeria.automated_curation = self.egeria._wrap(AutomatedCuration(h.SERVER, h.PLATFORM, "user", "pwd"))
+        self.egeria.metadata_expert = self.egeria._wrap(MetadataExpert(h.SERVER, h.PLATFORM, "user", "pwd"))
+
+        async def get_element(guid, *args, **kwargs):
+            if guid not in self.elements:
+                return h.NO_ELEMENTS_FOUND
+            om_type, properties = self.elements[guid]
+            return {"elementHeader": {"guid": guid, "type": {"typeName": om_type}}, "properties": dict(properties)}
+        self.egeria._async_get_element_by_guid_ = get_element
+
+    def add(self, om_type, properties):
+        guid = _guid(len(self.elements) + 1)
+        self.elements[guid] = (om_type, properties)
+        return guid
+
+    def _name(self):
+        """The name lookup matches a display name as well as a qualified name, as the shared one does."""
+        self.egeria.names.clear()
+        for key in ("displayName", "qualifiedName"):
+            self.egeria.names.update({p[key]: g for g, (_, p) in self.elements.items() if p.get(key)})
+
+    def respond(self, method, path, body):
+        if path == "automated-curation/technology-types/by-name":
+            row = BY_TECH[body["filter"]]
+            return {"relatedHTTPCode": 200, "element": {"catalogTemplates": [
+                {"relatedElement": {"elementHeader": {"guid": row.template_guid}}}]}}
+        if path.endswith("catalog-templates/new-element"):
+            [row] = [t for t in GENERIC_TEMPLATES if t.template_guid == body["templateGUID"]]
+            values = body["placeholderPropertyValues"]
+            name = values.get("serverName") or values.get("displayName")
+            made = f"{row.technology_type}::{name}"
+            if row.group == "resource":
+                made = f"{row.technology_type}::{values['namespacePath']}::{values['resourceName']}"
+            guid = self.add(row.om_type, {"qualifiedName": made, "displayName": name,
+                                          **(body.get("replacementProperties") or {})})
+            self._name()
+            return {"class": "GUIDResponse", "relatedHTTPCode": 200, "guid": guid}
+        if "/update-element/" in path:
+            self.elements[path.rsplit("/", 1)[1]][1].update(body.get("properties") or {})
+            return {"class": "VoidResponse", "relatedHTTPCode": 200}
+        if "related-elements" in path or "relationships" in path:
+            return {"relatedHTTPCode": 200, "elementList": []}
+        return None
+
+    async def run(self, command, values, directive="process"):
+        doc = f"## {command}\n" + "".join(f"### {a}\n{v}\n\n" for a, v in values.items())
+        clear_element_dictionary()      # each run is a new process
+        [result] = await h.run_doc(self.egeria, doc, directive=directive)
+        return result
+
+    creates = property(lambda self: [c["body"] for c in self.egeria.writes("catalog-templates/new-element")])
+    updates = property(lambda self: [c["body"] for c in self.egeria.writes("/update-element/")])
+
+
+def _required(row, name="trial element"):
+    return {a: name if a == row.name_attribute else f"{a} value" for p, a in row.placeholders if p in row.required}
+
+
+def _old_name(row, name="trial element"):
+    return template_qualified_name(row, {a: {"value": v} for a, v in _required(row, name).items()})
+
+
+@pytest.mark.asyncio
+@ROWS
+async def test_a_create_sends_what_was_written(monkeypatch, row):
+    store = Store(monkeypatch)
+    result = await store.run(row.command, {**_required(row), **WRITTEN, "Status": "ACTIVE"})
+    assert result["status"] == "success", result
+    [body] = store.creates
+    sent = dict(body["replacementProperties"])
+    [status] = {"contentStatus", "deploymentStatus", "activityStatus"} & set(sent) or [None]
+    if row.om_type in ("DeployedSoftwareComponent", "DeployedAPI", "DeployedAnalyticsModel", "AnalyticsModelRun"):
+        assert status is None and "not applied: Status" in json.dumps(result)   # ACTIVE is no activity status
+    else:
+        assert sent.pop(status) == "ACTIVE"
+        assert "not applied" not in json.dumps(result)
+    assert sent == {"class": f"{row.om_type}Properties", **SENT}
+    assert body["templateGUID"] == row.template_guid
+    assert set(body["placeholderPropertyValues"]) == {p for p, _ in row.placeholders}
+
+
+@pytest.mark.asyncio
+@ROWS
+async def test_a_create_that_writes_none_of_them_sends_no_properties(monkeypatch, row):
+    """The spec defaults (Status ACTIVE, Version Identifier 1.0) are filled in by the parser and must not be sent."""
+    store = Store(monkeypatch)
+    result = await store.run(row.command, _required(row))
+    assert result["status"] == "success", result
+    [body] = store.creates
+    assert "replacementProperties" not in body
+    assert store.elements[_guid(1)][1]["qualifiedName"] == _old_name(row)
+
+
+def test_a_spec_default_is_not_a_written_property():
+    """None of these has a default in the spec today; one added later must still not be sent."""
+    attributes = {a: {"value": "x", "is_default": True} for a in ("Category", "Identifier", "URL", "Status")}
+    assert written_properties(SERVER_ROW, attributes) == ({}, set())
+    attributes["Category"] = {"value": "x"}
+    assert written_properties(SERVER_ROW, attributes) == ({"category": "x"}, {"Category"})
+
+
+@pytest.mark.asyncio
+@ROWS
+async def test_a_second_run_updates_the_element_and_adds_nothing(monkeypatch, row):
+    store = Store(monkeypatch)
+    await store.run(row.command, {**_required(row), **WRITTEN})
+    result = await store.run(row.command, {**_required(row), **WRITTEN, "Category": "changed"})
+    assert result["status"] == "success", result
+    assert len(store.creates) == 1 and len(store.elements) == 1
+    [update] = store.updates
+    assert "qualifiedName" not in update["properties"], "Egeria would take it as a rename"
+    assert update["properties"] == {"class": f"{row.om_type}Properties",
+                                    **{k: v for k, v in SENT.items() if k != "qualifiedName"}, "category": "changed"}
+    assert "keeps its qualified name" not in json.dumps(result)
+
+
+@pytest.mark.asyncio
+@ROWS
+@pytest.mark.parametrize("directive", ["validate", "process"])
+async def test_an_element_with_the_templates_own_name_is_updated_and_keeps_it(monkeypatch, row, directive):
+    store = Store(monkeypatch, (row.om_type, {"qualifiedName": _old_name(row), "displayName": "trial element"}))
+    result = await store.run(row.command, {**_required(row), **WRITTEN}, directive)
+    assert store.creates == []
+    assert len(store.updates) == (1 if directive == "process" else 0)
+    assert store.elements[_guid(1)][1]["qualifiedName"] == _old_name(row)
+    [words] = [w for w in result["warnings"] if "keeps its qualified name" in w]
+    assert _old_name(row) in words and "Trial::one" in words
+
+
+@pytest.mark.asyncio
+@ROWS
+async def test_an_element_that_only_has_the_same_display_name_is_left_alone(monkeypatch, row):
+    store = Store(monkeypatch, (row.om_type, {"qualifiedName": "Another::one", "displayName": "trial element"}))
+    result = await store.run(row.command, {**_required(row), **WRITTEN})
+    assert result["status"] == "success", result
+    assert len(store.creates) == 1 and store.updates == []
+    assert store.elements[_guid(1)][1] == {"qualifiedName": "Another::one", "displayName": "trial element"}
+
+
+@pytest.mark.asyncio
+async def test_a_display_name_that_equals_the_written_name_is_not_a_match(monkeypatch):
+    store = Store(monkeypatch, ("SoftwareServer", {"qualifiedName": "Another::one", "displayName": "Trial::one"}))
+    await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **WRITTEN})
+    assert len(store.creates) == 1 and store.updates == []
+
+
+@pytest.mark.asyncio
+async def test_a_written_name_that_belongs_to_another_type_creates_nothing(monkeypatch):
+    store = Store(monkeypatch, ("GlossaryTerm", {"qualifiedName": "Trial::one", "displayName": "a term"}))
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **WRITTEN})
+    assert result["status"] == "failure"
+    assert "already belongs to a GlossaryTerm element" in json.dumps(result)
+    assert store.creates == [] and store.updates == []
+
+
+@pytest.mark.asyncio
+async def test_a_lookup_that_fails_creates_nothing(monkeypatch):
+    from md_processing.v2.asset_maker import AssetMakerProcessor
+    monkeypatch.setattr(AssetMakerProcessor, "_lookup_was_unknown", lambda self, name: name == "Trial::one")
+    store = Store(monkeypatch)
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **WRITTEN})
+    assert result["status"] == "failure" and "could not tell" in json.dumps(result)
+    assert store.creates == []
+
+
+@pytest.mark.asyncio
+async def test_a_guid_still_finds_the_element_whatever_its_name(monkeypatch):
+    store = Store(monkeypatch, ("SoftwareServer", {"qualifiedName": "Another::one", "displayName": "x"}))
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **WRITTEN, "GUID": _guid(1)})
+    assert store.creates == [] and len(store.updates) == 1
+    assert "keeps its qualified name 'Another::one'" in json.dumps(result)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("merge, expected", [("true", {"owner": "a team", "floor": "2", "kept": "yes"}),
+                                             ("false", {"owner": "a team", "floor": "2"})])
+async def test_a_second_run_keeps_the_additional_properties_it_does_not_write(monkeypatch, merge, expected):
+    """Egeria replaces the map as a whole, even on a merge update."""
+    store = Store(monkeypatch, ("SoftwareServer", {"qualifiedName": "Trial::one", "displayName": "x",
+                                                   "additionalProperties": {"floor": "1", "kept": "yes"}}))
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **WRITTEN, "Merge Update": merge})
+    assert store.updates[0]["properties"]["additionalProperties"] == expected
+    assert store.updates[0]["mergeUpdate"] is (merge == "true")
+    assert ("these stored keys are removed: kept" in json.dumps(result)) is (merge == "false")
+
+
+@pytest.mark.asyncio
+async def test_a_later_command_finds_the_element_by_its_written_name_and_by_its_display_name(monkeypatch):
+    store = Store(monkeypatch)
+    store.egeria.names = {}                 # Egeria's own lookup finds nothing: only what this run remembers
+    store._name = lambda: None
+    child = "## Create Data Set Element\n### Display Name\n{n}\n\n### Parent ID\n{p}\n\n" \
+            "### Parent Relationship Type Name\nDataSetContent\n\n"
+    server = "## Create Software Server Element\n" + "".join(
+        f"### {a}\n{v}\n\n" for a, v in {**_required(SERVER_ROW), **WRITTEN}.items())
+    results = await h.run_doc(store.egeria, server + child.format(n="first", p="Trial::one")
+                              + child.format(n="second", p="trial element"))
+    assert [r["status"] for r in results] == ["success"] * 3, results
+    assert [b.get("parentGUID") for b in store.creates] == [None, _guid(1), _guid(1)]
