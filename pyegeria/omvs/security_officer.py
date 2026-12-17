@@ -9,6 +9,7 @@ Copyright Contributors to the ODPi Egeria project.
 import asyncio
 import json
 from typing import Optional, Union, Any
+from urllib.parse import quote
 
 from typing import Unpack
 from pyegeria.core._route_all import routes_all_to
@@ -17,6 +18,7 @@ from pyegeria.core.request_filters import ListFilters
 from pyegeria.core._server_client import ServerClient
 from pyegeria.core._globals import NO_ELEMENTS_FOUND
 from pyegeria.core._exceptions import PyegeriaNotFoundException
+from pyegeria.core._validators import validate_name
 from pyegeria.models import (
     UserAccountRequestBody,
     NewElementRequestBody,
@@ -85,6 +87,20 @@ class SecurityOfficer(ServerClient):
         self, platform_name: str, body: Union[dict, Any], platform_guid: str = None
     ) -> None:
         """Create or update a user account in the platform metadata security connector. Async version.
+
+        What happens to the parts of the account left out of the body depends on the version of Egeria:
+
+        - **Egeria 6.4 with odpi/egeria #9513:** leaving out ``secrets`` keeps the stored ones (the password
+          included), and an empty map removes them. Leaving out ``securityRoles`` or ``securityGroups`` keeps the
+          user's roles or groups, and an empty list removes them all. ``None`` is the same as leaving the part out.
+        - **Earlier versions:** the body replaces the stored account. ``get_user_account`` returns the account
+          without its secrets, so passing the result back to this method loses the password: send ``secrets`` each
+          time. Roles and groups can be added this way, but not removed.
+
+        To change one role or group, use ``add_user_to_security_list`` or ``remove_user_from_security_list``.
+
+        Example body::
+
         {
             "class": "UserAccountRequestBody",
             "userAccount": {
@@ -118,7 +134,21 @@ class SecurityOfficer(ServerClient):
     def set_user_account(
         self, platform_name: str, body: Union[dict, UserAccountRequestBody], platform_guid: str = None
     ) -> None:
-        """Create or update a user account in the platform metadata security connector."""
+        """Create or update a user account in the platform metadata security connector.
+
+        What happens to the parts of the account left out of the body depends on the version of Egeria:
+
+        - **Egeria 6.4 with odpi/egeria #9513:** leaving out ``secrets`` keeps the stored ones (the password
+          included), and an empty map removes them. Leaving out ``securityRoles`` or ``securityGroups`` keeps the
+          user's roles or groups, and an empty list removes them all. ``None`` is the same as leaving the part out.
+        - **Earlier versions:** the body replaces the stored account. ``get_user_account`` returns the account
+          without its secrets, so passing the result back to this method loses the password: send ``secrets`` each
+          time. Roles and groups can be added this way, but not removed.
+
+        To change one role or group, use ``add_user_to_security_list`` or ``remove_user_from_security_list``.
+
+        See :meth:`_async_set_user_account` for an example body.
+        """
         return run_sync(self._async_set_user_account(platform_name, body, platform_guid))
 
     @dynamic_catch
@@ -147,6 +177,156 @@ class SecurityOfficer(ServerClient):
     def delete_user_account(self, platform_name: str, user_id: str, platform_guid: str = None) -> None:
         """Clear the account for a user with the platform security connector."""
         return run_sync(self._async_delete_user_account(platform_name, user_id, platform_guid))
+
+    async def __change_security_list__(
+        self, platform_name: str, user_id: str, security_list_name: str, action: str, platform_guid: str = None
+    ) -> None:
+        """Add or remove (``action``) one user in one security list. The request has no body."""
+        validate_name(user_id)
+        validate_name(security_list_name)
+        if not platform_guid:
+            platform_guid = await self.__get_platform_guid__(platform_name)
+        url = (
+            f"{self.security_officer_base_url}/platforms/{platform_guid}/user-accounts/{quote(user_id, safe='')}"
+            f"/security-lists/{quote(security_list_name, safe='')}/{action}"
+        )
+        await self._async_make_request("POST", url)
+
+    @dynamic_catch
+    async def _async_add_user_to_security_list(
+        self, platform_name: str, user_id: str, security_list_name: str, platform_guid: str = None
+    ) -> None:
+        """Add one user to one security list (a security role or group). Async version.
+
+        The rest of the account, including the password and the user's other roles and groups, isn't changed. If the
+        user is already a direct member of the list, nothing changes. The caller must be an operator of the platform.
+        Needs Egeria 6.4 with odpi/egeria #9513; an earlier version refuses the call.
+
+        Parameters
+        ----------
+        platform_name : str
+            Name of the platform (used to look up its GUID unless ``platform_guid`` is provided directly).
+        user_id : str
+            The user to add. They must already have an account.
+        security_list_name : str
+            The security list to add them to. It must already exist: a misspelled name is refused, not created.
+        platform_guid : str, optional
+            Pre-resolved GUID of the platform, bypassing the name lookup.
+
+        Raises
+        ------
+        PyegeriaException
+            If Egeria refuses the request or can't be reached.
+
+        Notes
+        -----
+        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
+        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        """
+        await self.__change_security_list__(platform_name, user_id, security_list_name, "add", platform_guid)
+
+    def add_user_to_security_list(
+        self, platform_name: str, user_id: str, security_list_name: str, platform_guid: str = None
+    ) -> None:
+        """Add one user to one security list (a security role or group).
+
+        The rest of the account, including the password and the user's other roles and groups, isn't changed. If the
+        user is already a direct member of the list, nothing changes. The caller must be an operator of the platform.
+        Needs Egeria 6.4 with odpi/egeria #9513; an earlier version refuses the call.
+
+        Parameters
+        ----------
+        platform_name : str
+            Name of the platform (used to look up its GUID unless ``platform_guid`` is provided directly).
+        user_id : str
+            The user to add. They must already have an account.
+        security_list_name : str
+            The security list to add them to. It must already exist: a misspelled name is refused, not created.
+        platform_guid : str, optional
+            Pre-resolved GUID of the platform, bypassing the name lookup.
+
+        Raises
+        ------
+        PyegeriaException
+            If Egeria refuses the request or can't be reached.
+
+        Notes
+        -----
+        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
+        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        """
+        return run_sync(
+            self._async_add_user_to_security_list(platform_name, user_id, security_list_name, platform_guid)
+        )
+
+    @dynamic_catch
+    async def _async_remove_user_from_security_list(
+        self, platform_name: str, user_id: str, security_list_name: str, platform_guid: str = None
+    ) -> None:
+        """Remove one user from one security list (a security role or group). Async version.
+
+        The rest of the account, including the password and the user's other roles and groups, isn't changed. If the
+        user isn't a member of the list, nothing changes. The caller must be an operator of the platform.
+        Needs Egeria 6.4 with odpi/egeria #9513; an earlier version refuses the call.
+
+        Parameters
+        ----------
+        platform_name : str
+            Name of the platform (used to look up its GUID unless ``platform_guid`` is provided directly).
+        user_id : str
+            The user to remove. They don't need to have an account, so a leftover user id can be removed too.
+        security_list_name : str
+            The security list to remove them from. It must exist. If the user is only a member because this list
+            contains another list they belong to, the request is refused and the message names the list to change.
+        platform_guid : str, optional
+            Pre-resolved GUID of the platform, bypassing the name lookup.
+
+        Raises
+        ------
+        PyegeriaException
+            If Egeria refuses the request or can't be reached.
+
+        Notes
+        -----
+        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
+        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        """
+        await self.__change_security_list__(platform_name, user_id, security_list_name, "remove", platform_guid)
+
+    def remove_user_from_security_list(
+        self, platform_name: str, user_id: str, security_list_name: str, platform_guid: str = None
+    ) -> None:
+        """Remove one user from one security list (a security role or group).
+
+        The rest of the account, including the password and the user's other roles and groups, isn't changed. If the
+        user isn't a member of the list, nothing changes. The caller must be an operator of the platform.
+        Needs Egeria 6.4 with odpi/egeria #9513; an earlier version refuses the call.
+
+        Parameters
+        ----------
+        platform_name : str
+            Name of the platform (used to look up its GUID unless ``platform_guid`` is provided directly).
+        user_id : str
+            The user to remove. They don't need to have an account, so a leftover user id can be removed too.
+        security_list_name : str
+            The security list to remove them from. It must exist. If the user is only a member because this list
+            contains another list they belong to, the request is refused and the message names the list to change.
+        platform_guid : str, optional
+            Pre-resolved GUID of the platform, bypassing the name lookup.
+
+        Raises
+        ------
+        PyegeriaException
+            If Egeria refuses the request or can't be reached.
+
+        Notes
+        -----
+        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
+        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        """
+        return run_sync(
+            self._async_remove_user_from_security_list(platform_name, user_id, security_list_name, platform_guid)
+        )
 
     @dynamic_catch
     async def _async_get_user_list(
