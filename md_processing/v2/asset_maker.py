@@ -44,6 +44,9 @@ the placeholders. With a written Qualified Name, a re-run looks for that name, t
 have made (an element from before the name was sent, which keeps its name, with a warning), and never by display
 name: an element that only shares it is a different one. A re-run sends the same properties except the name.
 
+Deep Copy false makes the element alone, without its endpoint, connection and capability; Network Address is then
+not required, and the attributes that only describe those are reported not applied.
+
 A generic Create also sends the advanced options its template offers: Parent ID, Parent Relationship Type Name,
 Parent Relationship Properties and Parent at End1; Anchor ID, Is Own Anchor and Anchor Scope; Effective From and To;
 External Source GUID and Name. Any other attribute given a value that the request cannot carry is reported as not
@@ -138,7 +141,7 @@ GROUP_PLACEHOLDERS: Dict[str, Tuple[Tuple[str, str], ...]] = {
 
 # The name placeholder must have a value. The resource templates also embed namespacePath and resourceName in the
 # qualified name ("<technology type>::~{namespacePath}~::~{resourceName}~"), so a blank one never reaches it.
-# networkAddress reuses a shared attribute definition that is input_required, so it is required here too;
+# networkAddress is the address of the connection the template makes, so it is required unless Deep Copy is false;
 # filePathName and directoryPathName are required on create, though their definitions are not (an Update may leave
 # them blank).
 GROUP_REQUIRED: Dict[str, Tuple[str, ...]] = {
@@ -283,15 +286,23 @@ CREATE_REQUIRED_PATHS: Dict[str, Tuple[str, ...]] = {
 }
 
 
+# The attributes that only fill the endpoint, connection and capability a template makes with its element.
+CONNECTION_ATTRIBUTES = ("Network Address", "Capability Name", "Connection User Id", "Secrets Store Path Name",
+                         "Secrets Collection Name")
+
+
 def _blank(value) -> bool:
     return value is None or (isinstance(value, (str, list)) and not (value.strip() if isinstance(value, str)
                                                                     else value))
 
 
 def blank_required_attributes(template: GenericTemplate, attributes: dict) -> List[str]:
-    """The Dr.Egeria attributes the template requires that are missing or blank, in placeholder order."""
+    """The Dr.Egeria attributes the template requires that are missing or blank, in placeholder order. With Deep Copy
+    false there is no connection to give an address to."""
+    alone = _bool_or_none(attributes, "Deep Copy") is False
     return [attribute for placeholder, attribute in template.placeholders
-            if placeholder in template.required and _blank(attributes.get(attribute, {}).get("value"))]
+            if placeholder in template.required and _blank(attributes.get(attribute, {}).get("value"))
+            and not (alone and attribute in CONNECTION_ATTRIBUTES)]
 
 
 def update_placeholder_values(template, attributes: dict) -> Dict[str, Any]:
@@ -494,6 +505,11 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             return [f"Create {self.command.object_type}: '{attribute}' must not be blank."
                     for attribute in CREATE_REQUIRED_PATHS[self.command.object_type]
                     if _blank(attributes.get(attribute, {}).get("value"))]
+        specific = TYPE_SPECIFIC_BY_OBJECT_TYPE.get(self.command.object_type)
+        if (specific is not None and self.command.verb != "Update" and "Network Address" not in attributes
+                and any(attribute == "Network Address" for _, attribute in specific.placeholders)):
+            # Its shared definition isn't marked required, for the generic creates with Deep Copy false.
+            return ["Missing required attribute: 'Network Address'"]
         template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
         if template is None or self.command.verb == "Update":
             # An Update sends only the placeholders given a value, so none is required beyond the attributes the
@@ -789,6 +805,13 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             options["anchor_guid"] = anchor
         options["is_own_anchor"] = _bool_or_none(attributes, "Is Own Anchor")
         options["anchor_scope_guids"] = anchor_scope_guids(attributes)
+        options["deep_copy"] = _bool_or_none(attributes, "Deep Copy")
+        if options["deep_copy"] is False:
+            for attribute in CONNECTION_ATTRIBUTES:
+                if _given(attributes, attribute):
+                    record_not_applied(attributes, attribute, [
+                        f"not applied: {attribute}: Deep Copy is False, so the element has no connection or "
+                        f"capability to keep it"])
         for attribute, key in (("Effective From", "effective_from"), ("Effective To", "effective_to"),
                                ("External Source GUID", "external_source_guid"),
                                ("External Source Name", "external_source_name")):

@@ -43,7 +43,7 @@ BY_TECH = {t.technology_type: t for t in GENERIC_TEMPLATES}
 # out. File Path Name and Directory Path Name are updatable: Update Data File / Data Folder Element change the path.
 NOT_IN_UPDATE = ("Network Address", "Secrets Store Path Name", "Secrets Collection Name", "Capability Name",
                  "Connection User Id")
-CREATE_ONLY = ("Deployed Implementation Type",)     # sent by the Create, and by its re-run
+CREATE_ONLY = ("Deployed Implementation Type", "Deep Copy")     # sent by the Create, and by its re-run
 PATHS = (("Data File", "File Path Name", "filePathName"), ("Data Folder", "Directory Path Name", "directoryPathName"))
 ELEMENT_GUID = "5e1ec7ed-0000-4000-8000-0000000e1e00"
 DATA_STORE = BY_TECH["Data Store"].template_guid

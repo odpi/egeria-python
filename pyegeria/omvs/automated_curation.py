@@ -767,7 +767,8 @@ class AutomatedCuration(ServerClient):
                                                           effective_to: Optional[str] = None,
                                                           external_source_guid: Optional[str] = None,
                                                           external_source_name: Optional[str] = None,
-                                                          replacement_properties: Optional[dict] = None) -> str:
+                                                          replacement_properties: Optional[dict] = None,
+                                                          deep_copy: Optional[bool] = None) -> str:
         """Create an element from one of Egeria's generic asset templates. Async version.
 
         Parameters
@@ -798,6 +799,9 @@ class AutomatedCuration(ServerClient):
             or capability the template makes with it keeps the name made from the placeholders.
             If an element of the same type already has the qualified name, Egeria returns its GUID and changes
             nothing.
+        deep_copy : optional
+            False makes the element alone, without the endpoint, connection and capability its template has.
+            Egeria's default is True.
         Each of these is sent only when given (not None); left out, Egeria uses its own default.
 
         Returns
@@ -816,7 +820,8 @@ class AutomatedCuration(ServerClient):
                    "parent_at_end_1": parent_at_end1, "anchor_guid": anchor_guid, "is_own_anchor": is_own_anchor,
                    "anchor_scope_guids": anchor_scope_guids, "effective_from": effective_from,
                    "effective_to": effective_to, "external_source_guid": external_source_guid,
-                   "external_source_name": external_source_name, "replacement_properties": replacement_properties}
+                   "external_source_name": external_source_name, "replacement_properties": replacement_properties,
+                   "deep_copy": deep_copy}
         body = TemplateRequestBody(class_="TemplateRequestBody", template_guid=template_guid,
                                    placeholder_property_values=dict(placeholder_property_values),
                                    **{k: v for k, v in options.items() if v is not None})
@@ -830,7 +835,7 @@ class AutomatedCuration(ServerClient):
         """Create an element from one of Egeria's generic asset templates.
 
         See _async_create_element_from_generic_template for the parameters (including the optional parent,
-        anchor, effectivity, external source and replacement property keywords) and the null handling.
+        anchor, effectivity, external source, replacement property and deep copy keywords) and the null handling.
         """
         return run_sync(self._async_create_element_from_generic_template(technology_type, template_guid,
                                                                          placeholder_property_values, **options))

@@ -2475,7 +2475,7 @@
       "Journal Entry": ""
     },
     "Deployed Implementation Type": {
-      "variable_name": "deployed_impl_type",
+      "variable_name": "deployed_implementation_type",
       "inUpdate": true,
       "attr_labels": "Deployed Impl Type",
       "examples": "",

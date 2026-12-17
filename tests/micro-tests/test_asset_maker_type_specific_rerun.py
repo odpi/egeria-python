@@ -79,9 +79,10 @@ def _doc(command: str, values: dict) -> str:
 
 
 def _required(row, name="trial element"):
-    """The name, and every attribute the command's spec requires, with a value."""
+    """The name, and every attribute the command's spec or its processor requires, with a value."""
     spec = get_command_spec(row.command) or {}
     required = {a.get("name") for a in spec.get("Attributes", []) if isinstance(a, dict) and a.get("input_required")}
+    required |= {"Network Address"} & {a for _, a in row.placeholders}
     values = {a: "9092" if a == "Port" else f"{a} value" for a in sorted(required - {row.name_attribute})}
     for path in ("File Path Name", "Directory Path Name"):
         if any(a == path for _, a in row.placeholders):

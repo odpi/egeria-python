@@ -10,6 +10,7 @@ then dropped, so the new element had the template's name and later commands coul
 - With a written Qualified Name, a re-run finds the element by that name or by the name the template would have made
   (an element from before this change, which keeps its name, with a warning). An element that only shares the display
   name is a different one.
+- Deep Copy false makes the element alone, and Network Address is then not required.
 
 The commands go through the real extractor, dispatcher, processor and client against a stand-in that stores what it
 is sent. GUIDs are made up, except Egeria's template GUIDs. No live server.
@@ -263,3 +264,61 @@ async def test_a_later_command_finds_the_element_by_its_written_name_and_by_its_
                               + child.format(n="second", p="trial element"))
     assert [r["status"] for r in results] == ["success"] * 3, results
     assert [b.get("parentGUID") for b in store.creates] == [None, _guid(1), _guid(1)]
+
+
+CONNECTED = pytest.mark.parametrize("row", [t for t in GENERIC_TEMPLATES if "networkAddress" in t.required],
+                                    ids=[t.technology_type for t in GENERIC_TEMPLATES if "networkAddress" in t.required])
+
+
+@pytest.mark.asyncio
+@CONNECTED
+async def test_deep_copy_false_needs_no_network_address(monkeypatch, row):
+    store = Store(monkeypatch)
+    result = await store.run(row.command, {row.name_attribute: "trial element", "Deep Copy": "False"})
+    assert result["status"] == "success", result
+    [body] = store.creates
+    assert body["deepCopy"] is False and body["placeholderPropertyValues"]["networkAddress"] is None
+
+
+@pytest.mark.asyncio
+@CONNECTED
+@pytest.mark.parametrize("extra", [{}, {"Deep Copy": "True"}], ids=["not written", "true"])
+async def test_without_deep_copy_false_the_network_address_is_still_required(monkeypatch, row, extra):
+    store = Store(monkeypatch)
+    result = await store.run(row.command, {row.name_attribute: "trial element", **extra})
+    assert result["status"] == "failure" and "'Network Address' must not be blank" in json.dumps(result)
+    assert store.creates == []
+
+
+@pytest.mark.asyncio
+async def test_deep_copy_is_sent_only_when_written_and_says_what_it_leaves_out(monkeypatch):
+    store = Store(monkeypatch)
+    await store.run(SERVER_ROW.command, _required(SERVER_ROW))
+    assert "deepCopy" not in store.creates[0]
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW, "second"), "Capability Name": "c",
+                                                  "Deep Copy": "False"})
+    assert sorted(w.split(": ")[1] for w in result["warnings"] if w.startswith("not applied")) == [
+        "Capability Name", "Network Address"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["Catalog", "Schema", "Table", "Function", "Volume"])
+async def test_the_unity_catalog_creates_still_require_a_network_address(monkeypatch, kind):
+    store = Store(monkeypatch)
+    values = {f"UC {k} Name": k for k in dict.fromkeys(["Catalog", "Schema", kind])}
+    result = await store.run(f"Create UC {kind} Element", values)
+    assert result["status"] == "failure" and "Missing required attribute: 'Network Address'" in json.dumps(result)
+    assert store.creates == []
+
+
+def test_the_generated_report_shows_the_deployed_implementation_type():
+    """The column's key has to be the property's own name, or the column is always blank."""
+    from pyegeria.view.base_report_formats import get_report_registry, select_report_spec
+    from pyegeria.view.output_formatter import generate_output, populate_common_columns
+    element = {"elementHeader": {"guid": _guid(1), "type": {"typeName": "SoftwareServer"}, "origin": {},
+                                 "versions": {}},
+               "properties": {"qualifiedName": "q", "deployedImplementationType": "Trial Technology"}}
+    [name] = [n for n in get_report_registry() if n.startswith("Software-Server-Element-DrE-Advanced")]
+    rows = generate_output([element], "q", "SoftwareServer", "DICT", populate_common_columns,
+                           columns_struct=select_report_spec(name, "DICT"))
+    assert "Trial Technology" in str(rows), rows

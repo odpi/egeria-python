@@ -162,16 +162,16 @@
       "default_value": "",
       "valid_values": [],
       "existing_element": "",
-      "description": "Network address (host:port or URL) of the server hosting this resource.",
+      "description": "Network address (host:port or URL) of the server hosting this resource. Required to create an element, unless Deep Copy is False.",
       "generated": false,
       "style": "Simple",
       "user_specified": true,
       "unique": false,
-      "input_required": true,
-      "min_cardinality": 1,
+      "input_required": false,
+      "min_cardinality": 0,
       "max_cardinality": 1,
       "level": "Basic",
-      "Journal Entry": "Added 2026-09-11 -- Asset Maker family (Create Element from Automated Curation)."
+      "Journal Entry": "Added 2026-09-11 -- Asset Maker family (Create Element from Automated Curation). 2026-12-17: required by the processor on create, not here, because it is optional with Deep Copy False."
     },
     "File Path Name": {
       "variable_name": "file_path_name",
@@ -777,7 +777,7 @@
       "Journal Entry": ""
     },
     "Deployed Implementation Type": {
-      "variable_name": "deployed_impl_type",
+      "variable_name": "deployed_implementation_type",
       "inUpdate": true,
       "attr_labels": "Deployed Impl Type",
       "examples": "",
@@ -794,6 +794,25 @@
       "max_cardinality": 1,
       "level": "Domain",
       "Journal Entry": ""
+    },
+    "Deep Copy": {
+      "variable_name": "deep_copy",
+      "inUpdate": false,
+      "attr_labels": "",
+      "examples": "",
+      "default_value": "true",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "If true (Egeria's default), the template's anchored attachments -- such as a connection and its endpoint -- are copied to the new element. Set to false to create only the top-level element.",
+      "generated": false,
+      "style": "Bool",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Advanced",
+      "Journal Entry": "2026-09-29 -- maps to TemplateRequestBody.deepCopy; pyegeria previously sent false by default."
     }
   },
   "bundles": {
@@ -1126,7 +1145,7 @@
       "qn_prefix": "SoftwareServer",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Software Server element (SoftwareServer) from Egeria's Software Server catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Server Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint, connection and capability made with it keep names made from Server Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Software Server element (SoftwareServer) from Egeria's Software Server catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Server Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint, connection and capability made with it keep names made from Server Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint, connection or capability.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1147,16 +1166,17 @@
         "Connection User Id",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 98425c04-6a62-4c3f-b961-d112764cd601. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 98425c04-6a62-4c3f-b961-d112764cd601. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Software Platform Element": {
       "display_name": "Software Platform Element",
       "qn_prefix": "SoftwarePlatform",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Software Platform element (SoftwareServerPlatform) from Egeria's Software Platform catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Server Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint, connection and capability made with it keep names made from Server Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Software Platform element (SoftwareServerPlatform) from Egeria's Software Platform catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Server Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint, connection and capability made with it keep names made from Server Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint, connection or capability.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1177,9 +1197,10 @@
         "Connection User Id",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 3c41b2d8-4058-4b14-9946-4202aa86f2b8. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 3c41b2d8-4058-4b14-9946-4202aa86f2b8. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Data Set Element": {
       "display_name": "Data Set Element",
@@ -1212,7 +1233,7 @@
       "qn_prefix": "DataStore",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Data Store element (DataStore) from Egeria's Data Store catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Data Store element (DataStore) from Egeria's Data Store catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1232,16 +1253,17 @@
         "Network Address",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 485b0be5-60f6-4a2e-9eca-5c5f4bbc152d. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 485b0be5-60f6-4a2e-9eca-5c5f4bbc152d. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Relational Database Element": {
       "display_name": "Relational Database Element",
       "qn_prefix": "RelationalDatabase",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Relational Database element (RelationalDatabase) from Egeria's Relational Database catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Relational Database element (RelationalDatabase) from Egeria's Relational Database catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1261,16 +1283,17 @@
         "Network Address",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 9718b033-ffb8-4f66-b026-bfbaae07f502. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 9718b033-ffb8-4f66-b026-bfbaae07f502. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Data Feed Element": {
       "display_name": "Data Feed Element",
       "qn_prefix": "DataFeed",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Data Feed element (DataFeed) from Egeria's Data Feed catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Data Feed element (DataFeed) from Egeria's Data Feed catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1290,9 +1313,10 @@
         "Network Address",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 1cfbef30-2b1d-4529-af92-583f7e2ccec6. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 1cfbef30-2b1d-4529-af92-583f7e2ccec6. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Data Value Element": {
       "display_name": "Data Value Element",
@@ -1325,7 +1349,7 @@
       "qn_prefix": "SoftwareComponent",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Software Component element (DeployedSoftwareComponent) from Egeria's Software Component catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Software Component element (DeployedSoftwareComponent) from Egeria's Software Component catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1345,16 +1369,17 @@
         "Network Address",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 4a18f6b5-7d74-44de-be88-a464e0fb28d5. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 4a18f6b5-7d74-44de-be88-a464e0fb28d5. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Deployed API Element": {
       "display_name": "Deployed API Element",
       "qn_prefix": "DeployedAPI",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Deployed API element (DeployedAPI) from Egeria's Deployed API catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Deployed API element (DeployedAPI) from Egeria's Deployed API catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1374,16 +1399,17 @@
         "Network Address",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 5f525028-85ab-4393-ab02-bcfd65c90756. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 5f525028-85ab-4393-ab02-bcfd65c90756. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Analytic Model Element": {
       "display_name": "Analytic Model Element",
       "qn_prefix": "AnalyticModel",
       "alternate_names": [],
       "family": "Asset Maker",
-      "description": "Create a Analytic Model element (DeployedAnalyticsModel) from Egeria's Analytic Model catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).",
+      "description": "Create a Analytic Model element (DeployedAnalyticsModel) from Egeria's Analytic Model catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.",
       "verb": "Create",
       "upsert": true,
       "attach": false,
@@ -1403,9 +1429,10 @@
         "Network Address",
         "Secrets Store Path Name",
         "Secrets Collection Name",
-        "Deployed Implementation Type"
+        "Deployed Implementation Type",
+        "Deep Copy"
       ],
-      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 004875c3-71e3-4d13-a2c0-735c9baa7bff. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added."
+      "Journal Entry": "Added 2026-12-06 -- Asset Maker generic asset templates (needs Egeria 6.4+). Template 004875c3-71e3-4d13-a2c0-735c9baa7bff. 2026-12-17: sends the written Qualified Name and properties; Deployed Implementation Type added. Deep Copy added."
     },
     "Create Analytic Model Run Element": {
       "display_name": "Analytic Model Run Element",

@@ -97,7 +97,11 @@ notes.
     keeps that name, with a warning that shows both. With a Qualified Name written, an element that only has the same
     display name is no longer updated; a new one is created.
   - The endpoint, connection and capability made with the element keep names made from its Server Name or Display Name.
-  - In pyegeria, `create_element_from_generic_template` takes `replacement_properties`, and
+  - **Deep Copy** is new on the eight of these commands that have a Network Address. False makes the element alone,
+    without an endpoint, connection or capability, and Network Address is then not required.
+  - The generated reports for these elements have a Deployed Implementation Type column. The same column for Embedded
+    Process, Report, Dashboard and Saved Query was always blank and now shows its value.
+  - In pyegeria, `create_element_from_generic_template` takes `replacement_properties` and `deep_copy`, and
     `update_element_from_template` and `update_element_from_generic_template` take `properties`.
 
 ## Planned for pyegeria 6.4 or the next release
