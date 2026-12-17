@@ -2525,10 +2525,12 @@
         "PreferredTerm",
         "ReplacementTerm",
         "ISA",
-        "ISARelationship"
+        "ISARelationship",
+        "MoreDetail",
+        "FollowOn"
       ],
       "existing_element": "",
-      "description": "The type of relationship connecting the two terms. E.g. Synonym, Antonym, PreferredTerm, ReplacementTerm, ISA.",
+      "description": "The type of relationship connecting the two terms. E.g. Synonym, Antonym, PreferredTerm, ReplacementTerm, ISA. MoreDetail and FollowOn need Egeria 6.4, and the order of the terms matters. MoreDetail: Term 1 is the summary term and Term 2 goes deeper. FollowOn: Term 1 introduces the subject and Term 2 is where to learn more.",
       "generated": false,
       "style": "Enum",
       "user_specified": true,
@@ -2537,7 +2539,7 @@
       "min_cardinality": 1,
       "max_cardinality": 1,
       "level": "Domain",
-      "Journal Entry": "The type of semantic relationship between two glossary terms. Confirmed live against get_all_relationship_defs() (2026-08-26, ISSUE-76): these are the only real GlossaryTerm<->GlossaryTerm relationship types Egeria currently defines. Dropped Translation/ValidValue (real Egeria types exist under those names, e.g. TranslationLink, but neither is a GlossaryTerm<->GlossaryTerm relationship) and TermHASARelationship/TYPED BY/TermTYPEDBYRelationship/TYPE OF/TermISATYPEOFRelationship (never real types in any Egeria version -- confirmed against every open-metadata-types archive)."
+      "Journal Entry": "The type of semantic relationship between two glossary terms. Confirmed live against get_all_relationship_defs() (2026-08-26, ISSUE-76): these are the only real GlossaryTerm<->GlossaryTerm relationship types Egeria currently defines. Dropped Translation/ValidValue (real Egeria types exist under those names, e.g. TranslationLink, but neither is a GlossaryTerm<->GlossaryTerm relationship) and TermHASARelationship/TYPED BY/TermTYPEDBYRelationship/TYPE OF/TermISATYPEOFRelationship (never real types in any Egeria version -- confirmed against every open-metadata-types archive). MoreDetail and FollowOn added 2026-12-17: new in Egeria 6.4 (odpi/egeria #9515)."
     },
     "Term 1": {
       "variable_name": "term_1",
@@ -3034,7 +3036,7 @@
         "Term to Term Relationship"
       ],
       "family": "Glossary",
-      "description": "Links or unlinks two glossary terms via a typed semantic relationship (e.g. Synonym, Antonym, PreferredTerm, TranslationOf).",
+      "description": "Links or unlinks two glossary terms via a typed semantic relationship (e.g. Synonym, Antonym, PreferredTerm, MoreDetail).",
       "verb": "Link",
       "upsert": false,
       "attach": false,
