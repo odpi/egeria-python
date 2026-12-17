@@ -88,6 +88,26 @@ notes.
   `securityRoles` or `securityGroups` you send is now the complete list the user should have: any direct membership
   missing from it is removed. Earlier versions only add. To add one group, use `add_user_to_security_list`. A password,
   role list or group list left out of the request is now kept.
+- **The thirteen generic creates send the Qualified Name and other details you write** (Dr.Egeria `Create Software
+  Server Element`, `Create Data Store Element` and so on). A written Qualified Name used to be dropped, so the new
+  element had the name its template makes and later commands couldn't find it. Category, Identifier, URL, Additional
+  Properties, Status and the new Deployed Implementation Type attribute are sent too. A document that writes none of
+  these sends what it did before.
+  - **Running a document again:** an element made by an earlier version has its template's name. It is updated and
+    keeps that name, with a warning that shows both. With a Qualified Name written, an element that only has the same
+    display name is no longer updated; a new one is created.
+  - Updating one of these elements, or running its Create again, no longer resets its Deployed Implementation Type, status
+    or (for a server) Identifier to the template's own values. Merge Update False still does.
+  - If the element is found but can't be read, the command stops instead of creating another.
+    An element that was deleted is created again, also in a program that has been running since before that.
+    A Create whose lookup fails now stops too.
+  - The endpoint, connection and capability made with the element keep names made from its Server Name or Display Name.
+  - **Deep Copy** is new on the eight of these commands that have a Network Address. False makes the element alone,
+    without an endpoint, connection or capability, and Network Address is then not required.
+  - The generated reports for these elements have a Deployed Implementation Type column. The same column for Embedded
+    Process, Report, Dashboard and Saved Query was always blank and now shows its value.
+  - In pyegeria, `create_element_from_generic_template` takes `replacement_properties` and `deep_copy`, and
+    `update_element_from_template` and `update_element_from_generic_template` take `properties`.
 
 ## Planned for pyegeria 6.4 or the next release
 

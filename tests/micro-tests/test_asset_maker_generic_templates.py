@@ -153,6 +153,9 @@ async def test_apply_changes_refuses_a_blank_required_placeholder_without_a_requ
     class _Client:
         automated_curation = _Curation()
 
+        async def __async_get_guid__(self, *args, **kwargs):
+            return h.NO_ELEMENTS_FOUND      # a failed lookup would stop the create first
+
     row = BY_TECH["Data File"]
     p = AssetMakerProcessor(client=_Client(), command=DrECommand(verb="Create", object_type="Data File Element",
                                                                  attributes={}, raw_block=f"## {row.command}"),
@@ -252,16 +255,18 @@ def test_all_13_commands_in_the_spec():
         command = spec["commands"][row.command]
         assert command["verb"] == "Create" and command["family"] == "Asset Maker"
         assert command["OM_TYPE"] == row.om_type
-        assert command["custom_attributes"] == [a for _, a in row.placeholders]
+        assert command["custom_attributes"] == (
+            [a for _, a in row.placeholders] + ["Deployed Implementation Type"]
+            + (["Deep Copy"] if "networkAddress" in row.required else []))
         assert "Needs Egeria 6.4+" in command["description"]
         assert command["upsert"] and not command["attach"]      # upsert: a re-run updates; adds the option attributes
         assert "Run again when the element already exists" in command["description"]
 
 
 def test_spec_attribute_definitions():
-    """Every attribute the 13 commands use resolves globally. Network Address is input_required; File Path Name and
-    Directory Path Name are not (an Update may leave them blank), so the processor requires them on create
-    (row.required, checked above)."""
+    """Every attribute the 13 commands use resolves globally. Network Address (optional with Deep Copy false), File
+    Path Name and Directory Path Name (an Update may leave them blank) are not input_required, so the processor
+    requires them on create (row.required, checked above)."""
     from md_processing.md_processing_utils.compact_loader import load_compact_specs_from_dir
     specs = load_compact_specs_from_dir(str(SPEC_FILE.parent))
     for row in GENERIC_TEMPLATES:
@@ -269,6 +274,6 @@ def test_spec_attribute_definitions():
         assert set(defs) >= {a for _, a in row.placeholders}, row.command
         for attribute in SHARED_REQUIRED:
             if attribute in defs:
-                assert defs[attribute]["input_required"] is (attribute == "Network Address"), attribute
+                assert defs[attribute]["input_required"] is False, attribute
         if row.group == "server":
             assert defs["Server Name"]["input_required"] is True

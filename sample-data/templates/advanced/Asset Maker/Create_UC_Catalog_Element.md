@@ -11,14 +11,6 @@ ___
 >	**Description**: Name of the Unity Catalog catalog.
 
 
-### Network Address
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Network address (host:port or URL) of the server hosting this resource.
-
-
 ### Description
 >	**Input Required**: False
 
@@ -51,6 +43,14 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: 
+
+
+### Network Address
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Network address (host:port or URL) of the server hosting this resource. Required to create an element, unless Deep Copy is False.
 
 
 ### Version Identifier

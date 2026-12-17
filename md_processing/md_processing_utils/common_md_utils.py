@@ -301,6 +301,12 @@ def clear_element_dictionary():
     element_dictionary.clear()
 
 
+def forget_element(guid: str) -> dict:
+    """Remove every entry that remembers this GUID, and return them, so the caller can put them back."""
+    keys = [k for k, v in element_dictionary.items() if isinstance(v, dict) and v.get("guid") == guid]
+    return {key: element_dictionary.pop(key) for key in keys}
+
+
 def is_present(value: str) -> bool:
     global element_dictionary
     present = value in element_dictionary.keys() or any(

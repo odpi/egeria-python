@@ -35,14 +35,6 @@ ___
 >	**Description**: Storage location for the Unity Catalog table/volume.
 
 
-### Network Address
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Network address (host:port or URL) of the server hosting this resource.
-
-
 ### Description
 >	**Input Required**: False
 
@@ -87,6 +79,14 @@ ___
 >	**Valid Values**: Managed,External
 
 >	**Default Value**: Managed
+
+
+### Network Address
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Network address (host:port or URL) of the server hosting this resource. Required to create an element, unless Deep Copy is False.
 
 
 ### Version Identifier

@@ -79,9 +79,10 @@ def _doc(command: str, values: dict) -> str:
 
 
 def _required(row, name="trial element"):
-    """The name, and every attribute the command's spec requires, with a value."""
+    """The name, and every attribute the command's spec or its processor requires, with a value."""
     spec = get_command_spec(row.command) or {}
     required = {a.get("name") for a in spec.get("Attributes", []) if isinstance(a, dict) and a.get("input_required")}
+    required |= {"Network Address"} & {a for _, a in row.placeholders}
     values = {a: "9092" if a == "Port" else f"{a} value" for a in sorted(required - {row.name_attribute})}
     for path in ("File Path Name", "Directory Path Name"):
         if any(a == path for _, a in row.placeholders):
@@ -117,6 +118,18 @@ async def test_a_rerun_create_updates_the_element_it_finds_by_name(monkeypatch, 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("row", TYPE_SPECIFIC_TEMPLATES, ids=[t.object_type for t in TYPE_SPECIFIC_TEMPLATES])
 async def test_a_first_create_still_creates(monkeypatch, row):
+    fake = _fake(monkeypatch, element_type=None)
+    [result] = await h.run_doc(fake, _doc(row.command, _required(row)))
+    assert result["status"] == "success", result
+    assert len(_creates(fake)) == 1 and not _updates(fake)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("row", TYPE_SPECIFIC_TEMPLATES, ids=[t.object_type for t in TYPE_SPECIFIC_TEMPLATES])
+async def test_a_deleted_element_is_created_again_in_the_same_process(monkeypatch, row):
+    """A remembered name whose element is gone is looked up in Egeria, not taken as an element that can't be read."""
+    from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
+    update_element_dictionary("trial element", {"guid": ELEMENT_GUID, "display_name": "trial element"})
     fake = _fake(monkeypatch, element_type=None)
     [result] = await h.run_doc(fake, _doc(row.command, _required(row)))
     assert result["status"] == "success", result

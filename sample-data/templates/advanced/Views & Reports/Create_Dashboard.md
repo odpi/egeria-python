@@ -18,7 +18,7 @@ ___
 
 >	**Attribute Type**: Simple
 
->	**Description**: The implementation type for a deploymed resource.
+>	**Description**: The technology of the deployed resource, for example Oracle Database Server.
 
 >	**Alternative Labels**: Deployed Impl Type
 

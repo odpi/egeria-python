@@ -1,7 +1,7 @@
 ___
 
 ## Create Deployed API Element
-> Create a Deployed API element (DeployedAPI) from Egeria's Deployed API catalog template. Every placeholder the template declares is sent; a blank one is sent as null. Run again when the element already exists (found by GUID, Qualified Name or name), it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value. Needs Egeria 6.4+. Network Address is required by this command (shared attribute definition).
+> Create a Deployed API element (DeployedAPI) from Egeria's Deployed API catalog template. Every placeholder the template declares is sent; a blank one is sent as null. A written Qualified Name is the new element's name; without one, the template makes it from Display Name. Category, Identifier, URL, Additional Properties, Deployed Implementation Type and Status are sent too when written. The endpoint and connection made with it keep names made from Display Name. Run again when the element already exists, it updates the element from the template instead of creating a second one; a blank placeholder then keeps its value, and the element keeps its qualified name. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same display name is left alone. Needs Egeria 6.4+. Network Address is required unless Deep Copy is False, which makes the element alone, without its endpoint or connection.
 
 ### Display Name
 >	**Input Required**: True
@@ -11,14 +11,6 @@ ___
 >	**Description**: The common name of an element.
 
 >	**Alternative Labels**: "Term Name"
-
-
-### Network Address
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Network address (host:port or URL) of the server hosting this resource.
 
 
 ### Resource Name
@@ -35,6 +27,16 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: The namespace path that qualifies the element's name within a larger naming hierarchy.
+
+
+### Deployed Implementation Type
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: The technology of the deployed resource, for example Oracle Database Server.
+
+>	**Alternative Labels**: Deployed Impl Type
 
 
 ### Description
@@ -81,6 +83,14 @@ ___
 >	**Alternative Labels**: Version
 
 >	**Default Value**: 1.0
+
+
+### Network Address
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Network address (host:port or URL) of the server hosting this resource. Required to create an element, unless Deep Copy is False.
 
 
 ### Secrets Store Path Name

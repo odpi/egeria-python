@@ -43,6 +43,7 @@ BY_TECH = {t.technology_type: t for t in GENERIC_TEMPLATES}
 # out. File Path Name and Directory Path Name are updatable: Update Data File / Data Folder Element change the path.
 NOT_IN_UPDATE = ("Network Address", "Secrets Store Path Name", "Secrets Collection Name", "Capability Name",
                  "Connection User Id")
+CREATE_ONLY = ("Deployed Implementation Type", "Deep Copy")     # sent by the Create, and by its re-run
 PATHS = (("Data File", "File Path Name", "filePathName"), ("Data Folder", "Directory Path Name", "directoryPathName"))
 ELEMENT_GUID = "5e1ec7ed-0000-4000-8000-0000000e1e00"
 DATA_STORE = BY_TECH["Data Store"].template_guid
@@ -343,7 +344,7 @@ def test_all_13_update_commands_in_the_spec():
         assert command["OM_TYPE"] == row.om_type == create["OM_TYPE"]
         assert command["custom_attributes"] == ([row.name_attribute, "Qualified Name", "GUID"]
                                                 + [a for a in create["custom_attributes"][1:]
-                                                   if a not in NOT_IN_UPDATE] + ["Merge Update"])
+                                                   if a not in NOT_IN_UPDATE + CREATE_ONLY] + ["Merge Update"])
         assert "Needs Egeria 6.4+" in command["description"]
         assert not command["upsert"] and not command["attach"]
 
