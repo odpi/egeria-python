@@ -185,7 +185,9 @@ GENERIC_TEMPLATES_BY_OBJECT_TYPE: Dict[str, GenericTemplate] = {
 @dataclass(frozen=True)
 class TypeSpecificTemplate:
     """One of the twelve type-specific creates: the technology type whose catalog template it instantiates, the
-    element type it makes, and the (placeholder, attribute) pairs a re-run sends as an update, mirroring what the
+    element type that template makes (the technology's associated type in Egeria's DeployedImplementationType,
+    PostgresDeployedImplementationType, KafkaDeployedImplementationType and UnityCatalogDeployedImplementationType at
+    4cdda168; the command spec's OM_TYPE is only a best guess), and the (placeholder, attribute) pairs a re-run sends as an update, mirroring what the
     create method in automated_curation.py fills. A placeholder may repeat an attribute (fileAddress is the file
     path, as on create)."""
     object_type: str
@@ -216,7 +218,7 @@ _NETWORK = (("serverNetworkAddress", "Network Address"),)
 # Constant placeholders (deployedImplementationType) are not re-sent; placeholders Dr.Egeria never fills on create
 # (rootSchemaTypeQualifiedName, ucServerQualifiedName, localStorageLocation) are not sent either.
 TYPE_SPECIFIC_TEMPLATES: Tuple[TypeSpecificTemplate, ...] = (
-    TypeSpecificTemplate("Secrets Store Element", "YAML File Secrets Collection", "SecretsCollection", "File Name",
+    TypeSpecificTemplate("Secrets Store Element", "YAML File Secrets Collection", "KeyStoreFile", "File Name",
                          (("fileName", "File Name"), ("filePathName", "File Path Name"),
                           ("fileAddress", "File Path Name"), ("fileSystemName", "File System Name"),
                           ("fileType", "File Type"), ("fileExtension", "File Extension"),
@@ -243,7 +245,7 @@ TYPE_SPECIFIC_TEMPLATES: Tuple[TypeSpecificTemplate, ...] = (
                           ("secretsStorePathName", "Secrets Store Path Name"),
                           ("secretsCollectionName", "Secrets Collection Name"),
                           ("databaseDescription", "Description")) + _DESC_VERSION),
-    TypeSpecificTemplate("Folder Element", "File System Directory", "DataFolder", "Folder Name",
+    TypeSpecificTemplate("Folder Element", "File System Directory", "FileFolder", "Folder Name",
                          (("directoryName", "Folder Name"), ("directoryPathName", "Directory Path Name"),
                           ("directoryAddress", "Directory Path Name"), ("fileSystemName", "File System Name"))
                          + _DESC_VERSION, ("Directory Path Name",)),
@@ -251,11 +253,11 @@ TYPE_SPECIFIC_TEMPLATES: Tuple[TypeSpecificTemplate, ...] = (
                          "UC Server Name",
                          (("serverName", "UC Server Name"), ("resourceName", "UC Server Name"),
                           ("hostURL", "Host URL"), ("portNumber", "Port")) + _DESC_VERSION),
-    TypeSpecificTemplate("UC Catalog Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_catalog"], "SoftwareCapability",
+    TypeSpecificTemplate("UC Catalog Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_catalog"], "Namespace",
                          "UC Catalog Name", (("ucCatalogName", "UC Catalog Name"),) + _NETWORK + _DESC_VERSION),
     TypeSpecificTemplate("UC Schema Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_schema"], "DeployedDatabaseSchema",
                          "UC Schema Name", _UC_PATH + _NETWORK + _DESC_VERSION),
-    TypeSpecificTemplate("UC Table Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_table"], "RelationalTable",
+    TypeSpecificTemplate("UC Table Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_table"], "VirtualRelationalTable",
                          "UC Table Name",
                          _UC_PATH + (("ucTableName", "UC Table Name"), ("ucTableType", "UC Table Type"),
                                      ("ucStorageLocation", "UC Storage Location"),
@@ -263,7 +265,7 @@ TYPE_SPECIFIC_TEMPLATES: Tuple[TypeSpecificTemplate, ...] = (
     TypeSpecificTemplate("UC Function Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_function"], "DeployedAPI",
                          "UC Function Name",
                          _UC_PATH + (("ucFunctionName", "UC Function Name"),) + _NETWORK + _DESC_VERSION),
-    TypeSpecificTemplate("UC Volume Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_volume"], "StorageVolume",
+    TypeSpecificTemplate("UC Volume Element", ELEMENT_TEMPLATE_TECHNOLOGY["uc_volume"], "DataFolder",
                          "UC Volume Name",
                          _UC_PATH + (("ucVolumeName", "UC Volume Name"), ("ucVolumeType", "UC Volume Type"),
                                      ("ucStorageLocation", "UC Storage Location")) + _NETWORK + _DESC_VERSION),

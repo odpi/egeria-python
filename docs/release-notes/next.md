@@ -111,6 +111,9 @@ notes.
 
 ## Planned for pyegeria 6.4 or the next release
 
+- **Five type-specific commands now recognise their own elements**: Secrets Store, Folder, UC Catalog, UC Table and UC
+  Volume. They expected an element type that Egeria's templates don't make, so an Update was refused and running the
+  Create again didn't update the element.
 - **No default password, and no built-in identity outside a named demo profile.** pyegeria 6.4 or the next release drops the quickstart
   defaults (`erinoverview` / `secret`): a client gets credentials only from its arguments, the environment,
   config.json, or a demo profile named explicitly.
