@@ -88,16 +88,28 @@ class SecurityOfficer(ServerClient):
     ) -> None:
         """Create or update a user account in the platform metadata security connector. Async version.
 
-        What happens to the parts of the account left out of the body depends on the version of Egeria:
+        The body is the whole account: on any version, a part left out (such as ``email``) is cleared, so start from
+        the result of ``get_user_account``. Roles, groups and secrets are different, and depend on the version of Egeria:
 
-        - **Egeria 6.4 with odpi/egeria #9513:** leaving out ``secrets`` keeps the stored ones (the password
-          included), and an empty map removes them. Leaving out ``securityRoles`` or ``securityGroups`` keeps the
-          user's roles or groups, and an empty list removes them all. ``None`` is the same as leaving the part out.
-        - **Earlier versions:** the body replaces the stored account. ``get_user_account`` returns the account
-          without its secrets, so passing the result back to this method loses the password: send ``secrets`` each
-          time. Roles and groups can be added this way, but not removed.
+        - **Egeria 6.4 with odpi/egeria #9513:**
 
-        To change one role or group, use ``add_user_to_security_list`` or ``remove_user_from_security_list``.
+          - A list that is sent is the complete list the user should have, including the ones inherited through nested
+            lists. Any direct membership missing from it is removed, and an empty list removes them all. If an
+            inherited one is missing, the request is refused and nothing changes.
+          - Leaving out ``securityRoles`` or ``securityGroups`` keeps the user's roles or groups.
+          - Leaving out ``secrets`` keeps the stored ones (the password included), and an empty map removes them.
+          - ``None`` is the same as leaving the part out.
+        - **Earlier versions:**
+
+          - ``get_user_account`` returns the account without its secrets, so passing the result back to this method
+            loses the password: send ``secrets`` each time.
+          - A list that is sent only adds memberships; none are removed. Passing back the result of
+            ``get_user_account`` also makes the user a direct member of the lists they only inherited.
+
+        On any version, a role or group name that doesn't exist yet is created, so a misspelled name makes a new list.
+
+        To change one role or group, use ``add_user_to_security_list`` or ``remove_user_from_security_list``: they leave
+        the others alone and refuse a list that doesn't exist.
 
         Example body::
 
@@ -136,16 +148,28 @@ class SecurityOfficer(ServerClient):
     ) -> None:
         """Create or update a user account in the platform metadata security connector.
 
-        What happens to the parts of the account left out of the body depends on the version of Egeria:
+        The body is the whole account: on any version, a part left out (such as ``email``) is cleared, so start from
+        the result of ``get_user_account``. Roles, groups and secrets are different, and depend on the version of Egeria:
 
-        - **Egeria 6.4 with odpi/egeria #9513:** leaving out ``secrets`` keeps the stored ones (the password
-          included), and an empty map removes them. Leaving out ``securityRoles`` or ``securityGroups`` keeps the
-          user's roles or groups, and an empty list removes them all. ``None`` is the same as leaving the part out.
-        - **Earlier versions:** the body replaces the stored account. ``get_user_account`` returns the account
-          without its secrets, so passing the result back to this method loses the password: send ``secrets`` each
-          time. Roles and groups can be added this way, but not removed.
+        - **Egeria 6.4 with odpi/egeria #9513:**
 
-        To change one role or group, use ``add_user_to_security_list`` or ``remove_user_from_security_list``.
+          - A list that is sent is the complete list the user should have, including the ones inherited through nested
+            lists. Any direct membership missing from it is removed, and an empty list removes them all. If an
+            inherited one is missing, the request is refused and nothing changes.
+          - Leaving out ``securityRoles`` or ``securityGroups`` keeps the user's roles or groups.
+          - Leaving out ``secrets`` keeps the stored ones (the password included), and an empty map removes them.
+          - ``None`` is the same as leaving the part out.
+        - **Earlier versions:**
+
+          - ``get_user_account`` returns the account without its secrets, so passing the result back to this method
+            loses the password: send ``secrets`` each time.
+          - A list that is sent only adds memberships; none are removed. Passing back the result of
+            ``get_user_account`` also makes the user a direct member of the lists they only inherited.
+
+        On any version, a role or group name that doesn't exist yet is created, so a misspelled name makes a new list.
+
+        To change one role or group, use ``add_user_to_security_list`` or ``remove_user_from_security_list``: they leave
+        the others alone and refuse a list that doesn't exist.
 
         See :meth:`_async_set_user_account` for an example body.
         """
@@ -220,8 +244,8 @@ class SecurityOfficer(ServerClient):
 
         Notes
         -----
-        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
-        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        The user id and list name are URL-encoded, so either can contain a space. A name that contains a slash,
+        backslash, percent sign or semicolon can't be used here: Egeria refuses those characters in a URL, even encoded.
         """
         await self.__change_security_list__(platform_name, user_id, security_list_name, "add", platform_guid)
 
@@ -252,8 +276,8 @@ class SecurityOfficer(ServerClient):
 
         Notes
         -----
-        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
-        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        The user id and list name are URL-encoded, so either can contain a space. A name that contains a slash,
+        backslash, percent sign or semicolon can't be used here: Egeria refuses those characters in a URL, even encoded.
         """
         return run_sync(
             self._async_add_user_to_security_list(platform_name, user_id, security_list_name, platform_guid)
@@ -288,8 +312,8 @@ class SecurityOfficer(ServerClient):
 
         Notes
         -----
-        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
-        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        The user id and list name are URL-encoded, so either can contain a space. A name that contains a slash,
+        backslash, percent sign or semicolon can't be used here: Egeria refuses those characters in a URL, even encoded.
         """
         await self.__change_security_list__(platform_name, user_id, security_list_name, "remove", platform_guid)
 
@@ -321,8 +345,8 @@ class SecurityOfficer(ServerClient):
 
         Notes
         -----
-        The user id and list name are URL-encoded, so either can contain a space. Egeria's web server refuses an
-        encoded slash (HTTP 400), so a name that contains "/" can't be used here.
+        The user id and list name are URL-encoded, so either can contain a space. A name that contains a slash,
+        backslash, percent sign or semicolon can't be used here: Egeria refuses those characters in a URL, even encoded.
         """
         return run_sync(
             self._async_remove_user_from_security_list(platform_name, user_id, security_list_name, platform_guid)

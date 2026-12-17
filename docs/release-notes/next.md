@@ -79,8 +79,11 @@ notes.
 - **Add or remove one user in one security list** (`SecurityOfficer.add_user_to_security_list` and
   `remove_user_from_security_list`, with async versions). They change one security role or group and leave the rest of
   the account alone, the password included. They need Egeria 6.4 with odpi/egeria #9513; an earlier version refuses
-  them. The `set_user_account` help now says what happens to a password, role or group left out of the request, which
-  also changed in #9513.
+  them.
+- **`set_user_account` behaves differently on Egeria 6.4 with odpi/egeria #9513**, and its help now says how. The
+  `securityRoles` or `securityGroups` you send is now the complete list the user should have: any direct membership
+  missing from it is removed. Earlier versions only add. To add one group, use `add_user_to_security_list`. A password,
+  role list or group list left out of the request is now kept.
 
 ## Planned for pyegeria 6.4 or the next release
 

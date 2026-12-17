@@ -90,7 +90,7 @@ def test_egeria_refusal_is_raised_with_its_reason(monkeypatch, method, action, h
 @pytest.mark.parametrize("method, action", CALLS)
 @pytest.mark.parametrize("status", [400, 404])
 def test_bare_http_error_is_raised(monkeypatch, method, action, status):
-    """404: an Egeria without the call. 400: its web server refuses an encoded slash."""
+    """404: an Egeria without the call. 400: an encoded slash is refused before it reaches the call."""
     client, _ = _client(monkeypatch, {"status": status}, status=status)
 
     with pytest.raises(PyegeriaClientException):
