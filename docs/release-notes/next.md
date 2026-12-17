@@ -108,12 +108,21 @@ notes.
     Process, Report, Dashboard and Saved Query was always blank and now shows its value.
   - In pyegeria, `create_element_from_generic_template` takes `replacement_properties` and `deep_copy`, and
     `update_element_from_template` and `update_element_from_generic_template` take `properties`.
-
-## Planned for pyegeria 6.4 or the next release
-
 - **Five type-specific commands now recognise their own elements**: Secrets Store, Folder, UC Catalog, UC Table and UC
   Volume. They expected an element type that Egeria's templates don't make, so an Update was refused and running the
   Create again didn't update the element.
+- **An Update uses only the most exact identifier you write** (the thirteen generic-template Updates, such as Dr.Egeria
+  `Update Software Server Element`, and the Update form of the twelve type-specific commands).
+  - The order is GUID, else Qualified Name, else the name (the type-specific ones use the path, for files and folders,
+    and never the name). Before, a Qualified Name or GUID that wasn't found fell back
+    to the name, so a typing mistake could update a different element.
+  - **A document that used to work can now stop with an error.** If no element has the GUID or Qualified Name written,
+    the command says what it looked for and sends nothing. Correct the value, or remove it to find the element by name.
+  - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
+    has the name, the GUID's element is updated and keeps its own name, with a warning.
+
+## Planned for pyegeria 6.4 or the next release
+
 - **No default password, and no built-in identity outside a named demo profile.** pyegeria 6.4 or the next release drops the quickstart
   defaults (`erinoverview` / `secret`): a client gets credentials only from its arguments, the environment,
   config.json, or a demo profile named explicitly.

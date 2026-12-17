@@ -1,7 +1,7 @@
 ___
 
 ## Update Data Feed Element
-> Update an existing Data Feed element (DataFeed) from Egeria's Data Feed catalog template. The element is found by GUID, then Qualified Name, then Display Name. Only the placeholders given a value are sent; a blank one is left out, so the element keeps its current value. With Merge Update false, properties whose placeholder is left out are removed. The element keeps its qualified name. Network Address, Secrets Store Path Name, Secrets Collection Name cannot be changed by an update: they are not update attributes, and Egeria's update changes only the element, not its connection. Never creates an element. Needs Egeria 6.4+.
+> Update an existing Data Feed element (DataFeed) from Egeria's Data Feed catalog template. The element is found by GUID if one is written, else by Qualified Name, else by Display Name. Only that one is used: if no element has the GUID or Qualified Name written, the command stops and sends nothing. Only the placeholders given a value are sent; a blank one is left out, so the element keeps its current value. With Merge Update false, properties whose placeholder is left out are removed. The element keeps its qualified name. Network Address, Secrets Store Path Name, Secrets Collection Name cannot be changed by an update: they are not update attributes, and Egeria's update changes only the element, not its connection. Never creates an element. Needs Egeria 6.4+.
 
 ### Display Name
 >	**Input Required**: True

@@ -27,8 +27,9 @@ by one table, GENERIC_TEMPLATES. Each sends every placeholder its template decla
 after checking that the template is registered for its technology type on the server (needs Egeria 6.4+).
 
 Each of them has an Update command (`Update Data Store Element`, ...) that updates an existing element from the
-same template (odpi/egeria #9498, Egeria 6.4+). It finds the element by GUID, then Qualified Name, then name, and
-never creates one. It sends only the placeholders given a value: a placeholder left out leaves its property as it
+same template (odpi/egeria #9498, Egeria 6.4+). It finds the element by the most exact identifier written, GUID, else
+Qualified Name, else name, and only by that one: a GUID or Qualified Name that no element has stops the command. It
+never creates an element. It sends only the placeholders given a value: a placeholder left out leaves its property as it
 is (null would remove the property), and the element keeps its qualified name.
 
 A generic Create can be run again: it first looks for the element the same way (GUID, Qualified Name, name, of the
@@ -67,7 +68,7 @@ from md_processing.md_processing_utils.properties_class_fields import PROPERTIES
 from md_processing.md_processing_utils.typed_properties import not_applied_notes, record_not_applied
 from md_processing.v2.additional_properties import (AdditionalPropertiesUnreadable, merge_additional_properties,
                                                     replace_note, stored_additional_properties, unreadable_message)
-from md_processing.v2.processors import AsyncBaseCommandProcessor
+from md_processing.v2.processors import AsyncBaseCommandProcessor, is_guid_reference
 from md_processing.md_processing_utils.common_md_utils import (find_key_with_value, forget_element,
                                                                update_element_dictionary)
 from md_processing.md_processing_utils.typed_properties import (classification_map, entity_properties,
@@ -535,7 +536,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         template = GENERIC_TEMPLATES_BY_OBJECT_TYPE.get(self.command.object_type)
         if template is None or self.command.verb == "Update":
             # An Update sends only the placeholders given a value, so none is required beyond the attributes the
-            # spec marks required; the element is found by GUID, Qualified Name or name.
+            # spec marks required; _find_generic_element finds the element.
             return []
         return [f"{template.command}: '{attribute}' must not be blank."
                 for attribute in blank_required_attributes(template, attributes)]
@@ -864,7 +865,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         kept = getattr(self, "_found_qualified_name", None)
         written = str(_v(attributes, "Qualified Name") or "").strip()
         if written and kept and written != kept:
-            self._add_warning(f"{template.command}: the element keeps its qualified name '{kept}'. The one written "
+            command = template.update_command if self.command.verb == "Update" else template.command
+            self._add_warning(f"{command}: the element keeps its qualified name '{kept}'. The one written "
                               f"here, '{written}', is not stored, so commands in other documents must use "
                               f"'{kept}' to find it.")
 
@@ -912,7 +914,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         return (not type_info.get("typeName")
                 or om_type in [type_info["typeName"], *(type_info.get("superTypeNames") or [])])
 
-    async def _resolve_and_read(self, name: str, om_type: str) -> Tuple[Optional[str], Optional[dict]]:
+    async def _resolve_and_read(self, name: str, om_type: Optional[str] = None) -> Tuple[Optional[str], Optional[dict]]:
         """The GUID a name or qualified name resolves to, and that element; (None, None) when there is none yet.
         (guid, None) means Egeria's own lookup found the element but it could not be read.
 
@@ -928,7 +930,10 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                 element = element if isinstance(element, dict) and element else None
                 if element or not find_key_with_value(name):
                     break
-                forgotten.update(forget_element(guid))
+                removed = forget_element(guid)
+                if not removed:     # an entry without this GUID: asking again would not change the answer
+                    break
+                forgotten.update(removed)
                 self.context = {**batch, "_resolve_guid_query_cache": {},
                                 "planned_elements": set(batch.get("planned_elements") or ()) - {name}}
                 guid = await self.resolve_element_guid(name, tech_type=om_type)
@@ -950,7 +955,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
 
     def _why_undecided(self, attribute: str, value: str) -> str:
         """Why the lookup of value could not tell whether its element exists, or "" when it simply found nothing."""
-        if f"Multiple elements found for name '{value}'" in " ".join(self.parsed_output.get("errors") or []):
+        if (self._lookup_was_ambiguous(value)
+                or f"Multiple elements found for name '{value}'" in " ".join(self.parsed_output.get("errors") or [])):
             return f"{attribute} '{value}' matches more than one element"
         return f"the lookup of {attribute} '{value}' failed" if self._lookup_was_unknown(value) else ""
 
@@ -1060,14 +1066,79 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         return await self.render_result_markdown(guid)
 
     async def _find_generic_element(self, template: GenericTemplate, attributes: dict) -> str:
-        """The GUID of the element an Update targets: from GUID, else Qualified Name, else the name attribute.
-        Raises ValueError, naming what was tried, when none finds an element of the template's type."""
-        guid, tried = await self._lookup_generic_element(template, attributes)
-        if guid:
-            return guid
-        raise ValueError(f"{template.update_command}: no {template.om_type} element was found by "
-                         f"{' or '.join(tried) or 'GUID, Qualified Name or ' + template.name_attribute}. "
-                         f"Update never creates an element; use {template.command}. Nothing was sent to Egeria.")
+        """The GUID of the element an Update targets, from the most exact identifier written and only that one: GUID,
+        else Qualified Name, else the name attribute (then the path, for the types that have one). A written GUID or
+        Qualified Name that no element has is a mistake, so it never falls back to a name, which could belong to a
+        different element. With a GUID, a written Qualified Name that no element has is only warned about: the
+        element keeps its own. Raises ValueError, naming what was tried, when no element of the template's type is
+        found, or when the GUID and Qualified Name written belong to different elements."""
+        nothing_sent = f"Update never creates an element; use {template.command}. Nothing was sent to Egeria."
+        guid_written = str(_v(attributes, "GUID") or "").strip()
+        name_written = str(_v(attributes, "Qualified Name")).strip() if _given(attributes, "Qualified Name") else ""
+        if not guid_written and not name_written:
+            guid, tried = await self._lookup_generic_element(template, attributes)
+            if guid:
+                return guid
+            for attribute in template.lookup_attributes:
+                reason = self._why_undecided(attribute, str(_v(attributes, attribute) or "").strip())
+                if reason:
+                    raise ValueError(f"{template.update_command}: could not tell which element is meant ({reason}). "
+                                     f"{nothing_sent}")
+            if isinstance(template, TypeSpecificTemplate) and not tried:
+                # The parser drops their name attributes from an Update (inUpdate false in the spec).
+                usable = " or ".join(["its GUID", "Qualified Name", *template.extra_lookup])
+                raise ValueError(f"{template.update_command}: {template.name_attribute} is not used to find the "
+                                 f"element on an Update; give {usable}. {nothing_sent}")
+            raise ValueError(f"{template.update_command}: no {template.om_type} element was found by "
+                             f"{' or '.join(tried) or 'GUID, Qualified Name or ' + template.name_attribute}. "
+                             f"{nothing_sent}")
+        if guid_written:
+            attribute, value = "GUID", guid_written
+            guid = guid_written if is_guid_reference(guid_written) else None    # never a name written as a GUID
+            element = await self.fetch_element(guid) if guid else None
+            element = element if isinstance(element, dict) and element else None
+        else:
+            attribute, value = "Qualified Name", name_written
+            guid, element = await self._resolve_and_read(name_written, template.om_type)
+        kept = ((element or {}).get("properties") or {}).get("qualifiedName")
+        if element is None or (not guid_written and kept != name_written):
+            # The shared lookup also matches display names, so the element found must really have the name.
+            reason = self._why_undecided(attribute, value)
+            if reason:
+                what = f"could not tell which element is meant ({reason})"
+            elif element is None and guid:
+                what = f"the {template.om_type} element with {attribute} '{value}' was not found, or could not be read"
+            else:
+                what = f"no {template.om_type} element has the {attribute} '{value}'"
+            raise ValueError(f"{template.update_command}: {what}. The name is not tried instead, because it could "
+                             f"belong to a different element. {nothing_sent}")
+        if not self._is_of_type(element, template.om_type):
+            raise ValueError(f"{template.update_command}: the element found by {attribute} '{value}' is a "
+                             f"{element['elementHeader']['type'].get('typeName')}, not a {template.om_type}. Nothing "
+                             f"was sent to Egeria.")
+        self._found_qualified_name = kept
+        if guid_written and name_written and kept != name_written:
+            await self._refuse_if_anothers_name(template, guid_written, name_written)
+            self._warn_kept_name(template, attributes)
+        return guid
+
+    async def _refuse_if_anothers_name(self, template: GenericTemplate, guid: str, name: str) -> None:
+        """Raise ValueError when the Qualified Name written beside a GUID belongs to a different element, of any
+        type, or when the lookup cannot tell."""
+        owner, other = await self._resolve_and_read(name)
+        wrong = None
+        if owner:
+            if not other:
+                wrong = f"the Qualified Name '{name}' was found on element {owner}, which could not be read"
+            elif owner != guid and (other.get("properties") or {}).get("qualifiedName") == name:
+                wrong = f"the Qualified Name '{name}' belongs to a different element (GUID {owner})"
+        else:
+            reason = self._why_undecided("Qualified Name", name)
+            wrong = f"could not tell whether another element has that name ({reason})" if reason else None
+        if wrong:
+            raise ValueError(f"{template.update_command}: the element with GUID '{guid}' has the qualified name "
+                             f"'{self._found_qualified_name}', and {wrong}. Nothing was sent to Egeria; correct one "
+                             f"of them, or leave one out.")
 
     async def _update_from_generic_template(self, template: GenericTemplate, attributes: dict,
                                             guid: Optional[str] = None) -> str:
