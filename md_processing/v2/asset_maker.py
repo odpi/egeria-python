@@ -43,6 +43,8 @@ element gets the name the template makes. The endpoint, connection and capabilit
 the placeholders. With a written Qualified Name, a re-run looks for that name, then for the name the template would
 have made (an element from before the name was sent, which keeps its name, with a warning), and never by display
 name: an element that only shares it is a different one. A re-run sends the same properties except the name.
+An update, or a re-run, also sends back the element's own Deployed Implementation Type, status and (for a server)
+Identifier when they are not written, because the template would reset them; Merge Update false lets it.
 
 Deep Copy false makes the element alone, without its endpoint, connection and capability; Network Address is then
 not required, and the attributes that only describe those are reported not applied.
@@ -348,6 +350,23 @@ def written_properties(template: GenericTemplate, attributes: dict) -> Tuple[Dic
                 values.update(status)
                 sent.add(attribute)
     return values, sent
+
+
+def values_the_template_would_reset(template: GenericTemplate, stored: dict, sent: dict, values: dict) -> Dict[str, Any]:
+    """The element's own values that an update from the template would overwrite with the template's fixed ones, so
+    that a merge update can send them back. An update lays the template over the element first (Egeria 4cdda168,
+    OpenMetadataHandlerBase.updateElementFromTemplate), and ContentPackBaseArchiveWriter gives the generic templates a
+    fixed deployed implementation type, an ACTIVE status and, for a server, the server name as identifier. A value
+    being sent, or the same as the template's, is left out. So is an identifier that is only the server's name, which
+    follows a new Server Name."""
+    fixed = {"deployedImplementationType": template.technology_type, "contentStatus": "ACTIVE",
+             "deploymentStatus": "ACTIVE"}
+    kept = {key: stored[key] for key, value in fixed.items()
+            if key not in sent and stored.get(key) not in (None, "", value)}
+    if (template.group == "server" and "identifier" not in sent
+            and stored.get("identifier") not in (None, "", stored.get("displayName"), values.get("serverName"))):
+        kept["identifier"] = stored["identifier"]
+    return kept
 
 
 def rerunnable_update_markdown(template: GenericTemplate, markdown: str) -> str:
@@ -867,7 +886,9 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
             element = None
             if guid and not str(guid).startswith("(Planned:"):
                 element = await self.fetch_element(guid)
-            if isinstance(element, dict) and element:
+                if not (isinstance(element, dict) and element):
+                    raise ValueError(self._unreadable_words(template.command, "Qualified Name", name, guid))
+            if element:
                 self._found_qualified_name = (element.get("properties") or {}).get("qualifiedName")
                 if self._found_qualified_name == name:
                     if self._is_of_type(element, template.om_type):
@@ -885,6 +906,11 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         type_info = (element.get("elementHeader") or {}).get("type") or {}
         return (not type_info.get("typeName")
                 or om_type in [type_info["typeName"], *(type_info.get("superTypeNames") or [])])
+
+    @staticmethod
+    def _unreadable_words(command: str, attribute: str, value: str, guid: str) -> str:
+        return (f"{command}: {attribute} '{value}' is already in Egeria (GUID {guid}), but the element could not be "
+                f"read, so this command cannot tell whether it is the one meant. Nothing was created; run it again.")
 
     def _raise_if_undecided(self, command: str, attribute: str, value: str) -> None:
         """Raise ValueError when the lookup of value could not tell whether its element exists."""
@@ -925,6 +951,8 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
                                          f"was sent to Egeria.")
                     self._found_qualified_name = (element.get("properties") or {}).get("qualifiedName")
                     return guid, tried
+                if strict_guid_only and attribute != "GUID":    # the lookup found it, so it does exist
+                    raise ValueError(self._unreadable_words(template.command, attribute, value, guid))
             tried.append(f"{attribute} '{value}'")
         return None, tried
 
@@ -1003,8 +1031,9 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
     async def _update_from_generic_template(self, template: GenericTemplate, attributes: dict,
                                             guid: Optional[str] = None) -> str:
         """Update an element from its generic asset template: send only the placeholders given a value, and the
-        written properties no placeholder carries, after
-        checking that the template is registered for its technology type (needs Egeria 6.4+). guid is the element
+        written properties no placeholder carries, after checking that the template is registered for its technology
+        type (needs Egeria 6.4+). A merge update also sends back the element's own values that the template would
+        reset, so it stops when the element cannot be read. guid is the element
         when a Create re-run already found it; otherwise it is found as Update finds it."""
         guid = guid or await self._find_generic_element(template, attributes)
         self._mark_found(guid)
@@ -1014,9 +1043,16 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         if isinstance(merge_update, str):
             merge_update = merge_update.strip().lower() not in ("false", "no", "0")
         properties, _sent = written_properties(template, attributes)
+        element = await self.fetch_element(guid)
+        if merge_update:
+            if not (isinstance(element, dict) and element):
+                raise ValueError(f"{template.update_command}: element {guid} could not be read, so this update could "
+                                 f"overwrite values it should keep. Nothing was sent to Egeria; run it again.")
+            properties.update(values_the_template_would_reset(template, element.get("properties") or {}, properties,
+                                                              values))
         if "additionalProperties" in properties:
             # Egeria replaces this map as a whole, so a merge update sends the stored keys too.
-            stored = stored_additional_properties(await self.fetch_element(guid))
+            stored = stored_additional_properties(element)
             if not merge_update:
                 note = replace_note(stored, properties["additionalProperties"])
                 if note:

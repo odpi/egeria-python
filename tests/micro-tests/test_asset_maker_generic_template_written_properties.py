@@ -22,6 +22,7 @@ import pathlib
 import pytest
 
 from md_processing.md_processing_utils.common_md_utils import clear_element_dictionary
+from md_processing.md_processing_utils.properties_class_fields import PROPERTIES_CLASS_FIELDS
 from md_processing.v2.asset_maker import GENERIC_TEMPLATES, template_qualified_name, written_properties
 from pyegeria.omvs.automated_curation import AutomatedCuration
 from pyegeria.omvs.metadata_expert import MetadataExpert
@@ -54,8 +55,9 @@ def _guid(n):
 
 
 class Store:
-    """Elements by GUID: (type, properties). A create stores the replacement properties over the template's name; an
-    update lays its properties over the element's, as Egeria does."""
+    """Elements by GUID: (type, properties). As Egeria does, a create lays the replacement properties over the
+    template's values, and an update lays the template's values over the element's and then its own properties. The
+    template's values are its name placeholder and the ones in fixed(); the qualified name is never updated."""
 
     def __init__(self, monkeypatch, *elements):
         self.elements = {}
@@ -86,6 +88,16 @@ class Store:
         for key in ("displayName", "qualifiedName"):
             self.egeria.names.update({p[key]: g for g, (_, p) in self.elements.items() if p.get(key)})
 
+    @staticmethod
+    def fixed(row, values):
+        """What the template holds that is not a placeholder of its own (ContentPackBaseArchiveWriter)."""
+        fields = PROPERTIES_CLASS_FIELDS[f"{row.om_type}Properties"][1]
+        fixed = {"deployedImplementationType": row.technology_type,
+                 **{f: "ACTIVE" for f in ("contentStatus", "deploymentStatus") if f in fields}}
+        if row.group == "server" and values.get("serverName"):
+            fixed["identifier"] = values["serverName"]
+        return fixed
+
     def respond(self, method, path, body):
         if path == "automated-curation/technology-types/by-name":
             row = BY_TECH[body["filter"]]
@@ -98,12 +110,17 @@ class Store:
             made = f"{row.technology_type}::{name}"
             if row.group == "resource":
                 made = f"{row.technology_type}::{values['namespacePath']}::{values['resourceName']}"
-            guid = self.add(row.om_type, {"qualifiedName": made, "displayName": name,
+            guid = self.add(row.om_type, {"qualifiedName": made, "displayName": name, **self.fixed(row, values),
                                           **(body.get("replacementProperties") or {})})
             self._name()
             return {"class": "GUIDResponse", "relatedHTTPCode": 200, "guid": guid}
         if "/update-element/" in path:
-            self.elements[path.rsplit("/", 1)[1]][1].update(body.get("properties") or {})
+            [row] = [t for t in GENERIC_TEMPLATES if t.template_guid == path.split("/")[-3]]
+            values = body.get("placeholderPropertyValues") or {}
+            name = values.get("serverName") or values.get("displayName")
+            self.elements[path.rsplit("/", 1)[1]][1].update({**self.fixed(row, values),
+                                                             **({"displayName": name} if name else {}),
+                                                             **(body.get("properties") or {})})
             return {"class": "VoidResponse", "relatedHTTPCode": 200}
         if "related-elements" in path or "relationships" in path:
             return {"relatedHTTPCode": 200, "elementList": []}
@@ -264,6 +281,76 @@ async def test_a_later_command_finds_the_element_by_its_written_name_and_by_its_
                               + child.format(n="second", p="trial element"))
     assert [r["status"] for r in results] == ["success"] * 3, results
     assert [b.get("parentGUID") for b in store.creates] == [None, _guid(1), _guid(1)]
+
+
+STANDBY = {"DataFile": "DRAFT", "SoftwareServer": "STANDBY", "SoftwareServerPlatform": "STANDBY"}
+
+
+@pytest.mark.asyncio
+@ROWS
+@pytest.mark.parametrize("verb", ["Update", "Create"])
+async def test_an_update_that_leaves_them_out_keeps_what_the_create_stored(monkeypatch, row, verb):
+    """The template's own type, status and identifier are laid over the element on every update."""
+    store = Store(monkeypatch)
+    [status_field] = [f for f in ("contentStatus", "deploymentStatus")
+                      if f in PROPERTIES_CLASS_FIELDS[f"{row.om_type}Properties"][1]] or [None]
+    written = {**WRITTEN, **({"Status": STANDBY.get(row.om_type, "DRAFT")} if status_field else {})}
+    await store.run(row.command, {**_required(row), **written})
+    before = dict(store.elements[_guid(1)][1])
+    result = await store.run(f"{verb} {row.command.split(' ', 1)[1]}",
+                             {**_required(row), "Qualified Name": "Trial::one", "Description": "new"})
+    assert result["status"] == "success", result
+    assert len(store.updates) == 1 and len(store.creates) == 1
+    assert store.elements[_guid(1)][1] == {**before, "class": f"{row.om_type}Properties"}
+
+
+@pytest.mark.asyncio
+async def test_an_identifier_that_is_only_the_servers_name_follows_a_new_name(monkeypatch):
+    store = Store(monkeypatch)
+    await store.run(SERVER_ROW.command, _required(SERVER_ROW))
+    result = await store.run(SERVER_ROW.update_command, {"Server Name": "renamed", "GUID": _guid(1)})
+    assert result["status"] == "success", result
+    assert "properties" not in store.updates[0]
+    assert store.elements[_guid(1)][1]["identifier"] == "renamed"
+
+
+@pytest.mark.asyncio
+async def test_merge_update_false_takes_the_templates_values(monkeypatch):
+    store = Store(monkeypatch)
+    await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **WRITTEN})
+    await store.run(SERVER_ROW.update_command, {"Server Name": "trial element", "GUID": _guid(1),
+                                                "Merge Update": "false"})
+    assert "properties" not in store.updates[0]
+
+
+def _unreadable(monkeypatch, store, after=0):
+    """The element is there, but reading it fails once it has been read `after` times."""
+    read, reads = store.egeria._async_get_element_by_guid_, []
+
+    async def get_element(guid, *args, **kwargs):
+        reads.append(guid)
+        return await read(guid) if len(reads) <= after else h.NO_ELEMENTS_FOUND
+    store.egeria._async_get_element_by_guid_ = get_element
+
+
+@pytest.mark.asyncio
+async def test_an_update_stops_when_it_cannot_read_what_to_keep(monkeypatch):
+    store = Store(monkeypatch, ("SoftwareServer", {"qualifiedName": "Trial::one", "displayName": "x"}))
+    _unreadable(monkeypatch, store, after=2)        # the two lookups read it (validate, apply); the update cannot
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), "Qualified Name": "Trial::one"})
+    assert result["status"] == "failure" and "could overwrite values it should keep" in json.dumps(result)
+    assert store.updates == [] and store.creates == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("values, name", [(WRITTEN, "Trial::one"), (WRITTEN, _old_name(SERVER_ROW)), ({}, "any")],
+                         ids=["by the written name", "by the template's name", "by the display name"])
+async def test_an_element_found_but_not_readable_creates_nothing(monkeypatch, values, name):
+    store = Store(monkeypatch, ("SoftwareServer", {"qualifiedName": name, "displayName": "trial element"}))
+    _unreadable(monkeypatch, store)
+    result = await store.run(SERVER_ROW.command, {**_required(SERVER_ROW), **values})
+    assert result["status"] == "failure" and "could not be read" in json.dumps(result)
+    assert store.creates == [] and store.updates == []
 
 
 CONNECTED = pytest.mark.parametrize("row", [t for t in GENERIC_TEMPLATES if "networkAddress" in t.required],

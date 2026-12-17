@@ -96,6 +96,9 @@ notes.
   - **Running a document again:** an element made by an earlier version has its template's name. It is updated and
     keeps that name, with a warning that shows both. With a Qualified Name written, an element that only has the same
     display name is no longer updated; a new one is created.
+  - Updating one of these elements, or running its Create again, no longer resets its Deployed Implementation Type, status
+    or (for a server) Identifier to the template's own values. Merge Update False still does.
+  - If the element is found but can't be read, the command stops instead of creating another.
   - The endpoint, connection and capability made with the element keep names made from its Server Name or Display Name.
   - **Deep Copy** is new on the eight of these commands that have a Network Address. False makes the element alone,
     without an endpoint, connection or capability, and Network Address is then not required.
