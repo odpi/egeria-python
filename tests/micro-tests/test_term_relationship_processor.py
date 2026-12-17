@@ -19,11 +19,15 @@ No live server needed: a fake client stands in for the OMVS layer.
 """
 from typing import Any, cast
 
+import httpx
 import pytest
 
-from md_processing.v2.extraction import DrECommand
+from md_processing.dr_egeria import setup_dispatcher
+from md_processing.md_processing_utils.md_processing_constants import get_command_spec
+from md_processing.v2.extraction import DrECommand, UniversalExtractor
 from md_processing.v2.glossary import TermRelationshipProcessor
 from pyegeria.core._exceptions import PyegeriaException
+from pyegeria.omvs.glossary_manager import GlossaryManager
 
 
 class _FakeClient:
@@ -114,3 +118,95 @@ async def test_server_failure_propagates_instead_of_being_swallowed():
         await p.apply_changes()
 
 
+# ---------------------------------------------------------------- MoreDetail and FollowOn (odpi/egeria #9515)
+
+REAL_TYPES = ["Antonym", "FollowOn", "ISARelationship", "MoreDetail", "PreferredTerm", "RelatedTerm",
+              "ReplacementTerm", "Synonym"]
+REFUSAL = {
+    "class": "GUIDResponse", "relatedHTTPCode": 400,
+    "exceptionClassName": "org.odpi.openmetadata.frameworks.openmetadata.ffdc.InvalidParameterException",
+    "exceptionErrorMessage": "The type name MoreDetail is not recognized",
+}
+
+
+class _Terms:
+    """The real GlossaryManager with its HTTP session captured; every term resolves to `guid-of-<name>`."""
+
+    def __init__(self, monkeypatch, reply=None):
+        monkeypatch.setattr(GlossaryManager, "check_connection", lambda self: "test")
+        self.glossary_manager = GlossaryManager("view-server", "https://localhost:1", "user", token="a-token")
+        self.sent = []
+
+        def handler(request):
+            self.sent.append((request.method, request.url.path))
+            return httpx.Response(200, json=reply or {"class": "GUIDResponse", "relatedHTTPCode": 200, "guid": "g"})
+
+        self.glossary_manager.session = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        self._async_add_relationship_between_terms = self.glossary_manager._async_add_relationship_between_terms
+        self._async_remove_relationship_between_terms = (
+            self.glossary_manager._async_remove_relationship_between_terms)
+
+    async def __async_get_guid__(self, qualified_name=None, display_name=None, **kwargs):
+        return f"guid-of-{qualified_name or display_name}"
+
+
+async def _run(client, relationship, verb="Link"):
+    text = (f"\n___\n\n## {verb} Term-Term Relationship\n\n### Term 1\nOverview\n\n### Term 2\nDetails\n\n"
+            f"### Relationship Type\n{relationship}\n\n___\n")
+    commands = [c for c in UniversalExtractor(text).extract_commands() if c.is_command]
+    [result] = await setup_dispatcher(client).dispatch_batch(commands, {"directive": "process"})
+    return result
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("relationship", ["MoreDetail", "FollowOn"])
+@pytest.mark.parametrize("verb, action", [("Link", ""), ("Detach", "/remove")])
+async def test_one_way_links_go_from_term_1_to_term_2(monkeypatch, relationship, verb, action):
+    client = _Terms(monkeypatch)
+
+    result = await _run(client, relationship, verb)
+
+    assert result["status"] == "success", result
+    assert client.sent == [("POST", "/servers/view-server/api/open-metadata/glossary-manager/glossaries/terms/"
+                                    f"guid-of-Overview/relationships/{relationship}/terms/guid-of-Details{action}")]
+
+
+@pytest.mark.asyncio
+async def test_an_egeria_without_the_new_links_gives_a_failure_with_its_reason(monkeypatch):
+    client = _Terms(monkeypatch, REFUSAL)
+
+    result = await _run(client, "MoreDetail")
+
+    assert result["status"] == "failure"
+    assert REFUSAL["exceptionErrorMessage"] in str(result)
+
+
+@pytest.mark.asyncio
+async def test_a_misspelled_type_in_a_document_is_refused_and_nothing_is_sent(monkeypatch):
+    client = _Terms(monkeypatch)
+
+    result = await _run(client, "MoreDetials")
+
+    assert result["status"] == "failure", result
+    assert "MoreDetials" in str(result)
+    assert client.sent == []
+
+
+@pytest.mark.asyncio
+async def test_the_processor_names_all_eight_types_when_it_refuses_one():
+    client = _FakeClient()
+
+    with pytest.raises(ValueError) as refused:
+        await _processor(client, "Link", "MoreDetials").apply_changes()
+
+    assert f"Valid types are: {', '.join(REAL_TYPES)} (" in str(refused.value)
+    assert client.add_calls == []
+
+
+def test_the_spec_offers_the_same_types_as_the_processor_and_says_which_way_round():
+    [attribute] = [a for a in get_command_spec("Link Term-Term Relationship")["Attributes"]
+                   if a["name"] == "Relationship Type"]
+
+    assert sorted(set(attribute["valid_values"]) - {"ISA"}) == REAL_TYPES
+    assert "MoreDetail: Term 1 is the summary term and Term 2 goes deeper." in attribute["description"]
+    assert "FollowOn: Term 1 introduces the subject and Term 2 is where to learn more." in attribute["description"]

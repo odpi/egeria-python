@@ -76,6 +76,10 @@ notes.
   from the target. The spec runs `get_catalog_targets`, which needs the integration connector's GUID and is now on
   the report-spec allowlist.
 
+- **Two new links between glossary terms: `MoreDetail` and `FollowOn`** (Dr.Egeria `Link Term-Term Relationship`).
+  The order of the terms matters. `MoreDetail`: Term 1 is the summary term and Term 2 goes deeper. `FollowOn`: Term 1
+  introduces the subject and Term 2 is where to learn more. They need Egeria 6.4 with odpi/egeria #9515; an earlier
+  version refuses them, and the command is reported as failed.
 - **Add or remove one user in one security list** (`SecurityOfficer.add_user_to_security_list` and
   `remove_user_from_security_list`, with async versions). They change one security role or group and leave the rest of
   the account alone, the password included. They need Egeria 6.4 with odpi/egeria #9513; an earlier version refuses
