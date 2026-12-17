@@ -76,6 +76,15 @@ notes.
   from the target. The spec runs `get_catalog_targets`, which needs the integration connector's GUID and is now on
   the report-spec allowlist.
 
+- **Add or remove one user in one security list** (`SecurityOfficer.add_user_to_security_list` and
+  `remove_user_from_security_list`, with async versions). They change one security role or group and leave the rest of
+  the account alone, the password included. They need Egeria 6.4 with odpi/egeria #9513; an earlier version refuses
+  them.
+- **`set_user_account` behaves differently on Egeria 6.4 with odpi/egeria #9513**, and its help now says how. The
+  `securityRoles` or `securityGroups` you send is now the complete list the user should have: any direct membership
+  missing from it is removed. Earlier versions only add. To add one group, use `add_user_to_security_list`. A password,
+  role list or group list left out of the request is now kept.
+
 ## Planned for pyegeria 6.4 or the next release
 
 - **No default password, and no built-in identity outside a named demo profile.** pyegeria 6.4 or the next release drops the quickstart
