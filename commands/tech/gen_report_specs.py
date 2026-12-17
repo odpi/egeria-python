@@ -221,6 +221,11 @@ TARGET_TYPE_OVERRIDES = {
 }
 
 
+# Create commands that get no report spec. "Create Subscription Type" adds a way to subscribe to a digital product;
+# Egeria has no such element type, so there is nothing for a report to find.
+COMMANDS_WITHOUT_REPORT_SPEC = {"Create Subscription Type"}
+
+
 def _spec_target_type(display_name: str, cmd_obj: dict) -> str:
     """The target_type of a command's generated spec (see TARGET_TYPE_OVERRIDES)."""
     if display_name in TARGET_TYPE_OVERRIDES:
@@ -644,6 +649,8 @@ def build_format_sets_from_commands(
         if not isinstance(cmd_obj, dict):
             continue
         if include_only_create and not _is_create_command(cmd_key, cmd_obj):
+            continue
+        if cmd_key in COMMANDS_WITHOUT_REPORT_SPEC:
             continue
 
         target_type = _derive_target_type(cmd_key, cmd_obj)

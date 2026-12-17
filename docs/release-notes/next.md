@@ -160,7 +160,7 @@ notes.
   Store Element spec among them (PY-57); every generated spec shows display name, qualified name and guid where its
   type has them (34 specs gained columns). The Unity Catalog specs now target real types (Namespace, SoftwareServer,
   DeployedDatabaseSchema, ...).
-- **The Subscription Type spec and Dr.Egeria command are removed** (PY-49): Egeria has no such type. The hand-written
+- **The Subscription Type spec is removed** (PY-49): Egeria has no such type. The hand-written
   specs were checked against the 6.4 type tables. The 30 columns that no type defines (values that come straight from a
   runtime, registry or type-definition response, such as registered-service and severity-definition fields) could not be
   checked that way, and were left as written.
@@ -204,6 +204,13 @@ notes.
   the first.
 
 ## Fixes
+
+- **The Dr.Egeria command `Create Subscription Type` is back.** 6.3.3 removed it together with its report spec, because
+  Egeria has no type of that name. The command never made an element of that type: it adds a one-time, periodic or
+  ongoing-update way to subscribe to a digital product. Without it, documents that use it failed with "No processor
+  registered for 'Create Subscription Type'". It works as it did in 6.3.2, the interval's old label `Subscription
+  Notification Interval` included. The report spec stays removed. If a digital product or a monitored resource isn't
+  found, the result names it and nothing is sent.
 
 - **Authoring validation is strict** (PY-15). A spec's find method must return its target type (or a super type),
   and every column key must be an attribute of the target type, a key the output formatter derives, a documented
