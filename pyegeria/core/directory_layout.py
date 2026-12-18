@@ -2,8 +2,15 @@
 # Copyright Contributors to the ODPi Egeria project.
 """Directory layouts as plain dicts: the shape pyegeria reads from Egeria and writes to it.
 
-A layout is the tree of path segments of a DirectorySchemaType (see pyegeria.core.egeria_layout_names). At the
-pyegeria boundary it is a plain dict, built and read here without any I/O apart from the read helpers at the end:
+**Two models.** On an Egeria with the folder layout specification model (0583), a layout's rules are a
+DataFolderLayoutSpecification and its PathSegmentSpecifications: :func:`async_read_specification` reads one, in the
+graph shape pyegeria.layout.specification makes (see the end of this module). There, a DirectorySchemaType with
+PathSegmentAttributes records only the path names a survey *found*; the folder survey no longer checks a folder against
+it. Everything else in this module reads and writes that template tree, which was the layout itself before 0583:
+use it for a platform without 0583, and on a 0583 platform only to show observed names.
+
+A template layout is the tree of path segments of a DirectorySchemaType (see pyegeria.core.egeria_layout_names). At
+the pyegeria boundary it is a plain dict, built and read here without any I/O apart from the read helpers at the end:
 
     {
       "schemaType": {"guid", "qualifiedName", "displayName", "description", "versionIdentifier",
@@ -432,3 +439,114 @@ async def async_segment_tree(client: Any, parent_guid: str, relationship: str, i
         segments.append(segment_dict(element, children, include_guids))
     segments.sort(key=segment_sort_key)
     return segments
+
+
+# --- The specification model (0583) ------------------------------------------------------------------------
+
+#: Relationship properties a reader keeps, per kind of link (all of them; nothing is defaulted).
+_RULE_KIND = {names.ALLOWED_PATH_SEGMENT: "allowed", names.REQUIRED_PATH_SEGMENT: "required",
+              names.UNCHECKED_PATH_SEGMENT: "unchecked"}
+_ELEMENT_KEYS_LEFT_OUT = {names.QUALIFIED_NAME, names.VERSION_IDENTIFIER, names.DISPLAY_NAME, "class", "typeName"}
+
+
+def _key_after(qualified_name: Optional[str], prefix: str) -> Optional[str]:
+    if not qualified_name:
+        return None
+    return qualified_name[len(prefix):] if qualified_name.startswith(prefix) else qualified_name
+
+
+async def async_find_specification(client: Any, qualified_name: str) -> Optional[str]:
+    """The GUID of the DataFolderLayoutSpecification with this qualifiedName, or None."""
+    from pyegeria.core._exceptions import PyegeriaNotFoundException
+    url = e64_url(client.platform_url, client.view_server, names.GUID_BY_UNIQUE_NAME)
+    body = {"class": "FindPropertyNameProperties", "propertyName": names.QUALIFIED_NAME,
+            "propertyValue": qualified_name}
+    try:
+        response = await client._async_make_request("POST", url, body)
+    except PyegeriaNotFoundException:
+        return None
+    guid = (response.json() or {}).get("guid")
+    return guid if isinstance(guid, str) and guid else None
+
+
+async def async_read_specification(client: Any, specification_guid: str) -> Optional[dict]:
+    """A DataFolderLayoutSpecification as the graph pyegeria.layout.specification makes, read from Egeria.
+
+    ``{"specification": {guid, qualifiedName, versionIdentifier, displayName, description, appliesTo,
+    additionalProperties}, "segments", "rules", "tokens", "fields", "content", "extends"}``, the last six with the
+    shapes of Translation's: a segment's key is its qualifiedName after the specification's and ``::``; a data
+    field's after ``<type>::<profile id>::<version>::`` (else its whole qualifiedName); a rule's folder is ``.`` for
+    the specification; a field carries ``regex`` and ``values`` from its data class. ``extends`` holds the bases'
+    qualified names. A property Egeria did not return is left out. None when there is no such specification.
+
+    Reads only (classification explorer); every list is in the order Egeria returned it.
+    """
+    spec = await async_retrieve(client, names.ELEMENT_BY_GUID, elementGUID=specification_guid)
+    if spec is None:
+        return None
+    if not is_type(spec, names.DATA_FOLDER_LAYOUT_SPECIFICATION):
+        refuse("read_specification", f"read_specification: {specification_guid} is a {element_type(spec) or 'element'}"
+                                     f", not a {names.DATA_FOLDER_LAYOUT_SPECIFICATION}.")
+    props = element_properties(spec)
+    spec_qn = props.get(names.QUALIFIED_NAME) or ""
+    profile_version = _key_after(spec_qn, names.SPECIFICATION_QN_PREFIX)
+    out: dict = {"specification": {"guid": specification_guid,
+                                   **{k: props[k] for k in (names.QUALIFIED_NAME, names.VERSION_IDENTIFIER,
+                                                            names.DISPLAY_NAME, names.DESCRIPTION, names.APPLIES_TO,
+                                                            names.ADDITIONAL_PROPERTIES) if props.get(k) is not None}},
+                 "segments": [], "rules": [], "tokens": [], "fields": [], "content": [], "extends": []}
+    segment_key: dict = {}
+    for element in await async_related(client, specification_guid, names.PATH_GRAMMAR):
+        if not is_type(element, names.PATH_SEGMENT_SPECIFICATION):
+            continue
+        p = element_properties(element)
+        key = _key_after(p.get(names.QUALIFIED_NAME), spec_qn + "::") or element_guid(element)
+        segment_key[element_guid(element)] = key
+        out["segments"].append({"key": key, **{k: v for k, v in p.items() if k not in _ELEMENT_KEYS_LEFT_OUT}})
+    fields: dict = {}
+
+    async def field_key(element: dict) -> str:
+        guid = element_guid(element)
+        if guid not in fields:
+            p = element_properties(element)
+            prefix = f"{element_type(element) or names.DATA_FIELD}::{profile_version}::"
+            entry = {"key": _key_after(p.get(names.QUALIFIED_NAME), prefix) or guid}
+            if p.get(names.DISPLAY_NAME) is not None:
+                entry[names.DISPLAY_NAME] = p[names.DISPLAY_NAME]
+            if p.get(names.IS_NULLABLE) is not None:
+                entry[names.IS_NULLABLE] = p[names.IS_NULLABLE]
+            for data_class in await async_related(client, guid, names.DATA_VALUE_DEFINITION):
+                c = element_properties(data_class)
+                if c.get(names.DATA_PATTERNS):
+                    entry["regex"] = c[names.DATA_PATTERNS][0] if len(c[names.DATA_PATTERNS]) == 1 \
+                        else list(c[names.DATA_PATTERNS])
+                if c.get(names.VALUE_LIST) is not None:
+                    entry["values"] = list(c[names.VALUE_LIST])
+            fields[guid] = entry
+            out["fields"].append(entry)
+        return fields[guid]["key"]
+
+    folders = [(specification_guid, TOP_FOLDER_KEY)] + [(g, k) for g, k in segment_key.items() if k.endswith("/")]
+    for folder_guid, folder in folders:
+        for relationship, kind in _RULE_KIND.items():
+            for element in await async_related(client, folder_guid, relationship):
+                target = segment_key.get(element_guid(element), element_guid(element))
+                out["rules"].append({"kind": kind, "folder": folder, "segment": target,
+                                     **{k: v for k, v in relationship_properties(element).items() if k != "class"}})
+    for guid, key in segment_key.items():
+        for element in await async_related(client, guid, names.PATH_SEGMENT_TOKEN):
+            out["tokens"].append({"segment": key, "field": await field_key(element),
+                                  **{k: v for k, v in relationship_properties(element).items() if k != "class"}})
+        for structure in await async_related(client, guid, names.PATH_SEGMENT_CONTENT):
+            members = await async_related(client, element_guid(structure), names.MEMBER_DATA_FIELD)
+            members.sort(key=lambda m: relationship_properties(m).get(names.POSITION, 0))
+            entry = {"segment": key, **{k: v for k, v in relationship_properties(structure).items() if k != "class"},
+                     "fields": [await field_key(m) for m in members]}
+            out["content"].append(entry)
+    for base in await async_related(client, specification_guid, names.DATA_FOLDER_LAYOUT_EXTENSION):
+        out["extends"].append(element_properties(base).get(names.QUALIFIED_NAME) or element_guid(base))
+    return out
+
+
+#: The folder key of the specification itself in a read rule (the top-level folder).
+TOP_FOLDER_KEY = names.TOP_FOLDER
