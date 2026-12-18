@@ -243,3 +243,85 @@ async def test_reading_a_missing_specification_gives_none(egeria):
     client = fake.FakeClient(egeria)
     assert await async_find_specification(client, "DataFolderLayoutSpecification::none::0") is None
     assert await async_read_specification(client, "guid-none") is None
+
+
+# --- review fixes -------------------------------------------------------------------------------------------------
+
+async def test_applies_to_is_sent_and_compared_as_a_list(egeria, bids):
+    await _publish(egeria, bids)
+    spec = egeria.by_name(bids.qualified_name)
+    assert egeria.elements[spec]["properties"][names.APPLIES_TO] == ["any"]
+    egeria.calls.clear()
+    await _publish(egeria, bids)
+    assert egeria.writes() == []
+
+
+@pytest.mark.parametrize("which", ["specification", "segment"])
+async def test_two_elements_with_the_name_stop_the_publish(egeria, bids, which):
+    name = bids.qualified_name if which == "specification" else bids.segment_qualified_name("README")
+    type_name = names.DATA_FOLDER_LAYOUT_SPECIFICATION if which == "specification" else \
+        names.PATH_SEGMENT_SPECIFICATION
+    if which == "segment":
+        await _publish(egeria, bids)
+    egeria.add(type_name, {names.QUALIFIED_NAME: name})
+    egeria.add(type_name, {names.QUALIFIED_NAME: name}) if which == "specification" else None
+    before = len(egeria.elements)
+    egeria.calls.clear()
+    with pytest.raises(PyegeriaInvalidParameterException, match="more than one element is named"):
+        await _publish(egeria, bids)
+    assert len(egeria.elements) == before
+    assert not [c for c in egeria.writes() if c[0] in (names.SPECIFICATIONS, names.SEGMENTS)]
+
+
+async def test_finding_a_specification_named_twice_is_refused(egeria):
+    from pyegeria.core.directory_layout import async_find_specification
+    for _ in range(2):
+        egeria.add(names.DATA_FOLDER_LAYOUT_SPECIFICATION, {names.QUALIFIED_NAME: "DataFolderLayoutSpecification::x::1"})
+    with pytest.raises(PyegeriaInvalidParameterException, match="more than one"):
+        await async_find_specification(fake.FakeClient(egeria), "DataFolderLayoutSpecification::x::1")
+
+
+async def test_a_link_property_no_longer_wanted_is_cleared_by_relinking(egeria, bids):
+    await _publish(egeria, bids)
+    changed = copy.deepcopy(bids)
+    [rule] = [r for r in changed.rules if r[names.LABEL] == "bids-dataset:RQ-readme"]
+    del rule[names.CATEGORY]
+    result = await _publish(egeria, changed)
+    assert result.relinked == 1
+    readme = egeria.by_name(bids.segment_qualified_name("README"))
+    [link] = [r for r in egeria.links(names.REQUIRED_PATH_SEGMENT) if r[2] == readme]
+    assert names.CATEGORY not in link[3]
+
+
+async def test_a_property_no_longer_wanted_is_cleared_by_a_replacing_update(egeria, bids):
+    await _publish(egeria, bids)
+    changed = copy.deepcopy(bids)
+    run = next(f for f in changed.fields if f["key"] == "token:run")
+    del run["regex"]
+    run["values"] = ["1", "2"]
+    egeria.update_kinds.clear()
+    await _publish(egeria, changed)
+    data_class = egeria.by_name(f"{names.DATA_CLASS}::bids-dataset::0.1.1::token:run")
+    props = egeria.elements[data_class]["properties"]
+    assert names.DATA_PATTERNS not in props and props[names.VALUE_LIST] == ["1", "2"]
+    assert egeria.update_kinds == [False]
+    egeria.calls.clear()
+    await _publish(egeria, changed)
+    assert egeria.writes() == []
+
+
+async def test_a_field_that_loses_its_class_is_unlinked_from_it(egeria, bids):
+    await _publish(egeria, bids)
+    changed = copy.deepcopy(bids)
+    run = next(f for f in changed.fields if f["key"] == "token:run")
+    del run["regex"]
+    result = await _publish(egeria, changed)
+    field = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.1::token:run")
+    assert egeria.links(names.DATA_VALUE_DEFINITION, field) == []
+    assert result.detached == 1
+
+
+async def test_what_a_folder_is_becomes_its_artifact_role(egeria, bids):
+    await _publish(egeria, bids)
+    sub = egeria.by_name(bids.segment_qualified_name("sub-{sub}/"))
+    assert egeria.elements[sub]["properties"][names.ARTIFACT_ROLE] == "subject"

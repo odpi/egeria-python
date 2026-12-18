@@ -455,18 +455,51 @@ def _key_after(qualified_name: Optional[str], prefix: str) -> Optional[str]:
     return qualified_name[len(prefix):] if qualified_name.startswith(prefix) else qualified_name
 
 
-async def async_find_specification(client: Any, qualified_name: str) -> Optional[str]:
-    """The GUID of the DataFolderLayoutSpecification with this qualifiedName, or None."""
+#: Egeria's answer when several elements have the unique name looked up (OpenMetadataClient): an HTTP 404, as for
+#: none, so it must be told apart by its message id.
+SEVERAL_FOUND_MESSAGE_ID = "OPEN-METADATA-404-002"
+
+
+def several_found(answer: Any) -> bool:
+    """`answer` (an exception, or Egeria's response dict) is "more than one element has this name", not "none"."""
+    info = answer if isinstance(answer, dict) else (getattr(answer, "additional_info", None) or {})
+    text = " ".join(str(x) for x in (info.get("exceptionErrorMessageId"), info.get("exceptionErrorMessage"),
+                                     "" if isinstance(answer, dict) else answer))
+    return SEVERAL_FOUND_MESSAGE_ID in text or "404-002" in text or "entities where found" in text
+
+
+async def async_guid_by_qualified_name(client: Any, qualified_name: str, method: str) -> Optional[str]:
+    """The GUID of the one element with this qualifiedName, or None when there is none. Egeria does not keep
+    qualified names unique: when several elements have it, this refuses rather than answer "none" (a caller that
+    then created would make one more). An answer without a GUID that is not a not-found refuses too."""
     from pyegeria.core._exceptions import PyegeriaNotFoundException
     url = e64_url(client.platform_url, client.view_server, names.GUID_BY_UNIQUE_NAME)
     body = {"class": "FindPropertyNameProperties", "propertyName": names.QUALIFIED_NAME,
             "propertyValue": qualified_name}
     try:
         response = await client._async_make_request("POST", url, body)
-    except PyegeriaNotFoundException:
+    except PyegeriaNotFoundException as exc:
+        if several_found(exc):
+            refuse(method, f"{method}: more than one element is named {qualified_name}; nothing was created or "
+                           f"changed. Remove or rename the extra ones first.")
         return None
-    guid = (response.json() or {}).get("guid")
-    return guid if isinstance(guid, str) and guid else None
+    answer = response.json() if response is not None else None
+    guid = answer.get("guid") if isinstance(answer, dict) else None
+    if isinstance(guid, str) and guid:
+        return guid
+    if isinstance(answer, dict) and answer.get("relatedHTTPCode") == 404:
+        if several_found(answer):
+            refuse(method, f"{method}: more than one element is named {qualified_name}; nothing was created or "
+                           f"changed. Remove or rename the extra ones first.")
+        return None
+    refuse(method, f"{method}: the lookup of {qualified_name} did not answer with a GUID; nothing was created or "
+                   f"changed.")
+
+
+async def async_find_specification(client: Any, qualified_name: str) -> Optional[str]:
+    """The GUID of the DataFolderLayoutSpecification with this qualifiedName, or None. Refuses when several
+    elements have the name."""
+    return await async_guid_by_qualified_name(client, qualified_name, "find_specification")
 
 
 async def async_read_specification(client: Any, specification_guid: str) -> Optional[dict]:

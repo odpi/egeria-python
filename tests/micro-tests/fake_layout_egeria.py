@@ -61,6 +61,7 @@ class FakeEgeria:
         self.calls: list[tuple[str, str, Optional[dict]]] = []
         self._guids = (f"guid-{n:04d}" for n in itertools.count(1))
         self.fail_next: Optional[str] = None
+        self.update_kinds: list[bool] = []         # mergeUpdate of each update, in order
 
     # --- helpers for tests ----------------------------------------------------------------------------------
     def add(self, type_name: str, properties: dict) -> str:
@@ -68,8 +69,11 @@ class FakeEgeria:
         self.elements[guid] = {"type": type_name, "properties": dict(properties)}
         return guid
 
+    def all_named(self, qualified_name: str) -> list[str]:
+        return [g for g, e in self.elements.items() if e["properties"].get(names.QUALIFIED_NAME) == qualified_name]
+
     def by_name(self, qualified_name: str) -> Optional[str]:
-        found = [g for g, e in self.elements.items() if e["properties"].get(names.QUALIFIED_NAME) == qualified_name]
+        found = self.all_named(qualified_name)
         assert len(found) <= 1, f"two elements are called {qualified_name}"
         return found[0] if found else None
 
@@ -99,10 +103,14 @@ class FakeEgeria:
     def _answer(self, path: str, query: dict, body: Optional[dict]) -> Any:
         if path == names.GUID_BY_UNIQUE_NAME:
             assert body["propertyName"] == names.QUALIFIED_NAME
-            guid = self.by_name(body["propertyValue"])
-            if guid is None:
-                raise PyegeriaNotFoundException(None)
-            return {"guid": guid}
+            found = self.all_named(body["propertyValue"])
+            if len(found) > 1:                      # as OpenMetadataClient answers: a 404 with its own message id
+                raise PyegeriaNotFoundException(None, additional_info={
+                    "relatedHTTPCode": 404, "exceptionErrorMessageId": "OPEN-METADATA-404-002",
+                    "exceptionErrorMessage": f"OPEN-METADATA-404-002 {len(found)} entities where found"})
+            if not found:
+                raise PyegeriaNotFoundException(None, additional_info={"relatedHTTPCode": 404})
+            return {"guid": found[0]}
         if path in _CREATES:
             assert body["class"] == "NewElementRequestBody", body
             props = body["properties"]
@@ -118,9 +126,13 @@ class FakeEgeria:
             if m:
                 guid = next(iter(m.groupdict().values()))
                 assert guid in self.elements, path
-                assert body["class"] == "UpdateElementRequestBody" and body["mergeUpdate"] is True
-                self.elements[guid]["properties"].update(
-                    {k: v for k, v in body["properties"].items() if k not in ("class", "typeName")})
+                assert body["class"] == "UpdateElementRequestBody" and isinstance(body["mergeUpdate"], bool)
+                new = {k: v for k, v in body["properties"].items() if k not in ("class", "typeName")}
+                if body["mergeUpdate"]:
+                    self.elements[guid]["properties"].update(new)
+                else:
+                    self.elements[guid]["properties"] = new
+                self.update_kinds.append(body["mergeUpdate"])
                 return {}
         for link, rel in _LINKS.items():
             m = _matcher(link).match(path)

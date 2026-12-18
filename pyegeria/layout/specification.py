@@ -20,7 +20,8 @@ service. Its parts are plain dicts:
 
 How the profile keys are carried:
 
-  * ``path_grammar``: a directory segment per pattern, its last level as the name pattern. A token's regex is written
+  * ``path_grammar``: a directory segment per pattern, its last level as the name pattern, and ``yields`` (what such
+    a folder is) as its ``artifactRole``. A token's regex is written
     inline (``{n:regex}``; ``values`` as an alternation), so two patterns can give one token different regexes, and
     every token is also linked (PathSegmentToken) to the profile's data field for that token name: a token shared with
     a folder above, or with a file name, then has to have the same value.
@@ -101,7 +102,7 @@ class Translation:
 
     profile_id: str
     version: str
-    applies_to: Optional[str] = None
+    applies_to: Optional[list] = None
     segments: list = field(default_factory=list)
     rules: list = field(default_factory=list)
     tokens: list = field(default_factory=list)
@@ -196,9 +197,12 @@ def profile_to_specification(profile: Mapping, extended: Optional[Mapping[str, M
 class _Builder:
     def __init__(self, profile: Mapping, extended: Mapping[str, Mapping]):
         self.profile, self.extended = profile, extended
+        applies = profile.get("applies_to")
         self.out = Translation(str(profile["profile_id"]), str(profile["version"]),
-                               str(profile["applies_to"]) if profile.get("applies_to") else None)
+                               ([str(applies)] if isinstance(applies, str) else [str(a) for a in applies])
+                               if applies else None)
         self.patterns: dict = {}            # id -> _Pattern
+        self.yields: dict = {}              # id -> what a folder of the pattern is (its artifactRole)
         self.bad_patterns: set = set()      # left out for gap 9
         self.left_out: set = set()          # left out for gap 2 or 9
         self.allowed: dict = {}             # folder ("." or a pattern id) -> {"dirs": [(id, rule)], ...}
@@ -244,6 +248,7 @@ class _Builder:
                 continue
             pattern.rendered()                      # refuses a token the pattern does not define
             self.patterns[pattern.id] = pattern
+            self.yields[pattern.id] = raw.get("yields")
         self.grammars = {g["id"]: g for g in self.profile.get("name_grammar") or []}
         for raw in self.profile.get("allowed_only") or []:
             under = raw["under"] if isinstance(raw["under"], list) else [raw["under"]]
@@ -324,7 +329,8 @@ class _Builder:
     def directory_segment(self, pattern: _Pattern) -> str:
         key = self.pattern_path(pattern.id)
         if not any(s["key"] == key for s in self.out.segments):
-            self.add_segment(key, names.SEGMENT_TYPE_DIRECTORY, pattern.rendered())
+            self.add_segment(key, names.SEGMENT_TYPE_DIRECTORY, pattern.rendered(),
+                             **{names.ARTIFACT_ROLE: self.yields.get(pattern.id)})
             for position, token in enumerate(dict.fromkeys(_TOKEN.findall(pattern.name)), FIRST_POSITION):
                 self.add_token(key, self.add_field(f"token:{token}", token), token, position)
         return key

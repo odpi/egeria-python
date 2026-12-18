@@ -14,7 +14,9 @@ a rule is given. Every name and URL path is in pyegeria.core.egeria_layout_names
     nothing is created beside it. A lookup that fails for another reason (several elements with the name, a failed
     request) stops it too.
   * An element found with the properties it should have is left alone; one whose properties differ is updated with
-    those properties (a merge update), so a second run that changes nothing changes nothing in Egeria.
+    those properties, so a second run that changes nothing changes nothing in Egeria. The update merges, unless a
+    property the publisher sets is stored and no longer wanted (a data class going from a pattern to a value list):
+    then it replaces the element's properties, which clears it.
   * A link that is there with the same properties is left alone. One with other properties is detached and attached
     again. A link of one of the specification's own kinds (a folder rule, a token, a content structure, a member
     field) that the translation no longer has is detached. Elements the translation no longer has are not deleted;
@@ -32,8 +34,8 @@ from typing import Any, Mapping, Optional
 from loguru import logger
 
 from pyegeria.core import egeria_layout_names as names
-from pyegeria.core.directory_layout import (async_related, async_retrieve, element_guid, element_properties,
-                                              element_type, is_type)
+from pyegeria.core.directory_layout import (async_guid_by_qualified_name, async_related, async_retrieve,
+                                              element_guid, element_properties, element_type, is_type)
 from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
 from pyegeria.core.egeria_layout_gate import async_require_specification_types
 from pyegeria.layout.specification import TOP, Translation, specification_qualified_name
@@ -41,6 +43,14 @@ from pyegeria.layout.specification import TOP, Translation, specification_qualif
 METHOD = "publish_specification"
 #: Properties Egeria returns that the publisher does not set, ignored when comparing.
 _NOT_COMPARED = {"class", "typeName", "effectiveFrom", "effectiveTo", "extendedProperties"}
+#: The element properties the publisher sets, per kind of element (see _Publisher.element).
+_SPECIFICATION_MANAGED = frozenset({names.DISPLAY_NAME, names.DESCRIPTION, names.APPLIES_TO,
+                                    names.ADDITIONAL_PROPERTIES})
+_SEGMENT_MANAGED = frozenset({names.DISPLAY_NAME, names.SEGMENT_TYPE, names.NAME_PATTERN, names.ARTIFACT_ROLE,
+                              names.CATEGORY, names.TOKEN_SEPARATOR, names.KEY_SEPARATOR})
+_FIELD_MANAGED = frozenset({names.DISPLAY_NAME, names.IS_NULLABLE})
+_CLASS_MANAGED = frozenset({names.DISPLAY_NAME, names.DATA_PATTERNS, names.VALUE_LIST})
+_STRUCTURE_MANAGED = frozenset({names.DISPLAY_NAME})
 _RULE_TYPES = {"allowed": names.ALLOWED_PATH_SEGMENT, "required": names.REQUIRED_PATH_SEGMENT,
                "unchecked": names.UNCHECKED_PATH_SEGMENT}
 
@@ -102,20 +112,11 @@ class _Publisher:
             return None
 
     async def find(self, qualified_name: str, type_name: str) -> Optional[dict]:
-        """The element with this qualifiedName, or None. Another type, or an answer that can't be read, stops."""
-        from pyegeria.core._exceptions import PyegeriaNotFoundException
-        body = {"class": "FindPropertyNameProperties", "propertyName": names.QUALIFIED_NAME,
-                "propertyValue": qualified_name}
-        try:
-            answer = await self.post(names.GUID_BY_UNIQUE_NAME, body)
-        except PyegeriaNotFoundException:
+        """The element with this qualifiedName, or None. Several with the name, another type, or an answer that
+        can't be read, stops."""
+        guid = await async_guid_by_qualified_name(self.client, qualified_name, METHOD)
+        if guid is None:
             return None
-        guid = (answer or {}).get("guid") if isinstance(answer, dict) else None
-        if not guid:
-            if isinstance(answer, dict) and answer.get("relatedHTTPCode") == 404:
-                return None
-            refuse(METHOD, f"{METHOD}: the lookup of {qualified_name} did not answer with a GUID; nothing was "
-                           f"created, so that no second copy is made.")
         element = await async_retrieve(self.client, names.ELEMENT_BY_GUID, elementGUID=guid)
         if element is None:
             refuse(METHOD, f"{METHOD}: {qualified_name} names {guid}, which could not be read; nothing was created.")
@@ -125,8 +126,11 @@ class _Publisher:
         return element
 
     async def element(self, qualified_name: str, type_name: str, properties_class: str, create_path: str,
-                      update_path: str, update_part: str, properties: dict, **anchor: Any) -> str:
-        """Find, else create; update when the stored properties differ."""
+                      update_path: str, update_part: str, properties: dict, managed: frozenset = frozenset(),
+                      **anchor: Any) -> str:
+        """Find, else create; update when the stored properties differ. `managed` are the properties the publisher
+        sets on this kind of element: one stored that the translation no longer sets is a difference, and it is
+        cleared by a replacing (not merging) update."""
         wanted = {"class": properties_class, "typeName": type_name, names.QUALIFIED_NAME: qualified_name,
                   names.VERSION_IDENTIFIER: self.t.version, **{k: v for k, v in properties.items() if v is not None}}
         found = await self.find(qualified_name, type_name)
@@ -139,10 +143,12 @@ class _Publisher:
             self.result.created += 1
         else:
             guid = element_guid(found)
-            if _same({k: v for k, v in wanted.items()}, element_properties(found)):
+            stored = element_properties(found)
+            if _same(wanted, stored, managed):
                 self.result.unchanged += 1
             else:
-                body = {"class": "UpdateElementRequestBody", "mergeUpdate": True, "properties": wanted}
+                dropped = any(stored.get(k) is not None and k not in wanted for k in managed)
+                body = {"class": "UpdateElementRequestBody", "mergeUpdate": not dropped, "properties": wanted}
                 await self.post(update_path, body, **{update_part: guid})
                 self.result.updated += 1
         self.result.guids[qualified_name] = guid
@@ -191,7 +197,7 @@ class _Publisher:
                                    names.DESCRIPTION: t.description(),
                                    names.APPLIES_TO: t.applies_to,
                                    names.ADDITIONAL_PROPERTIES: t.additional_properties()},
-                                  isOwnAnchor=True)
+                                  _SPECIFICATION_MANAGED, isOwnAnchor=True)
         self.result.specification_guid = spec
         segments = {}
         for seg in t.segments:
@@ -200,14 +206,16 @@ class _Publisher:
             segments[seg["key"]] = await self.element(
                 t.segment_qualified_name(seg["key"]), names.PATH_SEGMENT_SPECIFICATION,
                 names.PATH_SEGMENT_SPECIFICATION_PROPERTIES, names.SEGMENTS, names.SEGMENT_UPDATE, "segmentGUID", props,
-                anchorGUID=spec, parentGUID=spec, parentRelationshipTypeName=names.PATH_GRAMMAR, parentAtEnd1=True)
+                _SEGMENT_MANAGED, anchorGUID=spec, parentGUID=spec, parentRelationshipTypeName=names.PATH_GRAMMAR,
+                parentAtEnd1=True)
         fields = {}
         for f in t.fields:
             fields[f["key"]] = await self.element(
                 self.qn(names.DATA_FIELD, f["key"]), names.DATA_FIELD, names.DATA_FIELD_PROPERTIES, names.DATA_FIELDS,
                 names.DATA_FIELD_UPDATE, "dataFieldGUID",
                 {names.DISPLAY_NAME: f[names.DISPLAY_NAME], names.IS_NULLABLE: f.get(names.IS_NULLABLE)},
-                anchorGUID=spec, isOwnAnchor=False)
+                _FIELD_MANAGED, anchorGUID=spec, isOwnAnchor=False)
+            data_class = None
             if f.get("regex") is not None or f.get("values") is not None:
                 data_class = await self.element(
                     self.qn(names.DATA_CLASS, f["key"]), names.DATA_CLASS, names.DATA_CLASS_PROPERTIES,
@@ -215,16 +223,18 @@ class _Publisher:
                     {names.DISPLAY_NAME: f[names.DISPLAY_NAME],
                      names.DATA_PATTERNS: [f["regex"]] if f.get("regex") is not None else None,
                      names.VALUE_LIST: list(f["values"]) if f.get("values") is not None else None},
-                    anchorGUID=spec, isOwnAnchor=False)
-                await self.links(fields[f["key"]], names.DATA_VALUE_DEFINITION, names.DATA_CLASS_DEFINITION_LINK,
-                                 "dataDefinitionGUID", "dataClassGUID", {data_class: {}},
-                                 names.DATA_VALUE_DEFINITION_PROPERTIES, prune=True)
+                    _CLASS_MANAGED, anchorGUID=spec, isOwnAnchor=False)
+            # also when the field has no class now: a class it had before is detached
+            await self.links(fields[f["key"]], names.DATA_VALUE_DEFINITION, names.DATA_CLASS_DEFINITION_LINK,
+                             "dataDefinitionGUID", "dataClassGUID", {data_class: {}} if data_class else {},
+                             names.DATA_VALUE_DEFINITION_PROPERTIES, prune=True)
         structures = {}
         for c in t.content:
             structure = await self.element(
                 self.qn(names.DATA_STRUCTURE, c["segment"]), names.DATA_STRUCTURE, names.DATA_STRUCTURE_PROPERTIES,
                 names.DATA_STRUCTURES, names.DATA_STRUCTURE_UPDATE, "dataStructureGUID",
-                {names.DISPLAY_NAME: f"{c['segment']} content"}, anchorGUID=spec, isOwnAnchor=False)
+                {names.DISPLAY_NAME: f"{c['segment']} content"}, _STRUCTURE_MANAGED, anchorGUID=spec,
+                isOwnAnchor=False)
             await self.links(structure, names.MEMBER_DATA_FIELD, names.MEMBER_DATA_FIELD_LINK, "dataStructureGUID",
                              "dataFieldGUID", {fields[k]: {names.POSITION: i} for i, k in enumerate(c["fields"])},
                              names.MEMBER_DATA_FIELD_PROPERTIES, prune=True)

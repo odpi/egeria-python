@@ -17,9 +17,9 @@ DataFolderLayoutSpecification with PathSegmentSpecifications, joined by one rela
 "The folder" is the specification itself for the top-level folder, or a directory PathSegmentSpecification. A
 folder with at least one AllowedPathSegment is closed; one with none is open (only its RequiredPathSegments are
 checked). A DirectorySchemaType then records only what a survey FOUND in a folder; it is no longer checked as a
-layout. Source: the model's documentation and the notes of its author for the pyegeria team (2026-12-18), against
-the egeria ``oak2026`` branch, NOT yet merged: names may change in review, so every one is here
-(``LAYOUT_SPECIFICATION_SOURCE_SHA`` stays pending until it merges).
+layout. Source: the model's documentation and the notes of its author for the pyegeria team (2026-12-18), checked
+against the open pull request odpi/egeria #9518 at b6da65e9b0. It is NOT yet merged: names may change in review, so
+every one is here (``LAYOUT_SPECIFICATION_SOURCE_SHA`` stays pending until it merges).
 
 **The template model** (below the specification section), Egeria's directory layout types before 0583. A
 platform with 0583 ignores layouts written this way. They are kept for the old reader, the local checker
@@ -55,7 +55,8 @@ LAYOUT_TYPES_SOURCE_SHA = "c1bea4b08baf9ba3b9a16ba0a621f03a0745ca5b"
 # The specification model (0583)
 # =========================================================================================================
 
-#: The Egeria commit the 0583 names were checked against: pending until the model merges.
+#: The Egeria commit the 0583 names were checked against: pending until the model merges (checked against the open
+#: pull request #9518 at b6da65e9b0).
 LAYOUT_SPECIFICATION_SOURCE_SHA = "pending: 0583 is not merged on odpi/egeria"
 
 # --- Types ------------------------------------------------------------------------------------------------
@@ -279,9 +280,24 @@ ANNOTATION_TYPE_BY_VIOLATION_TYPE = {
     VIOLATION_UNEXPECTED_DIRECTORY: UNEXPECTED_DIRECTORY,
     VIOLATION_TOO_MANY: TOO_MANY_PATH_MATCHES,
 }
-#: The eight violation types of the specification model. Each has its own annotationType on the
-#: PathViolationAnnotation; the annotationType text of the four new ones is not known yet, so they are read by
-#: violationType (pyegeria.layout.survey_results).
+#: The annotationType of the four violation types the specification model adds (SurveyFolderAnnotationType,
+#: odpi/egeria #9518).
+MISNAMED_PATH = "Misnamed Path"
+MISSING_FILE_FIELD = "Missing File Field"
+INVALID_FILE_FIELD = "Invalid File Field"
+UNREADABLE_FILE_CONTENT = "Unreadable File Content"
+SPECIFICATION_ANNOTATION_TYPE_BY_VIOLATION_TYPE = {
+    **ANNOTATION_TYPE_BY_VIOLATION_TYPE,
+    VIOLATION_MISNAMED: MISNAMED_PATH,
+    VIOLATION_MISSING_CONTENT_FIELD: MISSING_FILE_FIELD,
+    VIOLATION_INVALID_CONTENT_VALUE: INVALID_FILE_FIELD,
+    VIOLATION_UNREADABLE_CONTENT: UNREADABLE_FILE_CONTENT,
+}
+#: The keys of a PathViolationAnnotation's actionProperties where the folder survey puts violationType, ruleId and
+#: layoutSpecification (FolderSurveyService, #9518).
+ACTION_PROPERTIES = "actionProperties"
+#: The eight violation types of the specification model, each with its own annotationType on the
+#: PathViolationAnnotation (pyegeria.layout.survey_results reads them).
 SPECIFICATION_VIOLATION_TYPES = (VIOLATION_MISSING_REQUIRED, VIOLATION_UNEXPECTED_FILE, VIOLATION_UNEXPECTED_DIRECTORY,
                                  VIOLATION_MISNAMED, VIOLATION_TOO_MANY, VIOLATION_MISSING_CONTENT_FIELD,
                                  VIOLATION_INVALID_CONTENT_VALUE, VIOLATION_UNREADABLE_CONTENT)

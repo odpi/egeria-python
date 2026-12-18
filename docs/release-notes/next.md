@@ -14,8 +14,8 @@ notes.
 - **Folder layouts as Egeria folder layout specifications (model 0583)** (`pyegeria.layout.specification`,
   `pyegeria.layout.publish`, `pyegeria.layout.survey_results`). Egeria's model 0583 moves a layout's rules from a
   `DirectorySchemaType` template to a `DataFolderLayoutSpecification` with `PathSegmentSpecification`s, and its folder
-  survey no longer checks a template. The type names follow the model as it stands; it is not merged in Egeria yet, so
-  names may change (all are in `pyegeria.core.egeria_layout_names`).
+  survey no longer checks a template. The names and request paths match the model's pull request (odpi/egeria #9518). It
+  is not merged yet, so names may change (all are in `pyegeria.core.egeria_layout_names`).
   - `profile_to_specification(profile, extended)` translates a layout profile into the specification graph:
     segments, allowed, required and unchecked folder rules, tokens, data fields and classes, content structures and
     the bases it extends. It carries what the template could not: conditional requirements (`whenAbsent`,
@@ -28,7 +28,10 @@ notes.
   - `pyegeria.core.directory_layout.async_read_specification` reads a published specification back in the same
     shape. The template readers stay, for an Egeria without 0583 and for the path names a survey found.
   - `survey_results` reads a folder survey's results: the governing layout (`layoutSpecification`, or
-    `layoutStandard` from an older survey), the eight violation types and the broken rule's label.
+    `layoutStandard` from an older survey), the eight violation types and the broken rule's label, wherever the
+    survey put them (a violation's `actionProperties`, a conformance result's `jsonProperties`).
+  - A lookup that finds several elements with the same qualified name (Egeria does not keep them unique) stops the
+    publish instead of creating one more.
   - **On an Egeria with 0583, the Schema Maker template writes are refused locally** (create and update of a
     directory schema type or path segment, setting a position, linking a segment), with words that point at the
     publisher, because its survey would ignore the template. Reads are unchanged. `profile_to_template` and

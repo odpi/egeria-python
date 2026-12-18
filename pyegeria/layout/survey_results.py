@@ -6,12 +6,15 @@ DataDiscovery.get_layout_conformance and get_path_violations return each annotat
 (``{"guid", "typeName", "properties", "elementHeader"}``). These helpers read the parts that changed with the folder
 layout specification model (0583):
 
-  * the governing layout's qualified name is under ``layoutSpecification`` in the annotation's jsonProperties; surveys
-    before 0583 wrote ``layoutStandard``, which is still read;
+  * the governing layout's qualified name is ``layoutSpecification``; surveys before 0583 wrote ``layoutStandard``,
+    which is still read;
   * a violation is one of eight types (names.SPECIFICATION_VIOLATION_TYPES): the four before (MISSING_REQUIRED,
     UNEXPECTED_FILE, UNEXPECTED_DIRECTORY, TOO_MANY) and MISNAMED, MISSING_CONTENT_FIELD, INVALID_CONTENT_VALUE and
-    UNREADABLE_CONTENT. It is read from ``violationType``, else from the annotationType of the four older types;
+    UNREADABLE_CONTENT. It is read from ``violationType``, else from the annotation's annotationType;
   * ``ruleId`` is the label of the folder rule that was broken (``<profile id>:<rule id>`` for a published profile).
+
+Each key is looked for in the annotation's properties, then in its ``actionProperties`` (where the folder survey puts
+a violation's violationType, ruleId and layoutSpecification), then in its ``jsonProperties`` (a conformance result).
 
 Nothing here calls Egeria. A value that cannot be read is None, never a guess.
 """
@@ -24,7 +27,7 @@ from typing import Any, Iterable, Mapping, Optional
 from pyegeria.core import egeria_layout_names as names
 
 JSON_PROPERTIES = "jsonProperties"
-_VIOLATION_BY_ANNOTATION_TYPE = {a: v for v, a in names.ANNOTATION_TYPE_BY_VIOLATION_TYPE.items()}
+_VIOLATION_BY_ANNOTATION_TYPE = {a: v for v, a in names.SPECIFICATION_ANNOTATION_TYPE_BY_VIOLATION_TYPE.items()}
 
 
 def _properties(annotation: Mapping) -> Mapping:
@@ -35,7 +38,15 @@ def _properties(annotation: Mapping) -> Mapping:
 
 def json_properties(annotation: Mapping) -> dict:
     """The annotation's jsonProperties as a dict (Egeria stores them as a JSON string); {} when absent or unreadable."""
-    raw = _properties(annotation).get(JSON_PROPERTIES)
+    return _as_dict(_properties(annotation).get(JSON_PROPERTIES))
+
+
+def action_properties(annotation: Mapping) -> dict:
+    """The annotation's actionProperties as a dict (a map in Egeria; a JSON string is read too); {} when absent."""
+    return _as_dict(_properties(annotation).get(names.ACTION_PROPERTIES))
+
+
+def _as_dict(raw: Any) -> dict:
     if isinstance(raw, Mapping):
         return dict(raw)
     if isinstance(raw, str):
@@ -48,9 +59,12 @@ def json_properties(annotation: Mapping) -> dict:
 
 
 def _value(annotation: Mapping, key: str) -> Any:
-    """A key from the annotation's properties, else from its jsonProperties."""
-    found = _properties(annotation).get(key)
-    return found if found is not None else json_properties(annotation).get(key)
+    """A key from the annotation's properties, else its actionProperties, else its jsonProperties."""
+    for source in (_properties(annotation), action_properties(annotation), json_properties(annotation)):
+        found = source.get(key)
+        if found is not None:
+            return found
+    return None
 
 
 def governing_layout(annotation: Mapping) -> Optional[str]:
@@ -73,9 +87,9 @@ def layout_model(annotation: Mapping) -> Optional[str]:
 
 
 def violation_type(annotation: Mapping) -> Optional[str]:
-    """The violation's type: ``violationType`` as written, else the type of one of the four older annotationTypes.
-    None for the single annotationType surveys wrote before the types were split ("Path Violation"), and when there is
-    nothing to read. A type pyegeria does not know is returned as written."""
+    """The violation's type: ``violationType`` as written, else the type its annotationType stands for. None for the
+    single annotationType surveys wrote before the types were split ("Path Violation"), and when there is nothing to
+    read. A type pyegeria does not know is returned as written."""
     written = _value(annotation, names.VIOLATION_TYPE)
     if isinstance(written, str) and written:
         return written
@@ -88,11 +102,18 @@ def rule_label(annotation: Mapping) -> Optional[str]:
     return found if isinstance(found, str) and found else None
 
 
-def count_violations(annotations: Iterable[Mapping]) -> dict:
-    """How many violations of each type, the eight known types first (each listed, zero or not), then any other
-    type as written, then ``None`` for those whose type cannot be read."""
+def count_violations(annotations: Iterable[Mapping], checked_types: Optional[Iterable[str]] = None) -> dict:
+    """How many violations of each type found: the known types in their usual order, then any other type as written,
+    then ``None`` for those whose type cannot be read.
+
+    A type with no violations is listed (as 0) only when it is in `checked_types`, the types the survey could report
+    (for a specification survey, names.SPECIFICATION_VIOLATION_TYPES; a template survey has no MISNAMED). Without
+    it, a missing type means "none found", never "not checked"."""
     counts = Counter(violation_type(a) for a in annotations)
-    out = {t: counts.pop(t, 0) for t in names.SPECIFICATION_VIOLATION_TYPES}
+    listed = set(checked_types or ())
+    out = {t: counts.pop(t, 0) for t in names.SPECIFICATION_VIOLATION_TYPES if t in listed or counts.get(t)}
+    for t in listed - set(names.SPECIFICATION_VIOLATION_TYPES):
+        out[t] = counts.pop(t, 0)
     unread = counts.pop(None, 0)
     out.update(sorted(counts.items()))
     if unread:
@@ -100,5 +121,5 @@ def count_violations(annotations: Iterable[Mapping]) -> dict:
     return out
 
 
-__all__ = ["JSON_PROPERTIES", "count_violations", "governing_layout", "json_properties", "layout_model",
-           "rule_label", "violation_type"]
+__all__ = ["JSON_PROPERTIES", "action_properties", "count_violations", "governing_layout", "json_properties",
+           "layout_model", "rule_label", "violation_type"]
