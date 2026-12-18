@@ -38,7 +38,7 @@ dependencies = [
     "pydevd-pycharm >=253.27642.35",
     "wcwidth",
     "pyyaml>=6.0",  # pyegeria.layout: layout profiles are YAML (declared: it was in the lock only through other packages)
-    "altair==6.3.0",
+    "altair==6.4.0",
     "mcp >=2.1.1",
     "markers>=0.3.0",
     "pytest-asyncio>=1.2.0",
