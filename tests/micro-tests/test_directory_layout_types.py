@@ -48,9 +48,11 @@ class _Response:
         return self._payload
 
 
-def _client(cls, calls: list, monkeypatch, answers: dict | None = None, has_types: bool | None = True):
+def _client(cls, calls: list, monkeypatch, answers: dict | None = None, has_types: bool | None = True,
+            has_specification: bool | None = False):
     """A client whose requests are recorded. `answers` maps a URL to the JSON returned (or an exception to raise);
-    any other URL answers a VoidResponse, or a new GUID for a create."""
+    any other URL answers a VoidResponse, or a new GUID for a create. By default the platform has the template layout
+    types and not the specification model (0583)."""
     monkeypatch.setattr(cls, "check_connection", lambda self: "test", raising=False)
     client = cls(VIEW, PLATFORM, "user")
     answers = answers or {}
@@ -72,6 +74,8 @@ def _client(cls, calls: list, monkeypatch, answers: dict | None = None, has_type
     gate.clear_cache()
     if has_types is not None:
         gate.set_status(PLATFORM, VIEW, has_types)
+    if has_specification is not None:
+        gate.set_status(PLATFORM, VIEW, has_specification, type_name=n.DATA_FOLDER_LAYOUT_SPECIFICATION)
     return client
 
 
@@ -162,6 +166,77 @@ async def test_an_unknown_answer_is_not_a_no(monkeypatch):
     await client._async_create_directory_schema_type("DirectorySchemaType::x")
 
     assert len(_writes(calls)) == 1
+
+
+SPEC_LOOKUP = _url(n.TYPE_DEF_BY_NAME, typeName=n.DATA_FOLDER_LAYOUT_SPECIFICATION)
+TOP = {"parent_is_schema_type": True}
+TEMPLATE_WRITES = [("_async_create_directory_schema_type", ("DirectorySchemaType::x",), {}),
+                   ("_async_update_directory_schema_type", ("st-guid",), {"display_name": "x"}),
+                   ("_async_create_path_segment", ("st-guid", 1, "file", "x"),
+                    {**TOP, "qualified_name": "PathSegmentAttribute::x"}),
+                   ("_async_update_path_segment", ("seg-guid",), {"name_pattern": "y"}),
+                   ("_async_set_segment_position", ("st-guid", "seg-guid", 1), TOP),
+                   ("_async_link_path_segment", ("st-guid", "seg-guid", 1), TOP)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("method,args,kwargs", TEMPLATE_WRITES, ids=[m for m, _, _ in TEMPLATE_WRITES])
+async def test_a_template_write_is_refused_on_a_platform_with_the_specification_model(method, args, kwargs,
+                                                                                       monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, has_specification=None,
+                     answers={SPEC_LOOKUP: {"class": "TypeDefResponse", "relatedHTTPCode": 200,
+                                            "typeDef": {"name": n.DATA_FOLDER_LAYOUT_SPECIFICATION}}})
+
+    with pytest.raises(PyegeriaException) as raised:
+        await getattr(client, method)(*args, **kwargs)
+
+    assert _writes(calls) == [], "nothing may be written"
+    assert "Publish it as a specification instead" in str(raised.value)
+
+
+@pytest.mark.asyncio
+async def test_a_template_write_goes_ahead_when_the_specification_answer_is_unknown(monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, has_specification=None,
+                     answers={SPEC_LOOKUP: RuntimeError("connection reset")})
+
+    await client._async_create_directory_schema_type("DirectorySchemaType::x")
+
+    assert len(_writes(calls)) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_template_layout_can_still_be_read_on_a_platform_with_the_specification_model(monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, has_specification=True)
+
+    await client._async_find_directory_layouts("x")
+
+    assert any("schema-maker" in c["url"] or "classification-explorer" in c["url"] for c in calls)
+
+
+@pytest.mark.asyncio
+async def test_the_specification_gate_refuses_in_its_own_words(monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, has_specification=None,
+                     answers={SPEC_LOOKUP: {"class": "TypeDefResponse", "relatedHTTPCode": 404}})
+
+    with pytest.raises(PyegeriaException) as raised:
+        await gate.async_require_specification_types(client, "publish_specification")
+
+    assert "folder layout specification types" in str(raised.value)
+    assert [c["url"] for c in calls] == [SPEC_LOOKUP]
+
+
+@pytest.mark.asyncio
+async def test_the_two_models_are_remembered_separately(monkeypatch):
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch, has_types=True, has_specification=False)
+
+    assert await gate.async_layout_types_status(client) is True
+    assert await gate.async_specification_types_status(client) is False
+    assert calls == []
 
 
 # --- LayoutStandardRule ----------------------------------------------------------------------------------------

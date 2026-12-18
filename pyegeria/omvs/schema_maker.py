@@ -44,7 +44,7 @@ from pyegeria.core.egeria_6_4_bodies import checked_body, e64_url, refuse  # the
 from pyegeria.core import directory_layout as dl
 from pyegeria.core import egeria_layout_names as layout
 from pyegeria.core._exceptions import PyegeriaNotFoundException
-from pyegeria.core.egeria_layout_gate import async_require_layout_types
+from pyegeria.core.egeria_layout_gate import async_refuse_template_layout, async_require_layout_types
 from pyegeria.core.directory_layout import check_name_pattern, check_position, check_segment_type
 from pyegeria.core.utils import is_guid_reference
 
@@ -1410,13 +1410,14 @@ class SchemaMaker(ServerClient):
         Raises
         ------
         PyegeriaInvalidParameterException
-            Refused locally, before Egeria: no layout types on the platform; a properties class other than
+            Refused locally, before Egeria: no layout types on the platform, or a platform with the specification
+            model (0583), whose survey ignores a template layout; a properties class other than
             DirectorySchemaTypeProperties; keys that class does not read.
         PyegeriaAPIException
             Raised by the server when an issue arises in processing a valid request.
         """
         method = "create_directory_schema_type"
-        await async_require_layout_types(self, method)
+        await async_refuse_template_layout(self, method)
         if body is None:
             props = {"class": layout.DIRECTORY_SCHEMA_TYPE_PROPERTIES, "typeName": layout.DIRECTORY_SCHEMA_TYPE,
                      "qualifiedName": qualified_name, "displayName": display_name, "description": description,
@@ -1449,7 +1450,7 @@ class SchemaMaker(ServerClient):
         """Update a DirectorySchemaType. Only the arguments given are sent; with merge_update (the default) the
         others keep their values. Async version. Refusals as for create."""
         method = "update_directory_schema_type"
-        await async_require_layout_types(self, method)
+        await async_refuse_template_layout(self, method)
         if body is None:
             props = {"class": layout.DIRECTORY_SCHEMA_TYPE_PROPERTIES, "typeName": layout.DIRECTORY_SCHEMA_TYPE,
                      "displayName": display_name, "description": description,
@@ -1516,7 +1517,8 @@ class SchemaMaker(ServerClient):
         Raises
         ------
         PyegeriaInvalidParameterException
-            Refused locally, before Egeria: no layout types on the platform; a segment type other than directory
+            Refused locally, before Egeria: no layout types on the platform, or a platform with the specification
+            model (0583), whose survey ignores a template layout; a segment type other than directory
             or file; a position below 1; a name pattern with a '/' or an unclosed variable.
         PyegeriaAPIException
             Raised by the server when an issue arises in processing a valid request.
@@ -1525,7 +1527,7 @@ class SchemaMaker(ServerClient):
         check_position(position, method)
         check_segment_type(segment_type, method)
         check_name_pattern(name_pattern, method)
-        await async_require_layout_types(self, method)
+        await async_refuse_template_layout(self, method)
         props = {"class": layout.PATH_SEGMENT_ATTRIBUTE_PROPERTIES, "typeName": layout.PATH_SEGMENT_ATTRIBUTE,
                  "qualifiedName": qualified_name, "displayName": display_name, "segmentType": segment_type,
                  "namePattern": name_pattern, "required": required, "multiple": multiple,
@@ -1570,7 +1572,7 @@ class SchemaMaker(ServerClient):
             check_segment_type(segment_type, method)
         if name_pattern is not None:
             check_name_pattern(name_pattern, method)
-        await async_require_layout_types(self, method)
+        await async_refuse_template_layout(self, method)
         props = {"class": layout.PATH_SEGMENT_ATTRIBUTE_PROPERTIES, "typeName": layout.PATH_SEGMENT_ATTRIBUTE,
                  "displayName": display_name, "segmentType": segment_type, "namePattern": name_pattern,
                  "required": required, "multiple": multiple, "artifactRole": artifact_role,
@@ -1602,7 +1604,7 @@ class SchemaMaker(ServerClient):
         the new position (Schema Maker has no update for these links). Async version."""
         method = "set_segment_position"
         check_position(position, method)
-        await async_require_layout_types(self, method)
+        await async_refuse_template_layout(self, method)
         if parent_is_schema_type:
             path, guids = layout.ATTRIBUTE_FOR_SCHEMA_DETACH, {"schemaTypeGUID": parent_guid,
                                                                "nestedSchemaAttributeGUID": segment_guid}
@@ -1668,7 +1670,7 @@ class SchemaMaker(ServerClient):
                 refuse(method, f"{method}: {label} must be a GUID, not {value!r}.")
         if _plain_guid(parent_guid) == _plain_guid(segment_guid):
             refuse(method, f"{method}: a segment cannot be linked under itself ({segment_guid}).")
-        await async_require_layout_types(self, method)
+        await async_refuse_template_layout(self, method)
         if parent_is_schema_type:
             parent_type, parent_path, parent_key = (layout.DIRECTORY_SCHEMA_TYPE, layout.SCHEMA_TYPE_RETRIEVE,
                                                     "schemaTypeGUID")

@@ -16,6 +16,12 @@ The answer:
   Metadata). The request is sent, and Egeria answers for itself. Unknown is never reported as "no".
 
 Every layout method in pyegeria asks here first, through :func:`async_require_layout_types`.
+
+The specification model (0583) has its own gate, on the DataFolderLayoutSpecification type, with the same three
+answers: :func:`async_specification_types_status` and :func:`async_require_specification_types`. LayoutStandardRule
+alone does not tell the models apart, since 6.4 platforms without 0583 have it too. On a platform WITH 0583 a layout
+written the template way is ignored by the folder survey, so :func:`async_refuse_template_layout` refuses to write one
+there, with words that say to publish a specification instead.
 """
 from __future__ import annotations
 
@@ -30,7 +36,7 @@ from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
 GATE_TTL_SECONDS = 3600          # a definite answer
 GATE_FAILED_TTL_SECONDS = 60     # an unknown answer is asked again soon
 
-_CACHE: dict[tuple[str, str], tuple[float, Optional[bool]]] = {}   # (platform URL, view server) -> (expires, answer)
+_CACHE: dict[tuple, tuple[float, Optional[bool]]] = {}   # (platform URL, view server[, type]) -> (expires, answer)
 
 
 def layout_types_words(what: str, platform_url: str = "") -> str:
@@ -40,14 +46,31 @@ def layout_types_words(what: str, platform_url: str = "") -> str:
             f"PathSegmentAttribute): {where} does not define {names.CAPABILITY_TYPE}. Nothing was sent to Egeria.")
 
 
-def answer_from_lookup(response_json: Any) -> Optional[bool]:
-    """Read a type-lookup response: True when it carries the LayoutStandardRule definition, False when the platform
-    says it has none, None when the answer can't be read."""
+def specification_types_words(what: str, platform_url: str = "") -> str:
+    """The one sentence every refusal of the specification model uses."""
+    where = f"the platform at {platform_url}" if platform_url else "this platform"
+    return (f"{what} needs an Egeria with the folder layout specification types (0583: "
+            f"{names.DATA_FOLDER_LAYOUT_SPECIFICATION}, {names.PATH_SEGMENT_SPECIFICATION}): {where} does not define "
+            f"{names.SPECIFICATION_CAPABILITY_TYPE}. Nothing was sent to Egeria.")
+
+
+def template_layout_words(what: str, platform_url: str = "") -> str:
+    """The refusal of a template-model write on a platform with the specification model."""
+    where = f"the platform at {platform_url}" if platform_url else "this platform"
+    return (f"{what} writes a layout the template way ({names.DIRECTORY_SCHEMA_TYPE} with "
+            f"{names.PATH_SEGMENT_ATTRIBUTE}s), but {where} has the folder layout specification types (0583), and its "
+            f"folder survey no longer checks a layout written that way. Publish it as a specification instead "
+            f"(pyegeria.layout.publish). Nothing was sent to Egeria.")
+
+
+def answer_from_lookup(response_json: Any, type_name: str = names.CAPABILITY_TYPE) -> Optional[bool]:
+    """Read a type-lookup response: True when it carries the `type_name` definition, False when the platform says it
+    has none, None when the answer can't be read."""
     if not isinstance(response_json, dict):
         return None
     type_def = response_json.get("typeDef")
     if isinstance(type_def, dict):
-        return True if type_def.get("name") == names.CAPABILITY_TYPE else None
+        return True if type_def.get("name") == type_name else None
     if response_json.get("relatedHTTPCode") == 404:
         return False
     if "typeDef" in response_json and type_def is None:
@@ -57,11 +80,21 @@ def answer_from_lookup(response_json: Any) -> Optional[bool]:
 
 async def async_layout_types_status(client: Any) -> Optional[bool]:
     """Whether the client's platform has the layout types: True | False | None (unknown). Never raises."""
+    return await _async_type_status(client, names.CAPABILITY_TYPE)
+
+
+async def async_specification_types_status(client: Any) -> Optional[bool]:
+    """Whether the client's platform has the specification model (0583): True | False | None (unknown). Never
+    raises."""
+    return await _async_type_status(client, names.SPECIFICATION_CAPABILITY_TYPE)
+
+
+async def _async_type_status(client: Any, type_name: str) -> Optional[bool]:
     platform_url = getattr(client, "platform_url", None)
     view_server = getattr(client, "view_server", None)
     if not isinstance(platform_url, str) or not platform_url or not isinstance(view_server, str) or not view_server:
         return None
-    key = (platform_url, view_server)
+    key = (platform_url, view_server) if type_name == names.CAPABILITY_TYPE else (platform_url, view_server, type_name)
     hit = _CACHE.get(key)
     if hit is not None and hit[0] > time.monotonic():
         return hit[1]
@@ -69,13 +102,13 @@ async def async_layout_types_status(client: Any) -> Optional[bool]:
     from pyegeria.core._exceptions import PyegeriaNotFoundException
     answer: Optional[bool] = None
     try:
-        url = e64_url(platform_url, view_server, names.TYPE_DEF_BY_NAME, typeName=names.CAPABILITY_TYPE)
+        url = e64_url(platform_url, view_server, names.TYPE_DEF_BY_NAME, typeName=type_name)
         response = await client._async_make_request("GET", url)
-        answer = answer_from_lookup(response.json())
+        answer = answer_from_lookup(response.json(), type_name)
     except PyegeriaNotFoundException:
         answer = False
     except Exception as e:  # noqa: BLE001 -- any other failure is "unknown", never "no"
-        logger.debug(f"Layout types gate: could not look up {names.CAPABILITY_TYPE} at {platform_url}: {e}")
+        logger.debug(f"Layout types gate: could not look up {type_name} at {platform_url}: {e}")
     ttl = GATE_TTL_SECONDS if answer is not None else GATE_FAILED_TTL_SECONDS
     _CACHE[key] = (time.monotonic() + ttl, answer)
     return answer
@@ -87,9 +120,26 @@ async def async_require_layout_types(client: Any, method: str) -> None:
         refuse(method, layout_types_words(method, getattr(client, "platform_url", "")))
 
 
-def set_status(platform_url: str, view_server: str, answer: Optional[bool], ttl: float = GATE_TTL_SECONDS) -> None:
+async def async_require_specification_types(client: Any, method: str) -> None:
+    """Refuse locally, in words, when the platform does not have the specification model. Unknown lets the request
+    go."""
+    if await async_specification_types_status(client) is False:
+        refuse(method, specification_types_words(method, getattr(client, "platform_url", "")))
+
+
+async def async_refuse_template_layout(client: Any, method: str) -> None:
+    """A template-model layout write: refused where the folder survey would ignore it (the platform has 0583), and
+    where the platform has no layout types at all. Unknown lets the request go."""
+    await async_require_layout_types(client, method)
+    if await async_specification_types_status(client) is True:
+        refuse(method, template_layout_words(method, getattr(client, "platform_url", "")))
+
+
+def set_status(platform_url: str, view_server: str, answer: Optional[bool], ttl: float = GATE_TTL_SECONDS,
+               type_name: str = names.CAPABILITY_TYPE) -> None:
     """Record an answer for a platform (tests; a caller that already knows)."""
-    _CACHE[(platform_url, view_server)] = (time.monotonic() + ttl, answer)
+    key = (platform_url, view_server) if type_name == names.CAPABILITY_TYPE else (platform_url, view_server, type_name)
+    _CACHE[key] = (time.monotonic() + ttl, answer)
 
 
 def clear_cache() -> None:
