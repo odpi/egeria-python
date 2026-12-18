@@ -14,8 +14,9 @@ notes.
 - **Folder layouts as Egeria folder layout specifications (model 0583)** (`pyegeria.layout.specification`,
   `pyegeria.layout.publish`, `pyegeria.layout.survey_results`). Egeria's model 0583 moves a layout's rules from a
   `DirectorySchemaType` template to a `DataFolderLayoutSpecification` with `PathSegmentSpecification`s, and its folder
-  survey no longer checks a template. The names and request paths match the model's pull request (odpi/egeria #9518). It
-  is not merged yet, so names may change (all are in `pyegeria.core.egeria_layout_names`).
+  survey no longer checks a template. The model is merged in Egeria (odpi/egeria #9518, main 38ffceef), so this needs an
+  Egeria built from that commit or later; on an older one these functions refuse with words and send nothing. All the
+  names are in `pyegeria.core.egeria_layout_names`.
   - `profile_to_specification(profile, extended)` translates a layout profile into the specification graph:
     segments, allowed, required and unchecked folder rules, tokens, data fields and classes, content structures and
     the bases it extends. It carries what the template could not: conditional requirements (`whenAbsent`,
@@ -72,6 +73,13 @@ notes.
 - **`defaultValueOverride` is sent when the target type declares it** (PY-4). Before, pyegeria withheld it and
   reported "not applied".
 - **Dr.Egeria Project Scope maps to `ProjectProperties.scope`** (PY-5 / EG-14).
+
+- **My Egeria: project leaders can run their projects (#689, Peter Coldicott).** A project's leaders (members whose
+  assignment is Leader or ProjectManager, directly or through a role) can now, from the project screen: see its full
+  details; edit it; record progress, which also posts a note to the project's blog; add, change and remove members
+  (a project always keeps a leader); create and manage the project's own roles; and delete the project, after typing
+  its name. Deleting a project also deletes what is anchored to it (its blog, comments and roles). Other members see
+  the project as before. `docs/my_egeria_manual.md` has the keys.
 
 - **My Profile: work with communities directly (#601, Peter Coldicott).**
   - Press `Enter` on a community in the main screen's User Associations to open it.
