@@ -32,6 +32,10 @@ import MainScreen
 import MyBookMarksScreen
 import MyNetworkScreen
 import MyTeamScreen
+import ProjectManageScreens
+import ProjectRolesScreen
+import ProjectScreen
+import ProjectsScreen
 import SearchForTermScreen
 import SelectionOverviewScreen
 import ShopForDataScreen
@@ -46,7 +50,9 @@ from my_egeria.my_profile import MyProfileApp
 MODULES = [
     AddCommentScreen, AddToElementsScreens, CommunitiesScreen, CommunityScreen, CreateProfileScreen, CreateSubscriptionRequestScreen,
     EditElementsScreens, FeedbackScreens, GenericDataViewScreen, MainScreen, MyBookMarksScreen,
-    MyNetworkScreen, MyTeamScreen, SearchForTermScreen, SelectionOverviewScreen, ShopForDataScreen,
+    MyNetworkScreen, MyTeamScreen, ProjectManageScreens, ProjectRolesScreen, ProjectScreen,
+    ProjectsScreen,
+    SearchForTermScreen, SelectionOverviewScreen, ShopForDataScreen,
     ShowCommentsScreen, SplashScreen, StatusScreen, TechnologyTypeScreens, UserIdentitiesScreen,
     ViewSubscriptionsScreen,
 ]

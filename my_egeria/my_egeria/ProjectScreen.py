@@ -2,8 +2,8 @@
    SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
-   This file provides the Project view screen (team members, blog posts/notes,
-   resources and comments) for My Profile.
+   This file provides the Project view screen (details, team members, blog
+   posts/notes, resources and comments) for My Profile.
 
    Author: Peter Coldicott
 """
@@ -16,10 +16,12 @@ from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Se
 from CommunityScreen import (ElementFeedbackScreen, RateElementScreen, comment_type_label,
                              star_label, STAR_VALUES, COMMENT_TYPES)
 from paging_support import is_complete, none_words
+from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddProjectMemberScreen,
+                                  ChangeAssignmentScreen, ConfirmRemoveMemberScreen, ConfirmDeleteProjectScreen, can_edit_project, date_text,
+                                  is_direct_member, leaves_no_leader, EDITOR_ASSIGNMENT_TYPES,
+                                  JOIN_ASSIGNMENT_TYPES)
+from ProjectRolesScreen import ProjectRolesScreen
 from profile_utils import set_screen_heading
-
-# Assignment types offered when a user joins an existing project
-JOIN_ASSIGNMENT_TYPES = ["Contributor", "Observer", "ProjectManagement"]
 
 
 class NewProjectBlogPostScreen(ModalScreen):
@@ -153,25 +155,55 @@ class AddProjectCommentScreen(ModalScreen):
         self.action_cancel()
 
 
-class ProjectScreen(ModalScreen):
-    """One project: its team members, the latest posts on its blog/notes, its resources and its comments.
+def details_columns(details: dict) -> tuple[str, str, str]:
+    """The Details panel's three columns of Rich text: kind and progress, dates, and mission/scope."""
+    def line(label: str, value) -> str:
+        """One 'Label: value' line, with an unset value shown dimmed."""
+        text = "" if value is None else str(value)
+        return f"[b]{label}:[/b] {text}" if text else f"[b]{label}:[/b] [dim]not set[/dim]"
 
-    The Egeria work is done by the app's ProjectsMixin (get_project_members,
-    get_project_blog_posts, add_project_blog_post, get_project_resources,
-    get_project_comments, add_project_comment, join_project); this screen only drives it.
-    Feedback on a blog post or resource opens an ElementFeedbackScreen.
+    progress = "\n".join([line("Kind", details.get("kind")), line("Identifier", details.get("identifier")),
+                          line("Status", details.get("projectStatus")), line("Phase", details.get("projectPhase")),
+                          line("Health", details.get("projectHealth")), line("Priority", details.get("priority"))])
+    dates = "\n".join([line("Planned Start", date_text(details.get("plannedStartDate"))),
+                       line("Planned Completion", date_text(details.get("plannedCompletionDate"))),
+                       line("Actual Start", date_text(details.get("actualStartDate"))),
+                       line("Actual Completion", date_text(details.get("actualCompletionDate")))])
+    about = "\n".join([line("Description", details.get("description")), line("Mission", details.get("mission")),
+                       line("Scope", details.get("scope")), line("Success Criteria", details.get("successCriteria"))])
+    return progress, dates, about
+
+
+class ProjectScreen(ModalScreen):
+    """One project: its details, team members, the latest posts on its blog/notes, its resources and its comments.
+
+    The Egeria work is done by the app's ProjectsMixin (get_project_details, update_project_details,
+    get_project_valid_values, record_project_progress, get_project_members, search_people_for_project,
+    add_project_member, change_member_assignment, remove_project_member, delete_project, get_project_blog_posts, add_project_blog_post,
+    get_project_resources, get_project_comments, add_project_comment, join_project); this screen
+    only drives it. Feedback on a blog post or resource opens an ElementFeedbackScreen. Edit Project
+    and Record Progress, adding, changing and removing members, and Delete Project are offered to the
+    project's leaders only (see can_edit_project). Project Roles opens a ProjectRolesScreen, where
+    anyone can see the project's roles and their holders and leaders can manage them. Delete Project has a button but no key, so a
+    destructive action can't be set off by a stray key press.
 
     Dismisses with 200 to go back to the projects list, or 210 to go on to the main screen.
-    joined is True once the user has joined the project from this screen.
+    joined is True once the user has joined the project from this screen, and edited once they
+    have changed its details or its team. deleted is True once they have deleted it; the screen
+    then closes with 200.
     """
 
     BINDINGS = [
         ("escape", "back", "Back"),
         ("q", "quit", "Main Menu"),
-        ("ctrl+n", "add_item", "New Post / Comment"),
+        ("ctrl+n", "add_item", "New Post / Comment / Member"),
+        ("ctrl+d", "remove_member", "Remove Member"),
+        ("ctrl+a", "roles", "Project Roles"),
         ("ctrl+o", "feedback", "Feedback on Post / Resource"),
         ("enter", "feedback", "Feedback on Post / Resource"),
         ("ctrl+w", "join", "Join Project"),
+        ("ctrl+t", "edit_project", "Edit Project"),
+        ("ctrl+e", "record_progress", "Record Progress"),
     ]
 
     CSS_PATH = "my_profile.tcss"
@@ -186,12 +218,37 @@ class ProjectScreen(ModalScreen):
         # Whether the user is a member (directly or through a role); None until the members are read
         self.is_member: bool | None = None
         self.joined = False
+        # Whether the user leads the project, and so may edit it; False until the members are read
+        self.can_edit = False
+        self.edited = False
+        self.deleted = False
+        # The project's details as get_project_details returned them; None until read, or if they couldn't be
+        self.details: dict | None = None
+        # The members rows as get_project_members returned them; empty until read
+        self.members: list = []
         self.last_active_table: str = "project_posts_table"
 
     def compose(self) -> ComposeResult:
-        """Build the blog posts, members (with join controls), resources and comments sections."""
+        """Build the details, blog posts, members (with join controls), resources and comments sections."""
         yield Header(show_clock=True)
         yield Static(self.project_name, classes="span-3", id="project_title")
+        yield Vertical(
+            Static("[b]Details[/b]  [dim]ctrl+t edits them; ctrl+e records progress (project leaders only)[/dim]"),
+            Horizontal(
+                Static("", id="project_details_progress", classes="project_details_column"),
+                Static("", id="project_details_dates", classes="project_details_column"),
+                Static("", id="project_details_about", classes="project_details_about"),
+                id="project_details_columns",
+            ),
+            Horizontal(
+                Button("Edit Project", id="edit_project_btn", variant="primary"),
+                Button("Record Progress", id="record_progress_btn", variant="primary"),
+                Button("Delete Project", id="delete_project_btn", variant="error"),
+                Static("", id="project_edit_text"),
+                id="project_details_buttons",
+            ),
+            id="project_details_container",
+        )
         yield ScrollableContainer(
             Static("[b]Latest blog posts / notes[/b]  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on one[/dim]"),
             DataTable(id="project_posts_table", zebra_stripes=True, cursor_type="row"),
@@ -204,9 +261,18 @@ class ProjectScreen(ModalScreen):
             id="project_blog_container",
         )
         yield ScrollableContainer(
-            Static("[b]Members / Team[/b]  [dim](people linked to the project, directly or through a role they hold)[/dim]"),
+            Static("[b]Members / Team[/b]  [dim](people linked to the project, directly or through a role they hold; "
+                   "leaders: with this list selected ctrl+n adds, Enter changes, ctrl+d removes; "
+                   "ctrl+a shows the project's roles)[/dim]"),
             DataTable(id="project_members_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="project_membership_text"),
+            Button("Project Roles", id="project_roles_btn", variant="primary"),
+            Horizontal(
+                Button("Add Member", id="add_member_btn", variant="primary"),
+                Button("Change Type", id="change_assignment_btn", variant="primary"),
+                Button("Remove", id="remove_member_btn", variant="error"),
+                id="project_team_buttons",
+            ),
             Vertical(
                 Select([(t, t) for t in JOIN_ASSIGNMENT_TYPES], value=JOIN_ASSIGNMENT_TYPES[0],
                        allow_blank=False, id="project_join_assignment_type"),
@@ -240,20 +306,52 @@ class ProjectScreen(ModalScreen):
             "Name", "Type", "Linked As", "Description", "GUID")
         self.query_one("#project_comments_table", DataTable).add_columns(
             "Comment", "Type", "Author", "Posted", "GUID")
+        self._load_details()
         self._load_members()
         self._load_posts()
         self._load_resources()
         self._load_comments()
 
+    def _load_details(self) -> None:
+        """Show the project's details, or say they couldn't be read."""
+        self.details = self.app.get_project_details(self.project_guid)
+        if self.details is None:
+            self.query_one("#project_details_progress", Static).update("[dim]The details could not be read[/dim]")
+            return
+        name = self.details.get("displayName")
+        if name and name != self.project_name:
+            self.project_name = name
+            self.query_one("#project_title", Static).update(name)
+            set_screen_heading(self, f"Project - {name}")
+        progress, dates, about = details_columns(self.details)
+        self.query_one("#project_details_progress", Static).update(progress)
+        self.query_one("#project_details_dates", Static).update(dates)
+        self.query_one("#project_details_about", Static).update(about)
+
+    def _show_edit_access(self) -> None:
+        """Enable Edit Project and Record Progress, and show the team buttons, for a leader; say why they're
+        disabled for anyone else."""
+        self.query_one("#edit_project_btn", Button).disabled = not self.can_edit
+        self.query_one("#record_progress_btn", Button).disabled = not self.can_edit
+        self.query_one("#delete_project_btn", Button).disabled = not self.can_edit
+        self.query_one("#project_team_buttons", Horizontal).display = self.can_edit
+        self.query_one("#project_edit_text", Static).update(
+            "" if self.can_edit else f"[dim]Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) "
+                                     f"can edit, record progress on or delete it[/dim]")
+
     def _load_members(self) -> None:
-        """Fill the members table and work out whether the user is a member.
+        """Fill the members table and work out whether the user is a member, and a leader.
 
         Shows how the user takes part, or offers the join controls if they are
-        not a member. If the members could not be read the join controls are hidden.
+        not a member. If the members could not be read the join controls are hidden
+        and editing is not offered.
         """
         members = self.app.get_project_members(self.project_guid)
+        self.members = list(members or [])
         if members is None:
             self.query_one("#project_join_controls", Vertical).display = False
+            self.can_edit = False
+            self._show_edit_access()
             return
         table = self.query_one("#project_members_table", DataTable)
         table.clear()
@@ -268,6 +366,8 @@ class ProjectScreen(ModalScreen):
         self.query_one("#project_join_controls", Vertical).display = not self.is_member
         if not self.is_member:
             self.query_one("#project_membership_text", Static).update("You are not a member of this project")
+        self.can_edit = can_edit_project(members, self.app.user_GUID)
+        self._show_edit_access()
 
     def _load_posts(self) -> None:
         """Fill the posts table with the project's latest blog posts and show the newest one's text.
@@ -372,6 +472,221 @@ class ProjectScreen(ModalScreen):
         """Open feedback on the highlighted post when the Feedback on Post button is pressed."""
         self.action_post_feedback()
 
+    # --- editing --------------------------------------------------------------
+
+    def _may_manage(self, doing: str) -> bool:
+        """True if the user may change the project; otherwise warns why not. doing completes 'can ...'."""
+        if not self.can_edit:
+            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can {doing}",
+                        timeout=5, severity="warning")
+            return False
+        if self.details is None:
+            self.notify(f"The project's details could not be read, so you can't {doing}", timeout=5,
+                        severity="warning")
+            return False
+        return True
+
+    def action_edit_project(self) -> None:
+        """Open the Edit Project screen and apply its changes (Ctrl+T or the Edit Project button).
+
+        Warns instead if the user doesn't lead the project, or its details couldn't be read.
+        """
+        if not self._may_manage("edit it"):
+            return
+        details = self.details
+
+        def on_edit(result: dict | None) -> None:
+            """Apply the changes via the app, then re-read the details."""
+            if not result:
+                return
+            if self.app.update_project_details(self.project_guid, details, result["changes"], result["kind"]):
+                self.edited = True
+            # Re-read even after a failure: part of the change (the properties, not the kind) may have been made
+            self._load_details()
+
+        self.app.push_screen(EditProjectScreen(self.project_name, details, self.app.get_project_valid_values()),
+                             callback=on_edit)
+
+    @on(Button.Pressed, "#edit_project_btn")
+    def handle_edit_project_button(self, event: Button.Pressed) -> None:
+        """Open the Edit Project screen when the Edit Project button is pressed."""
+        self.action_edit_project()
+
+    def action_record_progress(self) -> None:
+        """Open the Record Progress screen, apply its changes and post the progress entry (Ctrl+E or the
+        Record Progress button). Warns instead if the user doesn't lead the project, or its details couldn't be read.
+        """
+        if not self._may_manage("record progress"):
+            return
+        details = self.details
+
+        def on_progress(result: dict | None) -> None:
+            """Record the progress via the app, then re-read the details and the blog."""
+            if not result:
+                return
+            if result["changes"]:
+                # Set before the call: even if posting fails, the update itself may have been made
+                self.edited = True
+            self.app.record_project_progress(self.project_guid, self.project_name, details, result["changes"],
+                                             result["note"])
+            self._load_details()
+            self._load_posts()
+
+        self.app.push_screen(ProjectProgressScreen(self.project_name, details, self.app.get_project_valid_values()),
+                             callback=on_progress)
+
+    @on(Button.Pressed, "#record_progress_btn")
+    def handle_record_progress_button(self, event: Button.Pressed) -> None:
+        """Open the Record Progress screen when the Record Progress button is pressed."""
+        self.action_record_progress()
+
+    def action_delete_project(self) -> None:
+        """Delete the project once the user has typed its name to confirm (the Delete Project button), then close
+        this screen. Leaders only."""
+        if not self.can_edit:
+            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can delete it",
+                        timeout=5, severity="warning")
+            return
+
+        def on_confirm(proceed: bool) -> None:
+            """Delete the project via the app once confirmed, and close this screen if it went."""
+            if proceed and self.app.delete_project(self.project_guid, self.project_name):
+                self.deleted = True
+                self.dismiss(200)
+
+        posts = self.query_one("#project_posts_table", DataTable).row_count
+        self.app.push_screen(ConfirmDeleteProjectScreen(self.project_name, len(self.members), posts),
+                             callback=on_confirm)
+
+    @on(Button.Pressed, "#delete_project_btn")
+    def handle_delete_project_button(self, event: Button.Pressed) -> None:
+        """Start deleting the project when the Delete Project button is pressed."""
+        self.action_delete_project()
+
+    # --- the team -------------------------------------------------------------
+
+    def _highlighted_member(self, doing: str):
+        """The members row under the cursor if the user may manage the team and it can be changed here,
+        otherwise None after warning why not. doing completes 'can ...'."""
+        if not self.can_edit:
+            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can {doing}",
+                        timeout=5, severity="warning")
+            return None
+        table = self.query_one("#project_members_table", DataTable)
+        if table.row_count == 0:
+            self.notify("This project has no members to select", timeout=5, severity="warning")
+            return None
+        row = table.get_row_at(table.cursor_row)
+        if not is_direct_member(row):
+            self.notify(f"{row[0]} belongs to the project through a role ({row[2]}), not directly: change the "
+                        f"role's appointments in Project Roles (ctrl+a) instead", timeout=10, severity="warning")
+            return None
+        return row
+
+    def _team_changed(self) -> None:
+        """Re-read the members after a change to the team, and note that the project changed."""
+        self.edited = True
+        self._load_members()
+
+    def action_add_member(self) -> None:
+        """Open the Add Member screen and add the person it returns (ctrl+n on the members list, or the
+        Add Member button). Leaders only."""
+        if not self.can_edit:
+            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can add members",
+                        timeout=5, severity="warning")
+            return
+
+        def on_add(result: dict | None) -> None:
+            """Add the person via the app and reload the members if it succeeded."""
+            if result and self.app.add_project_member(self.project_guid, result["guid"], result["name"],
+                                                      result["assignment_type"]):
+                self._team_changed()
+
+        self.app.push_screen(AddProjectMemberScreen(self.project_name, {row[4] for row in self.members}),
+                             callback=on_add)
+
+    @on(Button.Pressed, "#add_member_btn")
+    def handle_add_member_button(self, event: Button.Pressed) -> None:
+        """Open the Add Member screen when the Add Member button is pressed."""
+        self.action_add_member()
+
+    def action_change_assignment(self) -> None:
+        """Change the highlighted member's assignment type (Enter on the members list, or the Change Type
+        button). Refused if it would leave the project without a leader."""
+        row = self._highlighted_member("change members' assignments")
+        if row is None:
+            return
+        name, current, _, _, guid = row
+
+        def on_change(assignment_type: str | None) -> None:
+            """Apply the new assignment type via the app, unless it would leave no leader."""
+            if not assignment_type:
+                return
+            if leaves_no_leader(self.members, guid, assignment_type):
+                self.notify(f"{name} is the project's only leader: make someone else a "
+                            f"{' or '.join(EDITOR_ASSIGNMENT_TYPES)} first", timeout=10, severity="warning")
+                return
+            if self.app.change_member_assignment(self.project_guid, guid, name, assignment_type):
+                self._team_changed()
+
+        self.app.push_screen(ChangeAssignmentScreen(self.project_name, name, current), callback=on_change)
+
+    @on(Button.Pressed, "#change_assignment_btn")
+    def handle_change_assignment_button(self, event: Button.Pressed) -> None:
+        """Change the highlighted member's assignment when the Change Type button is pressed."""
+        self.action_change_assignment()
+
+    @on(DataTable.RowSelected, "#project_members_table")
+    def handle_members_table_selected(self, event: DataTable.RowSelected) -> None:
+        """Selecting a member's row changes their assignment type, for a leader (for anyone else it does nothing,
+        as before leaders could manage the team)."""
+        if self.can_edit:
+            self.action_change_assignment()
+
+    def action_remove_member(self) -> None:
+        """Remove the highlighted member after confirmation (ctrl+d or the Remove button). Refused if it
+        would leave the project without a leader."""
+        row = self._highlighted_member("remove members")
+        if row is None:
+            return
+        name, _, _, _, guid = row
+        if leaves_no_leader(self.members, guid, None):
+            self.notify(f"{name} is the project's only leader: make someone else a "
+                        f"{' or '.join(EDITOR_ASSIGNMENT_TYPES)} first", timeout=10, severity="warning")
+            return
+
+        def on_confirm(proceed: bool) -> None:
+            """Remove the member via the app once confirmed, and reload the members if it succeeded."""
+            if proceed and self.app.remove_project_member(self.project_guid, guid, name):
+                self._team_changed()
+
+        self.app.push_screen(ConfirmRemoveMemberScreen(self.project_name, name, guid == self.app.user_GUID),
+                             callback=on_confirm)
+
+    @on(Button.Pressed, "#remove_member_btn")
+    def handle_remove_member_button(self, event: Button.Pressed) -> None:
+        """Remove the highlighted member when the Remove button is pressed."""
+        self.action_remove_member()
+
+    def action_roles(self) -> None:
+        """Open the Project Roles screen (ctrl+a or the Project Roles button); reload the members if a role or
+        appointment changed there, and go on to the main screen if it asked to (210)."""
+        roles_screen = ProjectRolesScreen(self.project_guid, self.project_name, self.can_edit, self.members)
+
+        def on_close(result) -> None:
+            """Pick up changes made on the roles screen, and pass a 'main screen' request on."""
+            if roles_screen.changed:
+                self._team_changed()
+            if result == 210:
+                self.dismiss(210)
+
+        self.app.push_screen(roles_screen, callback=on_close)
+
+    @on(Button.Pressed, "#project_roles_btn")
+    def handle_project_roles_button(self, event: Button.Pressed) -> None:
+        """Open the Project Roles screen when the Project Roles button is pressed."""
+        self.action_roles()
+
     # --- joining --------------------------------------------------------------
 
     def action_join(self) -> None:
@@ -437,10 +752,12 @@ class ProjectScreen(ModalScreen):
             self.action_post_feedback()
 
     def action_add_item(self) -> None:
-        """ctrl+n adds a comment when the comments list was last active, a blog post otherwise."""
-        comments_table = self.query_one("#project_comments_table", DataTable)
-        if self.focused is comments_table or self.last_active_table == "project_comments_table":
+        """ctrl+n adds a comment when the comments list was last active, a member when the members list was,
+        and a blog post otherwise."""
+        if self.last_active_table == "project_comments_table":
             self.action_add_comment()
+        elif self.last_active_table == "project_members_table":
+            self.action_add_member()
         else:
             self.action_new_blog_post()
 

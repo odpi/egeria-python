@@ -341,7 +341,7 @@ The screen lists the projects you belong to (name, assignment type, what links y
 Membership is an `AssignmentScope` relationship from your profile (or a role) to the project, and the assignment type is stored on that relationship.
 
 #### A project
-Open a project from either list on the Projects screen, or with `Enter` on a row of the main screen's Projects table. It shows four lists: its **latest blog posts** (the 20 newest, with title, author and date; the highlighted post's text is shown underneath), its **team members**, its **resources & dependencies** and the **comments** on it, newest first. You don't have to be a member to read or add to them.
+Open a project from either list on the Projects screen, or with `Enter` on a row of the main screen's Projects table. At the top, **Details** shows the project's kind, identifier, status, phase, health and priority, its planned and actual start and completion dates, and its description, mission, scope and success criteria. Below that are four lists: its **latest blog posts** (the 20 newest, with title, author and date; the highlighted post's text is shown underneath), its **team members**, its **resources & dependencies** and the **comments** on it, newest first. You don't have to be a member to read or add to them.
 
 The team members list shows **people only**, in name order, not roles. It includes everyone linked to the project directly and everyone appointed to a role that is. **Member Through** says how each person belongs: **Direct**, or **Role: _name_** for each role they hold there. A person who belongs in several ways is listed once. Other kinds of member, such as teams, are not shown. If the people in one of the project's roles can't be read, the rest are still listed and a warning says some members may be missing.
 
@@ -351,6 +351,24 @@ The resources list shows the elements the project lists as its resources (**Link
 - **New blog post:** press `ctrl+n` (or **New Blog Post**), enter a title and the text, then press `ctrl+s` (or **Post**). **Cancel** or `Escape` discards it.
 - **Add a comment:** select the comments list and press `ctrl+n` (or press **Add Comment**), choose a comment type (Standard Comment, Question, Answer, Suggestion, Usage Experience, Requirement or Other), enter the comment and press `ctrl+s` (or **Add Comment**).
 - **Feedback on a post or resource:** press `Enter` on a blog post or resource, or highlight one and press `ctrl+o` (or **Feedback on Post** / **Feedback on Resource**).
+- **Edit the project:** if you lead it (your assignment type is **Leader** or **ProjectManager**, directly or through a role), press `ctrl+t` (or **Edit Project**). The form opens filled in with the current details. **Status**, **Phase** and **Health** offer the values Egeria defines for them; a project whose value isn't one of those keeps it as an option, so opening the form never changes it. Choose **(not set)** to clear one. Dates are `YYYY-MM-DD`, **Priority** is a whole number, and clearing a field removes that detail. Changing **Kind** replaces the project's kind classification. Press `ctrl+s` (or **Save**); **Cancel** or `Escape` discards your changes. Only the fields you changed are sent, and the details reload. Anyone else sees **Edit Project** disabled, with a note saying who can edit. This only guides you: Egeria's own security decides, and shows an error if it refuses.
+- **Record progress:** if you lead the project, press `ctrl+e` (or **Record Progress**). Change the **Status**, **Phase** or **Health**, switch on **Started today** or **Completed today** to set the actual start or completion date to today (each is offered only while that date isn't set; once it is, the form shows it), and write a **Progress note**. Press `ctrl+s` (or **Save**); saving with nothing changed and no note is refused. The project is updated and a progress entry is posted to its blog, titled `Progress <date>: <status>, <phase>, <health>`, holding your note and a line for each change (for example `Health: On Track -> At Risk`), so the blog keeps a history every member can read. If the update fails, nothing is posted. A note on its own is posted without changing the project.
+- **Manage the team:** if you lead the project, the members panel shows **Add Member**, **Change Type** and **Remove**:
+  - **Add a member:** with the members list selected press `ctrl+n` (or **Add Member**). Search for the person (`*` for everyone) and press `Enter`; people who are already members are left out. Highlight them, choose their **Assignment type** (**Leader**, **ProjectManager**, **Contributor**, **Observer** or **ProjectManagement**) and press `ctrl+s` (or **Add Member**).
+  - **Change a member's assignment type:** highlight them and press `Enter` (or **Change Type**), choose the new type and press `ctrl+s`. Egeria keeps one link between a person and the project, so the type is replaced, not added to.
+  - **Remove a member:** highlight them and press `ctrl+d` (or **Remove**), then confirm with **Remove**; **Cancel** is focused, and `Escape` also cancels. Only their link to the project is removed. Removing yourself is the same as leaving.
+  - Only people linked directly can be changed or removed here. Someone who belongs through a role is changed through that role's appointments, in **Project Roles**.
+  - A project always keeps a leader: you can't remove its only Leader/ProjectManager or give them another type until someone else leads it.
+- **Project roles:** press `ctrl+a` (or **Project Roles**, in the members panel) to see the roles linked to the project and, for the highlighted role, the people who hold it. Anyone can look; only the project's leaders can change anything. Holders of a role are members through it, so they appear in the members list as **Role: _name_** with the role's assignment type.
+  - **Managed** is **Here** for the project's own roles, and **Elsewhere** for a role that belongs to other work but is linked to this project. A role managed elsewhere may be shared, so you can only remove its link to this project (**Remove Role**); the role and who holds it are changed wherever it is managed.
+  - **Create a role:** with the roles list selected press `ctrl+n` (or **Create Role**). Enter its **name** (it must be unique within the project), what it does, and the assignment type its holders take part as, then press `ctrl+s`. The role belongs to the project, so it is deleted if the project is.
+  - **Edit a role:** highlight it and press `ctrl+t` (or **Edit Role**) to change its name, description or assignment type.
+  - **Delete a role:** highlight it and press `ctrl+d` (or **Delete Role**), then confirm. Its holders stop being members through it.
+  - **Appoint someone:** with the holders list selected press `ctrl+n` (or **Appoint**), search for the person, highlight them and press `ctrl+s` (or `Enter`). People already holding the role are left out.
+  - **End an appointment:** with the holders list selected, highlight the person and press `ctrl+d` (or **End Appointment**), then confirm.
+  - A project always keeps a leader: a change that would take the lead from everyone (deleting or removing a role whose holders lead, changing it to a non-leading assignment type, or ending the appointment of its only leading holder) is refused until someone else leads.
+  - `Escape` returns to the project; `q` returns to the main screen.
+- **Delete the project:** if you lead it, press **Delete Project**. There is no key for this, so a stray key press can't delete a project. The confirmation says what goes: the project's blog, blog posts and comments are deleted with it, while its members keep their profiles and its resources and sub-projects stay (only their links to the project are removed). Type the project's name exactly to enable **Delete**, then press it (or `Enter` in the name field). **Cancel** or `Escape` keeps the project. Once it's deleted, the project screen closes and the projects list and main screen reload.
 - `Escape` returns to the projects list (or the main screen, if you opened the project from there); `q` returns to the main screen.
 
 The project's blog is a note log attached to the project, created when the first post is made (if Egeria can't say whether the blog already exists, nothing is posted and you are asked to try again); each post is a `BlogEntry` in it. Comments are attached to the project itself. Resources are `ResourceList`, `ScopedBy`, `ProjectDependency`, and `SupportedProject` relationships from or to the project.
@@ -369,7 +387,7 @@ See [Leaving Feedback](#leaving-feedback).
 Every screen follows the same rules:
 
 - `Escape` goes back one level, on every screen except the main screen.
-- `q` returns to the main screen, or quits the app when you are on the main screen. Screens that are mostly text fields (Add screens, Add Comment, Create Subscription, Create/Edit Profile, Search for Term, Feedback, New Blog Post, Create Community, Template and Process forms) have no `q`, because it would be typed into the field; use `Escape`.
+- `q` returns to the main screen, or quits the app when you are on the main screen. Screens that are mostly text fields (Add screens, Add Comment, Create Subscription, Create/Edit Profile, Search for Term, Feedback, New Blog Post, Create Community, Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Template and Process forms) have no `q`, because it would be typed into the field; use `Escape`.
 - Every other action is a `ctrl` key, and a key means the same thing wherever it appears. `ctrl` keys work even while a text field has focus.
 
 | Key | Action | Where |
@@ -378,18 +396,19 @@ Every screen follows the same rules:
 | `r` / `u` / `q` | Retry now / Change User / Quit | Connection error screen |
 | `q` | Main menu / quit the app | Every list screen / Main screen |
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status screen |
-| `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Create Project |
-| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects (join), a community/project (blog post or comment), feedback on a post or resource (comment) |
-| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects (leave) |
+| `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint |
+| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), Project Roles (role, or appointment when the holders list is selected), feedback on a post or resource (comment) |
+| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects (leave), a project you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment) |
 | `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects (open), a community/project (feedback on the highlighted post or resource) |
 | `ctrl+w` | Join the community / project | A community or project you are not a member of |
-| `ctrl+t` | Edit the selected table / create a community or project | Main screen / Communities / Projects |
+| `ctrl+t` | Edit the selected table / create a community or project / edit the project or role | Main screen / Communities / Projects / a project you lead, Project Roles |
+| `ctrl+a` | Show the project's roles | A project |
 | `ctrl+k` | Bookmark the highlighted row | Main screen, Shop for Data |
 | `ctrl+b` | Bookmarks, with the highlighted row's GUID ready to add | Main screen, Shop for Data |
 | `ctrl+u` | Subscribe | Shop for Data, Overview, sample-data view |
 | `ctrl+l` | Show sample data / like or unlike | Shop for Data / feedback on a post or resource |
 | `ctrl+g` | Search glossary terms | Shop for Data |
-| `ctrl+e` | Expand / collapse the whole tree | Technology Types |
+| `ctrl+e` | Expand / collapse the whole tree / record progress | Technology Types / a project you lead |
 | `ctrl+y` | Copy the GUID shown | Status screen |
 | `ctrl+x` | Close, flagging a bad result | Status screen |
 | `ctrl+g` / `ctrl+l` / `ctrl+r` / `ctrl+t` | Edit Communities / Identities / Roles / Teams | Edit Profile |
