@@ -447,6 +447,12 @@ async def async_segment_tree(client: Any, parent_guid: str, relationship: str, i
 _RULE_KIND = {names.ALLOWED_PATH_SEGMENT: "allowed", names.REQUIRED_PATH_SEGMENT: "required",
               names.UNCHECKED_PATH_SEGMENT: "unchecked"}
 _ELEMENT_KEYS_LEFT_OUT = {names.QUALIFIED_NAME, names.VERSION_IDENTIFIER, names.DISPLAY_NAME, "class", "typeName"}
+#: Left out of a relationship's properties: Egeria returns them with the relationship's typeName (and a class).
+_RELATIONSHIP_KEYS_LEFT_OUT = {"class", "typeName"}
+
+
+def _link_properties(element: dict) -> dict:
+    return {k: v for k, v in relationship_properties(element).items() if k not in _RELATIONSHIP_KEYS_LEFT_OUT}
 
 
 def _key_after(qualified_name: Optional[str], prefix: str) -> Optional[str]:
@@ -570,15 +576,15 @@ async def async_read_specification(client: Any, specification_guid: str) -> Opti
             for element in await async_related(client, folder_guid, relationship):
                 target = segment_key.get(element_guid(element), element_guid(element))
                 out["rules"].append({"kind": kind, "folder": folder, "segment": target,
-                                     **{k: v for k, v in relationship_properties(element).items() if k != "class"}})
+                                     **_link_properties(element)})
     for guid, key in segment_key.items():
         for element in await async_related(client, guid, names.PATH_SEGMENT_TOKEN):
             out["tokens"].append({"segment": key, "field": await field_key(element),
-                                  **{k: v for k, v in relationship_properties(element).items() if k != "class"}})
+                                  **_link_properties(element)})
         for structure in await async_related(client, guid, names.PATH_SEGMENT_CONTENT):
             members = await async_related(client, element_guid(structure), names.MEMBER_DATA_FIELD)
             members.sort(key=lambda m: relationship_properties(m).get(names.POSITION, 0))
-            entry = {"segment": key, **{k: v for k, v in relationship_properties(structure).items() if k != "class"},
+            entry = {"segment": key, **_link_properties(structure),
                      "fields": [await field_key(m) for m in members]}
             out["content"].append(entry)
     for base in await async_related(client, specification_guid, names.DATA_FOLDER_LAYOUT_EXTENSION):

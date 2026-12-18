@@ -374,3 +374,22 @@ async def test_a_guid_answer_gives_the_guid():
     from pyegeria.core.directory_layout import async_guid_by_qualified_name
     client = _OneAnswerClient({"class": "GUIDResponse", "relatedHTTPCode": 200, "guid": "g-1"})
     assert await async_guid_by_qualified_name(client, "X::one", "m") == "g-1"
+
+
+# --- Egeria returns relationship properties with the relationship's typeName (seen on a 0583 platform) -------------
+
+async def test_no_row_read_back_keeps_a_relationship_type_or_class():
+    from pyegeria.core.directory_layout import async_find_specification, async_read_specification
+    kinds = set()
+    for profile_id in ("bids-dataset", "cae-sweep", "fea-sweep", "lakehouse-partitions"):
+        egeria = fake.FakeEgeria()
+        t = profile_to_specification(_bids_profile() if profile_id == "bids-dataset" else _load(profile_id), EXTENDED)
+        await _publish(egeria, t)
+        client = fake.FakeClient(egeria)
+        read = await async_read_specification(client, await async_find_specification(client, t.qualified_name))
+        for part in ("segments", "rules", "tokens", "fields", "content"):
+            for row in read[part]:
+                assert not {"typeName", "class"} & set(row), (profile_id, part, row)
+        kinds |= {r["kind"] for r in read["rules"]}
+        assert read["tokens"] or not t.tokens
+    assert kinds == {"allowed", "required", "unchecked"}

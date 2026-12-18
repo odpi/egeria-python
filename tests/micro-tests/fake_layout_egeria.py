@@ -154,7 +154,7 @@ class FakeEgeria:
             guid, rel = m["elementGUID"], m["relationshipTypeName"]
             assert query.get("startingAtEnd") == ["1"]
             start = body.get("startFrom", 0)
-            found = [self._element(r[2], r[3]) for r in self.relationships if r[0] == rel and r[1] == guid]
+            found = [self._element(r[2], r[3], rel) for r in self.relationships if r[0] == rel and r[1] == guid]
             page = found[start:start + body.get("pageSize", 100)]
             if not page:
                 raise PyegeriaNotFoundException(None)
@@ -166,11 +166,12 @@ class FakeEgeria:
             return {"element": self._element(m["elementGUID"])}
         raise AssertionError(f"the fake Egeria has no answer for {path}")
 
-    def _element(self, guid: str, relationship_properties: Optional[dict] = None) -> dict:
+    def _element(self, guid: str, relationship_properties: Optional[dict] = None, rel: str = "") -> dict:
         e = self.elements[guid]
         out = {"elementHeader": {"guid": guid, "type": {"typeName": e["type"]}}, "properties": dict(e["properties"])}
-        if relationship_properties is not None:
-            out["relatedBy"] = {"relationshipProperties": dict(relationship_properties)}
+        if relationship_properties is not None:     # as Egeria returns them: with the relationship's typeName
+            out["relatedBy"] = {"relationshipProperties": {"class": f"{rel}Properties", "typeName": rel,
+                                                           **relationship_properties}}
         return out
 
 
