@@ -67,6 +67,18 @@ def test_the_page_names_the_egeria_build_and_every_compound_rule():
         assert f"`{rule['rule']}`" in page
 
 
+def test_the_page_lists_every_format_egeria_reads():
+    page, readers = sp.render(), sp.load_coverage()["format_readers"]
+    for r in readers:
+        assert f"| {r['format']} | {r['files']} | {r['reads']} |" in page
+
+
+def test_missing_format_readers_are_refused(tmp_path):
+    path = _coverage(tmp_path, lambda d: d.pop("format_readers"))
+    with pytest.raises(sp.CoverageError, match="format_readers"):
+        sp.load_coverage(path)
+
+
 def test_a_profile_egeria_cannot_take_says_why():
     """bids-dataset is refused by the translator today: the page says so, and never shows an empty gap list for it."""
     row = next(line for line in sp.render().splitlines() if line.startswith("| `bids-dataset`"))

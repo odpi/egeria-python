@@ -8,7 +8,7 @@ The page is generated, never edited by hand:
   * from the shipped profiles (``profiles/*.yaml``): id, version, description, what they extend, and what the
     translator (``translate.profile_to_template``) can and cannot carry into an Egeria layout template;
   * from ``coverage.yaml``: what code cannot know (which public notebook covers each profile, its scenario level,
-    what is underway) and Egeria's own compound asset rules at a named Egeria build.
+    what is underway), and Egeria's own compound asset rules and format readers at a named Egeria build.
 
     python -m pyegeria.layout.standards_page            # write the page
     python -m pyegeria.layout.standards_page --check    # exit 1 if the committed page is stale
@@ -63,7 +63,7 @@ def load_coverage(path: Path = COVERAGE_FILE) -> dict:
         level = row["level"]
         if level != "none" and level not in LEVELS:
             raise CoverageError(f"coverage.yaml: {pid} level {level!r} is not 0-5 or \"none\"")
-    for key in ("as_of", "egeria_build", "compound_asset_rules"):
+    for key in ("as_of", "egeria_build", "compound_asset_rules", "format_readers"):
         if not doc.get(key):
             raise CoverageError(f"coverage.yaml: {key} is missing")
     return doc
@@ -155,12 +155,26 @@ def render(coverage: dict | None = None) -> str:
     for r in coverage["compound_asset_rules"]:
         profiles = ", ".join(f"`{p}`" for p in r.get("profiles") or []) or "none"
         out.append(f"| `{r['rule']}` | {r['kind']} | {_cell(r['marker'])} | {profiles} |")
+    out += [
+        "",
+        "## Formats whose headers Egeria reads",
+        "",
+        f"Egeria's file and folder surveys (Egeria build `{build}`) read what these files say about themselves, and report it. "
+        "They read headers, manifests and settings, not the data itself; a KPI file's named values are the exception. A file "
+        "is chosen by its name.",
+        "",
+        "| Format | Files | What is reported |",
+        "|---|---|---|",
+    ]
+    for r in coverage["format_readers"]:
+        out.append(f"| {_cell(r['format'])} | {_cell(r['files'])} | {_cell(r['reads'])} |")
     out += ["", "## Keeping this page current", "",
             "- A pull request that adds or changes a shipped profile updates `pyegeria/layout/coverage.yaml` and "
             "regenerates this page with `python -m pyegeria.layout.standards_page`.",
             "- A test fails when this page differs from what the generator writes, or when a shipped profile has no "
             "coverage row.",
-            "- When Egeria's compound asset rules change, update them and `egeria_build` in `coverage.yaml`.", ""]
+            "- When Egeria's compound asset rules or format readers change, update them and `egeria_build` in "
+            "`coverage.yaml`.", ""]
     return "\n".join(out)
 
 

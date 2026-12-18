@@ -3,7 +3,7 @@
 """Asset Maker's twelve type-specific Create commands (Create Kafka Server Element, Create Secrets Store Element, ...),
 run again.
 
-- A Create whose element is already in Egeria (by GUID, Qualified Name or name, of the command's type) updates it
+- A Create whose element is already in Egeria (by GUID, or the qualified name its template makes) updates it
   from its technology type's catalog template instead of creating a second element, and says so.
 - On that re-run a blank value, or a spec default (Version Identifier "1.0"), is left out of the update.
 - An "Update <Type> Element" (the upsert spec accepts it) updates and never creates.
@@ -21,7 +21,7 @@ import pathlib
 import pytest
 
 from md_processing.md_processing_utils.md_processing_constants import get_command_spec
-from md_processing.v2.asset_maker import TYPE_SPECIFIC_TEMPLATES, update_placeholder_values
+from md_processing.v2.asset_maker import TYPE_SPECIFIC_TEMPLATES, template_qualified_name, update_placeholder_values
 from pyegeria.core._exceptions import PyegeriaException
 from pyegeria.omvs.automated_curation import AutomatedCuration
 from pyegeria.omvs.metadata_expert import MetadataExpert
@@ -45,7 +45,7 @@ def _fresh_element_cache():
     clear_element_dictionary()
 
 
-def _fake(monkeypatch, element_type=None, names=None, update_fails=False):
+def _fake(monkeypatch, element_type=None, names=None, update_fails=False, qualified_name="QN"):
     """A fake Egeria: every technology type lists TEMPLATE_GUID as its catalog template; an element fetch answers
     with an element of element_type (None: no element); relationship reads find none."""
     def respond(method, path, body):
@@ -69,7 +69,7 @@ def _fake(monkeypatch, element_type=None, names=None, update_fails=False):
         if element_type is None:
             return h.NO_ELEMENTS_FOUND
         return {"elementHeader": {"guid": guid, "type": {"typeName": element_type}},
-                "properties": {"qualifiedName": "QN", "displayName": "trial element"}}
+                "properties": {"qualifiedName": qualified_name, "displayName": "trial element"}}
     fake._async_get_element_by_guid_ = get_element
     return fake
 
@@ -79,14 +79,23 @@ def _doc(command: str, values: dict) -> str:
 
 
 def _required(row, name="trial element"):
-    """The name, and every attribute the command's spec requires, with a value."""
+    """The name, and every attribute the command's spec or its processor requires, with a value."""
     spec = get_command_spec(row.command) or {}
     required = {a.get("name") for a in spec.get("Attributes", []) if isinstance(a, dict) and a.get("input_required")}
+    required |= {"Network Address"} & {a for _, a in row.placeholders}
     values = {a: "9092" if a == "Port" else f"{a} value" for a in sorted(required - {row.name_attribute})}
     for path in ("File Path Name", "Directory Path Name"):
         if any(a == path for _, a in row.placeholders):
             values[path] = f"/trial/{path.split()[0].lower()}"
     return {row.name_attribute: name, **values}
+
+
+def _made(row, values):
+    """What a re-run of values finds: the element with the qualified name its template makes (a server is looked up by
+    its name when no Qualified Name is written)."""
+    name = template_qualified_name(row, {a: {"value": v} for a, v in values.items()})
+    looked_up = values[row.name_attribute] if row.takes_qualified_name else name
+    return {"element_type": row.om_type, "names": {looked_up: ELEMENT_GUID}, "qualified_name": name}
 
 
 def _creates(fake):
@@ -99,9 +108,9 @@ def _updates(fake):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("row", TYPE_SPECIFIC_TEMPLATES, ids=[t.object_type for t in TYPE_SPECIFIC_TEMPLATES])
-async def test_a_rerun_create_updates_the_element_it_finds_by_name(monkeypatch, row):
-    fake = _fake(monkeypatch, element_type=row.om_type, names={"trial element": ELEMENT_GUID})
+async def test_a_rerun_create_updates_the_element_it_made(monkeypatch, row):
     values = {**_required(row), "Description": "changed on re-run"}
+    fake = _fake(monkeypatch, **_made(row, values))
     [result] = await h.run_doc(fake, _doc(row.command, values))
     assert result["status"] == "success", result
     assert not _creates(fake), "a re-run must not create a second element"
@@ -124,6 +133,18 @@ async def test_a_first_create_still_creates(monkeypatch, row):
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("row", TYPE_SPECIFIC_TEMPLATES, ids=[t.object_type for t in TYPE_SPECIFIC_TEMPLATES])
+async def test_a_deleted_element_is_created_again_in_the_same_process(monkeypatch, row):
+    """A remembered name whose element is gone is looked up in Egeria, not taken as an element that can't be read."""
+    from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
+    update_element_dictionary("trial element", {"guid": ELEMENT_GUID, "display_name": "trial element"})
+    fake = _fake(monkeypatch, element_type=None)
+    [result] = await h.run_doc(fake, _doc(row.command, _required(row)))
+    assert result["status"] == "success", result
+    assert len(_creates(fake)) == 1 and not _updates(fake)
+
+
+@pytest.mark.asyncio
 async def test_a_rerun_finds_the_element_by_guid_and_by_qualified_name(monkeypatch):
     row = BY_KEY["Kafka Server Element"]
     fake = _fake(monkeypatch, element_type=row.om_type)
@@ -131,17 +152,18 @@ async def test_a_rerun_finds_the_element_by_guid_and_by_qualified_name(monkeypat
     assert result["status"] == "success", result
     assert not _creates(fake) and _updates(fake)[0]["path"].endswith(ELEMENT_GUID)
 
-    fake = _fake(monkeypatch, element_type=row.om_type, names={"Kafka::trial": ELEMENT_GUID})
+    fake = _fake(monkeypatch, element_type=row.om_type, names={"Kafka::trial": ELEMENT_GUID},
+                 qualified_name="Kafka::trial")
     [result] = await h.run_doc(fake, _doc(row.command, {**_required(row, "other"), "Qualified Name": "Kafka::trial"}))
     assert result["status"] == "success", result
     assert not _creates(fake) and _updates(fake)[0]["path"].endswith(ELEMENT_GUID)
 
 
 @pytest.mark.asyncio
-async def test_a_file_command_finds_its_element_by_path(monkeypatch):
+async def test_a_file_renamed_at_the_same_path_is_the_same_element(monkeypatch):
     row = BY_KEY["Secrets Store Element"]
     values = _required(row, "renamed.omsecrets")
-    fake = _fake(monkeypatch, element_type=row.om_type, names={values["File Path Name"]: ELEMENT_GUID})
+    fake = _fake(monkeypatch, **_made(row, values))
     [result] = await h.run_doc(fake, _doc(row.command, values))
     assert result["status"] == "success", result
     assert not _creates(fake) and _updates(fake)
@@ -152,7 +174,7 @@ async def test_a_file_command_finds_its_element_by_path(monkeypatch):
 @pytest.mark.asyncio
 async def test_a_written_version_is_sent_on_a_rerun(monkeypatch):
     row = BY_KEY["UC Table Element"]
-    fake = _fake(monkeypatch, element_type=row.om_type, names={"trial element": ELEMENT_GUID})
+    fake = _fake(monkeypatch, **_made(row, _required(row)))
     [result] = await h.run_doc(fake, _doc(row.command, {**_required(row), "Version Identifier": "2.0"}))
     assert result["status"] == "success", result
     assert _updates(fake)[0]["body"]["placeholderPropertyValues"]["versionIdentifier"] == "2.0"
@@ -235,7 +257,7 @@ async def test_anchor_options_are_reported_not_applied(monkeypatch):
 @pytest.mark.asyncio
 async def test_validate_says_a_rerun_will_update(monkeypatch):
     row = BY_KEY["Secrets Store Element"]
-    fake = _fake(monkeypatch, element_type=row.om_type, names={"trial element": ELEMENT_GUID})
+    fake = _fake(monkeypatch, **_made(row, _required(row)))
     [result] = await h.run_doc(fake, _doc(row.command, _required(row)), directive="validate")
     assert "not created again" in json.dumps(result), result
     assert not _creates(fake) and not _updates(fake)

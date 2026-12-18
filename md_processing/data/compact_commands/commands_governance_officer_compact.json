@@ -2475,14 +2475,14 @@
       "Journal Entry": ""
     },
     "Deployed Implementation Type": {
-      "variable_name": "deployed_impl_type",
+      "variable_name": "deployed_implementation_type",
       "inUpdate": true,
       "attr_labels": "Deployed Impl Type",
       "examples": "",
       "default_value": "",
       "valid_values": [],
       "existing_element": "",
-      "description": "The implementation type for a deploymed resource.",
+      "description": "The technology of the deployed resource, for example Oracle Database Server.",
       "generated": false,
       "style": "Simple",
       "user_specified": true,

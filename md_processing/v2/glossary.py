@@ -656,16 +656,21 @@ class TermRelationshipProcessor(AsyncBaseCommandProcessor):
         if relationship and relationship.upper() in rel_mapping:
             relationship = rel_mapping[relationship.upper()]
 
-        # Confirmed live (get_all_relationship_defs(), GlossaryTerm<->GlossaryTerm
-        # relationships) -- these 6 are the only real term-to-term relationship
-        # types Egeria currently defines. Validated here, before the request
+        # These 8 are the only real term-to-term relationship types Egeria
+        # defines. Six were confirmed live (get_all_relationship_defs(),
+        # GlossaryTerm<->GlossaryTerm relationships); MoreDetail and FollowOn
+        # are new in Egeria 6.4 (odpi/egeria #9515), and an older Egeria
+        # refuses them. Both point one way, from Term 1 (end 1) to Term 2
+        # (end 2): MoreDetail goes from the summary term to the one that goes
+        # deeper, FollowOn from the term that introduces to the one to learn
+        # more from. Validated here, before the request
         # ever reaches the server, so an obsolete/typo'd value gets one clear
         # error naming the real options instead of a raw 400 dump -- and so a
         # bad value can never look like a false "success" (see the removed
         # try/except below).
         REAL_TERM_RELATIONSHIP_TYPES = {
             "Synonym", "PreferredTerm", "Antonym", "ReplacementTerm",
-            "RelatedTerm", "ISARelationship",
+            "RelatedTerm", "ISARelationship", "MoreDetail", "FollowOn",
         }
 
         if not (term1_guid and term2_guid and relationship):

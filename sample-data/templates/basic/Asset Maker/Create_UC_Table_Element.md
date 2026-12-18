@@ -1,7 +1,7 @@
 ___
 
 ## Create UC Table Element
-> Create a Unity Catalog table element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.
+> Create a Unity Catalog table element from its Open Metadata catalog template. The element always has the standard qualified name its template makes, from Network Address, UC Catalog Name, UC Schema Name and UC Table Name. Egeria's cataloguing finds these elements by that name, so another name could lead to a second copy: a written Qualified Name is reported as not applied. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or by that standard name, so another element that only has the same UC Table Name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.
 
 ### UC Catalog Name
 >	**Input Required**: True
@@ -33,14 +33,6 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: Storage location for the Unity Catalog table/volume.
-
-
-### Network Address
->	**Input Required**: True
-
->	**Attribute Type**: Simple
-
->	**Description**: Network address (host:port or URL) of the server hosting this resource.
 
 
 ### Description
@@ -99,6 +91,14 @@ ___
 >	**Valid Values**: DELTA,CSV,JSON,AVRO,PARQUET,ORC,TEXT
 
 >	**Default Value**: DELTA
+
+
+### Network Address
+>	**Input Required**: False
+
+>	**Attribute Type**: Simple
+
+>	**Description**: Network address (host:port or URL) of the server hosting this resource. Required to create an element, unless Deep Copy is False.
 
 
 ### Version Identifier
