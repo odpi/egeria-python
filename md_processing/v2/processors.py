@@ -1939,6 +1939,7 @@ class AsyncBaseCommandProcessor(ABC):
                 return None
             elif cached1 is _AMBIGUOUS_SILENT:
                 logger.debug(f"resolve_element_guid: cache hit (ambiguous 404-002, Pass 1) for {pass1_key!r}")
+                self.__dict__.setdefault("_lookups_ambiguous", set()).add(name_or_guid)
                 return None
             elif cached1 is not _NOT_CACHED:
                 logger.debug(f"resolve_element_guid: cache hit for {pass1_key!r} -> {cached1!r}")
@@ -1958,6 +1959,7 @@ class AsyncBaseCommandProcessor(ABC):
                     if _is_egeria_multiple_entities_error(e):
                         query_cache[pass1_key] = _AMBIGUOUS_SILENT
                         logger.debug(f"resolve_element_guid: '{name_or_guid}' is ambiguous (Pass 1): {e}")
+                        self.__dict__.setdefault("_lookups_ambiguous", set()).add(name_or_guid)
                         return None
                     if tech_type and self._is_unsupported_type_lookup_error(e):
                         error_id = self._extract_egeria_error_id(e) or "unknown-error-id"
@@ -1989,6 +1991,7 @@ class AsyncBaseCommandProcessor(ABC):
                     return None
                 elif cached2 is _AMBIGUOUS_SILENT:
                     logger.debug(f"resolve_element_guid: cache hit (ambiguous 404-002, Pass 2) for {pass2_key!r}")
+                    self.__dict__.setdefault("_lookups_ambiguous", set()).add(name_or_guid)
                     return None
                 elif cached2 is not _NOT_CACHED:
                     logger.debug(f"resolve_element_guid: cache hit for {pass2_key!r} -> {cached2!r}")
@@ -2007,6 +2010,7 @@ class AsyncBaseCommandProcessor(ABC):
                         if _is_egeria_multiple_entities_error(e):
                             query_cache[pass2_key] = _AMBIGUOUS_SILENT
                             logger.debug(f"resolve_element_guid: '{name_or_guid}' is ambiguous (Pass 2): {e}")
+                            self.__dict__.setdefault("_lookups_ambiguous", set()).add(name_or_guid)
                             return None
                         else:
                             logger.debug(f"SDK strict lookup (Pass 2) failed for '{name_or_guid}': {e}")
@@ -2030,6 +2034,11 @@ class AsyncBaseCommandProcessor(ABC):
         reference is "couldn't tell", never "not found")."""
         prefix = f"couldn't tell whether '{name}' exists"
         return any(w.startswith(prefix) for w in self.__dict__.get("_lookups_unknown") or [])
+
+    def _lookup_was_ambiguous(self, name: str) -> bool:
+        """Whether Egeria answered that `name` matches several entities (OMAG-REPOSITORY-HANDLER-404-002), which
+        resolve_element_guid reports only as None."""
+        return name in self.__dict__.get("_lookups_ambiguous", ())
 
     def _note_lookup_unknown(self, name: str, exc: BaseException) -> None:
         """Pager step 5 (the exists-lookups ruling, 6): a lookup that failed with an error that isn't Egeria's

@@ -12,7 +12,7 @@ Database Element", "Campaign") and often no Egeria type. Now:
 - the Schema ... From Template commands: the SchemaAttribute and SchemaType supertypes;
 - Enum Def and Type Def: OpenMetadataTypeDef.
 
-The Subscription Type command no longer exists.
+The Create Subscription Type command has no generated spec: a subscription type is not an Egeria type.
 """
 import pytest
 
@@ -58,14 +58,14 @@ def test_the_classification_specs_still_filter_on_their_classification():
         "DataSharingAgreement"]
 
 
-def test_the_subscription_type_spec_and_command_are_gone():
+def test_the_subscription_type_command_has_no_report_spec():
     registry = get_report_registry()
     assert not [k for k in registry if k.startswith("Subscription-Type-DrE")]
     from md_processing.md_processing_utils.compact_loader import load_compact_specs_from_dir
     from pathlib import Path
     import md_processing
     specs = load_compact_specs_from_dir(str(Path(md_processing.__file__).parent / "data" / "compact_commands"))
-    assert "Create Subscription Type" not in specs
+    assert "Create Subscription Type" in specs
 
 
 def test_no_generated_spec_names_a_target_that_is_neither_an_entity_nor_a_known_exception():

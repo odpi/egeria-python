@@ -5,39 +5,38 @@
 
 # Layout standards and formats
 
-*Coverage as of 2026-12-10. Egeria facts are for Egeria build `b8c8bc6396`; a later Egeria release may change them, and this page says so only when it is regenerated against that build.*
+*Coverage as of 2026-12-18. Egeria facts are for Egeria build `385b706d3a`; a later Egeria release may change them, and this page says so only when it is regenerated against that build.*
 
 This page lists the folder layouts and file formats that pyegeria's layout recognition ([layout-recognition.md](layout-recognition.md)) knows, and what Egeria can do with each:
 
 - **Recognise:** pyegeria says what a folder is (a sweep, a dataset, a repository) from file names and sizes.
 - **Check:** pyegeria checks a tree against a profile's conformance rules and lists what does not conform.
-- **Validate in Egeria:** a profile's conformance rules are translated into an Egeria directory layout template (`pyegeria.layout.translate`), published, and checked by Egeria's own folder survey. What a template cannot say is listed as *not carried*, by gap number, and never guessed.
+- **Validate in Egeria:** a profile's conformance rules are translated into an Egeria folder layout specification (`pyegeria.layout.specification`), published (`pyegeria.layout.publish`), and checked by Egeria's own folder survey. What a specification cannot say is listed as *not carried*, by gap number, and never guessed. This needs an Egeria with the folder layout specification model (0583). An Egeria without it checks the older directory layout template instead (`pyegeria.layout.translate`), which carries less: see the last column.
 
 ## Shipped layout profiles
 
-| Profile | Version | What it is | Extends | Egeria template | Gaps not carried | Covered by | Level | Underway |
-|---|---|---|---|---|---|---|---|---|
-| `bids-dataset` | 0.1.1 | A BIDS neuroimaging dataset (a declared subset of BIDS 1.11.2): subjects, sessions, datatype folders and file names. | `generic-relevance` | not translated: required RQ-session has a form that is not translated | not assessed (not translated) | Coco workbook 7 (layout semantics), notebook 05 conformance-and-drift | 2 | Level 3 once layouts are discovered and checked in Resource Explorer. BIDS name grammar and content checks need Egeria support before Egeria can validate them (gap 5). |
-| `cae-sweep` | 0.2.0 | A CAE design-of-experiments campaign: a campaign root, an optional baseline, one folder per design point, and OpenFOAM or CalculiX run files. | `generic-relevance` | publishable template (44 items not carried) | 1, 2, 5, 6, 9 | checked against a private ground-truth corpus | 2 | Publishing the layout to Egeria and comparing Egeria's survey with the recognizer, toward level 4. |
-| `code-repo` | 0.5.0 | A code repository's components, found from the manifests that declare them (package.json, pyproject.toml, pom.xml, Gradle, Cargo, Go, sbt and others). | `generic-relevance` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on code repositories, with no scenario | none | none |
-| `code-repo-conventions` | 0.12.0 | Components a manifest cannot find, by the conventional names of a code repository (docs, config, scripts, docker, tests), and examples that are samples. | `code-repo` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on code repositories, with no scenario | none | none |
-| `docs-site` | 0.5.0 | A documentation site (MkDocs, Docusaurus or Antora) or a repository's documentation folder: its pages, assets and build output. | `generic-relevance` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on documentation sites, with no scenario | none | none |
-| `egeria-workspace` | 0.4.0 | A workspace that holds many repositories and their working copies, such as an Egeria development workspace. | `generic-relevance`, `worktree-copies`, `workspace-runtime-data` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on Egeria workspaces, with no scenario | none | none |
-| `fea-sweep` | 0.1.0 | A finite-element parametric sweep laid out for CalculiX and Gmsh: a study, its cases and their parameter tokens. | `generic-relevance` | publishable template (4 items not carried) | 1, 2, 5, 6 | Coco workbook 7 (layout semantics), notebook 04a simulation-case-layout | 2 | Level 3 once layouts are discovered and checked in Resource Explorer. |
-| `generic-relevance` | 0.5.0 | The base profile: what is not worth showing (build output, installed packages, VCS internals, runtime output, backups, copies). Every other shipped profile extends it or is composed with it. | none | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | Coco workbook 7 (layout semantics), notebooks 06 regenerate-or-keep and 07 copies-and-versions (overlays that extend it) | 2 | none |
-| `lakehouse-partitions` | 0.1.0 | Hive-style key=value partition folders, Delta Lake and Apache Iceberg tables. | `generic-relevance` | publishable template (17 items not carried) | 2, 5, 6 | none yet | none | A notebook that walks lakehouse partitions. |
-| `sim-output-containers` | 0.1.0 | Simulation output containers: XDMF with HDF5, DOLFINx output and Zarr stores (versions 2 and 3). | `generic-relevance` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none yet | none | A notebook cell for simulation output containers. |
-| `workspace-repo` | 0.1.0 | A repository whose parts are deployments, notebooks, templates and documents rather than packages. | `code-repo-conventions`, `docs-site` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on workspace repositories, with no scenario | none | none |
-| `workspace-runtime-data` | 0.1.0 | In a workspace of repositories, everything under a runtime-volumes folder: data the running services wrote, hidden. | none | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on Egeria workspaces, with no scenario | none | none |
-| `worktree-copies` | 0.3.0 | Working copies of other trees (git worktrees) that sit beside the real ones in a workspace, hidden when they carry a .git file. | none | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on Egeria workspaces, with no scenario | none | none |
+| Profile | Version | What it is | Extends | Egeria specification | Gaps not carried | Covered by | Level | Underway | Template (Egeria without 0583) |
+|---|---|---|---|---|---|---|---|---|---|
+| `bids-dataset` | 0.1.1 | A BIDS neuroimaging dataset (a declared subset of BIDS 1.11.2): subjects, sessions, datatype folders and file names. | `generic-relevance` | publishable (10 items not carried; 1 folder checked for requirements only) | 9, 10 | Coco workbook 7 (layout semantics), notebook 05 conformance-and-drift | 2 | Level 3 needs a Resource Explorer run compared with known answers. Egeria's folder layout specification model (0583) carries the BIDS name grammar and content checks; validating them in Egeria waits for an Egeria release with that model. The end anchor in the subject pattern is read differently by Java and Python (gap 9), so the top folder is checked for its requirements only. | not translated: required RQ-session has a form that is not translated |
+| `cae-sweep` | 0.3.0 | A CAE design-of-experiments campaign: a campaign root, an optional baseline, one folder per design point, and OpenFOAM or CalculiX run files. | `generic-relevance` | publishable (25 items not carried) | 5, 10 | checked against a private ground-truth corpus: one campaign family at level 4 (with version 0.2.0), a second at level 3 | 4 | Publishing version 0.3.0 to Egeria, and taking the second campaign family to level 4. | publishable (gaps 1, 2, 6, 10) |
+| `code-repo` | 0.5.0 | A code repository's components, found from the manifests that declare them (package.json, pyproject.toml, pom.xml, Gradle, Cargo, Go, sbt and others). | `generic-relevance` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on code repositories, with no scenario | none | none | nothing to publish |
+| `code-repo-conventions` | 0.12.0 | Components a manifest cannot find, by the conventional names of a code repository (docs, config, scripts, docker, tests), and examples that are samples. | `code-repo` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on code repositories, with no scenario | none | none | nothing to publish |
+| `docs-site` | 0.5.0 | A documentation site (MkDocs, Docusaurus or Antora) or a repository's documentation folder: its pages, assets and build output. | `generic-relevance` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on documentation sites, with no scenario | none | none | nothing to publish |
+| `egeria-workspace` | 0.4.0 | A workspace that holds many repositories and their working copies, such as an Egeria development workspace. | `generic-relevance`, `worktree-copies`, `workspace-runtime-data` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on Egeria workspaces, with no scenario | none | none | nothing to publish |
+| `fea-sweep` | 0.1.0 | A finite-element parametric sweep laid out for CalculiX and Gmsh: a study, its cases and their parameter tokens. | `generic-relevance` | publishable (8 items not carried) | 10 | Coco workbook 7 (layout semantics), notebook 04a simulation-case-layout | 2 | Level 3 needs a Resource Explorer run compared with known answers. | publishable (gaps 1, 2, 6, 10) |
+| `generic-relevance` | 0.5.0 | The base profile: what is not worth showing (build output, installed packages, VCS internals, runtime output, backups, copies). Every other shipped profile extends it or is composed with it. | none | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | Coco workbook 7 (layout semantics), notebooks 06 regenerate-or-keep and 07 copies-and-versions (overlays that extend it) | 2 | none | nothing to publish |
+| `lakehouse-partitions` | 0.1.0 | Hive-style key=value partition folders, Delta Lake and Apache Iceberg tables. | `generic-relevance` | publishable (10 items not carried) | 10 | none yet | none | A notebook that walks lakehouse partitions. | publishable (gaps 2, 6, 10) |
+| `sim-output-containers` | 0.1.0 | Simulation output containers: XDMF with HDF5, DOLFINx output and Zarr stores (versions 2 and 3). | `generic-relevance` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | checked against a private ground-truth corpus | 3 | A notebook cell for simulation output containers. Level 4 needs conformance rules: without them there is no layout to publish. | nothing to publish |
+| `workspace-repo` | 0.1.0 | A repository whose parts are deployments, notebooks, templates and documents rather than packages. | `code-repo-conventions`, `docs-site` | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on workspace repositories, with no scenario | none | none | nothing to publish |
+| `workspace-runtime-data` | 0.1.0 | In a workspace of repositories, everything under a runtime-volumes folder: data the running services wrote, hidden. | none | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on Egeria workspaces, with no scenario | none | none | nothing to publish |
+| `worktree-copies` | 0.3.0 | Working copies of other trees (git worktrees) that sit beside the real ones in a workspace, hidden when they carry a .git file. | none | nothing to publish: no conformance rules (recognition only) | none (nothing to carry) | none: used by Resource Explorer on Egeria workspaces, with no scenario | none | none | nothing to publish |
 
-**Gaps not carried into an Egeria template** (the translator's numbers):
+**Gaps not carried into an Egeria specification** (the translator's numbers). The template also had gaps 1 (a conditional requirement), 2 (a misnamed form) and 6 (a token shared across levels), which the specification carries, and its gap 5 covered name grammars, content checks, `for_each` and requirements without a closed set, which the specification carries too:
 
-- **1:** a conditional requirement.
-- **2:** a misnamed form (Egeria reports an unexpected directory).
 - **5:** a check Egeria's layouts do not have.
-- **6:** a token shared across levels (not compared).
-- **9:** a token regex Java and Python would read differently.
+- **9:** a regex Java and Python would read differently.
+- **10:** files the profile hides, which Egeria may report.
+- **11:** a folder that two path patterns describe differently.
 
 **Levels** say how far a scenario that uses the profile has been taken. *none* means no scenario exercises it:
 
@@ -50,7 +49,7 @@ This page lists the folder layouts and file formats that pyegeria's layout recog
 
 ## Egeria's compound asset rules
 
-Egeria recognises these multi-file data sets itself (`CompoundAssetRule`, Egeria build `b8c8bc6396`), in its folder survey and cataloguing. Where a pyegeria profile recognises the same thing, it is named.
+Egeria recognises these multi-file data sets itself (`CompoundAssetRule`, Egeria build `385b706d3a`), in its folder survey and cataloguing. Where a pyegeria profile recognises the same thing, it is named.
 
 | Rule | Kind | Recognised by | pyegeria profiles |
 |---|---|---|---|
@@ -63,8 +62,27 @@ Egeria recognises these multi-file data sets itself (`CompoundAssetRule`, Egeria
 | `frictionless-data-package` | manifest | datapackage.json | none |
 | `xdmf-hdf5-pair` | sibling pairing | an .xdmf file with a same-stem .h5 or .hdf5 file | `sim-output-containers` |
 
+## Formats whose headers Egeria reads
+
+Egeria's file and folder surveys (Egeria build `385b706d3a`) read what these files say about themselves, and report it. They read headers, manifests and settings, not the data itself; a KPI file's named values are the exception. A file is chosen by its name.
+
+| Format | Files | What is reported |
+|---|---|---|
+| RO-Crate | ro-crate-metadata.json, ro-crate-metadata.jsonld | name, description, licence, date, authors and declared parts |
+| Frictionless Data Package | datapackage.json | name, title, version, licences, resources and their fields |
+| DVC | dvc.yaml, dvc.lock, *.dvc | pipeline stages with their dependencies and outputs, and tracked files |
+| Kedro Data Catalog | catalog*.yml, catalog*.yaml | each data set's name, kind and location |
+| CDISC Define-XML | define*.xml | the study, its data standard, data sets and variables |
+| Zarr | zarr.json (version 3); .zgroup, .zarray, .zattrs, .zmetadata (version 2) | each array's shape, data type and chunking, and the attributes |
+| HDF5, and formats held in it (NetCDF-4, CGNS, MED, MOAB) | *.h5, *.hdf5, *.hdf, *.he5, *.nc, *.nc4, *.cgns, *.med, *.h5m | groups, data sets with their type and shape, and simple attributes |
+| XDMF | *.xdmf, *.xmf | grids, fields and the data files they refer to |
+| STEP (ISO 10303-21) | *.step, *.stp, *.p21 | the header: description, author, originating system and schema |
+| OpenFOAM dictionary | the well-known system and constant files, such as controlDict | the FoamFile header and the settings |
+| CalculiX or Abaqus input deck | *.inp | heading, keyword counts, materials, element types, procedures and included files |
+| KPI values | kpi.json, kpis.json, *.kpi.json, *.kpis.json | each named value and its unit |
+
 ## Keeping this page current
 
 - A pull request that adds or changes a shipped profile updates `pyegeria/layout/coverage.yaml` and regenerates this page with `python -m pyegeria.layout.standards_page`.
 - A test fails when this page differs from what the generator writes, or when a shipped profile has no coverage row.
-- When Egeria's compound asset rules change, update them and `egeria_build` in `coverage.yaml`.
+- When Egeria's compound asset rules or format readers change, update them and `egeria_build` in `coverage.yaml`.

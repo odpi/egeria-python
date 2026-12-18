@@ -12,12 +12,12 @@
 #               runs clean; 3 discovered and checked in Resource Explorer; 4 registered and governed in Egeria;
 #               5 polished), or "none" when no scenario exercises the profile.
 #   underway:   plans, worded without dates, or "none".
-as_of: "2026-12-10"
+as_of: "2026-12-18"
 
 # Egeria's own compound asset rules (CompoundAssetRule), as they stand at this Egeria build. They are Egeria's
 # facts, not pyegeria's: re-read them from Egeria's source when the build changes
 # (open-metadata-framework .../refdata/CompoundAssetRule.java).
-egeria_build: b8c8bc6396
+egeria_build: 385b706d3a
 compound_asset_rules:
   - {rule: openfoam-case, kind: directory signature, marker: "constant/ and system/ directories and a time directory such as 0/", profiles: [cae-sweep]}
   - {rule: zarr-v3-store, kind: marker file, marker: "zarr.json", profiles: [sim-output-containers]}
@@ -27,6 +27,23 @@ compound_asset_rules:
   - {rule: ro-crate, kind: manifest, marker: "ro-crate-metadata.json", profiles: [cae-sweep]}
   - {rule: frictionless-data-package, kind: manifest, marker: "datapackage.json", profiles: []}
   - {rule: xdmf-hdf5-pair, kind: sibling pairing, marker: "an .xdmf file with a same-stem .h5 or .hdf5 file", profiles: [sim-output-containers]}
+
+# The formats whose header or manifest Egeria's file and folder surveys read (its format extractors), at the same build.
+# Re-read them from Egeria's source when the build changes
+# (file-survey-connectors .../surveyaction/extractors/format/FormatExtractors.java).
+format_readers:
+  - {format: RO-Crate, files: "ro-crate-metadata.json, ro-crate-metadata.jsonld", reads: "name, description, licence, date, authors and declared parts"}
+  - {format: Frictionless Data Package, files: "datapackage.json", reads: "name, title, version, licences, resources and their fields"}
+  - {format: DVC, files: "dvc.yaml, dvc.lock, *.dvc", reads: "pipeline stages with their dependencies and outputs, and tracked files"}
+  - {format: Kedro Data Catalog, files: "catalog*.yml, catalog*.yaml", reads: "each data set's name, kind and location"}
+  - {format: CDISC Define-XML, files: "define*.xml", reads: "the study, its data standard, data sets and variables"}
+  - {format: Zarr, files: "zarr.json (version 3); .zgroup, .zarray, .zattrs, .zmetadata (version 2)", reads: "each array's shape, data type and chunking, and the attributes"}
+  - {format: "HDF5, and formats held in it (NetCDF-4, CGNS, MED, MOAB)", files: "*.h5, *.hdf5, *.hdf, *.he5, *.nc, *.nc4, *.cgns, *.med, *.h5m", reads: "groups, data sets with their type and shape, and simple attributes"}
+  - {format: XDMF, files: "*.xdmf, *.xmf", reads: "grids, fields and the data files they refer to"}
+  - {format: STEP (ISO 10303-21), files: "*.step, *.stp, *.p21", reads: "the header: description, author, originating system and schema"}
+  - {format: OpenFOAM dictionary, files: "the well-known system and constant files, such as controlDict", reads: "the FoamFile header and the settings"}
+  - {format: CalculiX or Abaqus input deck, files: "*.inp", reads: "heading, keyword counts, materials, element types, procedures and included files"}
+  - {format: KPI values, files: "kpi.json, kpis.json, *.kpi.json, *.kpis.json", reads: "each named value and its unit"}
 
 profiles:
   generic-relevance:
@@ -64,20 +81,20 @@ profiles:
   bids-dataset:
     covered_by: ["Coco workbook 7 (layout semantics), notebook 05 conformance-and-drift"]
     level: 2
-    underway: "Level 3 once layouts are discovered and checked in Resource Explorer. BIDS name grammar and content checks need Egeria support before Egeria can validate them (gap 5)."
+    underway: "Level 3 needs a Resource Explorer run compared with known answers. Egeria's folder layout specification model (0583) carries the BIDS name grammar and content checks; validating them in Egeria waits for an Egeria release with that model. The end anchor in the subject pattern is read differently by Java and Python (gap 9), so the top folder is checked for its requirements only."
   fea-sweep:
     covered_by: ["Coco workbook 7 (layout semantics), notebook 04a simulation-case-layout"]
     level: 2
-    underway: "Level 3 once layouts are discovered and checked in Resource Explorer."
+    underway: "Level 3 needs a Resource Explorer run compared with known answers."
   cae-sweep:
-    covered_by: ["checked against a private ground-truth corpus"]
-    level: 2
-    underway: "Publishing the layout to Egeria and comparing Egeria's survey with the recognizer, toward level 4."
+    covered_by: ["checked against a private ground-truth corpus: one campaign family at level 4 (with version 0.2.0), a second at level 3"]
+    level: 4
+    underway: "Publishing version 0.3.0 to Egeria, and taking the second campaign family to level 4."
   lakehouse-partitions:
     covered_by: ["none yet"]
     level: none
     underway: "A notebook that walks lakehouse partitions."
   sim-output-containers:
-    covered_by: ["none yet"]
-    level: none
-    underway: "A notebook cell for simulation output containers."
+    covered_by: ["checked against a private ground-truth corpus"]
+    level: 3
+    underway: "A notebook cell for simulation output containers. Level 4 needs conformance rules: without them there is no layout to publish."

@@ -1,7 +1,7 @@
 ___
 
 ## Create Kafka Server Element
-> Create an Apache Kafka server element from its Open Metadata catalog template. Run again when the element already exists (found by GUID, Qualified Name or name, of this command's type), it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.
+> Create an Apache Kafka server element from its Open Metadata catalog template. A written Qualified Name is the new element's name; choose it once, since an update never changes it. Without one, the template makes it from Kafka Server Name. Category, Identifier, URL, Additional Properties and Status are sent too when written. Run again when the element already exists, it updates the element from the same template instead of creating a second one; a blank value then keeps the element's value. The element is found by GUID or name; with a Qualified Name written, by that name or the one the template would have made, so an element that only has the same name is left alone. A Parent ID with its Parent Relationship Type Name is linked afterwards; the anchor and effectivity options are not taken by this command and are reported as not applied.
 
 ### Kafka Server Name
 >	**Input Required**: True

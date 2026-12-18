@@ -14,7 +14,7 @@ Advanced options (the advanced templates offer them; they were dropped):
 - Parent ID, Parent Relationship Type Name, Parent at End1, Anchor ID, Is Own Anchor, Anchor Scope Name, Effective
   From/To and External Source GUID/Name go in the TemplateRequestBody;
 - Parent ID without Parent Relationship Type Name is reported, not sent;
-- any other attribute given a value that the request cannot carry (Category, ...) is reported not applied;
+- any other attribute given a value that the element type has no property for is reported not applied;
 - on a re-run (an update from the template) the anchor and effectivity are reported not applied.
 
 The commands go through the real extractor, dispatcher, processor and client; only _async_make_request and the
@@ -53,7 +53,7 @@ def _fresh_element_cache():
     clear_element_dictionary()
 
 
-def _fake(monkeypatch, element_type=None, names=None):
+def _fake(monkeypatch, element_type=None, names=None, qualified_name="QN"):
     """A fake Egeria: every technology type report lists its row's template; an element fetch answers with an
     element of element_type (None: no element); relationship reads find none."""
     def respond(method, path, body):
@@ -78,7 +78,7 @@ def _fake(monkeypatch, element_type=None, names=None):
         if element_type is None:
             return h.NO_ELEMENTS_FOUND
         return {"elementHeader": {"guid": guid, "type": {"typeName": element_type}},
-                "properties": {"qualifiedName": "QN", "displayName": "name"}}
+                "properties": {"qualifiedName": qualified_name, "displayName": "name"}}
     fake._async_get_element_by_guid_ = get_element
     return fake
 
@@ -123,7 +123,8 @@ async def test_a_rerun_create_updates_the_element_it_finds_by_name(monkeypatch, 
 @pytest.mark.asyncio
 async def test_a_rerun_create_finds_the_element_by_qualified_name_and_by_guid(monkeypatch):
     row = BY_TECH["Data Value"]
-    fake = _fake(monkeypatch, element_type=row.om_type, names={"DataValue::trial": ELEMENT_GUID})
+    fake = _fake(monkeypatch, element_type=row.om_type, names={"DataValue::trial": ELEMENT_GUID},
+                 qualified_name="DataValue::trial")
     [result] = await h.run_doc(fake, _doc(row.command, {"Display Name": "renamed", "Qualified Name": "DataValue::trial"}))
     assert result["status"] == "success", result
     assert not _creates(fake) and _updates(fake)[0]["path"].endswith(ELEMENT_GUID)
@@ -239,10 +240,10 @@ async def test_a_parent_without_its_relationship_type_is_reported_not_sent(monke
 async def test_an_attribute_the_template_cannot_carry_is_reported(monkeypatch):
     row = BY_TECH["Data Value"]
     fake = _fake(monkeypatch, element_type=None)
-    [result] = await h.run_doc(fake, _doc(row.command, {**_required(row), "Category": "trial category"}))
+    [result] = await h.run_doc(fake, _doc(row.command, {**_required(row), "Status": "NOT_A_STATUS"}))
     assert result["status"] == "success", result
-    assert "not applied: Category" in json.dumps(result), result
-    assert "category" not in json.dumps(_creates(fake)[0]["body"]).lower()
+    assert "not applied: Status" in json.dumps(result), result
+    assert "replacementProperties" not in _creates(fake)[0]["body"]
 
 
 @pytest.mark.asyncio

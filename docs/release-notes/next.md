@@ -11,6 +11,32 @@ notes.
 
 ## New
 
+- **Folder layouts as Egeria folder layout specifications (model 0583)** (`pyegeria.layout.specification`,
+  `pyegeria.layout.publish`, `pyegeria.layout.survey_results`). Egeria's model 0583 moves a layout's rules from a
+  `DirectorySchemaType` template to a `DataFolderLayoutSpecification` with `PathSegmentSpecification`s, and its folder
+  survey no longer checks a template. The names and request paths match the model's pull request (odpi/egeria #9518). It
+  is not merged yet, so names may change (all are in `pyegeria.core.egeria_layout_names`).
+  - `profile_to_specification(profile, extended)` translates a layout profile into the specification graph:
+    segments, allowed, required and unchecked folder rules, tokens, data fields and classes, content structures and
+    the bases it extends. It carries what the template could not: conditional requirements (`whenAbsent`,
+    `whenPresent`), `for_each`, name grammars, JSON content checks, open folders and tokens shared across levels.
+    What is still not carried is listed by gap number (5, 9, 10 and 11), never guessed.
+  - `publish_specification(client, translation, rule_guid=..., bases=...)` writes it through the Data Designer view
+    service. A run finds each element by qualified name and updates it, so running it again changes nothing and
+    never makes a second copy. Links of the specification's own kinds that the translation no longer has are
+    detached. Path segments it no longer has are listed, not deleted.
+  - `pyegeria.core.directory_layout.async_read_specification` reads a published specification back in the same
+    shape. The template readers stay, for an Egeria without 0583 and for the path names a survey found.
+  - `survey_results` reads a folder survey's results: the governing layout (`layoutSpecification`, or
+    `layoutStandard` from an older survey), the eight violation types and the broken rule's label, wherever the
+    survey put them (a violation's `actionProperties`, a conformance result's `jsonProperties`).
+  - A lookup that finds several elements with the same qualified name (Egeria does not keep them unique) stops the
+    publish instead of creating one more.
+  - **On an Egeria with 0583, the Schema Maker template writes are refused locally** (create and update of a
+    directory schema type or path segment, setting a position, linking a segment), with words that point at the
+    publisher, because its survey would ignore the template. Reads are unchanged. `profile_to_template` and
+    `check_layout` still follow the template model.
+
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
   cutoff, the first release carrying it, and whether later lines' SNAPSHOTs carry it. `METHOD_NEEDS` says which
@@ -75,6 +101,69 @@ notes.
   synchronization, delete method, templates, configuration properties), and the target's own name and type come
   from the target. The spec runs `get_catalog_targets`, which needs the integration connector's GUID and is now on
   the report-spec allowlist.
+
+- **Two new links between glossary terms: `MoreDetail` and `FollowOn`** (Dr.Egeria `Link Term-Term Relationship`).
+  The order of the terms matters. `MoreDetail`: Term 1 is the summary term and Term 2 goes deeper. `FollowOn`: Term 1
+  introduces the subject and Term 2 is where to learn more. They need Egeria 6.4 with odpi/egeria #9515; an earlier
+  version refuses them, and the command is reported as failed.
+- **Add or remove one user in one security list** (`SecurityOfficer.add_user_to_security_list` and
+  `remove_user_from_security_list`, with async versions). They change one security role or group and leave the rest of
+  the account alone, the password included. They need Egeria 6.4 with odpi/egeria #9513; an earlier version refuses
+  them.
+- **`set_user_account` behaves differently on Egeria 6.4 with odpi/egeria #9513**, and its help now says how. The
+  `securityRoles` or `securityGroups` you send is now the complete list the user should have: any direct membership
+  missing from it is removed. Earlier versions only add. To add one group, use `add_user_to_security_list`. A password,
+  role list or group list left out of the request is now kept.
+- **The thirteen generic creates send the Qualified Name and other details you write** (Dr.Egeria `Create Software
+  Server Element`, `Create Data Store Element` and so on). A written Qualified Name used to be dropped, so the new
+  element had the name its template makes and later commands couldn't find it. Category, Identifier, URL, Additional
+  Properties, Status and the new Deployed Implementation Type attribute are sent too. A document that writes none of
+  these sends what it did before.
+  - **Running a document again:** an element made by an earlier version has its template's name. It is updated and
+    keeps that name, with a warning that shows both. With a Qualified Name written, an element that only has the same
+    display name is no longer updated; a new one is created.
+  - Updating one of these elements, or running its Create again, no longer resets its Deployed Implementation Type, status
+    or (for a server) Identifier to the template's own values. Merge Update False still does.
+  - If the element is found but can't be read, the command stops instead of creating another.
+    An element that was deleted is created again, also in a program that has been running since before that.
+    A Create whose lookup fails now stops too.
+  - The endpoint, connection and capability made with the element keep names made from its Server Name or Display Name.
+  - **Deep Copy** is new on the eight of these commands that have a Network Address. False makes the element alone,
+    without an endpoint, connection or capability, and Network Address is then not required.
+  - The generated reports for these elements have a Deployed Implementation Type column. The same column for Embedded
+    Process, Report, Dashboard and Saved Query was always blank and now shows its value.
+  - In pyegeria, `create_element_from_generic_template` takes `replacement_properties` and `deep_copy`, and
+    `update_element_from_template` and `update_element_from_generic_template` take `properties`.
+- **Dictionary names are shown as they are stored** in the documents Dr.Egeria writes back (output formats MD and FORM).
+  A name in Additional Properties such as `checkRound` was shown as `Check Round`, so using that table in a command
+  added a second name beside the first. Reports still show titles.
+- **Five type-specific commands now recognise their own elements**: Secrets Store, Folder, UC Catalog, UC Table and UC
+  Volume. They expected an element type that Egeria's templates don't make, so an Update was refused and running the
+  Create again didn't update the element.
+- **The twelve type-specific creates send the details you write** (Dr.Egeria `Create Kafka Server Element`, `Create Folder
+  Element`, `Create UC Table Element` and so on): Category, Identifier, URL, Additional Properties, Status and any other
+  attribute the element's type has. They used to be reported as not applied. A document that writes none of these sends
+  the same create request as before.
+  - The three servers (Kafka, Postgres and UC Server) take a written Qualified Name, by the same rules as the generic
+    creates. The other nine report it as not applied: Egeria's cataloguing finds these elements by the standard name
+    their template makes, so another name could lead to a second copy.
+  - **Running a document again:** those nine are found by GUID or by that standard name, which holds the path, or the
+    server, catalog and schema. An element that only has the same short name is left alone, and a new one is created. An
+    element whose standard name an earlier Egeria made differently is not found that way: give its GUID or its
+    Qualified Name.
+  - An Update, or running a Create again, keeps the element's own Additional Properties, Deployed Implementation Type,
+    status, Identifier, Resource Name and Namespace Path when they aren't written. Merge Update False, which these
+    commands now follow, takes the template's values.
+  - In pyegeria, each `create_..._element_from_template` method for these takes `replacement_properties`.
+- **An Update uses only the most exact identifier you write** (the thirteen generic-template Updates, such as Dr.Egeria
+  `Update Software Server Element`, and the Update form of the twelve type-specific commands).
+  - The order is GUID, else Qualified Name, else the name (the type-specific ones use the path, for files and folders,
+    and never the name). Before, a Qualified Name or GUID that wasn't found fell back to the name, so a typing mistake
+    could update a different element.
+  - **A document that used to work can now stop with an error.** If no element has the GUID or Qualified Name written,
+    the command says what it looked for and sends nothing. Correct the value, or remove it to find the element by name.
+  - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
+    has the name, the GUID's element is updated and keeps its own name, with a warning.
 
 ## Planned for pyegeria 6.4 or the next release
 
@@ -160,7 +249,7 @@ notes.
   Store Element spec among them (PY-57); every generated spec shows display name, qualified name and guid where its
   type has them (34 specs gained columns). The Unity Catalog specs now target real types (Namespace, SoftwareServer,
   DeployedDatabaseSchema, ...).
-- **The Subscription Type spec and Dr.Egeria command are removed** (PY-49): Egeria has no such type. The hand-written
+- **The Subscription Type spec is removed** (PY-49): Egeria has no such type. The hand-written
   specs were checked against the 6.4 type tables. The 30 columns that no type defines (values that come straight from a
   runtime, registry or type-definition response, such as registered-service and severity-definition fields) could not be
   checked that way, and were left as written.
@@ -204,6 +293,13 @@ notes.
   the first.
 
 ## Fixes
+
+- **The Dr.Egeria command `Create Subscription Type` is back.** 6.3.3 removed it together with its report spec, because
+  Egeria has no type of that name. The command never made an element of that type: it adds a one-time, periodic or
+  ongoing-update way to subscribe to a digital product. Without it, documents that use it failed with "No processor
+  registered for 'Create Subscription Type'". It works as it did in 6.3.2, the interval's old label `Subscription
+  Notification Interval` included. The report spec stays removed. If a digital product or a monitored resource isn't
+  found, the result names it and nothing is sent.
 
 - **Authoring validation is strict** (PY-15). A spec's find method must return its target type (or a super type),
   and every column key must be an attribute of the target type, a key the output formatter derives, a documented
