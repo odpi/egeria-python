@@ -12,7 +12,7 @@ The client method (AutomatedCuration.update_element_from_template / update_eleme
 
 The Dr.Egeria commands go through the real extractor, dispatcher, processor and client; only
 _async_make_request and the element lookups are replaced (tests/micro-tests/e64_dre_harness.py):
-- the element is found by GUID, Qualified Name or name; Update never creates one, and an element of another type
+- the element is found by GUID, else Qualified Name, else name (test_asset_maker_update_lookup.py); Update never creates one, and an element of another type
   is refused;
 - only placeholders given a value are sent: a blank attribute is left out, so the element keeps its value;
 - Merge Update false is sent as mergeUpdate false.
@@ -137,7 +137,7 @@ def test_sync_update(monkeypatch):
 # The Dr.Egeria commands
 # ---------------------------------------------------------------------------------------------------------------
 
-def _fake(monkeypatch, element_type=None, names=None, registered=True):
+def _fake(monkeypatch, element_type=None, names=None, registered=True, qualified_name="QN"):
     """A fake Egeria: the technology type report lists the row's template; an element fetch answers with an
     element of element_type (None: no element)."""
     def respond(method, path, body):
@@ -158,7 +158,7 @@ def _fake(monkeypatch, element_type=None, names=None, registered=True):
         if element_type is None:
             return h.NO_ELEMENTS_FOUND
         return {"elementHeader": {"guid": guid, "type": {"typeName": element_type}},
-                "properties": {"qualifiedName": "QN", "displayName": "name"}}
+                "properties": {"qualifiedName": qualified_name, "displayName": "name"}}
     fake._async_get_element_by_guid_ = get_element
     return fake
 
@@ -204,7 +204,8 @@ async def test_update_by_name_and_by_qualified_name(monkeypatch):
     assert _sent_updates(fake)[0]["path"].endswith(f"/update-element/{ELEMENT_GUID}")
 
     other = "5e1ec7ed-0000-4000-8000-0000000e1e01"
-    fake = _fake(monkeypatch, element_type=row.om_type, names={"DataValue::trial": other})
+    fake = _fake(monkeypatch, element_type=row.om_type, names={"DataValue::trial": other},
+                 qualified_name="DataValue::trial")
     [result] = await h.run_doc(fake, _doc(row, {"Display Name": "renamed value", "Qualified Name": "DataValue::trial"}))
     assert result["status"] == "success", result
     [update] = _sent_updates(fake)

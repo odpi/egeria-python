@@ -111,6 +111,33 @@ notes.
 - **Dictionary names are shown as they are stored** in the documents Dr.Egeria writes back (output formats MD and FORM).
   A name in Additional Properties such as `checkRound` was shown as `Check Round`, so using that table in a command
   added a second name beside the first. Reports still show titles.
+- **Five type-specific commands now recognise their own elements**: Secrets Store, Folder, UC Catalog, UC Table and UC
+  Volume. They expected an element type that Egeria's templates don't make, so an Update was refused and running the
+  Create again didn't update the element.
+- **The twelve type-specific creates send the details you write** (Dr.Egeria `Create Kafka Server Element`, `Create Folder
+  Element`, `Create UC Table Element` and so on): Category, Identifier, URL, Additional Properties, Status and any other
+  attribute the element's type has. They used to be reported as not applied. A document that writes none of these sends
+  the same create request as before.
+  - The three servers (Kafka, Postgres and UC Server) take a written Qualified Name, by the same rules as the generic
+    creates. The other nine report it as not applied: Egeria's cataloguing finds these elements by the standard name
+    their template makes, so another name could lead to a second copy.
+  - **Running a document again:** those nine are found by GUID or by that standard name, which holds the path, or the
+    server, catalog and schema. An element that only has the same short name is left alone, and a new one is created. An
+    element whose standard name an earlier Egeria made differently is not found that way: give its GUID or its
+    Qualified Name.
+  - An Update, or running a Create again, keeps the element's own Additional Properties, Deployed Implementation Type,
+    status, Identifier, Resource Name and Namespace Path when they aren't written. Merge Update False, which these
+    commands now follow, takes the template's values.
+  - In pyegeria, each `create_..._element_from_template` method for these takes `replacement_properties`.
+- **An Update uses only the most exact identifier you write** (the thirteen generic-template Updates, such as Dr.Egeria
+  `Update Software Server Element`, and the Update form of the twelve type-specific commands).
+  - The order is GUID, else Qualified Name, else the name (the type-specific ones use the path, for files and folders,
+    and never the name). Before, a Qualified Name or GUID that wasn't found fell back to the name, so a typing mistake
+    could update a different element.
+  - **A document that used to work can now stop with an error.** If no element has the GUID or Qualified Name written,
+    the command says what it looked for and sends nothing. Correct the value, or remove it to find the element by name.
+  - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
+    has the name, the GUID's element is updated and keeps its own name, with a warning.
 
 ## Planned for pyegeria 6.4 or the next release
 

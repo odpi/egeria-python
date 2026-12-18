@@ -946,6 +946,7 @@ class AutomatedCuration(ServerClient):
             file_type: str = "Open Metadata Secrets Store File",
             file_extension: str = "omsecrets",
             file_encoding: str = "YAML",
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a YAML File Secrets Collection element from a template. Async version.
 
@@ -972,6 +973,10 @@ class AutomatedCuration(ServerClient):
         file_encoding : str, optional
             Encoding of the secrets store file.
             Defaults to ``"YAML"``.
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1014,6 +1019,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": {
                 "fileSystemName": file_system_name,
                 "filePathName": file_path_name,
@@ -1041,6 +1047,7 @@ class AutomatedCuration(ServerClient):
             file_type: str = "Open Metadata Secrets Store File",
             file_extension: str = "omsecrets",
             file_encoding: str = "YAML",
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a YAML File Secrets Collection element from a template.
 
@@ -1067,6 +1074,10 @@ class AutomatedCuration(ServerClient):
         file_encoding : str, optional
             Encoding of the secrets store file.
             Defaults to ``"YAML"``.
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1106,6 +1117,7 @@ class AutomatedCuration(ServerClient):
             self._async_create_secrets_store_element_from_template(
                 file_path_name, file_name, description, version_identifier,
                 file_system_name, file_type, file_extension, file_encoding,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1118,6 +1130,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             resource_name: Optional[str] = None,
             version: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Kafka server element from a template. Async version.
 
@@ -1138,8 +1151,10 @@ class AutomatedCuration(ServerClient):
             Technical identifier for the element (the template's resourceName). Defaults to the element's name.
         version : str, optional
             Version identifier for the element.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1151,6 +1166,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "serverName": kafka_server,
                 "hostIdentifier": host_name,
@@ -1171,6 +1187,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             resource_name: Optional[str] = None,
             version: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Kafka server element from a template.
 
@@ -1191,8 +1208,10 @@ class AutomatedCuration(ServerClient):
             Technical identifier for the element (the template's resourceName). Defaults to the element's name.
         version : str, optional
             Version identifier for the element.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1206,6 +1225,7 @@ class AutomatedCuration(ServerClient):
                 resource_name=resource_name,
 
                 version=version,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1220,6 +1240,7 @@ class AutomatedCuration(ServerClient):
             file_extension: str = "csv",
             file_system_name: Optional[str] = None,
             description: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a CSV file element from a template. Async version.
 
@@ -1241,7 +1262,10 @@ class AutomatedCuration(ServerClient):
             Name of the file system the CSV file is hosted on.
         description: str, opt
             A description of the CSV file..
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1253,6 +1277,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "fileName": file_name,
                 "fileType": file_type,
@@ -1280,6 +1305,7 @@ class AutomatedCuration(ServerClient):
             file_extension: str = "csv",
             file_system_name: Optional[str] = None,
             description: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a CSV file element from a template. Async version.
 
@@ -1301,6 +1327,10 @@ class AutomatedCuration(ServerClient):
             Name of the file system the CSV file is hosted on.
         description: str, opt
             A description of the CSV file..
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1310,7 +1340,8 @@ class AutomatedCuration(ServerClient):
         response = run_sync(
             self._async_create_csv_data_file_element_from_template(
                 file_name, file_type, file_path_name, version_identifier,
-                file_encoding, file_extension, file_system_name, description
+                file_encoding, file_extension, file_system_name, description,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1449,6 +1480,7 @@ class AutomatedCuration(ServerClient):
             secrets_collection_name: Optional[str] = None,
             version: Optional[str] = None,
             resource_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Postgres server element from a template. Async version.
 
@@ -1481,8 +1513,10 @@ class AutomatedCuration(ServerClient):
             Technical identifier for the element (the template's resourceName). Defaults to the element's name.
         db_user, db_pwd : str, optional
             Deprecated and ignored (ISSUE-160): the templates now take credentials from a secrets store.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1501,6 +1535,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "serverName": postgres_server,
                 "hostIdentifier": host_name,
@@ -1527,6 +1562,7 @@ class AutomatedCuration(ServerClient):
             secrets_collection_name: Optional[str] = None,
             version: Optional[str] = None,
             resource_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Postgres server element from a template.
 
@@ -1561,6 +1597,10 @@ class AutomatedCuration(ServerClient):
             Technical identifier for the element (the template's resourceName). Defaults to the element's name.
         db_user, db_pwd : str, optional
             Deprecated and ignored (ISSUE-160): the templates now take credentials from a secrets store.
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1578,6 +1618,7 @@ class AutomatedCuration(ServerClient):
                 version=version,
 
                 resource_name=resource_name,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1594,6 +1635,7 @@ class AutomatedCuration(ServerClient):
             secrets_store_path_name: Optional[str] = None,
             secrets_collection_name: Optional[str] = None,
             version: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Postgres database element from a template. Async version.
 
@@ -1621,6 +1663,10 @@ class AutomatedCuration(ServerClient):
             Version identifier for the element.
         db_user, db_pwd : str, optional
             Deprecated and ignored (ISSUE-160): the templates now take credentials from a secrets store.
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1639,6 +1685,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "databaseName": postgres_database,
                 "serverName": server_name,
@@ -1668,6 +1715,7 @@ class AutomatedCuration(ServerClient):
             secrets_store_path_name: Optional[str] = None,
             secrets_collection_name: Optional[str] = None,
             version: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Postgres database element from a template. Async version.
 
@@ -1695,6 +1743,10 @@ class AutomatedCuration(ServerClient):
             Version identifier for the element.
         db_user, db_pwd : str, optional
             Deprecated and ignored (ISSUE-160): the templates now take credentials from a secrets store.
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1716,6 +1768,7 @@ class AutomatedCuration(ServerClient):
                 secrets_collection_name=secrets_collection_name,
 
                 version=version,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1729,6 +1782,7 @@ class AutomatedCuration(ServerClient):
             version: Optional[str] = None,
             is_own_anchor: bool = True,
             initial_classifications: Optional[dict] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a File folder element from a template.
         Async version.
@@ -1757,8 +1811,10 @@ class AutomatedCuration(ServerClient):
         initial_classifications : dict, optional
             Classifications to add to the new element, keyed by classification name, each a
             ClassificationProperties dict (Egeria's replacementClassifications). Defaults to None.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1773,6 +1829,7 @@ class AutomatedCuration(ServerClient):
             "isOwnAnchor": is_own_anchor,
             # TemplateRequestBody reads replacementClassifications, a map; it has no initialClassifications.
             "replacementClassifications": initial_classifications,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "directoryPathName": path_name,
                 # ISSUE-160: the template's endpoint address is ~{directoryAddress}~.
@@ -1797,6 +1854,7 @@ class AutomatedCuration(ServerClient):
             version: Optional[str] = None,
             is_own_anchor: bool = True,
             initial_classifications: Optional[dict] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a File folder element from a template.
 
@@ -1824,8 +1882,10 @@ class AutomatedCuration(ServerClient):
         initial_classifications : dict, optional
             Classifications to add to the new element, keyed by classification name, each a
             ClassificationProperties dict (Egeria's replacementClassifications). Defaults to None.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1834,7 +1894,8 @@ class AutomatedCuration(ServerClient):
         """
         response = run_sync(
             self._async_create_folder_element_from_template(
-                path_name, folder_name, file_system, description, version, is_own_anchor, initial_classifications
+                path_name, folder_name, file_system, description, version, is_own_anchor, initial_classifications,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1847,6 +1908,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             resource_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog Server element from a template. Async version.
 
@@ -1868,8 +1930,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         resource_name : str, optional
             Technical identifier for the element (the template's resourceName). Defaults to the element's name.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1882,6 +1946,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "serverName": server_name,
                 "hostURL": host_url,
@@ -1903,6 +1968,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             resource_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog Server element from a template. Async version.
 
@@ -1924,8 +1990,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         resource_name : str, optional
             Technical identifier for the element (the template's resourceName). Defaults to the element's name.
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1937,6 +2005,7 @@ class AutomatedCuration(ServerClient):
                 server_name, host_url, port, description, version,
 
                 resource_name=resource_name,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -1948,6 +2017,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             uc_server_qualified_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog Catalog element from a template. Async version.
 
@@ -1966,8 +2036,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         uc_server_qualified_name : str, optional
             Qualified name of the Unity Catalog server element (ucServerQualifiedName).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -1980,6 +2052,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "ucCatalogName": uc_catalog,
                 "serverNetworkAddress": network_address,
@@ -1999,6 +2072,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             uc_server_qualified_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog Catalog element from a template.
 
@@ -2017,8 +2091,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         uc_server_qualified_name : str, optional
             Qualified name of the Unity Catalog server element (ucServerQualifiedName).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2030,6 +2106,7 @@ class AutomatedCuration(ServerClient):
                 uc_catalog, network_address, description, version,
 
                 uc_server_qualified_name=uc_server_qualified_name,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -2041,6 +2118,7 @@ class AutomatedCuration(ServerClient):
             network_address: str,
             description: Optional[str] = None,
             version: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog schema element from a template. Async version.
 
@@ -2060,8 +2138,10 @@ class AutomatedCuration(ServerClient):
 
         version: str, opt
                 version of the element - typically of the form x.y.z
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2074,6 +2154,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "ucCatalogName": uc_catalog,
                 "ucSchemaName": uc_schema,
@@ -2093,6 +2174,7 @@ class AutomatedCuration(ServerClient):
             network_address: str,
             description: Optional[str] = None,
             version: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog schema element from a template. Async version.
 
@@ -2112,8 +2194,10 @@ class AutomatedCuration(ServerClient):
 
         version: str, opt
                 version of the element - typically of the form x.y.z
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2122,7 +2206,8 @@ class AutomatedCuration(ServerClient):
         """
         response = run_sync(
             self._async_create_uc_schema_element_from_template(
-                uc_catalog, uc_schema, network_address, description, version
+                uc_catalog, uc_schema, network_address, description, version,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -2139,6 +2224,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             root_schema_type_qualified_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog table element from a template. Async version.
 
@@ -2169,8 +2255,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         root_schema_type_qualified_name : str, optional
             Qualified name of the root schema type (rootSchemaTypeQualifiedName).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2183,6 +2271,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "ucCatalogName": uc_catalog,
                 "ucSchemaName": uc_schema,
@@ -2212,6 +2301,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             root_schema_type_qualified_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog table element from a template.
 
@@ -2242,8 +2332,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         root_schema_type_qualified_name : str, optional
             Qualified name of the root schema type (rootSchemaTypeQualifiedName).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2263,6 +2355,7 @@ class AutomatedCuration(ServerClient):
                 version,
 
                 root_schema_type_qualified_name=root_schema_type_qualified_name,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -2276,6 +2369,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             root_schema_type_qualified_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog function element from a template. Async version.
 
@@ -2300,8 +2394,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         root_schema_type_qualified_name : str, optional
             Qualified name of the root schema type (rootSchemaTypeQualifiedName).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2314,6 +2410,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "ucCatalogName": uc_catalog,
                 "ucSchemaName": uc_schema,
@@ -2337,6 +2434,7 @@ class AutomatedCuration(ServerClient):
             description: Optional[str] = None,
             version: Optional[str] = None,
             root_schema_type_qualified_name: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog function element from a template.
 
@@ -2361,8 +2459,10 @@ class AutomatedCuration(ServerClient):
                 version of the element - typically of the form x.y.z
         root_schema_type_qualified_name : str, optional
             Qualified name of the root schema type (rootSchemaTypeQualifiedName).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2379,6 +2479,7 @@ class AutomatedCuration(ServerClient):
                 version,
 
                 root_schema_type_qualified_name=root_schema_type_qualified_name,
+                replacement_properties=replacement_properties,
             )
         )
         return response
@@ -2395,6 +2496,7 @@ class AutomatedCuration(ServerClient):
             version: Optional[str] = None,
             directory_path_name: Optional[str] = None,
             local_storage_location: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog volume element from a template. Async version.
 
@@ -2426,8 +2528,10 @@ class AutomatedCuration(ServerClient):
             Path name of the volume's directory (directoryPathName).
         local_storage_location : str, optional
             Local storage location of the volume (localStorageLocation).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2440,6 +2544,7 @@ class AutomatedCuration(ServerClient):
             "class": "TemplateRequestBody",
             "templateGUID": template_guid,
             "isOwnAnchor": True,
+            "replacementProperties": replacement_properties,
             "placeholderPropertyValues": self._placeholder_values({
                 "ucCatalogName": uc_catalog,
                 "ucSchemaName": uc_schema,
@@ -2469,6 +2574,7 @@ class AutomatedCuration(ServerClient):
             version: Optional[str] = None,
             directory_path_name: Optional[str] = None,
             local_storage_location: Optional[str] = None,
+            replacement_properties: Optional[dict] = None,
     ) -> str:
         """Create a Unity Catalog volume element from a template. Async version.
 
@@ -2501,8 +2607,10 @@ class AutomatedCuration(ServerClient):
             Path name of the volume's directory (directoryPathName).
         local_storage_location : str, optional
             Local storage location of the volume (localStorageLocation).
-
-
+        replacement_properties : dict, optional
+            Properties of the new element that the template's placeholders don't carry (Egeria's
+            replacementProperties), with their "class". They take precedence over the template's own values, and a
+            map such as additionalProperties replaces the template's as a whole. Left out, nothing extra is sent.
 
         Returns
         -------
@@ -2523,6 +2631,7 @@ class AutomatedCuration(ServerClient):
                 directory_path_name=directory_path_name,
 
                 local_storage_location=local_storage_location,
+                replacement_properties=replacement_properties,
             )
         )
         return response
