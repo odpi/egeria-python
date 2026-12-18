@@ -20,6 +20,12 @@ from project_handler import ProjectsMixin
 from ProjectsScreen import (ProjectsScreen, ConfirmLeaveProjectScreen, CreateProjectScreen, DIRECT_LINK,
                             NOT_JOINING, PROJECT_TYPES, CREATOR_ASSIGNMENT_TYPES)
 from ProjectScreen import (ProjectScreen, NewProjectBlogPostScreen, AddProjectCommentScreen)
+from ProjectManageScreens import EditProjectScreen, ProjectProgressScreen, can_edit_project, today
+from ProjectManageScreens import (AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen,
+                                  ConfirmDeleteProjectScreen, leaves_no_leader)
+from ProjectRolesScreen import (ProjectRolesScreen, ProjectRoleFormScreen, ConfirmRoleActionScreen,
+                                role_change_leaves_no_leader)
+from textual.widgets import Switch
 from project_handler import IN_SCOPE, LIKE_EMOJI
 from pyegeria import PyegeriaException
 
@@ -272,6 +278,314 @@ class TestProjectsMixin:
         DummyApp().create_project("New Trial", "Trial Description", "", "", "Project")
         assert "mission" not in client.create_project.call_args.kwargs["body"]["properties"]
 
+    def test_get_project_details(self, client):
+        project = _element("proj-1", "Project", "Alpha", "Alpha description")
+        project["properties"].update({"projectStatus": "Active", "priority": 2,
+                                      "plannedStartDate": "2026-12-17T00:00:00.000+00:00"})
+        project["elementHeader"]["projectKinds"] = [
+            {"classificationName": "Campaign", "type": {"typeName": "Campaign", "superTypeNames": ["ProjectKind"]}}]
+        client.get_project_by_guid.return_value = project
+        details = DummyApp().get_project_details("proj-1")
+        assert details["kind"] == "Campaign"
+        assert details["projectStatus"] == "Active" and details["priority"] == 2
+        assert details["projectHealth"] == ""                     # unset keys are ""
+        assert details["properties"]["qualifiedName"] == "Project::proj-1"
+
+        del project["elementHeader"]["projectKinds"]
+        assert DummyApp().get_project_details("proj-1")["kind"] == "Project"
+
+    def test_get_project_details_failure(self, client):
+        client.get_project_by_guid.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.get_project_details("proj-1") is None
+        assert app.notices[-1][1] == "error"
+
+        client.get_project_by_guid.side_effect = None
+        client.get_project_by_guid.return_value = "No elements found"
+        assert app.get_project_details("proj-1") is None
+
+    def test_get_project_valid_values(self, client):
+        client.get_valid_metadata_values.side_effect = lambda name, type_name: {
+            "projectStatus": [{"preferredValue": "Completed", "ordinal": 0}, {"preferredValue": "Proposed", "ordinal": 0},
+                              {"preferredValue": "Retired", "ordinal": 0, "isDeprecated": True}],
+            "projectPhase": [],
+            "projectHealth": [{"preferredValue": "At Risk", "ordinal": 2}, {"preferredValue": "On Track", "ordinal": 1}],
+        }[name]
+        app = DummyApp()
+        values = app.get_project_valid_values()
+        # equal ordinals keep the lifecycle order of the defaults; deprecated values are left out
+        assert values["projectStatus"] == ["Proposed", "Completed"]
+        assert values["projectPhase"] == project_handler.DEFAULT_VALID_VALUES["projectPhase"]
+        assert values["projectHealth"] == ["On Track", "At Risk"]
+        app.get_project_valid_values()
+        assert client.get_valid_metadata_values.call_count == 3   # read once per session
+
+    def test_get_project_valid_values_falls_back_and_retries(self, client):
+        client.get_valid_metadata_values.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.get_project_valid_values() == project_handler.DEFAULT_VALID_VALUES
+        app.get_project_valid_values()
+        assert client.get_valid_metadata_values.call_count == 6   # a failed read isn't cached
+
+    @staticmethod
+    def _details(**extra):
+        properties = {"class": "ProjectProperties", "typeName": "Project", "qualifiedName": "Project::alpha",
+                      "displayName": "Alpha", "description": "Old", "mission": "Win", "url": "https://x"}
+        details = {key: properties.get(key, "") for key in project_handler.PROJECT_DETAIL_KEYS}
+        details.update({"kind": "Project", "properties": properties}, **extra)
+        return details
+
+    def test_update_project_details_merge(self, client):
+        app = DummyApp()
+        assert app.update_project_details("proj-1", self._details(),
+                                          {"description": "New", "projectStatus": "Active", "mission": "Win"}) is True
+        body = client.update_project.call_args.kwargs["body"]
+        assert body["mergeUpdate"] is True
+        # only what changed is sent, with the class, type and qualified name
+        assert body["properties"] == {"class": "ProjectProperties", "typeName": "Project",
+                                      "qualifiedName": "Project::alpha", "description": "New",
+                                      "projectStatus": "Active"}
+        assert app.projects_changed is True
+
+    def test_update_project_details_clearing_replaces_everything(self, client):
+        DummyApp().update_project_details("proj-1", self._details(), {"mission": "", "description": "New"})
+        body = client.update_project.call_args.kwargs["body"]
+        assert body["mergeUpdate"] is False
+        properties = body["properties"]
+        assert "mission" not in properties
+        assert properties["description"] == "New"
+        assert properties["url"] == "https://x"                   # a property the form doesn't show is kept
+
+    def test_update_project_details_nothing_changed(self, client):
+        app = DummyApp()
+        assert app.update_project_details("proj-1", self._details(), {"description": "Old", "scope": ""}) is True
+        client.update_project.assert_not_called()
+        assert app.notices[-1][0] == "Nothing was changed"
+
+    def test_update_project_details_changes_kind(self, client):
+        DummyApp().update_project_details("proj-1", self._details(kind="Task"), {}, kind="StudyProject")
+        client.update_project.assert_not_called()
+        client.clear_project_as_task.assert_called_once_with("proj-1")
+        client.set_project_as_study_project.assert_called_once_with("proj-1")
+
+        client.reset_mock()
+        DummyApp().update_project_details("proj-1", self._details(kind="Campaign"), {}, kind="Project")
+        client.clear_project_as_campaign.assert_called_once_with("proj-1")
+        assert not [c for c in client.method_calls if c[0].startswith("set_project_as_")]
+
+    def test_update_project_details_failure(self, client):
+        client.update_project.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.update_project_details("proj-1", self._details(), {"description": "New"}) is False
+        assert app.notices[-1][1] == "error"
+        assert not getattr(app, "projects_changed", False)
+
+    def test_progress_title_and_text(self):
+        assert project_handler.progress_title("2026-12-17", {"projectStatus": "Active", "projectPhase": "",
+                                                             "projectHealth": "At Risk"}) \
+            == "Progress 2026-12-17: Active, At Risk"
+        assert project_handler.progress_title("2026-12-17", {}) == "Progress 2026-12-17"
+        current = {"projectHealth": "On Track", "actualStartDate": ""}
+        text = project_handler.progress_text("Vendor late", current,
+                                             {"projectHealth": "At Risk", "actualStartDate": "2026-12-17"})
+        assert text == ("Vendor late\n\nChanges:\nHealth: On Track -> At Risk\n"
+                        "Actual Start: not set -> 2026-12-17")
+        assert project_handler.progress_text("Just a note", current, {}) == "Just a note"
+        assert project_handler.progress_text("", {"actualStartDate": "2026-01-02T00:00:00.000+00:00"},
+                                             {"actualStartDate": "2026-12-17"}) \
+            == "Changes:\nActual Start: 2026-01-02 -> 2026-12-17"
+
+    def test_record_project_progress(self, client):
+        client.get_element_by_unique_name.return_value = {"elementHeader": {"guid": "log-guid"}}
+        client.create_note.return_value = "note-guid"
+        app = DummyApp()
+        with patch.object(project_handler, "by_unique_name",
+                          return_value=MagicMock(found=True, guid="log-guid")):
+            assert app.record_project_progress("proj-1", "Alpha", self._details(projectStatus="Active"),
+                                               {"projectHealth": "At Risk"}, "Late") is True
+        body = client.update_project.call_args.kwargs["body"]
+        assert body["mergeUpdate"] is True and body["properties"]["projectHealth"] == "At Risk"
+        post = client.create_note.call_args.kwargs["body"]
+        assert post["displayName"].endswith(": Active, At Risk")
+        assert post["description"] == "Late\n\nChanges:\nHealth: not set -> At Risk"
+        # one message for the whole thing, not one per step
+        assert [n for n in app.notices if n[1] == "information"] == [("Progress recorded on Alpha", "information")]
+        assert app.projects_changed is True
+
+    def test_record_project_progress_note_only(self, client):
+        client.create_note.return_value = "note-guid"
+        with patch.object(project_handler, "by_unique_name", return_value=MagicMock(found=True, guid="log-guid")):
+            assert DummyApp().record_project_progress("proj-1", "Alpha", self._details(), {}, "Note") is True
+        client.update_project.assert_not_called()
+        assert client.create_note.call_args.kwargs["body"]["description"] == "Note"
+
+    def test_record_project_progress_update_fails_posts_nothing(self, client):
+        client.update_project.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.record_project_progress("proj-1", "Alpha", self._details(), {"projectHealth": "At Risk"},
+                                           "Late") is False
+        client.create_note.assert_not_called()
+        assert app.notices[-1][1] == "error"
+
+    def test_record_project_progress_post_fails(self, client):
+        client.create_note.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        with patch.object(project_handler, "by_unique_name", return_value=MagicMock(found=True, guid="log-guid")):
+            assert app.record_project_progress("proj-1", "Alpha", self._details(), {"projectHealth": "At Risk"},
+                                               "Late") is False
+        assert "updated, but the progress entry couldn't be posted" in app.notices[-1][0]
+
+    def test_search_people_for_project(self, client):
+        client.find_actor_profiles.return_value = [_element("e", "Person", "Erin"), _element("a", "Person", "Alice")]
+        rows = DummyApp().search_people_for_project("")
+        assert [r[0] for r in rows] == ["Alice", "Erin"]
+        assert rows[0] == ("Alice", "Person::a", "a")
+        kwargs = client.find_actor_profiles.call_args.kwargs
+        assert kwargs["metadata_element_type"] == "Person" and kwargs["search_string"] == "*"
+
+        client.find_actor_profiles.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.search_people_for_project("x") is None
+        assert app.notices[-1][1] == "error"
+
+    def test_add_change_and_remove_member(self, client):
+        app = DummyApp()
+        assert app.add_project_member("proj-1", "erin", "Erin", "Contributor") is True
+        args = client.link_assignment_scope.call_args.args
+        assert args[:2] == ("proj-1", "erin")
+        assert args[2]["properties"]["assignmentType"] == "Contributor"
+        # someone else's membership doesn't change the user's own projects
+        assert not getattr(app, "projects_changed", False)
+
+        # changing is another link: Egeria replaces the type on the one relationship
+        assert app.change_member_assignment("proj-1", "erin", "Erin", "Observer") is True
+        assert client.link_assignment_scope.call_args.args[2]["properties"]["assignmentType"] == "Observer"
+        client.detach_assignment_scope.assert_not_called()
+
+        assert app.remove_project_member("proj-1", "erin", "Erin") is True
+        assert client.detach_assignment_scope.call_args.args[:2] == ("proj-1", "erin")
+        assert app.notices[-1] == ("Erin has been removed from the project", "information")
+
+    def test_team_change_to_self_refreshes_projects(self, client):
+        app = DummyApp()
+        app.remove_project_member("proj-1", app.user_GUID, "Gary")
+        assert app.projects_changed is True
+
+    def test_team_failures(self, client):
+        client.link_assignment_scope.side_effect = PyegeriaException("boom")
+        client.detach_assignment_scope.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.add_project_member("proj-1", "erin", "Erin", "Contributor") is False
+        assert app.change_member_assignment("proj-1", "erin", "Erin", "Observer") is False
+        assert app.remove_project_member("proj-1", "erin", "Erin") is False
+        assert [n[1] for n in app.notices] == ["error"] * 3
+
+    def test_delete_project(self, client):
+        app = DummyApp()
+        assert app.delete_project("proj-1", "Alpha") is True
+        # a plain delete: Egeria deletes the anchored blog and comments with the project
+        client.delete_project.assert_called_once_with("proj-1")
+        assert app.projects_changed is True
+        assert app.notices[-1] == ("Alpha has been deleted", "information")
+
+    def test_delete_project_failure(self, client):
+        client.delete_project.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.delete_project("proj-1", "Alpha") is False
+        assert app.notices[-1][1] == "error"
+        assert not getattr(app, "projects_changed", False)
+
+    def test_get_project_roles(self, client):
+        role = _role("r1", "PersonRole", "Data Engineer", [])
+        shared = _role("r2", "GovernanceRole", "Steward", [])
+        client.get_project_by_guid.return_value = {
+            "assignedActors": [_scope(role, "Contributor"), _scope(shared, "Observer"),
+                               _scope(_element("g", "Person", "Gary"), "Leader")]}
+        anchored = {**role, "rolePerformers": [{"relatedElement": _element("e", "Person", "Erin")}]}
+        anchored["elementHeader"] = {**role["elementHeader"],
+                                     "anchor": {"classificationProperties": {"anchorGUID": "proj-1"}}}
+        client.get_actor_role_by_guid.side_effect = lambda guid, **kw: anchored if guid == "r1" else shared
+        roles = DummyApp().get_project_roles("proj-1")
+        assert [(r["name"], r["assignment_type"], r["project_role"]) for r in roles] == [
+            ("Data Engineer", "Contributor", True), ("Steward", "Observer", False)]
+        assert roles[0]["holders"] == [("Erin", "Person::e", "e")]
+
+    def test_get_project_roles_failure(self, client):
+        client.get_project_by_guid.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.get_project_roles("proj-1") is None
+        assert app.notices[-1][1] == "error"
+
+    def test_create_project_role(self, client):
+        client.create_actor_role.return_value = "r-new"
+        app = DummyApp()
+        assert app.create_project_role("proj-1", "Data Engineer", "Pipelines", "Contributor") == "r-new"
+        body = client.create_actor_role.call_args.kwargs["body"]
+        # anchored to the project, so it is deleted with it
+        assert body["anchorGUID"] == "proj-1" and body["isOwnAnchor"] is False
+        assert body["properties"]["qualifiedName"] == "PersonRole::proj-1::Data Engineer"
+        assert body["properties"]["typeName"] == "PersonRole"
+        args = client.link_assignment_scope.call_args.args
+        assert args[:2] == ("proj-1", "r-new") and args[2]["properties"]["assignmentType"] == "Contributor"
+
+    def test_create_project_role_duplicate(self, client):
+        app = DummyApp()
+        with patch.object(project_handler, "by_unique_name", return_value=MagicMock(found=True)):
+            assert app.create_project_role("proj-1", "Data Engineer", "", "Contributor") is None
+        client.create_actor_role.assert_not_called()
+        assert "already has a role" in app.notices[-1][0]
+
+    def test_create_project_role_link_fails_deletes_it(self, client):
+        client.create_actor_role.return_value = "r-new"
+        client.link_assignment_scope.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.create_project_role("proj-1", "Data Engineer", "", "Contributor") is None
+        client.delete_actor_role.assert_called_once_with("r-new")
+        assert app.notices[-1][1] == "error"
+
+    @staticmethod
+    def _project_role(**extra):
+        role = {"guid": "r1", "name": "Data Engineer", "description": "Pipelines", "type": "PersonRole",
+                "qualified_name": "PersonRole::proj-1::Data Engineer", "assignment_type": "Contributor",
+                "project_role": True, "holders": [("Erin", "Person::e", "e")]}
+        role.update(extra)
+        return role
+
+    def test_update_project_role(self, client):
+        app = DummyApp()
+        assert app.update_project_role("proj-1", self._project_role(), "Lead Engineer", "Pipelines",
+                                       "ProjectManager") is True
+        properties = client.update_actor_role.call_args.kwargs["body"]["properties"]
+        assert properties["displayName"] == "Lead Engineer" and "description" not in properties
+        assert client.link_assignment_scope.call_args.args[2]["properties"]["assignmentType"] == "ProjectManager"
+
+        client.reset_mock()
+        app.update_project_role("proj-1", self._project_role(), "Data Engineer", "Pipelines", "Contributor")
+        client.update_actor_role.assert_not_called()
+        client.link_assignment_scope.assert_not_called()
+
+    def test_role_calls(self, client):
+        app = DummyApp()
+        role = self._project_role()
+        assert app.delete_project_role(role) is True
+        client.delete_actor_role.assert_called_once_with("r1")
+        assert app.unlink_project_role("proj-1", role) is True
+        assert client.detach_assignment_scope.call_args.args[:2] == ("proj-1", "r1")
+        assert app.appoint_to_role(role, "p", "Peter") is True
+        assert client.link_person_role_to_profile.call_args.args[:2] == ("r1", "p")
+        assert app.end_role_appointment(role, "e", "Erin") is True
+        assert client.detach_person_role_from_profile.call_args.args[:2] == ("r1", "e")
+        assert not getattr(app, "projects_changed", False)    # none of these touched the user
+
+        app.appoint_to_role(role, app.user_GUID, "Gary")
+        assert app.projects_changed is True
+
+    def test_role_call_failure(self, client):
+        client.delete_actor_role.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.delete_project_role(self._project_role()) is False
+        assert app.notices[-1][1] == "error"
+
     def test_join_and_leave_project(self, client):
         app = DummyApp()
         client.link_assignment_scope.return_value = "rel-guid"
@@ -315,7 +629,74 @@ class ProjectsHostApp(App):
         self.resources = [("Software Servers", "DigitalProduct", IN_SCOPE, "Servers", "r1"),
                           ("Runbook", "ExternalReference", "Resource: Guidance", "How to", "r2")]
         self.get_project_resources = MagicMock(side_effect=lambda guid: list(self.resources))
+        self.details = {key: "" for key in project_handler.PROJECT_DETAIL_KEYS}
+        self.details.update({"displayName": "Test Project", "description": "About it", "kind": "Campaign",
+                             "projectStatus": "Active", "plannedStartDate": "2026-12-17T00:00:00.000+00:00",
+                             "properties": {}})
+        self.get_project_details = MagicMock(side_effect=lambda guid: dict(self.details))
+        self.get_project_valid_values = MagicMock(return_value=dict(project_handler.DEFAULT_VALID_VALUES))
+        self.update_project_details = MagicMock(side_effect=self._update)
+        self.record_project_progress = MagicMock(side_effect=self._progress)
+        self.people = [("Erin Overview", "Person::erin", "e"), ("Gary", "Person::g", "g"),
+                       ("Peter Profile", "Person::peter", "p")]
+        self.search_people_for_project = MagicMock(side_effect=lambda search: list(self.people))
+        self.add_project_member = MagicMock(side_effect=self._add_member)
+        self.change_member_assignment = MagicMock(side_effect=self._change_member)
+        self.remove_project_member = MagicMock(side_effect=self._remove_member)
+        self.delete_project = MagicMock(return_value=True)
+        self.roles = [
+            {"guid": "r1", "name": "Data Engineer", "description": "Pipelines", "type": "PersonRole",
+             "qualified_name": "PersonRole::proj-1::Data Engineer", "assignment_type": "Contributor",
+             "project_role": True, "holders": [("Erin Overview", "Person::e", "e")]},
+            {"guid": "r2", "name": "Shared Steward", "description": "", "type": "PersonRole", "qualified_name": "",
+             "assignment_type": "Observer", "project_role": False, "holders": [("Tessa", "Person::t", "t")]},
+        ]
+        self.get_project_roles = MagicMock(side_effect=lambda guid: [dict(r) for r in self.roles])
+        self.create_project_role = MagicMock(side_effect=self._create_role)
+        self.update_project_role = MagicMock(return_value=True)
+        self.delete_project_role = MagicMock(side_effect=lambda role: self._drop_role(role["guid"]))
+        self.unlink_project_role = MagicMock(side_effect=lambda guid, role: self._drop_role(role["guid"]))
+        self.appoint_to_role = MagicMock(return_value=True)
+        self.end_role_appointment = MagicMock(return_value=True)
         self.dismissed = None
+
+    def _create_role(self, guid, name, description, assignment_type):
+        self.roles.append({"guid": "r-new", "name": name, "description": description, "type": "PersonRole",
+                           "qualified_name": "", "assignment_type": assignment_type, "project_role": True,
+                           "holders": []})
+        return "r-new"
+
+    def _drop_role(self, role_guid):
+        self.roles = [r for r in self.roles if r["guid"] != role_guid]
+        return True
+
+    def _members(self):
+        return self.get_project_members.return_value
+
+    def _add_member(self, guid, person_guid, name, assignment_type):
+        self.get_project_members.return_value = self._members() + [
+            (name, assignment_type, "Direct", f"Person::{person_guid}", person_guid)]
+        return True
+
+    def _change_member(self, guid, person_guid, name, assignment_type):
+        self.get_project_members.return_value = [
+            (r[0], assignment_type, *r[2:]) if r[4] == person_guid else r for r in self._members()]
+        return True
+
+    def _remove_member(self, guid, person_guid, name):
+        self.get_project_members.return_value = [r for r in self._members() if r[4] != person_guid]
+        return True
+
+    def _progress(self, guid, name, details, changes, note):
+        self.details.update(changes)
+        self.posts.insert(0, ("Progress", "garygeeke", "2026-12-17 12:00", note, "p-progress"))
+        return True
+
+    def _update(self, guid, details, changes, kind=None):
+        self.details.update(changes)
+        if kind:
+            self.details["kind"] = kind
+        return True
 
     def _create(self, name, description, mission, assignment_type, project_type="Project"):
         self.search_projects.return_value.append((name, description, f"Project::{name}", "new-guid"))
@@ -468,3 +849,565 @@ class TestProjectsScreens:
             await pilot.pause()
 
             assert comment_dismiss == {"text": "Comment text", "comment_type": "STANDARD_COMMENT"}
+
+
+class TestProjectEditing:
+    def test_can_edit_project(self):
+        assert can_edit_project([("Gary", "Contributor, Leader", "Direct", "q", "g")], "g") is True
+        assert can_edit_project([("Gary", "ProjectManager", "Role: Lead", "q", "g")], "g") is True
+        # anyone can join as ProjectManagement, so it doesn't make a leader
+        assert can_edit_project([("Gary", "ProjectManagement", "Direct", "q", "g")], "g") is False
+        assert can_edit_project([("Erin", "Leader", "Direct", "q", "e")], "g") is False
+        assert can_edit_project(None, "g") is False
+
+    @pytest.mark.asyncio
+    async def test_details_shown_and_edit_for_leader(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_members.return_value = [("Gary", "Leader", "Direct", "Person::g", "g")]
+        screen = ProjectScreen("proj-1", "Test Project")
+        async with app.run_test() as pilot:
+            await app.push_screen(screen)
+            await pilot.pause()
+            progress = str(screen.query_one("#project_details_progress", Static).render())
+            assert "Campaign" in progress and "Active" in progress
+            assert "2026-12-17" in str(screen.query_one("#project_details_dates", Static).render())
+            assert screen.can_edit is True
+            assert screen.query_one("#edit_project_btn", Button).disabled is False
+
+            screen.action_edit_project()
+            await pilot.pause()
+            edit = app.screen
+            assert isinstance(edit, EditProjectScreen)
+            edit.query_one("#edit_project_displayName", Input).value = "Renamed"
+            edit.action_submit()
+            await pilot.pause()
+
+            app.update_project_details.assert_called_once()
+            assert app.update_project_details.call_args.args[2] == {"displayName": "Renamed"}
+            assert screen.edited is True
+            assert screen.project_name == "Renamed"   # the details were re-read
+
+    @pytest.mark.asyncio
+    async def test_edit_refused_for_non_leader(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)       # the user is a Contributor
+        screen = ProjectScreen("proj-1", "Test Project")
+        async with app.run_test() as pilot:
+            await app.push_screen(screen)
+            await pilot.pause()
+            assert screen.can_edit is False
+            assert screen.query_one("#edit_project_btn", Button).disabled is True
+            screen.action_edit_project()
+            await pilot.pause()
+            assert app.screen is screen
+            app.update_project_details.assert_not_called()
+
+    @staticmethod
+    async def _edit_screen(pilot, app, details):
+        result = {}
+        screen = EditProjectScreen("Alpha", details, dict(project_handler.DEFAULT_VALID_VALUES))
+        await app.push_screen(screen, callback=lambda r: result.setdefault("value", r))
+        await pilot.pause()
+        return screen, result
+
+    @pytest.mark.asyncio
+    async def test_edit_screen_returns_only_changes(self):
+        details = {"displayName": "Alpha", "description": "About", "kind": "Task", "priority": 2,
+                   "projectStatus": "Not started",        # not a valid value: kept as an option, not changed
+                   "plannedStartDate": "2026-12-17T00:00:00.000+00:00", "mission": "Win"}
+        app = App()
+        async with app.run_test() as pilot:
+            screen, result = await self._edit_screen(pilot, app, details)
+            assert screen.query_one("#edit_project_projectStatus", Select).value == "Not started"
+            assert screen.query_one("#edit_project_plannedStartDate", Input).value == "2026-12-17"
+            screen.query_one("#edit_project_priority", Input).value = "5"
+            screen.query_one("#edit_project_mission", TextArea).text = ""
+            screen.query_one("#edit_project_projectHealth", Select).value = "At Risk"
+            screen.query_one("#edit_project_kind", Select).value = "Campaign"
+            screen.action_submit()
+            await pilot.pause()
+            assert result["value"] == {"changes": {"priority": 5, "mission": "", "projectHealth": "At Risk"},
+                                       "kind": "Campaign"}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("field, value", [("displayName", ""), ("priority", "high"),
+                                              ("actualStartDate", "17/12/2026")])
+    async def test_edit_screen_refuses_bad_input(self, field, value):
+        app = App()
+        async with app.run_test() as pilot:
+            screen, result = await self._edit_screen(pilot, app, {"displayName": "Alpha", "description": "About"})
+            screen.query_one(f"#edit_project_{field}", Input).value = value
+            screen.action_submit()
+            await pilot.pause()
+            assert "value" not in result and app.screen is screen
+
+
+class TestRecordProgress:
+    @staticmethod
+    async def _progress_screen(pilot, app, details):
+        result = {}
+        screen = ProjectProgressScreen("Alpha", details, dict(project_handler.DEFAULT_VALID_VALUES))
+        await app.push_screen(screen, callback=lambda r: result.setdefault("value", r))
+        await pilot.pause()
+        return screen, result
+
+    @pytest.mark.asyncio
+    async def test_progress_screen_returns_changes_and_note(self):
+        app = App()
+        async with app.run_test() as pilot:
+            screen, result = await self._progress_screen(
+                pilot, app, {"projectStatus": "Active", "projectHealth": "On Track"})
+            assert screen.query_one("#progress_projectHealth", Select).value == "On Track"
+            screen.query_one("#progress_projectHealth", Select).value = "At Risk"
+            screen.query_one("#progress_started", Switch).value = True
+            screen.query_one("#progress_note", TextArea).text = "Vendor late"
+            screen.action_submit()
+            await pilot.pause()
+            assert result["value"] == {"changes": {"projectHealth": "At Risk", "actualStartDate": today()},
+                                       "note": "Vendor late"}
+
+    @pytest.mark.asyncio
+    async def test_progress_screen_refuses_nothing(self):
+        app = App()
+        async with app.run_test() as pilot:
+            screen, result = await self._progress_screen(pilot, app, {"projectStatus": "Active"})
+            screen.action_submit()
+            await pilot.pause()
+            assert "value" not in result and app.screen is screen
+
+    @pytest.mark.asyncio
+    async def test_progress_screen_dates_already_set(self):
+        app = App()
+        async with app.run_test() as pilot:
+            screen, _ = await self._progress_screen(pilot, app, {
+                "actualStartDate": "2026-01-02T00:00:00.000+00:00", "actualCompletionDate": ""})
+            assert screen.query_one("#progress_started", Switch).disabled is True
+            assert screen.query_one("#progress_completed", Switch).disabled is False
+
+    @pytest.mark.asyncio
+    async def test_record_progress_from_project_screen(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_members.return_value = [("Gary", "Leader", "Direct", "Person::g", "g")]
+        screen = ProjectScreen("proj-1", "Test Project")
+        async with app.run_test() as pilot:
+            await app.push_screen(screen)
+            await pilot.pause()
+            await pilot.press("ctrl+e")
+            await pilot.pause()
+            progress = app.screen
+            assert isinstance(progress, ProjectProgressScreen)
+            progress.query_one("#progress_note", TextArea).text = "Halfway"
+            progress.action_submit()
+            await pilot.pause()
+            app.record_project_progress.assert_called_once()
+            assert app.record_project_progress.call_args.args[3:] == ({}, "Halfway")
+            # the blog reloaded with the new entry
+            assert screen.query_one("#project_posts_table", DataTable).get_row_at(0)[0] == "Progress"
+            assert screen.edited is False          # a note alone doesn't change the project
+
+    @pytest.mark.asyncio
+    async def test_record_progress_refused_for_non_leader(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        screen = ProjectScreen("proj-1", "Test Project")
+        async with app.run_test() as pilot:
+            await app.push_screen(screen)
+            await pilot.pause()
+            assert screen.query_one("#record_progress_btn", Button).disabled is True
+            screen.action_record_progress()
+            await pilot.pause()
+            assert app.screen is screen
+
+
+LEADER_ROWS = [("Gary", "Leader", "Direct", "Person::g", "g"),
+               ("Erin Overview", "Contributor", "Direct", "Person::e", "e"),
+               ("Tessa", "Observer", "Role: Tester", "Person::t", "t")]
+
+
+class TestTeamManagement:
+    def test_leaves_no_leader(self):
+        assert leaves_no_leader(LEADER_ROWS, "g", None) is True
+        assert leaves_no_leader(LEADER_ROWS, "g", "Contributor") is True
+        assert leaves_no_leader(LEADER_ROWS, "g", "ProjectManager") is False
+        assert leaves_no_leader(LEADER_ROWS, "e", None) is False
+        two_leaders = LEADER_ROWS + [("Peter", "ProjectManager", "Direct", "Person::p", "p")]
+        assert leaves_no_leader(two_leaders, "g", None) is False
+
+    @staticmethod
+    def _host(rows=LEADER_ROWS):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_members.return_value = list(rows)
+        return app
+
+    @staticmethod
+    async def _open(app, pilot):
+        screen = ProjectScreen("proj-1", "Test Project")
+        await app.push_screen(screen)
+        await pilot.pause()
+        return screen
+
+    @staticmethod
+    async def _select_member(screen, pilot, guid):
+        table = screen.query_one("#project_members_table", DataTable)
+        table.focus()
+        table.move_cursor(row=table.get_row_index(guid))
+        await pilot.pause()
+
+    @pytest.mark.asyncio
+    async def test_team_buttons_only_for_leaders(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)          # the user is a Contributor
+        async with app.run_test() as pilot:
+            screen = await self._open(app, pilot)
+            assert screen.query_one("#project_team_buttons").display is False
+            screen.action_remove_member()
+            screen.action_add_member()
+            await pilot.pause()
+            assert app.screen is screen
+            app.remove_project_member.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_add_member_with_ctrl_n_on_members(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            screen = await self._open(app, pilot)
+            assert screen.query_one("#project_team_buttons").display is True
+            screen.query_one("#project_members_table", DataTable).focus()
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            add = app.screen
+            assert isinstance(add, AddProjectMemberScreen)
+            search = add.query_one("#member_search_input", Input)
+            search.value = "*"
+            await search.action_submit()
+            await pilot.pause()
+            people = add.query_one("#member_people_table", DataTable)
+            # Gary and Erin are already members
+            assert [people.get_row_at(i)[2] for i in range(people.row_count)] == ["p"]
+            add.query_one("#member_assignment_type", Select).value = "Observer"
+            add.action_submit()
+            await pilot.pause()
+            app.add_project_member.assert_called_once_with("proj-1", "p", "Peter Profile", "Observer")
+            assert screen.query_one("#project_members_table", DataTable).row_count == 4
+            assert screen.edited is True
+
+    @pytest.mark.asyncio
+    async def test_change_assignment_with_enter(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            screen = await self._open(app, pilot)
+            await self._select_member(screen, pilot, "e")
+            await pilot.press("enter")
+            await pilot.pause()
+            change = app.screen
+            assert isinstance(change, ChangeAssignmentScreen)
+            assert change.query_one("#new_assignment_type", Select).value == "Contributor"
+            change.query_one("#new_assignment_type", Select).value = "ProjectManager"
+            change.action_submit()
+            await pilot.pause()
+            app.change_member_assignment.assert_called_once_with("proj-1", "e", "Erin Overview", "ProjectManager")
+
+    @pytest.mark.asyncio
+    async def test_only_leader_cannot_step_down_or_leave(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            screen = await self._open(app, pilot)
+            await self._select_member(screen, pilot, "g")
+            screen.action_remove_member()
+            await pilot.pause()
+            assert app.screen is screen                     # refused before the confirmation
+            screen.action_change_assignment()
+            await pilot.pause()
+            change = app.screen
+            change.query_one("#new_assignment_type", Select).value = "Contributor"
+            change.action_submit()
+            await pilot.pause()
+            app.change_member_assignment.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_role_members_are_not_changed_here(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            screen = await self._open(app, pilot)
+            await self._select_member(screen, pilot, "t")
+            screen.action_remove_member()
+            screen.action_change_assignment()
+            await pilot.pause()
+            assert app.screen is screen
+
+    @pytest.mark.asyncio
+    async def test_remove_member_with_ctrl_d(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            screen = await self._open(app, pilot)
+            await self._select_member(screen, pilot, "e")
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            confirm = app.screen
+            assert isinstance(confirm, ConfirmRemoveMemberScreen)
+            assert confirm.focused.id == "cancel_remove_member_btn"
+            confirm.query_one("#submit_remove_member_btn", Button).press()
+            await pilot.pause()
+            app.remove_project_member.assert_called_once_with("proj-1", "e", "Erin Overview")
+            assert screen.query_one("#project_members_table", DataTable).row_count == 2
+
+
+class TestDeleteProject:
+    @pytest.mark.asyncio
+    async def test_confirm_needs_the_exact_name(self):
+        result = {}
+        app = App()
+        async with app.run_test() as pilot:
+            screen = ConfirmDeleteProjectScreen("Cancer Trial", member_count=3, post_count=1)
+            await app.push_screen(screen, callback=lambda r: result.setdefault("value", r))
+            await pilot.pause()
+            delete = screen.query_one("#submit_delete_project_btn", Button)
+            name = screen.query_one("#confirm_delete_project_name", Input)
+            assert delete.disabled is True and screen.focused is name
+            name.value = "cancer trial"                    # the case must match
+            await pilot.pause()
+            assert delete.disabled is True
+            await name.action_submit()
+            await pilot.pause()
+            assert "value" not in result
+            name.value = " Cancer Trial "
+            await pilot.pause()
+            assert delete.disabled is False
+            delete.press()
+            await pilot.pause()
+            assert result["value"] is True
+
+    @pytest.mark.asyncio
+    async def test_escape_cancels(self):
+        result = {}
+        app = App()
+        async with app.run_test() as pilot:
+            await app.push_screen(ConfirmDeleteProjectScreen("Alpha"), callback=lambda r: result.setdefault("v", r))
+            await pilot.pause()
+            await pilot.press("escape")
+            await pilot.pause()
+            assert result["v"] is False
+
+    @pytest.mark.asyncio
+    async def test_delete_from_project_screen_closes_it(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_members.return_value = list(LEADER_ROWS)
+        closed = {}
+        screen = ProjectScreen("proj-1", "Test Project")
+        async with app.run_test() as pilot:
+            await app.push_screen(screen, callback=lambda r: closed.setdefault("v", r))
+            await pilot.pause()
+            screen.query_one("#delete_project_btn", Button).press()
+            await pilot.pause()
+            confirm = app.screen
+            assert isinstance(confirm, ConfirmDeleteProjectScreen)
+            assert (confirm.member_count, confirm.post_count) == (3, 2)
+            confirm.query_one("#confirm_delete_project_name", Input).value = "Test Project"
+            await pilot.pause()
+            confirm.query_one("#submit_delete_project_btn", Button).press()
+            await pilot.pause()
+            app.delete_project.assert_called_once_with("proj-1", "Test Project")
+            assert screen.deleted is True and closed["v"] == 200
+
+    @pytest.mark.asyncio
+    async def test_delete_refused_for_non_leader(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)               # the user is a Contributor
+        screen = ProjectScreen("proj-1", "Test Project")
+        async with app.run_test() as pilot:
+            await app.push_screen(screen)
+            await pilot.pause()
+            assert screen.query_one("#delete_project_btn", Button).disabled is True
+            screen.action_delete_project()
+            await pilot.pause()
+            assert app.screen is screen
+
+    @pytest.mark.asyncio
+    async def test_projects_list_reloads_after_delete(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_members.return_value = list(LEADER_ROWS)
+        async with app.run_test() as pilot:
+            projects = app.screen_under_test
+            projects.query_one("#my_projects_table", DataTable).focus()
+            projects.action_open_project()
+            await pilot.pause()
+            project = app.screen
+            app.rows = [r for r in app.rows if r[4] != project.project_guid]   # Egeria no longer lists it
+            project.deleted = True
+            project.dismiss(200)
+            await pilot.pause()
+            assert projects.query_one("#my_projects_table", DataTable).row_count == len(app.rows)
+
+
+class TestProjectRoles:
+    def test_role_change_leaves_no_leader(self):
+        members = [("Gary", "Leader", "Role: Lead", "q", "g"), ("Erin", "Contributor", "Direct", "q", "e")]
+        lead = {"assignment_type": "Leader", "holders": [("Gary", "q", "g")]}
+        assert role_change_leaves_no_leader(members, lead) is True
+        assert role_change_leaves_no_leader(members, lead, ["g"]) is True
+        assert role_change_leaves_no_leader(members, lead, ["x"]) is False
+        assert role_change_leaves_no_leader(members, {"assignment_type": "Contributor",
+                                                      "holders": [("Erin", "q", "e")]}) is False
+        members.append(("Peter", "ProjectManager", "Direct", "q", "p"))
+        assert role_change_leaves_no_leader(members, lead) is False
+
+    @staticmethod
+    def _host(rows=LEADER_ROWS):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_members.return_value = list(rows)
+        return app
+
+    @staticmethod
+    async def _open_roles(app, pilot):
+        project = ProjectScreen("proj-1", "Test Project")
+        await app.push_screen(project)
+        await pilot.pause()
+        await pilot.press("ctrl+a")
+        await pilot.pause()
+        assert isinstance(app.screen, ProjectRolesScreen)
+        return project, app.screen
+
+    @pytest.mark.asyncio
+    async def test_roles_listed_with_holders(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)              # not a leader: read only
+        async with app.run_test() as pilot:
+            _, roles = await self._open_roles(app, pilot)
+            table = roles.query_one("#project_roles_table", DataTable)
+            assert table.row_count == 2
+            assert table.get_row_at(1)[3] == "Elsewhere"
+            assert roles.query_one("#role_holders_table", DataTable).get_row_at(0)[0] == "Erin Overview"
+            assert roles.query_one("#project_roles_buttons").display is False
+            table.move_cursor(row=1)
+            await pilot.pause()
+            assert roles.query_one("#role_holders_table", DataTable).get_row_at(0)[0] == "Tessa"
+            roles.action_create_role()
+            await pilot.pause()
+            assert app.screen is roles
+
+    @pytest.mark.asyncio
+    async def test_create_role(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            project, roles = await self._open_roles(app, pilot)
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            form = app.screen
+            assert isinstance(form, ProjectRoleFormScreen)
+            form.query_one("#project_role_name", Input).value = "Tester"
+            form.query_one("#project_role_assignment_type", Select).value = "Observer"
+            form.action_submit()
+            await pilot.pause()
+            app.create_project_role.assert_called_once_with("proj-1", "Tester", "", "Observer")
+            table = roles.query_one("#project_roles_table", DataTable)
+            assert table.row_count == 3 and table.get_row_at(table.cursor_row)[0] == "Tester"
+            assert roles.changed is True
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is project and project.edited is True
+
+    @pytest.mark.asyncio
+    async def test_edit_role(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            _, roles = await self._open_roles(app, pilot)
+            await pilot.press("ctrl+t")
+            await pilot.pause()
+            form = app.screen
+            assert form.query_one("#project_role_name", Input).value == "Data Engineer"
+            form.query_one("#project_role_description", Input).value = "Builds pipelines"
+            form.action_submit()
+            await pilot.pause()
+            args = app.update_project_role.call_args.args
+            assert args[1]["guid"] == "r1" and args[2:] == ("Data Engineer", "Builds pipelines", "Contributor")
+
+    @pytest.mark.asyncio
+    async def test_shared_role_is_only_removed(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            _, roles = await self._open_roles(app, pilot)
+            roles.query_one("#project_roles_table", DataTable).move_cursor(row=1)
+            await pilot.pause()
+            assert str(roles.query_one("#delete_role_btn", Button).label) == "Remove Role"
+            roles.action_edit_role()
+            roles.action_appoint()
+            await pilot.pause()
+            assert app.screen is roles                     # managed elsewhere
+            roles.action_delete_role()
+            await pilot.pause()
+            confirm = app.screen
+            assert isinstance(confirm, ConfirmRoleActionScreen) and confirm.button == "Remove"
+            confirm.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            app.unlink_project_role.assert_called_once()
+            app.delete_project_role.assert_not_called()
+            assert roles.query_one("#project_roles_table", DataTable).row_count == 1
+
+    @pytest.mark.asyncio
+    async def test_delete_project_role(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            _, roles = await self._open_roles(app, pilot)
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            confirm = app.screen
+            assert confirm.button == "Delete" and confirm.focused.id == "cancel_role_action_btn"
+            confirm.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            assert app.delete_project_role.call_args.args[0]["guid"] == "r1"
+
+    @pytest.mark.asyncio
+    async def test_appoint_and_end_appointment(self):
+        app = self._host()
+        async with app.run_test() as pilot:
+            _, roles = await self._open_roles(app, pilot)
+            roles.query_one("#role_holders_table", DataTable).focus()
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            pick = app.screen
+            assert isinstance(pick, AddProjectMemberScreen) and pick.ask_assignment is False
+            search = pick.query_one("#member_search_input", Input)
+            search.value = "*"
+            await search.action_submit()
+            await pilot.pause()
+            people = pick.query_one("#member_people_table", DataTable)
+            # Erin already holds the role
+            assert [people.get_row_at(i)[2] for i in range(people.row_count)] == ["g", "p"]
+            people.move_cursor(row=1)
+            pick.action_submit()
+            await pilot.pause()
+            assert app.appoint_to_role.call_args.args[1:] == ("p", "Peter Profile")
+
+            roles.query_one("#role_holders_table", DataTable).focus()
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            app.screen.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            assert app.end_role_appointment.call_args.args[1:] == ("e", "Erin Overview")
+
+    @pytest.mark.asyncio
+    async def test_leading_role_keeps_a_leader(self):
+        rows = [("Gary", "Leader", "Role: Lead", "Person::g", "g")]
+        app = self._host(rows)
+        app.roles = [{"guid": "r1", "name": "Lead", "description": "", "type": "PersonRole", "qualified_name": "",
+                      "assignment_type": "Leader", "project_role": True, "holders": [("Gary", "Person::g", "g")]}]
+        async with app.run_test() as pilot:
+            _, roles = await self._open_roles(app, pilot)
+            roles.action_delete_role()
+            await pilot.pause()
+            assert app.screen is roles
+            roles.query_one("#role_holders_table", DataTable).focus()
+            roles.action_end_appointment()
+            await pilot.pause()
+            assert app.screen is roles
+            app.delete_project_role.assert_not_called()
+            app.end_role_appointment.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_q_on_roles_goes_to_main_menu(self):
+        app = self._host()
+        closed = {}
+        async with app.run_test() as pilot:
+            project = ProjectScreen("proj-1", "Test Project")
+            await app.push_screen(project, callback=lambda r: closed.setdefault("v", r))
+            await pilot.pause()
+            project.action_roles()
+            await pilot.pause()
+            await pilot.press("q")
+            await pilot.pause()
+            assert closed["v"] == 210

@@ -292,12 +292,14 @@ class ProjectsScreen(ModalScreen):
         project_screen = ProjectScreen(project_guid, project_name)
 
         def on_close(result) -> None:
-            """Go on to the main screen if the Project screen asked to (210); reload if the user joined from it."""
+            """Go on to the main screen if the Project screen asked to (210); reload if the user joined or
+            edited the project from it."""
             # q on the project screen goes on to the main screen
             if result == 210:
                 self.dismiss(200)
-            elif project_screen.joined:
-                # Joined from inside the project: it moves from the found list to the user's own
+            elif project_screen.joined or project_screen.edited or project_screen.deleted:
+                # Joined from inside the project, it moves from the found list to the user's own;
+                # edited, its name or description may have changed; deleted, it leaves both lists
                 self._reload()
 
         self.app.push_screen(project_screen, callback=on_close)
