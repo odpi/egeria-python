@@ -11,6 +11,29 @@ notes.
 
 ## New
 
+- **Folder layouts as Egeria folder layout specifications (model 0583)** (`pyegeria.layout.specification`,
+  `pyegeria.layout.publish`, `pyegeria.layout.survey_results`). Egeria's model 0583 moves a layout's rules from a
+  `DirectorySchemaType` template to a `DataFolderLayoutSpecification` with `PathSegmentSpecification`s, and its folder
+  survey no longer checks a template. The type names follow the model as it stands; it is not merged in Egeria yet, so
+  names may change (all are in `pyegeria.core.egeria_layout_names`).
+  - `profile_to_specification(profile, extended)` translates a layout profile into the specification graph:
+    segments, allowed, required and unchecked folder rules, tokens, data fields and classes, content structures and
+    the bases it extends. It carries what the template could not: conditional requirements (`whenAbsent`,
+    `whenPresent`), `for_each`, name grammars, JSON content checks, open folders and tokens shared across levels.
+    What is still not carried is listed by gap number (5, 9, 10 and 11), never guessed.
+  - `publish_specification(client, translation, rule_guid=..., bases=...)` writes it through the Data Designer view
+    service. A run finds each element by qualified name and updates it, so running it again changes nothing and
+    never makes a second copy. Links of the specification's own kinds that the translation no longer has are
+    detached. Path segments it no longer has are listed, not deleted.
+  - `pyegeria.core.directory_layout.async_read_specification` reads a published specification back in the same
+    shape. The template readers stay, for an Egeria without 0583 and for the path names a survey found.
+  - `survey_results` reads a folder survey's results: the governing layout (`layoutSpecification`, or
+    `layoutStandard` from an older survey), the eight violation types and the broken rule's label.
+  - **On an Egeria with 0583, the Schema Maker template writes are refused locally** (create and update of a
+    directory schema type or path segment, setting a position, linking a segment), with words that point at the
+    publisher, because its survey would ignore the template. Reads are unchanged. `profile_to_template` and
+    `check_layout` still follow the template model.
+
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
   cutoff, the first release carrying it, and whether later lines' SNAPSHOTs carry it. `METHOD_NEEDS` says which

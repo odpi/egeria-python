@@ -12,7 +12,7 @@
 #               runs clean; 3 discovered and checked in Resource Explorer; 4 registered and governed in Egeria;
 #               5 polished), or "none" when no scenario exercises the profile.
 #   underway:   plans, worded without dates, or "none".
-as_of: "2026-12-16"
+as_of: "2026-12-18"
 
 # Egeria's own compound asset rules (CompoundAssetRule), as they stand at this Egeria build. They are Egeria's
 # facts, not pyegeria's: re-read them from Egeria's source when the build changes
@@ -81,7 +81,7 @@ profiles:
   bids-dataset:
     covered_by: ["Coco workbook 7 (layout semantics), notebook 05 conformance-and-drift"]
     level: 2
-    underway: "Level 3 needs a Resource Explorer run compared with known answers. BIDS name grammar and content checks need Egeria support before Egeria can validate them (gap 5)."
+    underway: "Level 3 needs a Resource Explorer run compared with known answers. Egeria's folder layout specification model (0583) carries the BIDS name grammar and content checks; validating them in Egeria waits for an Egeria release with that model. The end anchor in the subject pattern is read differently by Java and Python (gap 9), so the top folder is checked for its requirements only."
   fea-sweep:
     covered_by: ["Coco workbook 7 (layout semantics), notebook 04a simulation-case-layout"]
     level: 2

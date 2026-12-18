@@ -5,8 +5,10 @@ what Egeria can validate of each.
 
 The page is generated, never edited by hand:
 
-  * from the shipped profiles (``profiles/*.yaml``): id, version, description, what they extend, and what the
-    translator (``translate.profile_to_template``) can and cannot carry into an Egeria layout template;
+  * from the shipped profiles (``profiles/*.yaml``): id, version, description, what they extend, what the
+    translator (``specification.profile_to_specification``) can and cannot carry into an Egeria folder layout
+    specification (model 0583), and whether the older template translator (``translate.profile_to_template``, for an
+    Egeria without 0583) can publish it;
   * from ``coverage.yaml``: what code cannot know (which public notebook covers each profile, its scenario level,
     what is underway), and Egeria's own compound asset rules and format readers at a named Egeria build.
 
@@ -27,7 +29,8 @@ from typing import Mapping
 import yaml
 
 from pyegeria.layout.profiles import SHIPPED_DIR, load_profile
-from pyegeria.layout.translate import GAP_WORDS, profile_to_template
+from pyegeria.layout.specification import GAP_WORDS, profile_to_specification
+from pyegeria.layout.translate import profile_to_template
 
 COVERAGE_FILE = Path(__file__).resolve().parent / "coverage.yaml"
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "layout-standards-and-formats.md"
@@ -73,18 +76,35 @@ def _raw_profiles() -> dict:
     return {p.stem: yaml.safe_load(p.read_text(encoding="utf-8")) for p in sorted(SHIPPED_DIR.glob("*.yaml"))}
 
 
-def _template_cells(raw: Mapping, raws: Mapping) -> tuple[str, str]:
-    """(what Egeria can validate, the gaps not carried) for one profile."""
+def _not_translated(exc: Exception, method: str) -> str:
+    m = re.search(rf"{method}: (.*?)`", str(exc), re.S)
+    return (m.group(1) if m else str(exc).strip().splitlines()[0]).strip().rstrip(".")
+
+
+def _specification_cells(raw: Mapping, raws: Mapping) -> tuple[str, str]:
+    """(what Egeria can validate, the gaps not carried) for one profile, as a folder layout specification."""
     try:
-        t = profile_to_template(raw, raws)
+        t = profile_to_specification(raw, raws)
     except ValueError as exc:
-        m = re.search(r"profile_to_template: (.*?)`", str(exc), re.S)
-        reason = (m.group(1) if m else str(exc).strip().splitlines()[0]).strip().rstrip(".")
-        return f"not translated: {reason}", "not assessed (not translated)"
+        return f"not translated: {_not_translated(exc, 'profile_to_specification')}", "not assessed (not translated)"
     if not t.publishable:
         return "nothing to publish: no conformance rules (recognition only)", "none (nothing to carry)"
     gaps = ", ".join(str(g) for g in t.gaps) or "none"
-    return f"publishable template ({len(t.not_carried)} item{'s' if len(t.not_carried) != 1 else ''} not carried)", gaps
+    open_folders = f"; {len(t.not_judged)} folder{'s' if len(t.not_judged) != 1 else ''} checked for requirements " \
+                   f"only" if t.not_judged else ""
+    count = len(t.not_carried)
+    return f"publishable ({count} item{'s' if count != 1 else ''} not carried{open_folders})", gaps
+
+
+def _template_cell(raw: Mapping, raws: Mapping) -> str:
+    """Whether the template translator (an Egeria without 0583) can publish the profile."""
+    try:
+        t = profile_to_template(raw, raws)
+    except ValueError as exc:
+        return f"not translated: {_not_translated(exc, 'profile_to_template')}"
+    if not t.publishable:
+        return "nothing to publish"
+    return f"publishable (gaps {', '.join(str(g) for g in t.gaps) or 'none'})"
 
 
 def _cell(value) -> str:
@@ -113,26 +133,34 @@ def render(coverage: dict | None = None) -> str:
         "",
         "- **Recognise:** pyegeria says what a folder is (a sweep, a dataset, a repository) from file names and sizes.",
         "- **Check:** pyegeria checks a tree against a profile's conformance rules and lists what does not conform.",
-        "- **Validate in Egeria:** a profile's conformance rules are translated into an Egeria directory layout template "
-        "(`pyegeria.layout.translate`), published, and checked by Egeria's own folder survey. What a template cannot say "
-        "is listed as *not carried*, by gap number, and never guessed.",
+        "- **Validate in Egeria:** a profile's conformance rules are translated into an Egeria folder layout "
+        "specification (`pyegeria.layout.specification`), published (`pyegeria.layout.publish`), and checked by "
+        "Egeria's own folder survey. What a specification cannot say is listed as *not carried*, by gap number, and "
+        "never guessed. This needs an Egeria with the folder layout specification model (0583). An Egeria without it "
+        "checks the older directory layout template instead (`pyegeria.layout.translate`), which carries less: see "
+        "the last column.",
         "",
         "## Shipped layout profiles",
         "",
-        "| Profile | Version | What it is | Extends | Egeria template | Gaps not carried | Covered by | Level | Underway |",
-        "|---|---|---|---|---|---|---|---|---|",
+        "| Profile | Version | What it is | Extends | Egeria specification | Gaps not carried | Covered by | Level | "
+        "Underway | Template (Egeria without 0583) |",
+        "|---|---|---|---|---|---|---|---|---|---|",
     ]
     for pid in sorted(raws):
         raw, row = raws[pid], rows[pid]
         prof = load_profile(pid, SHIPPED_DIR)
-        template, gaps = _template_cells(raw, raws)
+        specification, gaps = _specification_cells(raw, raws)
         extends = ", ".join(f"`{e}`" for e in raw.get("extends") or []) or "none"
         out.append("| " + " | ".join([
-            f"`{pid}`", prof.version, _cell(prof.description or "no description"), extends, _cell(template), gaps,
-            _cell(row["covered_by"]), _cell(row["level"]), _cell(row["underway"])]) + " |")
+            f"`{pid}`", prof.version, _cell(prof.description or "no description"), extends, _cell(specification), gaps,
+            _cell(row["covered_by"]), _cell(row["level"]), _cell(row["underway"]),
+            _cell(_template_cell(raw, raws))]) + " |")
     out += [
         "",
-        "**Gaps not carried into an Egeria template** (the translator's numbers):",
+        "**Gaps not carried into an Egeria specification** (the translator's numbers). The template also had gaps "
+        "1 (a conditional requirement), 2 (a misnamed form) and 6 (a token shared across levels), which the "
+        "specification carries, and its gap 5 covered name grammars, content checks, `for_each` and requirements "
+        "without a closed set, which the specification carries too:",
         "",
     ]
     out += [f"- **{n}:** {GAP_WORDS[n]}." for n in sorted(GAP_WORDS)]
