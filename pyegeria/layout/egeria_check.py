@@ -2,6 +2,10 @@
 # Copyright Contributors to the ODPi Egeria project.
 """Check a list of files and directories against a directory layout template, as Egeria's folder survey does.
 
+**This mirrors the template model, the folder survey of an Egeria without the folder layout specification model
+(0583).** It does not know open folders, unchecked segments, MISNAMED, shared tokens, conditional or for-each
+requirements, name grammars or content checks, so on a 0583 platform its answers can differ from Egeria's.
+
 This is Egeria's DirectoryLayout.validate (file-survey-connectors, ``surveyfolder/layout/``) in Python, so that a
 layout can be tried before, or without, a survey. It works on names only: no file is opened, and nothing is read from
 or written to Egeria.
@@ -133,7 +137,7 @@ class _Check:
             elif is_directory and segment.get("children") and not is_link:
                 self.directory(entry, segment["children"])
         for segment in segments:
-            if segment[names.REQUIRED] and id(segment) not in counts:
+            if segment[names.LEGACY_SEGMENT_REQUIRED] and id(segment) not in counts:
                 self.checked += 1
                 self.findings.append(_finding(names.VIOLATION_MISSING_REQUIRED, path, _shown(segment)))
 

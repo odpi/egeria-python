@@ -2246,7 +2246,8 @@ class DataDiscovery(ServerClient):
         Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties",
         "elementHeader"}``, the properties and the header as Egeria returned them; the header's ``versions`` carry
         createTime and createdBy. The properties are conformanceScore, proposedTemplate, homogeneity, annotationType,
-        jsonProperties and so on. An empty list when there are none.
+        jsonProperties and so on. An empty list when there are none. pyegeria.layout.survey_results reads the
+        governing layout out of one (``layoutSpecification``, or ``layoutStandard`` before 0583).
         """
         return await self._layout_annotations(layout.DIRECTORY_STRUCTURE_ANNOTATION, "get_layout_conformance",
                                               folder_guid, survey_report_guid, start_from, page_size)
@@ -2268,7 +2269,8 @@ class DataDiscovery(ServerClient):
         Give the surveyed folder or one survey report. Each result is ``{"guid", "typeName", "properties",
         "elementHeader"}``, the properties and the header as Egeria returned them (the header's ``versions`` carry
         createTime and createdBy). The properties are ruleViolated, offendingPath, expectedPattern, actionRequested and
-        actionProperties, untouched. pyegeria does not read a violation kind or an identity out of them.
+        actionProperties, untouched. pyegeria.layout.survey_results reads the violation type (one of the eight of
+        the specification model) and the broken rule's label out of one.
         """
         return await self._layout_annotations(layout.PATH_VIOLATION_ANNOTATION, "get_path_violations",
                                               folder_guid, survey_report_guid, start_from, page_size)

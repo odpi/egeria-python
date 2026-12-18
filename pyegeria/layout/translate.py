@@ -2,6 +2,10 @@
 # Copyright Contributors to the ODPi Egeria project.
 """Write the conformance part of a layout profile as an Egeria directory layout template.
 
+**This is the template model, for an Egeria without the folder layout specification model (0583).** On a platform
+with 0583 the folder survey no longer checks a template; translate with pyegeria.layout.specification and publish with
+pyegeria.layout.publish instead (the Schema Maker client refuses template writes there).
+
 A profile is a dict (however the caller stored it) that describes a layout. Its conformance part is what Egeria can
 check:
 
@@ -277,7 +281,7 @@ def _translate(profile: Mapping, extended: Mapping[str, Mapping]) -> Translation
         return segment(segment_type, "{ignored:" + "|".join(dict.fromkeys(regexes)) + "}", False, True)
 
     def segment(segment_type: str, name_pattern: str, is_required: bool, multiple: bool) -> dict:
-        return {names.SEGMENT_TYPE: segment_type, names.NAME_PATTERN: name_pattern, names.REQUIRED: is_required,
+        return {names.SEGMENT_TYPE: segment_type, names.NAME_PATTERN: name_pattern, names.LEGACY_SEGMENT_REQUIRED: is_required,
                 names.MULTIPLE: multiple}
 
     def hidden_in(parent: str):

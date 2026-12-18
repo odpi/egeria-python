@@ -79,10 +79,18 @@ def test_missing_format_readers_are_refused(tmp_path):
         sp.load_coverage(path)
 
 
+def test_bids_is_a_specification_but_not_a_template():
+    """bids-dataset translates as a specification (0583); the template translator still refuses it, and says why."""
+    cells = next(line for line in sp.render().splitlines() if line.startswith("| `bids-dataset`")).split(" | ")
+    assert cells[4].startswith("publishable") and cells[5] == "9, 10"
+    assert cells[-1].startswith("not translated: required RQ-session")
+
+
 def test_a_profile_egeria_cannot_take_says_why():
-    """bids-dataset is refused by the translator today: the page says so, and never shows an empty gap list for it."""
-    row = next(line for line in sp.render().splitlines() if line.startswith("| `bids-dataset`"))
-    assert "not translated:" in row and "not assessed" in row
+    """A refused profile: the page says why, and never shows an empty gap list for it."""
+    raw = {"profile_id": "x", "version": "1", "extends": ["nowhere"]}
+    words, gaps = sp._specification_cells(raw, {})
+    assert words.startswith("not translated: x extends nowhere") and gaps == "not assessed (not translated)"
 
 
 def test_the_public_page_names_no_private_corpus_or_host():
