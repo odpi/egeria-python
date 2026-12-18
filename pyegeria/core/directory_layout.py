@@ -471,7 +471,9 @@ def several_found(answer: Any) -> bool:
 async def async_guid_by_qualified_name(client: Any, qualified_name: str, method: str) -> Optional[str]:
     """The GUID of the one element with this qualifiedName, or None when there is none. Egeria does not keep
     qualified names unique: when several elements have it, this refuses rather than answer "none" (a caller that
-    then created would make one more). An answer without a GUID that is not a not-found refuses too."""
+    then created would make one more). Egeria answers "none" with HTTP 200 and a GUIDResponse without a guid
+    (checked on a 0583 platform, 2026-12-18); a 404 not-found reads as none too. Any other answer without a GUID
+    refuses."""
     from pyegeria.core._exceptions import PyegeriaNotFoundException
     url = e64_url(client.platform_url, client.view_server, names.GUID_BY_UNIQUE_NAME)
     body = {"class": "FindPropertyNameProperties", "propertyName": names.QUALIFIED_NAME,
@@ -487,6 +489,9 @@ async def async_guid_by_qualified_name(client: Any, qualified_name: str, method:
     guid = answer.get("guid") if isinstance(answer, dict) else None
     if isinstance(guid, str) and guid:
         return guid
+    if isinstance(answer, dict) and answer.get("class") == "GUIDResponse" and answer.get("relatedHTTPCode") == 200 \
+            and not several_found(answer):
+        return None                                 # how Egeria answers "no element has this name": 200, no guid
     if isinstance(answer, dict) and answer.get("relatedHTTPCode") == 404:
         if several_found(answer):
             refuse(method, f"{method}: more than one element is named {qualified_name}; nothing was created or "

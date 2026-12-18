@@ -325,3 +325,52 @@ async def test_what_a_folder_is_becomes_its_artifact_role(egeria, bids):
     await _publish(egeria, bids)
     sub = egeria.by_name(bids.segment_qualified_name("sub-{sub}/"))
     assert egeria.elements[sub]["properties"][names.ARTIFACT_ROLE] == "subject"
+
+
+# --- how Egeria answers a name lookup (checked on a 0583 platform, 2026-12-18) -------------------------------------
+
+class _Answer:
+    def __init__(self, answer):
+        self.answer = answer
+
+    def json(self):
+        return self.answer
+
+
+class _OneAnswerClient:
+    platform_url, view_server = fake.PLATFORM, fake.VIEW
+
+    def __init__(self, answer=None, raises=None):
+        self.answer, self.raises = answer, raises
+
+    async def _async_make_request(self, *args, **kwargs):
+        if self.raises:
+            raise self.raises
+        return _Answer(self.answer)
+
+
+async def test_a_name_no_element_has_reads_as_none():
+    from pyegeria.core.directory_layout import async_guid_by_qualified_name
+    client = _OneAnswerClient({"class": "GUIDResponse", "requestId": "r", "relatedHTTPCode": 200})
+    assert await async_guid_by_qualified_name(client, "X::none", "m") is None
+
+
+async def test_a_not_found_exception_reads_as_none():
+    from pyegeria.core._exceptions import PyegeriaNotFoundException
+    from pyegeria.core.directory_layout import async_guid_by_qualified_name
+    client = _OneAnswerClient(raises=PyegeriaNotFoundException(None, additional_info={"relatedHTTPCode": 404}))
+    assert await async_guid_by_qualified_name(client, "X::none", "m") is None
+
+
+@pytest.mark.parametrize("answer", [None, [], {"class": "GUIDResponse", "relatedHTTPCode": 500},
+                                    {"class": "VoidResponse", "relatedHTTPCode": 200}])
+async def test_an_answer_that_is_not_a_guid_or_none_is_refused(answer):
+    from pyegeria.core.directory_layout import async_guid_by_qualified_name
+    with pytest.raises(PyegeriaInvalidParameterException, match="did not answer with a GUID"):
+        await async_guid_by_qualified_name(_OneAnswerClient(answer), "X::odd", "m")
+
+
+async def test_a_guid_answer_gives_the_guid():
+    from pyegeria.core.directory_layout import async_guid_by_qualified_name
+    client = _OneAnswerClient({"class": "GUIDResponse", "relatedHTTPCode": 200, "guid": "g-1"})
+    assert await async_guid_by_qualified_name(client, "X::one", "m") == "g-1"

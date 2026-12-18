@@ -108,8 +108,8 @@ class FakeEgeria:
                 raise PyegeriaNotFoundException(None, additional_info={
                     "relatedHTTPCode": 404, "exceptionErrorMessageId": "OPEN-METADATA-404-002",
                     "exceptionErrorMessage": f"OPEN-METADATA-404-002 {len(found)} entities where found"})
-            if not found:
-                raise PyegeriaNotFoundException(None, additional_info={"relatedHTTPCode": 404})
+            if not found:                           # as Egeria answers it: 200, a GUIDResponse with no guid
+                return {"class": "GUIDResponse", "relatedHTTPCode": 200}
             return {"guid": found[0]}
         if path in _CREATES:
             assert body["class"] == "NewElementRequestBody", body
