@@ -105,6 +105,7 @@ async def test_content_checks_are_a_data_structure_with_member_fields(egeria, bi
     assert {egeria.elements[m[2]]["properties"][names.DISPLAY_NAME] for m in members} == \
         {"BIDSVersion", "Name", "License"}
     assert all(egeria.elements[m[2]]["properties"][names.IS_NULLABLE] is False for m in members)
+    assert sorted(m[3][names.POSITION] for m in members) == [1, 2, 3]   # positions count from 1, as in Egeria
     file_segment = egeria.by_name(bids.segment_qualified_name("dataset_description.json"))
     [link] = egeria.links(names.PATH_SEGMENT_CONTENT, file_segment)
     assert link[2] == structure and link[3] == {names.LABEL: "bids-dataset:content:dataset_description.json"}

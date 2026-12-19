@@ -38,7 +38,7 @@ from pyegeria.core.directory_layout import (async_guid_by_qualified_name, async_
                                               element_guid, element_properties, element_type, is_type)
 from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
 from pyegeria.core.egeria_layout_gate import async_require_specification_types
-from pyegeria.layout.specification import TOP, Translation, specification_qualified_name
+from pyegeria.layout.specification import FIRST_POSITION, TOP, Translation, specification_qualified_name
 
 METHOD = "publish_specification"
 #: Properties Egeria returns that the publisher does not set, ignored when comparing.
@@ -236,7 +236,8 @@ class _Publisher:
                 {names.DISPLAY_NAME: f"{c['segment']} content"}, _STRUCTURE_MANAGED, anchorGUID=spec,
                 isOwnAnchor=False)
             await self.links(structure, names.MEMBER_DATA_FIELD, names.MEMBER_DATA_FIELD_LINK, "dataStructureGUID",
-                             "dataFieldGUID", {fields[k]: {names.POSITION: i} for i, k in enumerate(c["fields"])},
+                             "dataFieldGUID", {fields[k]: {names.POSITION: i}
+                                                          for i, k in enumerate(c["fields"], FIRST_POSITION)},
                              names.MEMBER_DATA_FIELD_PROPERTIES, prune=True)
             structures[c["segment"]] = structure
         for key, guid in segments.items():
