@@ -394,3 +394,45 @@ async def test_no_row_read_back_keeps_a_relationship_type_or_class():
         kinds |= {r["kind"] for r in read["rules"]}
         assert read["tokens"] or not t.tokens
     assert kinds == {"allowed", "required", "unchecked"}
+
+
+# --- zones: ZoneMembership on every element the publisher creates -------------------------------------------------
+
+def _creates(egeria):
+    return [c for c in egeria.writes() if c[0] in fake._CREATES]
+
+
+def _zone_classifications(egeria):
+    return [(c[2] or {}).get("initialClassifications") for c in _creates(egeria)]
+
+
+async def test_given_zones_are_on_every_element_created(egeria, bids):
+    result = await _publish(egeria, bids, zones=["layouts", "research"])
+    created = _creates(egeria)
+    assert len(created) == result.created > 0
+    assert {c[0] for c in created} == set(fake._CREATES)          # every kind of element the publisher creates
+    assert all(z == {names.ZONE_MEMBERSHIP: {"class": names.ZONE_MEMBERSHIP_PROPERTIES,
+                                             "zoneMembership": ["layouts", "research"]}}
+               for z in _zone_classifications(egeria))
+    assert all("zoneMembership" not in c[2]["properties"] for c in created)
+
+
+async def test_an_empty_zone_list_is_sent_as_no_zones(egeria, bids):
+    await _publish(egeria, bids, zones=[])
+    zones = _zone_classifications(egeria)
+    assert zones and all(z == {names.ZONE_MEMBERSHIP: {"class": names.ZONE_MEMBERSHIP_PROPERTIES,
+                                                       "zoneMembership": []}} for z in zones)
+
+
+async def test_no_zones_sends_no_zone_membership(egeria, bids):
+    result = await _publish(egeria, bids)
+    assert _creates(egeria) and all(z is None for z in _zone_classifications(egeria))
+    assert result.not_rezoned == 0
+
+
+async def test_a_rerun_with_the_same_zones_writes_nothing_and_rezones_nothing(egeria, bids):
+    first = await _publish(egeria, bids, zones=["layouts"])
+    before = len(egeria.writes())
+    again = await _publish(egeria, bids, zones=["layouts"])
+    assert egeria.writes()[before:] == []
+    assert again.created == 0 and again.not_rezoned == first.created

@@ -26,6 +26,10 @@ notes.
     service. A run finds each element by qualified name and updates it, so running it again changes nothing and
     never makes a second copy. Links of the specification's own kinds that the translation no longer has are
     detached. Path segments it no longer has are listed, not deleted.
+  - `publish_specification(..., zones=[...])` puts every element the run creates (the specification, segments, data
+    fields, data classes and data structures) in those governance zones, through a ZoneMembership classification.
+    An empty list is sent as "no zones". Leaving `zones` out (the default) sends no ZoneMembership, as before.
+    Elements that are already there are not re-zoned on a re-run; `PublishResult.not_rezoned` counts them.
   - `pyegeria.core.directory_layout.async_read_specification` reads a published specification back in the same
     shape. The template readers stay, for an Egeria without 0583 and for the path names a survey found.
   - `survey_results` reads a folder survey's results: the governing layout (`layoutSpecification`, or
