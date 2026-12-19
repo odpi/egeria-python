@@ -37,6 +37,14 @@ notes.
     directory schema type or path segment, setting a position, linking a segment), with words that point at the
     publisher, because its survey would ignore the template. Reads are unchanged. `profile_to_template` and
     `check_layout` still follow the template model.
+  - **Dr.Egeria: Publish Layout Specification and View Layout Specification** (Schema Maker,
+    `md_processing/v2/layout_specifications.py`). Publish takes a Layout Profile (a shipped profile id or a profile
+    file) and an optional Layout Standard Rule to bind the specification to. It reports the specification's name and
+    version, what was created, updated and left unchanged, the path segments the profile no longer has (listed, not
+    deleted), and what Egeria does not check for the profile. Running it again writes nothing and says so. View
+    reads a published specification by its qualified name, or by Layout Profile and Profile Version. On an Egeria
+    with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
+    Segment) now names Publish Layout Specification. Without 0583 they work as before.
 
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
