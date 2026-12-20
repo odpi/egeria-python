@@ -314,6 +314,11 @@ notes.
 
 ## Fixes
 
+- **Folder layout specifications number positions from 1.** Egeria reads a position of 0 as "no position set", and
+  its folder survey sorts those last. `profile_to_specification` started a name's token positions at 0, and
+  `publish_specification` started a content structure's field positions at 0. Both now start at 1
+  (`pyegeria.layout.specification.FIRST_POSITION`), as Dr.Egeria's Create Path Segment already required.
+
 - **The Dr.Egeria command `Create Subscription Type` is back.** 6.3.3 removed it together with its report spec, because
   Egeria has no type of that name. The command never made an element of that type: it adds a one-time, periodic or
   ongoing-update way to subscribe to a digital product. Without it, documents that use it failed with "No processor
