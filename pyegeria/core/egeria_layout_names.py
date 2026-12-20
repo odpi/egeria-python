@@ -99,6 +99,9 @@ DATA_CLASS_PROPERTIES = "DataClassProperties"
 DATA_STRUCTURE_PROPERTIES = "DataStructureProperties"
 MEMBER_DATA_FIELD_PROPERTIES = "MemberDataFieldProperties"
 DATA_VALUE_DEFINITION_PROPERTIES = "DataValueDefinitionProperties"
+#: The classification (and its properties class) the publisher sets, when given zones, on each element it creates.
+ZONE_MEMBERSHIP = "ZoneMembership"
+ZONE_MEMBERSHIP_PROPERTIES = "ZoneMembershipProperties"
 PROPERTIES_CLASS_BY_RULE = {ALLOWED_PATH_SEGMENT: ALLOWED_PATH_SEGMENT_PROPERTIES,
                             REQUIRED_PATH_SEGMENT: REQUIRED_PATH_SEGMENT_PROPERTIES,
                             UNCHECKED_PATH_SEGMENT: UNCHECKED_PATH_SEGMENT_PROPERTIES}

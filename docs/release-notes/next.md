@@ -26,6 +26,10 @@ notes.
     service. A run finds each element by qualified name and updates it, so running it again changes nothing and
     never makes a second copy. Links of the specification's own kinds that the translation no longer has are
     detached. Path segments it no longer has are listed, not deleted.
+  - `publish_specification(..., zones=[...])` puts every element the run creates (the specification, segments, data
+    fields, data classes and data structures) in those governance zones, through a ZoneMembership classification.
+    An empty list is sent as "no zones". Leaving `zones` out (the default) sends no ZoneMembership, as before.
+    Elements that are already there are not re-zoned on a re-run; `PublishResult.not_rezoned` counts them.
   - `pyegeria.core.directory_layout.async_read_specification` reads a published specification back in the same
     shape. The template readers stay, for an Egeria without 0583 and for the path names a survey found.
   - `survey_results` reads a folder survey's results: the governing layout (`layoutSpecification`, or
@@ -37,6 +41,14 @@ notes.
     directory schema type or path segment, setting a position, linking a segment), with words that point at the
     publisher, because its survey would ignore the template. Reads are unchanged. `profile_to_template` and
     `check_layout` still follow the template model.
+  - **Dr.Egeria: Publish Layout Specification and View Layout Specification** (Schema Maker,
+    `md_processing/v2/layout_specifications.py`). Publish takes a Layout Profile (a shipped profile id or a profile
+    file) and an optional Layout Standard Rule to bind the specification to. It reports the specification's name and
+    version, what was created, updated and left unchanged, the path segments the profile no longer has (listed, not
+    deleted), and what Egeria does not check for the profile. Running it again writes nothing and says so. View
+    reads a published specification by its qualified name, or by Layout Profile and Profile Version. On an Egeria
+    with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
+    Segment) now names Publish Layout Specification. Without 0583 they work as before.
 
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
@@ -301,6 +313,11 @@ notes.
   the first.
 
 ## Fixes
+
+- **Folder layout specifications number positions from 1.** Egeria reads a position of 0 as "no position set", and
+  its folder survey sorts those last. `profile_to_specification` started a name's token positions at 0, and
+  `publish_specification` started a content structure's field positions at 0. Both now start at 1
+  (`pyegeria.layout.specification.FIRST_POSITION`), as Dr.Egeria's Create Path Segment already required.
 
 - **The Dr.Egeria command `Create Subscription Type` is back.** 6.3.3 removed it together with its report spec, because
   Egeria has no type of that name. The command never made an element of that type: it adds a one-time, periodic or
