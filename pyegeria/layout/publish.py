@@ -22,6 +22,13 @@ a rule is given. Every name and URL path is in pyegeria.core.egeria_layout_names
     field) that the translation no longer has is detached. Elements the translation no longer has are not deleted;
     the path segments among them are listed in ``PublishResult.stale``.
 
+**Zones.** With ``zones`` given (a list, an empty one included), every element the publisher *creates* (the
+specification, segments, data fields, data classes and data structures) is created with a ZoneMembership
+classification holding exactly that list; an empty list is sent as an empty list, meaning "no zones". Without
+``zones`` (None, the default) no ZoneMembership is sent. **An element that is already there is not re-zoned**: a
+re-run neither adds, changes nor removes its zones, and how many such elements there were is in
+``PublishResult.not_rezoned``.
+
 The qualified names are ``DataFolderLayoutSpecification::<profile id>::<version>``, the specification's name with
 ``::<segment path>`` for each segment, and ``<type>::<profile id>::<version>::<key>`` for the data fields, data classes
 and data structures. Every one carries the profile version in ``versionIdentifier``.
@@ -38,7 +45,7 @@ from pyegeria.core.directory_layout import (async_guid_by_qualified_name, async_
                                               element_guid, element_properties, element_type, is_type)
 from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
 from pyegeria.core.egeria_layout_gate import async_require_specification_types
-from pyegeria.layout.specification import TOP, Translation, specification_qualified_name
+from pyegeria.layout.specification import FIRST_POSITION, TOP, Translation, specification_qualified_name
 
 METHOD = "publish_specification"
 #: Properties Egeria returns that the publisher does not set, ignored when comparing.
@@ -71,6 +78,8 @@ class PublishResult:
     detached: int = 0
     guids: dict = field(default_factory=dict)          # qualifiedName -> GUID
     stale: list = field(default_factory=list)
+    #: With zones given: elements found already there, whose zones were left as they are (not re-zoned).
+    not_rezoned: int = 0
 
 
 #: The relationship properties the publisher sets. One stored that the translation no longer sets is a difference.
@@ -96,8 +105,9 @@ def _norm(value: Any) -> Any:
 
 class _Publisher:
     def __init__(self, client: Any, translation: Translation, rule_guid: Optional[str],
-                 bases: Mapping[str, str]):
+                 bases: Mapping[str, str], zones: Optional[list[str]] = None):
         self.client, self.t, self.rule_guid, self.bases = client, translation, rule_guid, dict(bases)
+        self.zones = None if zones is None else [str(z) for z in zones]
         self.result = PublishResult(qualified_name=translation.qualified_name)
 
     # --- requests ----------------------------------------------------------------------------------------------
@@ -136,6 +146,9 @@ class _Publisher:
         found = await self.find(qualified_name, type_name)
         if found is None:
             body = {"class": "NewElementRequestBody", "properties": wanted, **anchor}
+            if self.zones is not None:          # Egeria's Map<String, ClassificationProperties>: the flat shape
+                body["initialClassifications"] = {names.ZONE_MEMBERSHIP: {
+                    "class": names.ZONE_MEMBERSHIP_PROPERTIES, "zoneMembership": list(self.zones)}}
             answer = await self.post(create_path, body)
             guid = answer.get("guid") if isinstance(answer, dict) else None
             if not guid:
@@ -144,6 +157,8 @@ class _Publisher:
         else:
             guid = element_guid(found)
             stored = element_properties(found)
+            if self.zones is not None:
+                self.result.not_rezoned += 1
             if _same(wanted, stored, managed):
                 self.result.unchanged += 1
             else:
@@ -236,7 +251,8 @@ class _Publisher:
                 {names.DISPLAY_NAME: f"{c['segment']} content"}, _STRUCTURE_MANAGED, anchorGUID=spec,
                 isOwnAnchor=False)
             await self.links(structure, names.MEMBER_DATA_FIELD, names.MEMBER_DATA_FIELD_LINK, "dataStructureGUID",
-                             "dataFieldGUID", {fields[k]: {names.POSITION: i} for i, k in enumerate(c["fields"])},
+                             "dataFieldGUID", {fields[k]: {names.POSITION: i}
+                                                          for i, k in enumerate(c["fields"], FIRST_POSITION)},
                              names.MEMBER_DATA_FIELD_PROPERTIES, prune=True)
             structures[c["segment"]] = structure
         for key, guid in segments.items():
@@ -288,12 +304,15 @@ class _Publisher:
 
 
 async def async_publish_specification(client: Any, translation: Translation, *, rule_guid: Optional[str] = None,
-                                      bases: Optional[Mapping[str, str]] = None) -> PublishResult:
+                                      bases: Optional[Mapping[str, str]] = None,
+                                      zones: Optional[list[str]] = None) -> PublishResult:
     """Publish `translation` as a folder layout specification (see the module docstring).
 
     `client` is a pyegeria client with a bearer token (EgeriaTech, or any ServerClient). `rule_guid` is a
     LayoutStandardRule to bind it to (DataFolderLayoutDefinition); folders are then governed through that rule as
     before (GovernedBy). `bases` maps each profile id in ``translation.extends`` to its published specification's GUID.
+    `zones`, when given (an empty list included), is the ZoneMembership of every element this run creates; None sends
+    none. Elements already there are not re-zoned (counted in ``PublishResult.not_rezoned``).
 
     Refused locally, with nothing sent, on a platform without the specification model and for a translation with
     nothing to check (``translation.publishable`` is False).
@@ -302,14 +321,15 @@ async def async_publish_specification(client: Any, translation: Translation, *, 
     if not translation.publishable:
         refuse(METHOD, f"{METHOD}: {translation.profile_id} {translation.version} has nothing Egeria can check, and "
                        f"an empty specification would score 100%. Nothing was sent to Egeria.")
-    return await _Publisher(client, translation, rule_guid, bases or {}).run()
+    return await _Publisher(client, translation, rule_guid, bases or {}, zones).run()
 
 
 def publish_specification(client: Any, translation: Translation, *, rule_guid: Optional[str] = None,
-                          bases: Optional[Mapping[str, str]] = None) -> PublishResult:
+                          bases: Optional[Mapping[str, str]] = None,
+                          zones: Optional[list[str]] = None) -> PublishResult:
     """Publish `translation` as a folder layout specification. See `async_publish_specification`."""
     from pyegeria.core.async_runner import run_sync
-    return run_sync(async_publish_specification(client, translation, rule_guid=rule_guid, bases=bases))
+    return run_sync(async_publish_specification(client, translation, rule_guid=rule_guid, bases=bases, zones=zones))
 
 
 __all__ = ["PublishResult", "async_publish_specification", "publish_specification", "specification_qualified_name"]

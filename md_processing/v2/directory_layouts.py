@@ -564,4 +564,5 @@ def register_directory_layout_processors(reg) -> List[str]:
     }
     for name, cls in names.items():
         reg(name, cls)
-    return list(names)
+    from md_processing.v2.layout_specifications import register_layout_specification_processors
+    return list(names) + register_layout_specification_processors(reg)
