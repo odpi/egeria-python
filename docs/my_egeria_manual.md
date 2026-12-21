@@ -369,7 +369,8 @@ The resources list shows the elements the project lists as its resources (**Link
   - A project always keeps a leader: a change that would take the lead from everyone (deleting or removing a role whose holders lead, changing it to a non-leading assignment type, or ending the appointment of its only leading holder) is refused until someone else leads.
   - `Escape` returns to the project; `q` returns to the main screen.
 - **Delete the project:** if you lead it, press **Delete Project**. There is no key for this, so a stray key press can't delete a project. The confirmation says what goes: the project's blog, blog posts and comments are deleted with it, while its members keep their profiles and its resources and sub-projects stay (only their links to the project are removed). Type the project's name exactly to enable **Delete**, then press it (or `Enter` in the name field). **Cancel** or `Escape` keeps the project. Once it's deleted, the project screen closes and the projects list and main screen reload.
-- `Escape` returns to the projects list (or the main screen, if you opened the project from there); `q` returns to the main screen.
+- **Linked projects:** press `ctrl+l` (or **Linked Projects**) to see the projects this one is linked to, as a tree with up to four branches: **⬆ Part of** (the projects it belongs to in the project hierarchy), **⬇ Sub-projects**, **➡ Depends on** and **⬅ Needed by** (the projects that depend on it). Each project shows its kind, status and health; the panel on the right shows the highlighted one's details, including what a dependency is for. The **Hierarchy** and **Dependencies** switches (`ctrl+g` / `ctrl+k`) choose which branches are shown. Press `Space` on a project (or click its ▶) to follow the chain further in the same direction, up or down the hierarchy or along the dependencies, one level at a time; **nothing further** means the chain ends there, and ↻ marks a project already in that chain, which isn't expanded again. Press `Enter` (or **Open Project**, or click the project's name) to make the highlighted project the current one: it opens on top of this one, so `Escape` steps back through the projects you visited. Egeria decides what you may see. It leaves out any project you are not permitted to see, and anything linked beyond it, without saying so; when it refuses to show a project the screen asks for, that project is marked **🔒 Not permitted** and the panel shows Egeria's reason.
+- `Escape` returns to the projects list (or the main screen, if you opened the project from there, or the project you came from, if you opened it from linked projects); `q` returns to the main screen.
 
 The project's blog is a note log attached to the project, created when the first post is made (if Egeria can't say whether the blog already exists, nothing is posted and you are asked to try again); each post is a `BlogEntry` in it. Comments are attached to the project itself. Resources are `ResourceList`, `ScopedBy`, `ProjectDependency`, and `SupportedProject` relationships from or to the project.
 
@@ -396,6 +397,7 @@ Every screen follows the same rules:
 | `r` / `u` / `q` | Retry now / Change User / Quit | Connection error screen |
 | `q` | Main menu / quit the app | Every list screen / Main screen |
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status screen |
+| `Space` | Expand or collapse the highlighted project | Linked Projects |
 | `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint |
 | `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), Project Roles (role, or appointment when the holders list is selected), feedback on a post or resource (comment) |
 | `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects (leave), a project you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment) |
@@ -403,11 +405,11 @@ Every screen follows the same rules:
 | `ctrl+w` | Join the community / project | A community or project you are not a member of |
 | `ctrl+t` | Edit the selected table / create a community or project / edit the project or role | Main screen / Communities / Projects / a project you lead, Project Roles |
 | `ctrl+a` | Show the project's roles | A project |
-| `ctrl+k` | Bookmark the highlighted row | Main screen, Shop for Data |
+| `ctrl+k` | Bookmark the highlighted row / dependencies on or off | Main screen, Shop for Data / Linked Projects |
 | `ctrl+b` | Bookmarks, with the highlighted row's GUID ready to add | Main screen, Shop for Data |
 | `ctrl+u` | Subscribe | Shop for Data, Overview, sample-data view |
-| `ctrl+l` | Show sample data / like or unlike | Shop for Data / feedback on a post or resource |
-| `ctrl+g` | Search glossary terms | Shop for Data |
+| `ctrl+l` | Show sample data / like or unlike / linked projects | Shop for Data / feedback on a post or resource / a project |
+| `ctrl+g` | Search glossary terms / hierarchy on or off | Shop for Data / Linked Projects |
 | `ctrl+e` | Expand / collapse the whole tree / record progress | Technology Types / a project you lead |
 | `ctrl+y` | Copy the GUID shown | Status screen |
 | `ctrl+x` | Close, flagging a bad result | Status screen |

@@ -9,6 +9,7 @@
    Author: Peter Coldicott
 """
 
+import copy
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -25,7 +26,8 @@ from ProjectManageScreens import (AddProjectMemberScreen, ChangeAssignmentScreen
                                   ConfirmDeleteProjectScreen, leaves_no_leader)
 from ProjectRolesScreen import (ProjectRolesScreen, ProjectRoleFormScreen, ConfirmRoleActionScreen,
                                 role_change_leaves_no_leader)
-from textual.widgets import Switch
+from textual.widgets import Switch, Tree
+from ProjectLinksScreen import ProjectLinksScreen
 from project_handler import IN_SCOPE, LIKE_EMOJI
 from pyegeria import PyegeriaException, PyegeriaUnauthorizedException
 
@@ -608,6 +610,23 @@ MY_PROJECT_ROWS = [
 ]
 
 
+
+def _link_row(guid, name, kind="Project", status="", health="", summary=""):
+    return {"guid": guid, "name": name, "kind": kind, "status": status, "health": health, "summary": summary}
+
+
+# Test Project (proj-1) is part of Programme, has sub-projects Sub A (with Sub-sub below it, which the user may
+# not read) and Sub B, and depends on Data Platform, which depends back on Test Project (a loop).
+LINK_GRAPH = {
+    "proj-1": {"name": "Test Project", "parents": [_link_row("prog", "Programme", kind="Campaign")],
+               "children": [_link_row("sub-b", "Sub B", kind="Task"), _link_row("sub-a", "Sub A", status="Active")],
+               "depends_on": [_link_row("dep", "Data Platform", summary="Needs its pipelines")]},
+    "prog": {"name": "Programme"},
+    "sub-a": {"name": "Sub A", "children": [_link_row("sub-sub", "Sub-sub")]},
+    "sub-sub": "refused",
+    "dep": {"name": "Data Platform", "depends_on": [_link_row("proj-1", "Test Project")]},
+}
+
 class ProjectsHostApp(App):
     def __init__(self, rows=(), focus_search=False):
         super().__init__()
@@ -658,7 +677,16 @@ class ProjectsHostApp(App):
         self.unlink_project_role = MagicMock(side_effect=lambda guid, role: self._drop_role(role["guid"]))
         self.appoint_to_role = MagicMock(return_value=True)
         self.end_role_appointment = MagicMock(return_value=True)
+        self.link_graph = copy.deepcopy(LINK_GRAPH)
+        self.get_project_links = MagicMock(side_effect=self._links)
         self.dismissed = None
+
+    def _links(self, guid, directions=tuple(project_handler.PROJECT_LINK_DIRECTIONS)):
+        node = self.link_graph.get(guid, {})
+        if node == "refused":
+            return {"permitted": False, "reason": f"OPEN-METADATA-SECURITY-403-020 not authorized to Read {guid}"}
+        return {"permitted": True, "name": node.get("name", guid), "status": "Active", "health": "On Track",
+                "kind": "Project", "links": {d: [dict(r) for r in node.get(d, [])] for d in directions}}
 
     def _create_role(self, guid, name, description, assignment_type):
         self.roles.append({"guid": "r-new", "name": name, "description": description, "type": "PersonRole",
@@ -1512,3 +1540,228 @@ class TestProjectLinks:
         client.get_project_by_guid.return_value = {**_element("proj-b", "Project", "Beta"),
                                                    "managedProjects": [{"relatedElement": {}}]}
         assert DummyApp().get_project_links("proj-b")["links"]["children"] == []
+
+
+def _label(node):
+    return str(node.label)
+
+
+def _find(tree, guid=None, branch=None):
+    """The first tree node for the project GUID (or the branch direction), searching the whole tree."""
+    def walk(node):
+        data = node.data or {}
+        if (guid and (data.get("row") or {}).get("guid") == guid and node is not tree.root) or \
+                (branch and data.get("branch") == branch):
+            return node
+        for child in node.children:
+            found = walk(child)
+            if found:
+                return found
+        return None
+    return walk(tree.root)
+
+
+class TestLinkedProjects:
+    @staticmethod
+    async def _open_links(app, pilot):
+        project = ProjectScreen("proj-1", "Test Project")
+        await app.push_screen(project)
+        await pilot.pause()
+        await pilot.press("ctrl+l")
+        await pilot.pause()
+        assert isinstance(app.screen, ProjectLinksScreen)
+        return project, app.screen, app.screen.query_one("#project_links_tree", Tree)
+
+    @pytest.mark.asyncio
+    async def test_tree_shows_all_four_directions(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            _, links, tree = await self._open_links(app, pilot)
+            assert "Test Project" in _label(tree.root) and "Active · On Track" in _label(tree.root)
+            assert [_label(n).split("  ")[0] for n in tree.root.children] == [
+                "⬆ Part of", "⬇ Sub-projects", "➡ Depends on", "⬅ Needed by"]
+            assert "Programme" in _label(_find(tree, "prog")) and "Campaign" in _label(_find(tree, "prog"))
+            children = _find(tree, branch="children").children
+            assert [_label(n).split("  ")[0] for n in children] == ["Sub B", "Sub A"]   # the handler's order
+            assert "none" in _label(_find(tree, branch="needed_by"))
+            assert _find(tree, branch="needed_by").allow_expand is False
+            # one read, for every direction, until something is expanded
+            app.get_project_links.assert_called_once_with("proj-1", ("parents", "children", "depends_on",
+                                                                     "needed_by"))
+
+    @pytest.mark.asyncio
+    async def test_expanding_follows_the_chain_to_a_refusal(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            _, links, tree = await self._open_links(app, pilot)
+            sub_a = _find(tree, "sub-a")
+            sub_a.expand()
+            await pilot.pause()
+            app.get_project_links.assert_called_with("sub-a", ("children",))     # same direction only
+            sub_sub = _find(tree, "sub-sub")
+            assert sub_sub is not None and sub_sub.parent is sub_a
+            sub_sub.expand()
+            await pilot.pause()
+            assert "Not permitted" in _label(sub_sub)
+            assert sub_sub.allow_expand is False and not sub_sub.children
+            detail = str(links.query_one("#project_link_text", Static).render())
+            assert "Not permitted" in detail and "403-020" in detail
+            # expanding again doesn't read again
+            calls = app.get_project_links.call_count
+            sub_a.collapse()
+            sub_a.expand()
+            await pilot.pause()
+            assert app.get_project_links.call_count == calls
+
+    @pytest.mark.asyncio
+    async def test_nothing_further_and_loops(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            _, _, tree = await self._open_links(app, pilot)
+            programme = _find(tree, "prog")
+            programme.expand()
+            await pilot.pause()
+            assert "nothing further" in _label(programme) and programme.allow_expand is False
+
+            platform = _find(tree, "dep")
+            platform.expand()
+            await pilot.pause()
+            loop = platform.children[0]
+            assert "↻" in _label(loop) and "already in this chain" in _label(loop)
+            assert loop.allow_expand is False
+            calls = app.get_project_links.call_count
+            loop.expand()
+            await pilot.pause()
+            assert app.get_project_links.call_count == calls                    # never re-read
+
+    @pytest.mark.asyncio
+    async def test_switches_choose_hierarchy_and_dependencies(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            _, links, tree = await self._open_links(app, pilot)
+            await pilot.press("ctrl+g")                                          # hierarchy off
+            await pilot.pause()
+            assert [n.data["branch"] for n in tree.root.children] == ["depends_on", "needed_by"]
+            await pilot.press("ctrl+k")                                          # dependencies off too
+            await pilot.pause()
+            assert not tree.root.children
+            assert "Turn on" in str(links.query_one("#project_link_text", Static).render())
+            await pilot.press("ctrl+g")
+            await pilot.pause()
+            assert [n.data["branch"] for n in tree.root.children] == ["parents", "children"]
+            app.get_project_links.assert_called_once()                           # rebuilt from what was read
+
+    @pytest.mark.asyncio
+    async def test_selecting_a_project_opens_it_on_top(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            project, _, tree = await self._open_links(app, pilot)
+            tree.move_cursor(_find(tree, "sub-a"))
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            opened = app.screen
+            assert isinstance(opened, ProjectScreen) and opened is not project
+            assert opened.project_guid == "sub-a"
+            opened.joined = True                                                 # e.g. the user joins it
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is project                                         # back where they came from
+            assert project.others_changed is True
+
+    @pytest.mark.asyncio
+    async def test_open_button_and_root(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            _, links, tree = await self._open_links(app, pilot)
+            button = links.query_one("#open_linked_project_btn", Button)
+            assert button.disabled is True                                       # the root is highlighted
+            links.action_open_project()                                          # enter on the root: stays
+            await pilot.pause()
+            assert app.screen is links
+            tree.move_cursor(_find(tree, "dep"))
+            await pilot.pause()
+            assert button.disabled is False
+            assert "Needs its pipelines" in str(links.query_one("#project_link_text", Static).render())
+            button.press()
+            await pilot.pause()
+            assert isinstance(app.screen, ProjectScreen) and app.screen.project_guid == "dep"
+
+    @pytest.mark.asyncio
+    async def test_q_from_a_linked_project_reaches_the_main_screen(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            project, _, tree = await self._open_links(app, pilot)
+            tree.move_cursor(_find(tree, "prog"))
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.screen.project_guid == "prog"
+            await pilot.press("q")
+            await pilot.pause()
+            assert not isinstance(app.screen, (ProjectScreen, ProjectLinksScreen))
+
+    @pytest.mark.asyncio
+    async def test_escape_and_q_from_the_links_screen(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            project, _, _ = await self._open_links(app, pilot)
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is project
+            await pilot.press("ctrl+l")
+            await pilot.pause()
+            await pilot.press("q")
+            await pilot.pause()
+            assert not isinstance(app.screen, (ProjectScreen, ProjectLinksScreen))
+
+    @pytest.mark.asyncio
+    async def test_refused_project_shows_not_permitted(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.link_graph["proj-1"] = "refused"
+        async with app.run_test() as pilot:
+            _, links, tree = await self._open_links(app, pilot)
+            assert "Not permitted" in _label(tree.root)
+            assert not tree.root.children
+            assert "403-020" in str(links.query_one("#project_link_text", Static).render())
+
+    @pytest.mark.asyncio
+    async def test_read_failure_marks_branches(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_links = MagicMock(return_value=None)                     # the handler has notified
+        async with app.run_test() as pilot:
+            _, _, tree = await self._open_links(app, pilot)
+            assert all("could not be read" in _label(n) for n in tree.root.children)
+
+    def test_labels(self):
+        from ProjectLinksScreen import project_label, project_text
+        assert project_label({"guid": "g", "name": "A", "kind": "Project"}) == "A"
+        assert project_label({"guid": "g", "name": "A", "kind": "Task", "status": "Active"}) == \
+            "A  [dim]Task · Active[/dim]"
+        text = project_text({"guid": "g", "name": "A", "summary": "Needs B"}, "depends_on")
+        assert "➡ Depends on" in text and "Dependency: Needs B" in text and "GUID: g" in text
+
+    @pytest.mark.asyncio
+    async def test_following_links_from_a_linked_project(self):
+        # Test Project -> Data Platform -> (its links) -> Test Project again: three Project screens stacked
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            project, _, tree = await self._open_links(app, pilot)
+            tree.move_cursor(_find(tree, "dep"))
+            await pilot.press("enter")
+            await pilot.pause()
+            platform = app.screen
+            await pilot.press("ctrl+l")
+            await pilot.pause()
+            tree = app.screen.query_one("#project_links_tree", Tree)
+            tree.move_cursor(_find(tree, "proj-1"))
+            await pilot.press("enter")
+            await pilot.pause()
+            again = app.screen
+            assert again.project_guid == "proj-1" and again is not project
+            assert len({s.id for s in app.screen_stack}) == len(app.screen_stack)   # every id unique
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is platform
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is project
