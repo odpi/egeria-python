@@ -343,8 +343,9 @@ def test_a_name_grammar_in_an_open_folder_is_not_an_allowed_rule():
 
 
 def test_every_position_counts_from_1():
-    """Egeria reads position 0 as "no position set" and its folder survey sorts those last (OpenMetadataProperty
-    POSITION: "A positive value identifies the position starting from 1"). So no token, in any profile, is at 0."""
+    """Egeria reads position 0 as "no position set" (OpenMetadataProperty POSITION: "A positive value identifies the
+    position starting from 1"), and its folder survey orders tokens by position, ascending (LayoutSegment), so a 0
+    would come before the others. So no token, in any profile, is at 0."""
     from pyegeria.layout.specification import FIRST_POSITION
     assert FIRST_POSITION == 1
     for profile_id in ("bids-dataset", "cae-sweep", "fea-sweep", "lakehouse-partitions"):

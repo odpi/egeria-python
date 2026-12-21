@@ -91,7 +91,8 @@ NOT_JUDGED_WORDS = "Egeria checks only the requirements of this folder"
 MISSED_WORDS = "Egeria does not report it there; the profile's own check does"
 
 #: Positions of tokens in a name start here. Egeria counts positions from 1; 0 means "no position set"
-#: (OpenMetadataProperty.POSITION), and its survey sorts those last.
+#: (OpenMetadataProperty.POSITION), and its survey orders tokens by position, ascending (LayoutSegment), so a token
+#: at 0 would come before the others.
 FIRST_POSITION = 1
 TOKEN_SEPARATOR = "_"
 KEY_SEPARATOR = "-"
