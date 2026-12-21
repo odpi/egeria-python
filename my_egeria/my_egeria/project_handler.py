@@ -25,8 +25,9 @@
    A project's resources are the elements it lists with ResourceList
    relationships (https://egeria-project.org/types/0/0019-More-Information/) and
    those scoped to it with ScopedBy relationships (such as datasets or deliverables
-   the project looks after), as well as project dependencies. The other end of a
-   ResourceList - where the project is itself someone else's resource - is not shown.
+   the project looks after). The other end of a ResourceList - where the project is
+   itself someone else's resource - is not shown. Other projects aren't resources:
+   project dependencies and the project hierarchy are shown by get_project_links.
 
    A project's details are its ProjectProperties and its kind, a ProjectKind
    classification (Campaign, Task, ...). Its leaders edit them: changed properties
@@ -103,8 +104,10 @@ BLOG_LOG_QN = "NoteLog::{project_guid}::ProjectBlog"
 PROJECT_ROLE_QN = "PersonRole::{project_guid}::{role_name}"
 # The relationships that link a project to its resources, and the "Linked As" text of a scoped element.
 # Every name must be a relationship type Egeria knows: one unknown name (SupportedProject was one)
-# makes Egeria refuse the whole request, so no resources are listed at all.
-RESOURCE_RELATIONSHIPS = ["ResourceList", "ScopedBy", "ProjectDependency"]
+# makes Egeria refuse the whole request, so no resources are listed at all. ProjectDependency isn't one:
+# linked projects are read by get_project_links (they were once listed here under a key Egeria never
+# returns, so they never appeared).
+RESOURCE_RELATIONSHIPS = ["ResourceList", "ScopedBy"]
 # The four ways a project links to other projects: direction -> (the key Egeria returns the links under, the
 # relationship type, the label shown). ProjectHierarchy's end 1 is the parent project; ProjectDependency's end 1
 # is the dependent project and end 2 the project it depends on (Egeria's AttributedElementConverterBase,
@@ -483,7 +486,6 @@ class ProjectsMixin:
             use = link_properties.get("resourceUse") or link_properties.get("label") or ""
             links.append((link, f"Resource: {use}" if use else "Resource"))
         links += [(link, IN_SCOPE) for link in project.get("relevantToScopes") or []]
-        links += [(link, "Dependency") for link in project.get("projectDependencies") or []]
 
         resources: dict[str, dict] = {}
         for link, linked_as in links:

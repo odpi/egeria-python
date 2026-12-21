@@ -198,6 +198,9 @@ class TestProjectsMixin:
             ],
         }
         resources = app.get_project_resources("proj-1")
+        # linked projects are read by get_project_links, not listed as resources
+        assert client.get_project_by_guid.call_args.kwargs["include_only_relationships"] == ["ResourceList",
+                                                                                             "ScopedBy"]
         assert len(resources) == 2
         assert resources[0][0] == "Clinical Trial Product"
         assert resources[0][1] == "DigitalProduct"
