@@ -26,7 +26,11 @@ def build_tape_content(ep_id: str, episode) -> str:
     output_mp4 = OUTPUT_BASE_DIR / f"episode{ep_num}" / "videos" / f"episode_{ep_num}_walkthrough.mp4"
     output_mp4.parent.mkdir(parents=True, exist_ok=True)
 
-    header = f"""# VHS Tape: Episode {ep_num} - {episode.title}
+    header = f"""# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
+# VHS Tape: Episode {ep_num} - {episode.title}
 # Lead Persona: {episode.lead_persona} ({username})
 # Output: 1080p TrueColor MP4 Terminal Walkthrough
 

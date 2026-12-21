@@ -539,6 +539,9 @@ textual console                          # terminal 1: shows self.log(...) outpu
 textual run --dev my_egeria/my_egeria/my_profile.py  # terminal 2
 ```
 
+Most of My Profile's own `self.log(...)` calls are commented out, so the console shows mainly
+Textual's messages; uncomment the ones you need (Shop for Data still logs).
+
 > **Pitfall:** make sure the `textual` command is the one from your project's `.venv`
 > (`which textual`). A global install brings its own, possibly older, pydantic. pyegeria then
 > builds request bodies that Egeria silently misreads ("parameter ... is null" errors). The app
@@ -621,11 +624,18 @@ Textual's event loop:
 ```python
             self.my_profile_inst = MyProfile(self.view_server, self.platform_url, self.user_name, self.user_password)
             self.my_profile_inst.create_egeria_bearer_token(self.user_name, self.user_password)
-            self.my_profile_data = await self.my_profile_inst._async_get_my_profile(
-                report_spec="My-User-MD",
-                output_format="DICT",
+            # Fetch the profile once and format it locally for each view (My-User-MD here,
+            # User-Identities in _process_profile_data) instead of fetching it per view.
+            self.my_profile_raw = await self.my_profile_inst._async_get_my_profile(output_format="JSON")
+            self.my_profile_data = (
+                self.my_profile_inst._generate_my_profile_output(
+                    self.my_profile_raw, "My", "MyProfile", "DICT", "My-User-MD")
+                if isinstance(self.my_profile_raw, dict) else self.my_profile_raw
             )
 ```
+
+Reading the raw JSON once and formatting it locally for each report spec saves a round trip
+per view.
 
 When the splash screen is dismissed, `mainline()` receives its result. A `[user, password]`
 list means the user switched identity, so the background load is cancelled and redone. If no
@@ -734,23 +744,34 @@ finds it by column heading instead. `profile_utils.row_identity(table, row_key)`
 row's GUID (from a column headed "GUID", or ending " GUID" such as "Collection GUID") and its
 qualified name. Some tables, such as Shop for Data's glossary table (built from the
 `Glossaries` report spec, which has no GUID column), only have the qualified name. For those,
-`BookmarksMixin.get_row_guid` asks Egeria for the GUID:
+`BookmarksMixin._resolve_row` asks Egeria for the GUID with its exact unique-name read, and
+`get_row_guid` wraps it, telling the user when it was the lookup, not the row, that failed:
 
 ```python
-    def get_row_guid(self, table: Any, row_key: Any) -> str | None:
+    def _resolve_row(self, table: Any, row_key: Any) -> tuple[str | None, str | None]:
         if table is None or row_key is None:
-            return None
+            return None, ROW_HAS_NO_IDENTITY
         guid, qualified_name = row_identity(table, row_key)
-        if guid or not qualified_name:
-            return guid or None
+        if guid:
+            return guid, None
+        if not qualified_name:
+            return None, ROW_HAS_NO_IDENTITY
         client = None
         try:
             client = self._bookmarks_client()
-            resolved = client.get_guid_for_name(qualified_name)
-            # "No elements found" is returned, rather than an exception, when nothing matches
-            return resolved if isinstance(resolved, str) and resolved and "No " not in resolved else None
+            resolved = client.get_element_guid_by_unique_name(qualified_name)
+        except PyegeriaNotFoundException:
+            return None, f"Egeria holds no element with the qualified name {qualified_name}"
         ...
+
+    def get_row_guid(self, table: Any, row_key: Any) -> str | None:
+        guid, reason = self._resolve_row(table, row_key)
+        if guid is None and reason and reason != ROW_HAS_NO_IDENTITY:
+            self.notify(reason, timeout=10, severity="warning")
+        return guid
 ```
+
+A failed read is reported as a failed read, never as "this row doesn't identify an element".
 
 Because `get_row_guid` takes the table itself, not a table name on one particular screen, any
 screen can use it, and each key binding is a few lines:
@@ -799,9 +820,11 @@ A single `create_collection` call also
 After that, bookmarking is plain collection membership:
 `add_to_collection(collection_guid, element_guid)`, `get_collection_members(collection_guid)`
 and `remove_from_collection(collection_guid, element_guid)`. Because the qualified name is
-predictable, the app finds the collection again with
-`get_collections_by_name("Bookmarks::<user id>")`, and
-`get_attached_collections(profile_guid)` finds it from the profile side. The same approach
+predictable, the app finds the collection again with Egeria's exact unique-name read,
+`by_unique_name(client, "Bookmarks::<user id>", "Collection")` from `paging_support.py`, which
+tells found, not found and "couldn't tell" apart, so a collection is only created on a
+definite not-found. Because it's linked from the profile,
+`get_attached_collections(profile_guid)` would also find it from the profile side. The same approach
 suits any per-user list (reading lists, watched items): a well-known qualified name, anchored
 to and linked from the profile.
 

@@ -1,11 +1,12 @@
 """ python
 
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a a set of utility functions for my_egeria.
    All Egeria access is managed in this file
 
+   Author: Peter Coldicott
 """
 import os
 import time

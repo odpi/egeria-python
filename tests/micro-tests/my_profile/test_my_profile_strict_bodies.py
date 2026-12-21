@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
+# Author: Dan Wolfson
 """My Profile's create bodies send only properties their class declares.
 
 Strict Egeria (odpi/egeria 298e4ec1) refuses a property its class doesn't declare (OPEN-METADATA-400-028). Each

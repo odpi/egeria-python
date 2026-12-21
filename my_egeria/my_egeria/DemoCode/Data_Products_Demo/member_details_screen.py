@@ -1,6 +1,6 @@
 """ python
 
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a utility function for my_egeria.
@@ -8,6 +8,8 @@
     My_Egeria demos are hard wirewd to work with the Egeria QuickStart configuration
     running in docker containers, but can be easily modified to work with any other
     Egeria configuration.
+
+   Author: Peter Coldicott
 """
 
 from textual import on
