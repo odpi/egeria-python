@@ -54,13 +54,18 @@ def specification_types_words(what: str, platform_url: str = "") -> str:
             f"{names.SPECIFICATION_CAPABILITY_TYPE}. Nothing was sent to Egeria.")
 
 
+#: The Dr.Egeria command that publishes a layout the 0583 way; the template refusal names it.
+PUBLISH_SPECIFICATION_COMMAND = "Publish Layout Specification"
+
+
 def template_layout_words(what: str, platform_url: str = "") -> str:
     """The refusal of a template-model write on a platform with the specification model."""
     where = f"the platform at {platform_url}" if platform_url else "this platform"
     return (f"{what} writes a layout the template way ({names.DIRECTORY_SCHEMA_TYPE} with "
             f"{names.PATH_SEGMENT_ATTRIBUTE}s), but {where} has the folder layout specification types (0583), and its "
             f"folder survey no longer checks a layout written that way. Publish it as a specification instead "
-            f"(pyegeria.layout.publish). Nothing was sent to Egeria.")
+            f"with the Dr.Egeria command {PUBLISH_SPECIFICATION_COMMAND!r} (or pyegeria.layout.publish). Nothing was "
+            f"sent to Egeria.")
 
 
 def answer_from_lookup(response_json: Any, type_name: str = names.CAPABILITY_TYPE) -> Optional[bool]:

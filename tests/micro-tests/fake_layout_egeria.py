@@ -152,9 +152,13 @@ class FakeEgeria:
         m = _matcher(names.RELATED_ELEMENTS.split("?")[0]).match(path)
         if m:
             guid, rel = m["elementGUID"], m["relationshipTypeName"]
-            assert query.get("startingAtEnd") == ["1"]
+            at_end = query.get("startingAtEnd")
+            assert at_end in (["1"], ["2"]), at_end
             start = body.get("startFrom", 0)
-            found = [self._element(r[2], r[3], rel) for r in self.relationships if r[0] == rel and r[1] == guid]
+            if at_end == ["1"]:         # guid at end 1: the elements at end 2
+                found = [self._element(r[2], r[3], rel) for r in self.relationships if r[0] == rel and r[1] == guid]
+            else:                       # guid at end 2: the elements at end 1
+                found = [self._element(r[1], r[3], rel) for r in self.relationships if r[0] == rel and r[2] == guid]
             page = found[start:start + body.get("pageSize", 100)]
             if not page:
                 raise PyegeriaNotFoundException(None)

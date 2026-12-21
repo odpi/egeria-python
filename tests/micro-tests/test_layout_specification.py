@@ -91,7 +91,7 @@ def test_path_patterns_become_directory_segments_with_their_last_level(bids):
 def test_each_path_token_is_linked_to_one_data_field_per_token_name(bids):
     for key, token in [("sub-{sub}/", "sub"), ("sub-{sub}/ses-{ses}/", "ses"), ("sub-{sub}/{datatype}/", "datatype")]:
         [link] = _tokens(bids, key)
-        assert (link["field"], link[names.TOKEN_NAME], link[names.POSITION]) == (f"token:{token}", token, 0)
+        assert (link["field"], link[names.TOKEN_NAME], link[names.POSITION]) == (f"token:{token}", token, 1)   # positions count from 1
 
 
 def test_variable_folders_may_appear_many_times_and_fixed_ones_once():
@@ -208,7 +208,7 @@ def test_entities_bound_to_folder_tokens_link_the_folder_fields(bids):
     assert by_name["sub"]["field"] == "token:sub" and names.OPTIONAL not in by_name["sub"]
     assert by_name["ses"]["field"] == "token:ses" and by_name["ses"][names.TOKEN_KEY] == "ses"
     assert by_name["run"][names.OPTIONAL] is True
-    assert [x[names.POSITION] for x in by_name.values()] == list(range(len(by_name)))
+    assert [x[names.POSITION] for x in by_name.values()] == list(range(1, len(by_name) + 1))
     # no session folder above: no ses entity in the name
     assert "ses" not in {x[names.TOKEN_NAME] for x in _tokens(bids, "sub-{sub}/{datatype}/{NG-bids}")}
 
@@ -340,3 +340,14 @@ def test_a_name_grammar_in_an_open_folder_is_not_an_allowed_rule():
     assert t.not_judged == [TOP]
     assert not _rules(t, "allowed")
     assert t.segment("{NG-small}")                                  # declared, with its tokens, for a later rule
+
+
+def test_every_position_counts_from_1():
+    """Egeria reads position 0 as "no position set" (OpenMetadataProperty POSITION: "A positive value identifies the
+    position starting from 1"), and its folder survey orders tokens by position, ascending (LayoutSegment), so a 0
+    would come before the others. So no token, in any profile, is at 0."""
+    from pyegeria.layout.specification import FIRST_POSITION
+    assert FIRST_POSITION == 1
+    for profile_id in ("bids-dataset", "cae-sweep", "fea-sweep", "lakehouse-partitions"):
+        positions = [tk[names.POSITION] for tk in _translate(profile_id).tokens]
+        assert not positions or min(positions) == 1, profile_id
