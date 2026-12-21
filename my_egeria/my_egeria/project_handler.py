@@ -63,6 +63,10 @@
    level at a time, so a screen can follow a chain as far as the user is allowed.
    Egeria silently leaves out a linked project the user may not read; it only
    reports a refusal (HTTP 403) when the user asks for that project itself.
+   A project's leaders add and remove links (add_project_link, remove_project_link).
+   Egeria allows a project only one parent, so linking it under another replaces
+   the parent it had; it also accepts a link from a project to itself, which is
+   refused here (both confirmed against a live server).
 
    Feedback on a blog post or a resource is its comments, likes and star ratings.
    Egeria keeps one like and one rating per user on an element: liking or rating
@@ -91,6 +95,7 @@ from paging_support import (LookupUnconfirmed, PagedRows, by_unique_name, combin
 from ProjectsScreen import ProjectsScreen, DIRECT_LINK, JOIN_ASSIGNMENT_TYPES, CREATOR_ASSIGNMENT_TYPES, PROJECT_TYPES
 from ProjectScreen import ProjectScreen, comment_type_label, star_label, STAR_VALUES
 from ProjectManageScreens import LATEST_POSTS
+from ProjectLinksScreen import link_sentence
 
 PROJECT_TYPE = "Project"
 PERSON_TYPE = "Person"
@@ -240,15 +245,33 @@ def _not_permitted(error: Exception) -> str | None:
 
 
 def _linked_project(link: dict) -> dict | None:
-    """One linked project as {"guid", "name", "status", "health", "kind", "summary"}, or None if it has no GUID."""
+    """One linked project as {"guid", "name", "status", "health", "kind", "label", "description"}, or None if it
+    has no GUID. label and description are the link's own: both relationship types carry them (their properties
+    classes extend LabeledRelationshipProperties)."""
     element = link.get("relatedElement") or {}
     guid = _guid(element)
     if not guid:
         return None
     properties = element.get("properties") or {}
+    link_properties = link.get("relationshipProperties") or {}
     return {"guid": guid, "name": _name(properties), "status": properties.get("projectStatus") or "",
             "health": properties.get("projectHealth") or "", "kind": _project_kind(element),
-            "summary": (link.get("relationshipProperties") or {}).get("dependencySummary") or ""}
+            "label": link_properties.get("label") or "", "description": link_properties.get("description") or ""}
+
+
+def _link_ends(direction: str, project_guid: str, other_guid: str) -> tuple[str, str, str]:
+    """The relationship a link in this direction is, and its two ends: ("ProjectHierarchy", child, parent) or
+    ("ProjectDependency", dependent project, project depended on)."""
+    if direction not in PROJECT_LINK_DIRECTIONS:
+        raise ValueError(f"Unknown project link direction: {direction}")
+    if direction == "parents":
+        return "ProjectHierarchy", project_guid, other_guid
+    if direction == "children":
+        return "ProjectHierarchy", other_guid, project_guid
+    if direction == "depends_on":
+        return "ProjectDependency", project_guid, other_guid
+    return "ProjectDependency", other_guid, project_guid
+
 
 
 class ProjectsMixin:
@@ -692,7 +715,8 @@ class ProjectsMixin:
         """The projects linked to this one in each of the given directions (keys of PROJECT_LINK_DIRECTIONS).
 
         Returns {"permitted": True, "name", "status", "health", "kind" of the project itself, and "links":
-        {direction: [{"guid", "name", "status", "health", "kind", "summary"}, ...]}}, every requested direction
+        {direction: [{"guid", "name", "status", "health", "kind", "label", "description"}, ...]}}, every requested
+        direction
         present and each list sorted by name; {"permitted": False, "reason": Egeria's message} if Egeria refuses
         to let the user read the project; or None if it could not be retrieved for any other reason.
 
@@ -735,6 +759,67 @@ class ProjectsMixin:
         properties = project.get("properties") or {}
         return {"permitted": True, "name": _name(properties), "status": properties.get("projectStatus") or "",
                 "health": properties.get("projectHealth") or "", "kind": _project_kind(project), "links": links}
+
+    def add_project_link(self, project_guid: str, project_name: str, direction: str, other_guid: str,
+                         other_name: str, label: str = "", description: str = "") -> bool:
+        """Link the project to another in the given direction (a PROJECT_LINK_DIRECTIONS key), with the link's
+        optional label and description; True if Egeria made the link.
+
+        Egeria allows a project only one parent: linking a project under another replaces any parent it had
+        (confirmed against a live server), so callers confirm that first. It also accepts a link from a project
+        to itself, so that is refused here. Linking twice leaves one link.
+        """
+        if other_guid == project_guid:
+            self.notify("A project can't be linked to itself", timeout=5, severity="warning")
+            return False
+        relationship, end1, end2 = _link_ends(direction, project_guid, other_guid)
+        body = None
+        if label or description:
+            properties = {"class": f"{relationship}Properties"}
+            properties.update({k: v for k, v in (("label", label), ("description", description)) if v})
+            body = {"class": "NewRelationshipRequestBody", "properties": properties}
+        client = None
+        try:
+            client = self._project_client()
+            if relationship == "ProjectHierarchy":
+                client.set_project_hierarchy(end1, end2, body=body)
+            else:
+                client.set_project_dependency(end1, end2, body=body)
+        except PyegeriaException as e:
+            reason = _not_permitted(e)
+            # self.log(f"Linking project {project_guid} ({direction}) to {other_guid} failed: {e}")
+            self.notify(f"Egeria didn't permit the link: {reason}" if reason is not None
+                        else f"Could not add the link: {e}", timeout=10, severity="error")
+            return False
+        finally:
+            if client:
+                client.close_session()
+        self.notify(link_sentence(direction, project_name, other_name), timeout=5)
+        return True
+
+    def remove_project_link(self, project_guid: str, project_name: str, direction: str, other_guid: str,
+                            other_name: str) -> bool:
+        """Remove the project's link to another in the given direction; True if Egeria removed it (removing a
+        link that is already gone does nothing). Both projects stay."""
+        relationship, end1, end2 = _link_ends(direction, project_guid, other_guid)
+        client = None
+        try:
+            client = self._project_client()
+            if relationship == "ProjectHierarchy":
+                client.clear_project_hierarchy(end1, end2)
+            else:
+                client.clear_project_dependency(end1, end2)
+        except PyegeriaException as e:
+            reason = _not_permitted(e)
+            # self.log(f"Unlinking project {project_guid} ({direction}) from {other_guid} failed: {e}")
+            self.notify(f"Egeria didn't permit removing the link: {reason}" if reason is not None
+                        else f"Could not remove the link: {e}", timeout=10, severity="error")
+            return False
+        finally:
+            if client:
+                client.close_session()
+        self.notify(link_sentence(direction, project_name, other_name, now=False), timeout=5)
+        return True
 
     def get_project_valid_values(self) -> dict[str, list[str]]:
         """The values to offer for projectStatus, projectPhase and projectHealth, read once per session.

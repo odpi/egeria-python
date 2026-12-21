@@ -114,7 +114,8 @@ class ProjectRoleFormScreen(ModalScreen):
 
 
 class ConfirmRoleActionScreen(ModalScreen[bool]):
-    """Confirmation prompt before deleting or unlinking a role, or ending an appointment.
+    """Confirmation prompt before deleting or unlinking a role or ending an appointment - or, from the Linked
+    Projects screen, before changing a project link.
 
     Dismisses with True to go ahead, False to cancel.
     """

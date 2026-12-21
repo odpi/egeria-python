@@ -549,8 +549,9 @@ class ProjectScreen(ModalScreen):
         self.action_record_progress()
 
     def action_linked_projects(self) -> None:
-        """Open the Linked Projects screen (ctrl+l or the Linked Projects button). A project chosen there opens on
-        top of this one, so escape comes back here; 210 from either goes on to the main screen."""
+        """Open the Linked Projects screen (ctrl+l or the Linked Projects button), where a leader can also change
+        the links. A project chosen there opens on top of this one, so escape comes back here; 210 from either
+        goes on to the main screen."""
         def on_close(result) -> None:
             """Open the chosen project, or pass a 'main screen' request on."""
             if result == 210:
@@ -558,7 +559,7 @@ class ProjectScreen(ModalScreen):
             elif isinstance(result, dict) and result.get("guid"):
                 self._open_linked_project(result["guid"], result.get("name") or "")
 
-        self.app.push_screen(ProjectLinksScreen(self.project_guid, self.project_name), callback=on_close)
+        self.app.push_screen(ProjectLinksScreen(self.project_guid, self.project_name, self.can_edit), callback=on_close)
 
     def _open_linked_project(self, project_guid: str, project_name: str) -> None:
         """Open a linked project's own Project screen on top of this one, passing on what happens there."""

@@ -18,6 +18,10 @@
    let the user read a project the screen asks for, the project is marked
    "Not permitted" in the tree.
 
+   The project's leaders can add a link to another project, found by searching, and
+   remove one of the project's own links. Egeria allows a project only one parent, so
+   linking a project under another replaces the parent it had: the screen asks first.
+
    Author: Peter Coldicott
 """
 
@@ -26,9 +30,12 @@ from textual.binding import Binding
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
 from textual.screen import ModalScreen
-from textual.widgets import Button, Footer, Header, Static, Switch, Tree
+from textual.widgets import Button, DataTable, Footer, Header, Input, Select, Static, Switch, Tree
 from textual.widgets.tree import TreeNode
 
+from paging_support import is_complete, none_words
+from ProjectManageScreens import _field
+from ProjectRolesScreen import ConfirmRoleActionScreen
 from profile_utils import set_screen_heading
 
 # The tree's branches, in the order shown: direction -> label. The directions are project_handler's
@@ -44,9 +51,25 @@ DEPENDENCIES = ("depends_on", "needed_by")
 LOCK = "🔒"
 NOT_PERMITTED = f"{LOCK} Not permitted"
 LOOP = "↻"
+# What the project the user picks becomes, for each direction of a new link
+LINK_ROLES = {
+    "parents": "its parent",
+    "children": "its sub-project",
+    "depends_on": "one it depends on",
+    "needed_by": "one that depends on it",
+}
 HIDDEN_NOTE = ("[dim]Egeria leaves out any project you are not permitted to see, and anything linked "
                "beyond it[/dim]")
 
+
+def link_sentence(direction: str, project_name: str, other_name: str, now: bool = True) -> str:
+    """What a link says, e.g. "Trial Analytics is part of Clinical Programme", or with now=False what removing it
+    leaves, e.g. "Trial Analytics is no longer part of Clinical Programme"."""
+    child, parent = (project_name, other_name) if direction in ("parents", "depends_on") else (other_name,
+                                                                                              project_name)
+    if direction in HIERARCHY:
+        return f"{child} is {'now' if now else 'no longer'} part of {parent}"
+    return f"{child} {'now depends' if now else 'no longer depends'} on {parent}"
 
 def project_label(row: dict) -> str:
     """A linked project's tree label: its name, then its kind (unless a plain Project), status and health."""
@@ -62,7 +85,7 @@ def project_text(row: dict, direction: str | None) -> str:
     if direction:
         lines.append(f"[dim]{BRANCHES[direction]}[/dim]")
     for label, key in (("Kind", "kind"), ("Status", "status"), ("Health", "health"),
-                       ("Dependency", "summary")):
+                       ("Link label", "label"), ("Link description", "description")):
         if row.get(key):
             lines.append(f"{label}: {row[key]}")
     if row.get("not_permitted"):
@@ -71,6 +94,140 @@ def project_text(row: dict, direction: str | None) -> str:
             lines.append(f"[dim]{row['reason']}[/dim]")
     lines.append(f"\n[dim]GUID: {row.get('guid', '')}[/dim]")
     return "\n".join(lines)
+
+
+class AddProjectLinkScreen(ModalScreen):
+    """Find a project and choose how to link the current project to it, with the link's optional label and
+    description.
+
+    Projects are found by the app's search_projects; the current project is left out of the results. linked holds
+    the GUIDs already linked in each direction, so a link that already exists is refused; parent_names are the
+    projects the current one is already part of, so the form can say a new parent replaces them.
+    Dismisses with {"direction", "guid", "name", "label", "description"}, or None if cancelled.
+    """
+
+    BINDINGS = [
+        ("escape", "cancel", "Back"),
+        ("ctrl+s", "submit", "Add Link"),
+    ]
+
+    CSS_PATH = "my_profile.tcss"
+
+    def __init__(self, project_guid: str, project_name: str, linked: dict[str, set[str]], parent_names: list[str],
+                 direction: str = "depends_on", *args, **kwargs):
+        """Store the current project, its existing links and parents, and the direction to offer first."""
+        super().__init__(*args, **kwargs, id="add_project_link_screen")
+        self.project_guid = project_guid
+        self.project_name = project_name
+        self.linked = {d: set(g) for d, g in linked.items()}
+        self.parent_names = list(parent_names)
+        self.direction = direction if direction in BRANCHES else "depends_on"
+
+    def compose(self) -> ComposeResult:
+        """Build the link type, the search, the projects found, the label and description, and the buttons."""
+        yield Header(show_clock=True)
+        yield Static(f"Add Link - {self.project_name}", classes="span-3", id="add_project_link_title")
+        yield ScrollableContainer(
+            _field(f"How {self.project_name} links to the project", Select(
+                [(f"{BRANCHES[d]} (the project you choose is {LINK_ROLES[d]})", d) for d in BRANCHES],
+                value=self.direction, allow_blank=False, id="link_direction")),
+            Static("", id="link_direction_note"),
+            Static("[b]Find the project[/b]  [dim]enter part of its name ('*' for all) and press return; "
+                   "highlight it and press ctrl+s[/dim]"),
+            Input(placeholder="Search term or *", id="link_search_input"),
+            DataTable(id="link_projects_table", zebra_stripes=True, cursor_type="row"),
+            Horizontal(
+                _field("Link label (optional)", Input(id="link_label_input")),
+                _field("Link description (optional)", Input(id="link_description_input")),
+            ),
+            Horizontal(
+                Button("Add Link", id="submit_add_link_btn", variant="primary"),
+                Button("Cancel", id="cancel_add_link_btn", variant="warning"),
+            ),
+            id="add_project_link_container",
+        )
+        yield Footer()
+
+    def on_mount(self) -> None:
+        """Set the heading, add the table's columns, explain the chosen link type and focus the search."""
+        set_screen_heading(self, f"Projects - {self.project_name} - Add Link")
+        self.query_one("#link_projects_table", DataTable).add_columns("Name", "Description", "GUID")
+        self._show_direction_note()
+        self.query_one("#link_search_input", Input).focus()
+
+    def _show_direction_note(self) -> None:
+        """Say that a new parent replaces the current one, when the link type is Part of and there is one."""
+        note = ""
+        if self.query_one("#link_direction", Select).value == "parents" and self.parent_names:
+            note = (f"[b]{self.project_name} is already part of {', '.join(self.parent_names)}.[/b] Egeria allows a "
+                    f"project only one parent, so this replaces it.")
+        self.query_one("#link_direction_note", Static).update(note)
+
+    @on(Select.Changed, "#link_direction")
+    def handle_direction_changed(self, event: Select.Changed) -> None:
+        """Update the note when the link type changes."""
+        self._show_direction_note()
+
+    def _search(self, search_string: str) -> None:
+        """Fill the table with the projects matching search_string, apart from the current one."""
+        found = self.app.search_projects(search_string)
+        if found is None:
+            return
+        table = self.query_one("#link_projects_table", DataTable)
+        table.clear()
+        for name, description, _, guid in found:
+            if guid != self.project_guid:
+                table.add_row(name, description, guid, key=guid)
+        if table.row_count == 0:
+            if is_complete(found):
+                self.notify(f"No other project matches {search_string}", timeout=5, severity="warning")
+            else:
+                self.notify(none_words("projects", complete=False, matching=search_string), timeout=10,
+                            severity="warning")
+        else:
+            if getattr(found, "note", None):
+                self.notify(found.note, timeout=10, severity="warning")
+            table.focus()
+
+    @on(Input.Submitted, "#link_search_input")
+    def handle_search_submitted(self, event: Input.Submitted) -> None:
+        """Run the search when return is pressed in the search input."""
+        self._search(event.value.strip() or "*")
+
+    @on(DataTable.RowSelected, "#link_projects_table")
+    def handle_project_selected(self, event: DataTable.RowSelected) -> None:
+        """Move on to the link label when a project's row is selected."""
+        self.query_one("#link_label_input", Input).focus()
+
+    def action_submit(self) -> None:
+        """Dismiss with the highlighted project and the link's details, unless there is no project or the link
+        already exists."""
+        table = self.query_one("#link_projects_table", DataTable)
+        if table.row_count == 0:
+            self.notify("Please find the project first", timeout=5, severity="warning")
+            return
+        name, _, guid = table.get_row_at(table.cursor_row)
+        direction = self.query_one("#link_direction", Select).value
+        if guid in self.linked.get(direction, set()):
+            self.notify(f"{name} is already listed under {BRANCHES[direction]}", timeout=5, severity="warning")
+            return
+        self.dismiss({"direction": direction, "guid": guid, "name": name,
+                      "label": self.query_one("#link_label_input", Input).value.strip(),
+                      "description": self.query_one("#link_description_input", Input).value.strip()})
+
+    def action_cancel(self) -> None:
+        """Dismiss with None (Escape or the Cancel button)."""
+        self.dismiss(None)
+
+    @on(Button.Pressed, "#submit_add_link_btn")
+    def handle_submit_button(self, event: Button.Pressed) -> None:
+        """Add the link when the Add Link button is pressed."""
+        self.action_submit()
+
+    @on(Button.Pressed, "#cancel_add_link_btn")
+    def handle_cancel_button(self, event: Button.Pressed) -> None:
+        """Cancel when the Cancel button is pressed."""
+        self.action_cancel()
 
 
 class LinksTree(Tree):
@@ -88,6 +245,10 @@ class ProjectLinksScreen(ModalScreen):
     The Egeria work is done by the app's ProjectsMixin.get_project_links; this screen only drives it, reading
     one project's links in one direction at a time as the user expands the tree.
 
+    The project's leaders (can_edit) can add a link (app.add_project_link) and remove one of the project's own
+    links (app.remove_project_link); links further along a chain belong to other projects. changed is True once
+    a link has been added or removed.
+
     Dismisses with {"guid", "name"} to make a linked project the current one, 200 to go back to the project,
     or 210 to go on to the main screen.
     """
@@ -99,15 +260,19 @@ class ProjectLinksScreen(ModalScreen):
         ("space", "toggle_node", "Expand / Collapse"),
         ("ctrl+g", "toggle_hierarchy", "Hierarchy On / Off"),
         ("ctrl+k", "toggle_dependencies", "Dependencies On / Off"),
+        ("ctrl+n", "add_link", "Add Link"),
+        ("ctrl+d", "remove_link", "Remove Link"),
     ]
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_guid: str, project_name: str, *args, **kwargs):
-        """Store the project whose links to show."""
+    def __init__(self, project_guid: str, project_name: str, can_edit: bool = False, *args, **kwargs):
+        """Store the project whose links to show, and whether the user leads it (and so may change them)."""
         super().__init__(id="project_links_screen", *args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
+        self.can_edit = can_edit
+        self.changed = False
         # What get_project_links returned, by (project GUID, direction); a refused read is stored per direction
         self._links: dict[tuple[str, str], dict] = {}
         # The current project as a row, for the tree's root
@@ -135,6 +300,12 @@ class ProjectLinksScreen(ModalScreen):
             Static("[b]Highlighted Project[/b]"),
             Static("", id="project_link_text"),
             Button("Open Project", id="open_linked_project_btn", variant="primary"),
+            Horizontal(
+                Button("Add Link", id="add_link_btn", variant="primary"),
+                Button("Remove Link", id="remove_link_btn", variant="error"),
+                id="project_link_buttons",
+            ),
+            Static("", id="project_link_edit_text"),
             id="project_link_detail_container",
         )
         yield Footer()
@@ -145,6 +316,9 @@ class ProjectLinksScreen(ModalScreen):
         tree = self.query_one("#project_links_tree", Tree)
         tree.auto_expand = False
         tree.show_root = True
+        self.query_one("#project_link_buttons", Horizontal).display = self.can_edit
+        self.query_one("#project_link_edit_text", Static).update(
+            "" if self.can_edit else "[dim]Only the project's leaders can add or remove its links[/dim]")
         self._read(self.project_guid, tuple(BRANCHES))
         self._build()
         tree.focus()
@@ -313,6 +487,111 @@ class ProjectLinksScreen(ModalScreen):
         node = self.query_one("#project_links_tree", Tree).cursor_node
         if node is not None and node.allow_expand:
             node.toggle()
+
+    # --- adding and removing links ----------------------------------------------
+
+    def _own_links(self, direction: str) -> list[dict]:
+        """The current project's links in a direction, as read (empty if not read or refused)."""
+        return list((self._links.get((self.project_guid, direction)) or {}).get("rows", []))
+
+    def _reload(self) -> None:
+        """Forget what was read and rebuild the tree from a fresh read of the current project's links."""
+        self._links.clear()
+        self._read(self.project_guid, tuple(BRANCHES))
+        self._build()
+
+    def action_add_link(self) -> None:
+        """Find a project and link the current one to it (ctrl+n or Add Link). Leaders only.
+
+        Offers first the direction of the highlighted branch or project. A new parent replaces the current one,
+        and a new sub-project that is part of another project moves from it, so either is confirmed first.
+        """
+        if not self.can_edit:
+            self.notify("Only the project's leaders can add or remove its links", timeout=5, severity="warning")
+            return
+        self._read(self.project_guid, tuple(BRANCHES))
+        node = self.query_one("#project_links_tree", Tree).cursor_node
+        data = (node.data if node else None) or {}
+        direction = data.get("branch") or data.get("direction") or "depends_on"
+        linked = {d: {row["guid"] for row in self._own_links(d)} for d in BRANCHES}
+        parent_names = [row["name"] for row in self._own_links("parents")]
+
+        def on_chosen(result) -> None:
+            """Confirm a link that moves a project, then make it."""
+            if not result:
+                return
+            if result["direction"] == "parents" and parent_names:
+                self._confirm(f"{self.project_name} is part of {', '.join(parent_names)}",
+                              f"Egeria allows a project only one parent, so linking it under {result['name']} "
+                              f"replaces {', '.join(parent_names)}.", "Move It", lambda: self._add(result))
+                return
+            if result["direction"] == "children":
+                others = self.app.get_project_links(result["guid"], ("parents",))
+                if others is None:
+                    return                                   # couldn't check; the handler has said why
+                current = [r["name"] for r in (others.get("links") or {}).get("parents", [])
+                           if r["guid"] != self.project_guid]
+                if current:
+                    self._confirm(f"{result['name']} is part of {', '.join(current)}",
+                                  f"Egeria allows a project only one parent, so making it a sub-project of "
+                                  f"{self.project_name} moves it from {', '.join(current)}.", "Move It",
+                                  lambda: self._add(result))
+                    return
+            self._add(result)
+
+        self.app.push_screen(AddProjectLinkScreen(self.project_guid, self.project_name, linked, parent_names,
+                                                  direction), callback=on_chosen)
+
+    def _confirm(self, question: str, explanation: str, button: str, go_ahead) -> None:
+        """Ask before a change, calling go_ahead if the user agrees."""
+        self.app.push_screen(ConfirmRoleActionScreen("Change Project Links", question, explanation, button),
+                             callback=lambda agreed: go_ahead() if agreed else None)
+
+    def _add(self, result: dict) -> None:
+        """Make the chosen link and rebuild the tree."""
+        if self.app.add_project_link(self.project_guid, self.project_name, result["direction"], result["guid"],
+                                     result["name"], result.get("label", ""), result.get("description", "")):
+            self.changed = True
+            self._reload()
+
+    def action_remove_link(self) -> None:
+        """Remove the highlighted project's link to the current project, once confirmed (ctrl+d or Remove Link).
+
+        Leaders only, and only the current project's own links - those listed straight under a branch. Both
+        projects stay.
+        """
+        if not self.can_edit:
+            self.notify("Only the project's leaders can add or remove its links", timeout=5, severity="warning")
+            return
+        node = self.query_one("#project_links_tree", Tree).cursor_node
+        data = (node.data if node else None) or {}
+        parent_data = (node.parent.data if node is not None and node.parent is not None else None) or {}
+        if "row" not in data or "branch" not in parent_data:
+            self.notify(f"Highlight one of {self.project_name}'s own links (listed straight under a branch) to "
+                        f"remove it; to change a link further along, open that project", timeout=8,
+                        severity="warning")
+            return
+        row, direction = data["row"], data["direction"]
+        self._confirm(f"Remove the link to {row['name']}?",
+                      f"{link_sentence(direction, self.project_name, row['name'], now=False)}. Only the link "
+                      f"is removed: both projects stay.", "Remove Link", lambda: self._remove(direction, row))
+
+    def _remove(self, direction: str, row: dict) -> None:
+        """Remove the link and rebuild the tree."""
+        if self.app.remove_project_link(self.project_guid, self.project_name, direction, row["guid"],
+                                        row.get("name") or ""):
+            self.changed = True
+            self._reload()
+
+    @on(Button.Pressed, "#add_link_btn")
+    def handle_add_link_button(self, event: Button.Pressed) -> None:
+        """Add a link when the Add Link button is pressed."""
+        self.action_add_link()
+
+    @on(Button.Pressed, "#remove_link_btn")
+    def handle_remove_link_button(self, event: Button.Pressed) -> None:
+        """Remove the highlighted link when the Remove Link button is pressed."""
+        self.action_remove_link()
 
     # --- the switches ----------------------------------------------------------
 

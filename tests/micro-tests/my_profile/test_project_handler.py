@@ -27,7 +27,7 @@ from ProjectManageScreens import (AddProjectMemberScreen, ChangeAssignmentScreen
 from ProjectRolesScreen import (ProjectRolesScreen, ProjectRoleFormScreen, ConfirmRoleActionScreen,
                                 role_change_leaves_no_leader)
 from textual.widgets import Switch, Tree
-from ProjectLinksScreen import ProjectLinksScreen
+from ProjectLinksScreen import ProjectLinksScreen, AddProjectLinkScreen
 from project_handler import IN_SCOPE, LIKE_EMOJI
 from pyegeria import PyegeriaException, PyegeriaUnauthorizedException
 
@@ -614,8 +614,9 @@ MY_PROJECT_ROWS = [
 
 
 
-def _link_row(guid, name, kind="Project", status="", health="", summary=""):
-    return {"guid": guid, "name": name, "kind": kind, "status": status, "health": health, "summary": summary}
+def _link_row(guid, name, kind="Project", status="", health="", label="", description=""):
+    return {"guid": guid, "name": name, "kind": kind, "status": status, "health": health, "label": label,
+            "description": description}
 
 
 # Test Project (proj-1) is part of Programme, has sub-projects Sub A (with Sub-sub below it, which the user may
@@ -623,7 +624,7 @@ def _link_row(guid, name, kind="Project", status="", health="", summary=""):
 LINK_GRAPH = {
     "proj-1": {"name": "Test Project", "parents": [_link_row("prog", "Programme", kind="Campaign")],
                "children": [_link_row("sub-b", "Sub B", kind="Task"), _link_row("sub-a", "Sub A", status="Active")],
-               "depends_on": [_link_row("dep", "Data Platform", summary="Needs its pipelines")]},
+               "depends_on": [_link_row("dep", "Data Platform", label="data feed", description="Needs its pipelines")]},
     "prog": {"name": "Programme"},
     "sub-a": {"name": "Sub A", "children": [_link_row("sub-sub", "Sub-sub")]},
     "sub-sub": "refused",
@@ -682,7 +683,19 @@ class ProjectsHostApp(App):
         self.end_role_appointment = MagicMock(return_value=True)
         self.link_graph = copy.deepcopy(LINK_GRAPH)
         self.get_project_links = MagicMock(side_effect=self._links)
+        self.add_project_link = MagicMock(side_effect=self._add_link)
+        self.remove_project_link = MagicMock(side_effect=self._remove_link)
         self.dismissed = None
+
+    def _add_link(self, guid, name, direction, other_guid, other_name, label="", description=""):
+        self.link_graph.setdefault(guid, {"name": name}).setdefault(direction, []).append(
+            _link_row(other_guid, other_name, label=label, description=description))
+        return True
+
+    def _remove_link(self, guid, name, direction, other_guid, other_name):
+        node = self.link_graph[guid]
+        node[direction] = [r for r in node.get(direction, []) if r["guid"] != other_guid]
+        return True
 
     def _links(self, guid, directions=tuple(project_handler.PROJECT_LINK_DIRECTIONS)):
         node = self.link_graph.get(guid, {})
@@ -1444,7 +1457,7 @@ class TestProjectRoles:
             assert closed["v"] == 210
 
 
-def _project_link(guid, name, status="", health="", summary=None, kinds=None):
+def _project_link(guid, name, status="", health="", description=None, kinds=None):
     """A linked-project entry as Egeria returns it in managingProjects, dependsOnProjects, ..."""
     element = _element(guid, "Project", name)
     element["properties"].update({k: v for k, v in (("projectStatus", status), ("projectHealth", health)) if v})
@@ -1452,8 +1465,9 @@ def _project_link(guid, name, status="", health="", summary=None, kinds=None):
         element["elementHeader"]["projectKinds"] = [
             {"classificationName": k, "type": {"typeName": k, "superTypeNames": ["ProjectKind"]}} for k in kinds]
     link = {"relationshipHeader": {"guid": f"rel-{guid}"}, "relatedElement": element}
-    if summary is not None:
-        link["relationshipProperties"] = {"class": "ProjectDependencyProperties", "dependencySummary": summary}
+    if description is not None:
+        link["relationshipProperties"] = {"class": "ProjectDependencyProperties", "typeName": "ProjectDependency",
+                                          "label": "data feed", "description": description}
     return link
 
 
@@ -1470,7 +1484,7 @@ LINKED_PROJECT = {
     "managingProjects": [_project_link("proj-a", "Alpha", status="Active", health="On Track")],
     "managedProjects": [_project_link("proj-d", "delta"), _project_link("proj-c", "Charlie", kinds=["Task"]),
                         _project_link("proj-c", "Charlie", kinds=["Task"])],
-    "dependsOnProjects": [_project_link("proj-e", "Echo", summary="Needs Echo's data")],
+    "dependsOnProjects": [_project_link("proj-e", "Echo", description="Needs Echo's data")],
 }
 LINKED_PROJECT["properties"].update({"projectStatus": "Planned", "projectHealth": "At Risk"})
 
@@ -1485,11 +1499,13 @@ class TestProjectLinks:
                                                                                    "Project")
         assert set(links["links"]) == {"parents", "children", "depends_on", "needed_by"}
         assert links["links"]["parents"] == [{"guid": "proj-a", "name": "Alpha", "status": "Active",
-                                              "health": "On Track", "kind": "Project", "summary": ""}]
+                                              "health": "On Track", "kind": "Project", "label": "",
+                                              "description": ""}]
         # sorted by name ignoring case, and a project linked twice is one row
         assert [(r["name"], r["kind"]) for r in links["links"]["children"]] == [("Charlie", "Task"),
                                                                                 ("delta", "Project")]
-        assert links["links"]["depends_on"][0]["summary"] == "Needs Echo's data"
+        assert links["links"]["depends_on"][0]["label"] == "data feed"
+        assert links["links"]["depends_on"][0]["description"] == "Needs Echo's data"
         assert links["links"]["needed_by"] == []                 # asked for but none: an empty list
 
         kwargs = client.get_project_by_guid.call_args.kwargs
@@ -1740,8 +1756,9 @@ class TestLinkedProjects:
         assert project_label({"guid": "g", "name": "A", "kind": "Project"}) == "A"
         assert project_label({"guid": "g", "name": "A", "kind": "Task", "status": "Active"}) == \
             "A  [dim]Task · Active[/dim]"
-        text = project_text({"guid": "g", "name": "A", "summary": "Needs B"}, "depends_on")
-        assert "➡ Depends on" in text and "Dependency: Needs B" in text and "GUID: g" in text
+        text = project_text({"guid": "g", "name": "A", "label": "feed", "description": "Needs B"}, "depends_on")
+        assert "➡ Depends on" in text and "Link label: feed" in text and "Link description: Needs B" in text
+        assert "GUID: g" in text
 
     @pytest.mark.asyncio
     async def test_following_links_from_a_linked_project(self):
@@ -1768,3 +1785,238 @@ class TestLinkedProjects:
             await pilot.press("escape")
             await pilot.pause()
             assert app.screen is project
+
+
+class TestProjectLinkEditing:
+    # --- the handler ------------------------------------------------------------
+
+    @pytest.mark.parametrize("direction,method,ends,sentence", [
+        ("parents", "set_project_hierarchy", ("proj-1", "other"), "Alpha is now part of Other"),
+        ("children", "set_project_hierarchy", ("other", "proj-1"), "Other is now part of Alpha"),
+        ("depends_on", "set_project_dependency", ("proj-1", "other"), "Alpha now depends on Other"),
+        ("needed_by", "set_project_dependency", ("other", "proj-1"), "Other now depends on Alpha"),
+    ])
+    def test_add_link_ends_and_message(self, client, direction, method, ends, sentence):
+        app = DummyApp()
+        assert app.add_project_link("proj-1", "Alpha", direction, "other", "Other") is True
+        call = getattr(client, method).call_args
+        assert call.args == ends and call.kwargs["body"] is None           # no label or description: no body
+        assert app.notices[-1] == (sentence, None)
+        client.close_session.assert_called()
+
+    def test_add_link_with_label_and_description(self, client):
+        DummyApp().add_project_link("proj-1", "Alpha", "depends_on", "other", "Other", "feed", "Needs its data")
+        assert client.set_project_dependency.call_args.kwargs["body"] == {
+            "class": "NewRelationshipRequestBody",
+            "properties": {"class": "ProjectDependencyProperties", "label": "feed", "description": "Needs its data"}}
+        DummyApp().add_project_link("proj-1", "Alpha", "parents", "other", "Other", description="Programme")
+        assert client.set_project_hierarchy.call_args.kwargs["body"]["properties"] == {
+            "class": "ProjectHierarchyProperties", "description": "Programme"}
+
+    def test_add_link_to_itself_is_refused(self, client):
+        app = DummyApp()
+        assert app.add_project_link("proj-1", "Alpha", "depends_on", "proj-1", "Alpha") is False
+        client.set_project_dependency.assert_not_called()
+        assert app.notices[-1][1] == "warning"
+
+    def test_add_link_failures(self, client):
+        app = DummyApp()
+        client.set_project_dependency.side_effect = _forbidden()
+        assert app.add_project_link("proj-1", "Alpha", "depends_on", "other", "Other") is False
+        assert "didn't permit" in app.notices[-1][0] and app.notices[-1][1] == "error"
+        client.set_project_dependency.side_effect = PyegeriaException("boom")
+        assert app.add_project_link("proj-1", "Alpha", "depends_on", "other", "Other") is False
+        assert app.notices[-1][0].startswith("Could not add the link")
+
+    @pytest.mark.parametrize("direction,method,ends,sentence", [
+        ("parents", "clear_project_hierarchy", ("proj-1", "other"), "Alpha is no longer part of Other"),
+        ("children", "clear_project_hierarchy", ("other", "proj-1"), "Other is no longer part of Alpha"),
+        ("depends_on", "clear_project_dependency", ("proj-1", "other"), "Alpha no longer depends on Other"),
+        ("needed_by", "clear_project_dependency", ("other", "proj-1"), "Other no longer depends on Alpha"),
+    ])
+    def test_remove_link(self, client, direction, method, ends, sentence):
+        app = DummyApp()
+        assert app.remove_project_link("proj-1", "Alpha", direction, "other", "Other") is True
+        assert getattr(client, method).call_args.args == ends
+        assert app.notices[-1] == (sentence, None)
+
+    def test_remove_link_failures(self, client):
+        app = DummyApp()
+        client.clear_project_hierarchy.side_effect = _forbidden()
+        assert app.remove_project_link("proj-1", "Alpha", "children", "other", "Other") is False
+        assert "didn't permit" in app.notices[-1][0]
+        client.clear_project_hierarchy.side_effect = PyegeriaException("boom")
+        assert app.remove_project_link("proj-1", "Alpha", "children", "other", "Other") is False
+        assert app.notices[-1][0].startswith("Could not remove the link")
+
+    # --- the screens ------------------------------------------------------------
+
+    @staticmethod
+    async def _open_links(app, pilot, leader=True):
+        if leader:
+            app.get_project_members.return_value = list(LEADER_ROWS)
+        project = ProjectScreen("proj-1", "Test Project")
+        await app.push_screen(project)
+        await pilot.pause()
+        await pilot.press("ctrl+l")
+        await pilot.pause()
+        links = app.screen
+        assert isinstance(links, ProjectLinksScreen)
+        return links, links.query_one("#project_links_tree", Tree)
+
+    @staticmethod
+    async def _choose(app, pilot, direction, guid, label="", description=""):
+        """On the Add Link form: pick the direction, find every project, highlight one and fill the details."""
+        form = app.screen
+        assert isinstance(form, AddProjectLinkScreen)
+        form.query_one("#link_direction", Select).value = direction
+        form.query_one("#link_search_input", Input).value = "*"
+        form.query_one("#link_search_input", Input).focus()
+        await pilot.press("enter")
+        await pilot.pause()
+        table = form.query_one("#link_projects_table", DataTable)
+        table.move_cursor(row=table.get_row_index(guid))
+        form.query_one("#link_label_input", Input).value = label
+        form.query_one("#link_description_input", Input).value = description
+        return form, table
+
+    @pytest.mark.asyncio
+    async def test_non_leader_cannot_change_links(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            links, _ = await self._open_links(app, pilot, leader=False)
+            assert links.query_one("#project_link_buttons").display is False
+            assert "leaders" in str(links.query_one("#project_link_edit_text", Static).render())
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            assert app.screen is links
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            assert app.screen is links
+            app.add_project_link.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_leader_adds_a_dependency(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            links, tree = await self._open_links(app, pilot)
+            assert links.query_one("#project_link_buttons").display is True
+            tree.move_cursor(_find(tree, branch="depends_on"))
+            await pilot.pause()
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            form = app.screen
+            assert form.query_one("#link_direction", Select).value == "depends_on"   # the highlighted branch's
+            form, table = await self._choose(app, pilot, "depends_on", "proj-2", "feed", "Needs Beta")
+            assert "proj-1" not in [table.get_row_at(i)[2] for i in range(table.row_count)]   # not itself
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.add_project_link.assert_called_once_with("proj-1", "Test Project", "depends_on", "proj-2",
+                                                         "Beta Project", "feed", "Needs Beta")
+            assert app.screen is links and links.changed is True
+            assert _find(tree, "proj-2") is not None                                # reread and rebuilt
+
+    @pytest.mark.asyncio
+    async def test_existing_link_is_refused_in_the_form(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.link_graph["proj-1"]["depends_on"].append(_link_row("proj-2", "Beta Project"))
+        async with app.run_test() as pilot:
+            await self._open_links(app, pilot)
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            form, _ = await self._choose(app, pilot, "depends_on", "proj-2")
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            assert app.screen is form
+            app.add_project_link.assert_not_called()
+
+    @pytest.mark.asyncio
+    async def test_new_parent_replaces_the_old_one_once_confirmed(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            links, _ = await self._open_links(app, pilot)
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            form, _ = await self._choose(app, pilot, "parents", "proj-2")
+            note = str(form.query_one("#link_direction_note", Static).render())
+            assert "already part of Programme" in note and "replaces it" in note
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            confirm = app.screen
+            assert isinstance(confirm, ConfirmRoleActionScreen) and "Programme" in confirm.explanation
+            await pilot.press("escape")                                              # cancel: nothing changes
+            await pilot.pause()
+            assert app.screen is links
+            app.add_project_link.assert_not_called()
+
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            await self._choose(app, pilot, "parents", "proj-2")
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.screen.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            app.add_project_link.assert_called_once()
+            assert app.add_project_link.call_args.args[2:4] == ("parents", "proj-2")
+
+    @pytest.mark.asyncio
+    async def test_new_sub_project_that_has_a_parent_moves_once_confirmed(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.link_graph["proj-2"] = {"name": "Beta Project", "parents": [_link_row("prog", "Programme")]}
+        async with app.run_test() as pilot:
+            await self._open_links(app, pilot)
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            await self._choose(app, pilot, "children", "proj-2")
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            confirm = app.screen
+            assert isinstance(confirm, ConfirmRoleActionScreen) and "moves it from Programme" in confirm.explanation
+            confirm.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            assert app.add_project_link.call_args.args[2:4] == ("children", "proj-2")
+
+    @pytest.mark.asyncio
+    async def test_new_sub_project_with_no_parent_needs_no_confirmation(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            links, _ = await self._open_links(app, pilot)
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            await self._choose(app, pilot, "children", "proj-3")
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            assert app.screen is links
+            assert app.add_project_link.call_args.args[2:4] == ("children", "proj-3")
+
+    @pytest.mark.asyncio
+    async def test_remove_an_own_link_once_confirmed(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            links, tree = await self._open_links(app, pilot)
+            tree.move_cursor(_find(tree, "sub-b"))
+            await pilot.pause()
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            confirm = app.screen
+            assert isinstance(confirm, ConfirmRoleActionScreen)
+            assert "Sub B is no longer part of Test Project" in confirm.explanation
+            confirm.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            app.remove_project_link.assert_called_once_with("proj-1", "Test Project", "children", "sub-b", "Sub B")
+            assert app.screen is links and _find(tree, "sub-b") is None
+
+    @pytest.mark.asyncio
+    async def test_only_own_links_can_be_removed(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        async with app.run_test() as pilot:
+            links, tree = await self._open_links(app, pilot)
+            _find(tree, "sub-a").expand()
+            await pilot.pause()
+            for node in (_find(tree, "sub-sub"), tree.root, _find(tree, branch="children")):
+                tree.move_cursor(node)
+                await pilot.pause()
+                await pilot.press("ctrl+d")
+                await pilot.pause()
+                assert app.screen is links
+            app.remove_project_link.assert_not_called()
