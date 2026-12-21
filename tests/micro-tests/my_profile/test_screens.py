@@ -10,6 +10,9 @@
 import uuid
 from unittest.mock import MagicMock, AsyncMock, patch
 import pytest
+from types import SimpleNamespace
+import inspect
+from pathlib import Path
 from textual.app import App, ComposeResult
 from textual.widgets import Input, Button, Markdown, DataTable, Static, Switch, Tree
 
@@ -721,6 +724,46 @@ class TestTechnologyTypeScreens:
         async with app.run_test() as pilot:
             assert app.target_screen is not None
 
+    @staticmethod
+    def _failing_mount(screen_class, input_id):
+        """screen_class with the placeholder container's mount failing, as a field that can't be shown would."""
+        class FailingMountScreen(screen_class):
+            # A relative CSS_PATH resolves next to the defining module, which is now this test file
+            CSS_PATH = str(Path(inspect.getfile(screen_class)).with_name("my_profile.tcss"))
+
+            def query_one(self, selector, *args, **kwargs):
+                if selector == input_id:
+                    async def mount(*_args, **_kwargs):
+                        raise RuntimeError("mount failed")
+                    return SimpleNamespace(mount=mount)
+                return super().query_one(selector, *args, **kwargs)
+        return FailingMountScreen
+
+    @pytest.mark.asyncio
+    async def test_template_field_that_cannot_be_shown_is_reported(self):
+        screen_class = self._failing_mount(TechnologyTypeTemplatesScreen, "#technology_type_templates_input")
+        placeholder = {"class": "PlaceholderProperty", "name": "serverName", "description": "The server"}
+        templates = [{"displayName": "Tmpl1", "specification": {"placeholderProperty": [placeholder]}}]
+        app = ScreenTestHostApp(lambda: screen_class("user", 100, "PostgreSQL", "DB", "template", "Tmpl1", templates))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert app.screen is app.target_screen
+            assert app.dismissed_result is None
+            assert any("serverName" in n.message and "mount failed" in n.message and n.severity == "error"
+                       for n in app._notifications)
+
+    @pytest.mark.asyncio
+    async def test_process_field_that_cannot_be_shown_is_reported(self):
+        screen_class = self._failing_mount(TechnologyTypeProcessesScreen, "#technology_type_processes_input")
+        parameter = {"class": "SupportedRequestParameter", "name": "serverName", "description": "The server"}
+        processes = [{"displayName": "Proc1", "specification": {"supportedRequestParameter": [parameter]}}]
+        app = ScreenTestHostApp(lambda: screen_class("user", 100, "PostgreSQL", "DB", "process", "Proc1", processes))
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert app.screen is app.target_screen
+            assert app.dismissed_result is None
+            assert any("serverName" in n.message and "mount failed" in n.message and n.severity == "error"
+                       for n in app._notifications)
 
 class TestShopForDataAndOverviewScreens:
     """Tests for ShopForDataScreen and SelectionOverviewScreen."""

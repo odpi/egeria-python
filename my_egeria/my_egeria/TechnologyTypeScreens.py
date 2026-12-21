@@ -368,7 +368,10 @@ class TechnologyTypeProcessesScreen(ModalScreen[Any]):
                                     continue
                                 except Exception as e:
                                     # self.log(f"Error loading placeholder container: {e!s}")
-                                    self.app.dismiss(416)
+                                    # Report the field and carry on with the rest: one unshowable field
+                                    # shouldn't close the form, let alone the app
+                                    self.notify(f"Couldn't show the field for {name or safe_name}: {e}",
+                                                timeout=10, severity="error")
 
 
     def compose(self) -> ComposeResult:
@@ -642,7 +645,10 @@ class TechnologyTypeTemplatesScreen(ModalScreen[Any]):
                                     continue
                                 except Exception as e:
                                     # self.log(f"Error loading placeholder container: {e!s}")
-                                    self.app.dismiss(416)
+                                    # Report the field and carry on with the rest: one unshowable field
+                                    # shouldn't close the form, let alone the app
+                                    self.notify(f"Couldn't show the field for {name or safe_name}: {e}",
+                                                timeout=10, severity="error")
 
     def compose(self) -> ComposeResult:
         """ Compose the UI components for the Technology_Type_Templatess screen."""
