@@ -27,7 +27,7 @@ from ProjectRolesScreen import (ProjectRolesScreen, ProjectRoleFormScreen, Confi
                                 role_change_leaves_no_leader)
 from textual.widgets import Switch
 from project_handler import IN_SCOPE, LIKE_EMOJI
-from pyegeria import PyegeriaException
+from pyegeria import PyegeriaException, PyegeriaUnauthorizedException
 
 
 def _element(guid, type_name, display_name, description=""):
@@ -1411,3 +1411,104 @@ class TestProjectRoles:
             await pilot.press("q")
             await pilot.pause()
             assert closed["v"] == 210
+
+
+def _project_link(guid, name, status="", health="", summary=None, kinds=None):
+    """A linked-project entry as Egeria returns it in managingProjects, dependsOnProjects, ..."""
+    element = _element(guid, "Project", name)
+    element["properties"].update({k: v for k, v in (("projectStatus", status), ("projectHealth", health)) if v})
+    if kinds:
+        element["elementHeader"]["projectKinds"] = [
+            {"classificationName": k, "type": {"typeName": k, "superTypeNames": ["ProjectKind"]}} for k in kinds]
+    link = {"relationshipHeader": {"guid": f"rel-{guid}"}, "relatedElement": element}
+    if summary is not None:
+        link["relationshipProperties"] = {"class": "ProjectDependencyProperties", "dependencySummary": summary}
+    return link
+
+
+def _forbidden(message="OPEN-METADATA-SECURITY-403-020 User garygeeke is not authorized to issue an operation "
+                       "Read on Project element proj-x"):
+    """The exception pyegeria raises when Egeria refuses the user access to an element (HTTP 403)."""
+    return PyegeriaUnauthorizedException(MagicMock(status_code=200), additional_info={
+        "relatedHTTPCode": 403, "exceptionErrorMessageId": "OPEN-METADATA-SECURITY-403-020",
+        "exceptionErrorMessage": message})
+
+
+LINKED_PROJECT = {
+    **_element("proj-b", "Project", "Beta"),
+    "managingProjects": [_project_link("proj-a", "Alpha", status="Active", health="On Track")],
+    "managedProjects": [_project_link("proj-d", "delta"), _project_link("proj-c", "Charlie", kinds=["Task"]),
+                        _project_link("proj-c", "Charlie", kinds=["Task"])],
+    "dependsOnProjects": [_project_link("proj-e", "Echo", summary="Needs Echo's data")],
+}
+LINKED_PROJECT["properties"].update({"projectStatus": "Planned", "projectHealth": "At Risk"})
+
+
+class TestProjectLinks:
+    def test_reads_all_four_directions(self, client):
+        client.get_project_by_guid.return_value = LINKED_PROJECT
+        links = DummyApp().get_project_links("proj-b")
+
+        assert links["permitted"] is True
+        assert (links["name"], links["status"], links["health"], links["kind"]) == ("Beta", "Planned", "At Risk",
+                                                                                   "Project")
+        assert set(links["links"]) == {"parents", "children", "depends_on", "needed_by"}
+        assert links["links"]["parents"] == [{"guid": "proj-a", "name": "Alpha", "status": "Active",
+                                              "health": "On Track", "kind": "Project", "summary": ""}]
+        # sorted by name ignoring case, and a project linked twice is one row
+        assert [(r["name"], r["kind"]) for r in links["links"]["children"]] == [("Charlie", "Task"),
+                                                                                ("delta", "Project")]
+        assert links["links"]["depends_on"][0]["summary"] == "Needs Echo's data"
+        assert links["links"]["needed_by"] == []                 # asked for but none: an empty list
+
+        kwargs = client.get_project_by_guid.call_args.kwargs
+        assert kwargs["graph_query_depth"] == 1
+        assert kwargs["include_only_relationships"] == ["ProjectHierarchy", "ProjectDependency"]
+        client.close_session.assert_called()
+
+    def test_only_the_directions_asked_for(self, client):
+        client.get_project_by_guid.return_value = LINKED_PROJECT
+        links = DummyApp().get_project_links("proj-b", project_handler.HIERARCHY_DIRECTIONS)
+        assert set(links["links"]) == {"parents", "children"}
+        assert client.get_project_by_guid.call_args.kwargs["include_only_relationships"] == ["ProjectHierarchy"]
+
+        links = DummyApp().get_project_links("proj-b", ("depends_on",))
+        assert set(links["links"]) == {"depends_on"}
+        assert client.get_project_by_guid.call_args.kwargs["include_only_relationships"] == ["ProjectDependency"]
+
+    def test_unknown_direction_is_a_programming_error(self, client):
+        with pytest.raises(ValueError):
+            DummyApp().get_project_links("proj-b", ("siblings",))
+        client.get_project_by_guid.assert_not_called()
+
+    def test_refused_read_is_reported_not_notified(self, client):
+        client.get_project_by_guid.side_effect = _forbidden()
+        app = DummyApp()
+        links = app.get_project_links("proj-x")
+        assert links["permitted"] is False
+        assert "not authorized" in links["reason"]
+        assert app.notices == []                                 # the screen shows it; no error pop-up
+        client.close_session.assert_called()
+
+    def test_bad_token_is_an_error_not_a_refusal(self, client):
+        # A 401 means the sign-in failed, not that Egeria refused this project
+        client.get_project_by_guid.side_effect = PyegeriaUnauthorizedException(MagicMock(status_code=401))
+        app = DummyApp()
+        assert app.get_project_links("proj-x") is None
+        assert app.notices[-1][1] == "error"
+
+    def test_other_failures(self, client):
+        client.get_project_by_guid.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.get_project_links("proj-b") is None
+        assert app.notices[-1][1] == "error"
+
+        client.get_project_by_guid.side_effect = None
+        client.get_project_by_guid.return_value = "No elements found"
+        assert app.get_project_links("proj-b") is None
+        assert len(app.notices) == 2
+
+    def test_linked_projects_with_no_guid_are_skipped(self, client):
+        client.get_project_by_guid.return_value = {**_element("proj-b", "Project", "Beta"),
+                                                   "managedProjects": [{"relatedElement": {}}]}
+        assert DummyApp().get_project_links("proj-b")["links"]["children"] == []

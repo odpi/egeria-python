@@ -56,6 +56,12 @@
    elements anchored to the project - its blog, blog posts and comments - with it,
    and only unlinks elements that stand on their own, such as its members' profiles,
    resources and sub-projects (confirmed against a live server).
+   Projects link to each other in two ways: a ProjectHierarchy relationship puts a
+   project under a parent, and a ProjectDependency relationship records that one
+   project depends on another. get_project_links reads one project's links, one
+   level at a time, so a screen can follow a chain as far as the user is allowed.
+   Egeria silently leaves out a linked project the user may not read; it only
+   reports a refusal (HTTP 403) when the user asks for that project itself.
 
    Feedback on a blog post or a resource is its comments, likes and star ratings.
    Egeria keeps one like and one rating per user on an element: liking or rating
@@ -78,7 +84,7 @@ current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.append(str(current_dir))
 
-from pyegeria import Egeria, PyegeriaException
+from pyegeria import Egeria, PyegeriaException, PyegeriaUnauthorizedException
 from paging_support import (LookupUnconfirmed, PagedRows, by_unique_name, combine, paged_rows, read_all,
                             unique_refusal)
 from ProjectsScreen import ProjectsScreen, DIRECT_LINK, JOIN_ASSIGNMENT_TYPES, CREATOR_ASSIGNMENT_TYPES, PROJECT_TYPES
@@ -99,6 +105,18 @@ PROJECT_ROLE_QN = "PersonRole::{project_guid}::{role_name}"
 # Every name must be a relationship type Egeria knows: one unknown name (SupportedProject was one)
 # makes Egeria refuse the whole request, so no resources are listed at all.
 RESOURCE_RELATIONSHIPS = ["ResourceList", "ScopedBy", "ProjectDependency"]
+# The four ways a project links to other projects: direction -> (the key Egeria returns the links under, the
+# relationship type, the label shown). ProjectHierarchy's end 1 is the parent project; ProjectDependency's end 1
+# is the dependent project and end 2 the project it depends on (Egeria's AttributedElementConverterBase,
+# confirmed against a live server).
+PROJECT_LINK_DIRECTIONS = {
+    "parents": ("managingProjects", "ProjectHierarchy", "Part of"),
+    "children": ("managedProjects", "ProjectHierarchy", "Sub-projects"),
+    "depends_on": ("dependsOnProjects", "ProjectDependency", "Depends on"),
+    "needed_by": ("dependentProjects", "ProjectDependency", "Needed by"),
+}
+HIERARCHY_DIRECTIONS = ("parents", "children")
+DEPENDENCY_DIRECTIONS = ("depends_on", "needed_by")
 IN_SCOPE = "In scope"
 LIKE_EMOJI = "👍"
 # The ProjectProperties keys the Details panel shows and Edit Project changes. Every one is a property Egeria's
@@ -205,6 +223,29 @@ def _project_kind(element: dict) -> str:
         if name in KIND_METHOD_SUFFIX or "ProjectKind" in (type_info.get("superTypeNames") or []):
             return name
     return PROJECT_TYPE
+
+
+def _not_permitted(error: Exception) -> str | None:
+    """Egeria's message if the error is Egeria refusing the user access (HTTP 403), otherwise None.
+
+    A 401 (a bad or expired bearer token) is a sign-in failure, not a refusal, so it doesn't count.
+    """
+    if isinstance(error, PyegeriaUnauthorizedException) and str(error.related_http_code) == "403":
+        info = getattr(error, "additional_info", None) or {}
+        return str(info.get("exceptionErrorMessage") or "") or "Egeria refused access"
+    return None
+
+
+def _linked_project(link: dict) -> dict | None:
+    """One linked project as {"guid", "name", "status", "health", "kind", "summary"}, or None if it has no GUID."""
+    element = link.get("relatedElement") or {}
+    guid = _guid(element)
+    if not guid:
+        return None
+    properties = element.get("properties") or {}
+    return {"guid": guid, "name": _name(properties), "status": properties.get("projectStatus") or "",
+            "health": properties.get("projectHealth") or "", "kind": _project_kind(element),
+            "summary": (link.get("relationshipProperties") or {}).get("dependencySummary") or ""}
 
 
 class ProjectsMixin:
@@ -643,6 +684,55 @@ class ProjectsMixin:
         details["kind"] = _project_kind(project)
         details["properties"] = dict(properties)
         return details
+
+    def get_project_links(self, project_guid: str,
+                          directions: tuple[str, ...] = tuple(PROJECT_LINK_DIRECTIONS)) -> dict | None:
+        """The projects linked to this one in each of the given directions (keys of PROJECT_LINK_DIRECTIONS).
+
+        Returns {"permitted": True, "name", "status", "health", "kind" of the project itself, and "links":
+        {direction: [{"guid", "name", "status", "health", "kind", "summary"}, ...]}}, every requested direction
+        present and each list sorted by name; {"permitted": False, "reason": Egeria's message} if Egeria refuses
+        to let the user read the project; or None if it could not be retrieved for any other reason.
+
+        Egeria leaves a linked project the user may not read out of these lists without saying so (it treats it
+        as not retrieved: confirmed against a live server), and so the rest of the chain behind it too. Only a
+        refused read of the project asked for can be reported.
+        """
+        unknown = [d for d in directions if d not in PROJECT_LINK_DIRECTIONS]
+        if unknown:
+            raise ValueError(f"Unknown project link direction(s): {unknown}")
+        relationship_types = list(dict.fromkeys(PROJECT_LINK_DIRECTIONS[d][1] for d in directions))
+        client = None
+        try:
+            client = self._project_client()
+            project = client.get_project_by_guid(project_guid, output_format="JSON", graph_query_depth=1,
+                                                 include_only_relationships=relationship_types)
+        except PyegeriaException as e:
+            reason = _not_permitted(e)
+            if reason is not None:
+                return {"permitted": False, "reason": reason}
+            # self.log(f"Retrieving the linked projects of project {project_guid} failed: {e}")
+            self.notify(f"Could not retrieve the linked projects: {e}", timeout=10, severity="error")
+            return None
+        finally:
+            if client:
+                client.close_session()
+        if not isinstance(project, dict):
+            self.notify("Could not retrieve the linked projects: Egeria didn't return the project",
+                        timeout=10, severity="error")
+            return None
+
+        links = {}
+        for direction in directions:
+            rows: dict[str, dict] = {}
+            for link in project.get(PROJECT_LINK_DIRECTIONS[direction][0]) or []:
+                row = _linked_project(link)
+                if row is not None:
+                    rows.setdefault(row["guid"], row)
+            links[direction] = sorted(rows.values(), key=lambda row: row["name"].lower())
+        properties = project.get("properties") or {}
+        return {"permitted": True, "name": _name(properties), "status": properties.get("projectStatus") or "",
+                "health": properties.get("projectHealth") or "", "kind": _project_kind(project), "links": links}
 
     def get_project_valid_values(self) -> dict[str, list[str]]:
         """The values to offer for projectStatus, projectPhase and projectHealth, read once per session.
