@@ -188,7 +188,7 @@ class ShopForDataMixin():
                 user_pass=self.user_password,
             )
         except Exception as e:
-            self.app.log(f"Error retrieving {report_spec} details for {qualified_name}: {e!s}")
+            # self.app.log(f"Error retrieving {report_spec} details for {qualified_name}: {e!s}")
             return None
         for row in self._extract_report_data(result):
             if row.get("Qualified Name") == qualified_name:
@@ -270,12 +270,12 @@ class ShopForDataMixin():
             if group_name == "glossary_group":
                 self.glossary_data = event.worker.result
                 glossary_table = self._get_shop_table("glossary_table", "#glossary_table")
-                self.app.log(f"Glossary data returned: {self.glossary_data}")
+                # self.app.log(f"Glossary data returned: {self.glossary_data}")
                 self.glossary_data_extract = self._extract_report_data(self.glossary_data)
-                self.app.log(f"Glossary data extracted: {self.glossary_data_extract}")
+                # self.app.log(f"Glossary data extracted: {self.glossary_data_extract}")
                 if glossary_table is not None:
                     if not self.glossary_data_extract:
-                        self.app.log(f"No glossary data found for search string: {self.selected_t_node}")
+                        # self.app.log(f"No glossary data found for search string: {self.selected_t_node}")
                         glossary_table.add_row(*report_empty_cells("glossaries", self.glossary_data), "")
                     else:
                         for g in self.glossary_data_extract:
@@ -284,12 +284,12 @@ class ShopForDataMixin():
             elif group_name == "product_group":
                 self.digital_product_catalog_data = event.worker.result
                 digital_product_catalog_table = self._get_shop_table("digital_product_catalog_table", "#digital_product_catalog_table")
-                self.app.log(f"Digital Product Catalog data returned: {self.digital_product_catalog_data}")
+                # self.app.log(f"Digital Product Catalog data returned: {self.digital_product_catalog_data}")
                 self.digital_product_catalog_data_extract = self._extract_report_data(self.digital_product_catalog_data)
-                self.app.log(f"Digital Product Catalog data extracted: {self.digital_product_catalog_data_extract}")
+                # self.app.log(f"Digital Product Catalog data extracted: {self.digital_product_catalog_data_extract}")
                 if digital_product_catalog_table is not None:
                     if not self.digital_product_catalog_data_extract:
-                        self.app.log(f"No digital product catalog data found for user: {self.user_name}")
+                        # self.app.log(f"No digital product catalog data found for user: {self.user_name}")
                         digital_product_catalog_table.add_row(
                             *report_empty_cells("digital product catalogs", self.digital_product_catalog_data), "", "")
                     else:
@@ -304,17 +304,17 @@ class ShopForDataMixin():
             elif group_name == "dictionary_group":
                 self.data_dictionary_data = event.worker.result
                 data_dictionary_table = self._get_shop_table("data_dictionary_table", "#data_dictionary_table")
-                self.app.log(f"Data dictionary data returned: {self.data_dictionary_data}")
+                # self.app.log(f"Data dictionary data returned: {self.data_dictionary_data}")
                 self.data_dictionary_data_extract = self._extract_report_data(self.data_dictionary_data)
-                self.app.log(f"Data dictionary data extracted: {self.data_dictionary_data_extract}")
+                # self.app.log(f"Data dictionary data extracted: {self.data_dictionary_data_extract}")
                 if data_dictionary_table is not None:
                     if not self.data_dictionary_data_extract:
-                        self.app.log(f"No data dictionary details found for user: {self.user_name}")
+                        # self.app.log(f"No data dictionary details found for user: {self.user_name}")
                         data_dictionary_table.add_row(
                             *report_empty_cells("data dictionaries", self.data_dictionary_data), "", "")
                     else:
-                        self.app.log(
-                            f"Found {len(self.data_dictionary_data_extract)} data dictionaries for user {self.user_name}")
+                        # self.app.log(
+                        #     f"Found {len(self.data_dictionary_data_extract)} data dictionaries for user {self.user_name}")
                         for dictionary in self.data_dictionary_data_extract:
                             data_dictionary_table.add_row(
                                 dictionary.get("Display Name", ""),
@@ -326,16 +326,16 @@ class ShopForDataMixin():
             elif group_name == "domain_group":
                 self.business_domain_data = event.worker.result
                 business_domain_table = self._get_shop_table("business_domain_table", "#business_domain_table")
-                self.app.log(f"Business domain data returned: {self.business_domain_data}")
+                # self.app.log(f"Business domain data returned: {self.business_domain_data}")
                 self.business_domain_data_extract = self._extract_report_data(self.business_domain_data)
-                self.app.log(f"Business domain data extracted: {self.business_domain_data_extract}")
+                # self.app.log(f"Business domain data extracted: {self.business_domain_data_extract}")
                 if business_domain_table is not None:
                     if not self.business_domain_data_extract:
-                        self.app.log(f"No business domains found for user {self.user_name}")
+                        # self.app.log(f"No business domains found for user {self.user_name}")
                         business_domain_table.add_row(*report_empty_cells("business domains", self.business_domain_data), "")
                     else:
-                        self.app.log(
-                            f"Found {len(self.business_domain_data_extract)} business domains for user {self.user_name}")
+                        # self.app.log(
+                        #     f"Found {len(self.business_domain_data_extract)} business domains for user {self.user_name}")
                         for domain in self.business_domain_data_extract:
                             business_domain_table.add_row(
                                 domain.get("Qualified Name", "") or domain.get("Display Name", ""),
@@ -346,9 +346,9 @@ class ShopForDataMixin():
             elif group_name == "root_group":
                 self.collections = event.worker.result
                 root_collection_table = self._get_shop_table("root_collection_table", "#root_collection_table")
-                self.app.log(f"Root collections data returned: {self.collections}")
+                # self.app.log(f"Root collections data returned: {self.collections}")
                 root_extract = self._extract_report_data(self.collections)
-                self.app.log(f"Found {len(root_extract)} root collections for user {self.user_name}")
+                # self.app.log(f"Found {len(root_extract)} root collections for user {self.user_name}")
                 if root_collection_table is not None:
                     if not root_extract:
                         root_collection_table.add_row(*report_empty_cells("root collections", self.collections), "")
@@ -399,10 +399,10 @@ class ShopForDataMixin():
             )
         except PyegeriaException as e:
             print_basic_exception(e)
-            self.app.log(f"Error retrieving glossary details: {e!s}")
+            # self.app.log(f"Error retrieving glossary details: {e!s}")
             self.glossary_data = ["No Data", "Returned by Egeria"]
         except Exception as e:
-            self.app.log(f"Unexpected error retrieving glossary details: {e!s}")
+            # self.app.log(f"Unexpected error retrieving glossary details: {e!s}")
             self.glossary_data = ["No Data", "Returned by Egeria"]
         return self.glossary_data
 
@@ -425,7 +425,7 @@ class ShopForDataMixin():
                 user_pass=self.user_password,
             )
         except PyegeriaException as e:
-            self.app.log(f"Error retrieving digital product catalog details: {e!s}")
+            # self.app.log(f"Error retrieving digital product catalog details: {e!s}")
             print_basic_exception(e)
             self.digital_product_catalog_data = ["No Data Returned by Egeria"]
 
@@ -447,7 +447,7 @@ class ShopForDataMixin():
                 user_pass=self.user_password,
             )
         except PyegeriaException as e:
-            self.app.log(f"Error retrieving data dictionary details: {e}")
+            # self.app.log(f"Error retrieving data dictionary details: {e}")
             print_basic_exception(e)
             self.data_dictionary_data = ["No Data", "Returned by Egeria"]
 
@@ -469,7 +469,7 @@ class ShopForDataMixin():
                 user_pass=self.user_password,
             )
         except PyegeriaException as e:
-            self.app.log(f"Error retrieving business domain details: {e!s}")
+            # self.app.log(f"Error retrieving business domain details: {e!s}")
             print_basic_exception(e)
             self.business_domain_data = ["No Data", "Returned by Egeria"]
 
@@ -498,9 +498,9 @@ class ShopForDataMixin():
 
     async def shop_for_data_callback(self, result: Any) -> Any:
         """Callback for Shop For Data screen."""
-        self.app.log(f"Shop For Data screen returned: {result}, type: {type(result)}.")
+        # self.app.log(f"Shop For Data screen returned: {result}, type: {type(result)}.")
         if not result:
-            self.app.log("Shop For Data screen returned empty result.")
+            # self.app.log("Shop For Data screen returned empty result.")
             self.app.show_main_screen()
             return 200
 
@@ -516,61 +516,61 @@ class ShopForDataMixin():
             selection_parm_3 = result[3] if len(result) > 3 else None
             selection_parm_4 = result[4] if len(result) > 4 else None
         else:
-            self.app.log(f"Unexpected result type from Shop For Data screen: {type(result)}")
+            # self.app.log(f"Unexpected result type from Shop For Data screen: {type(result)}")
             self.show_main_screen()
             return 418
 
         if isinstance(selection_type, int):
             if selection_type == 200:
-                self.app.log("Shop For Data screen returned successfully.")
+                # self.app.log("Shop For Data screen returned successfully.")
                 self.show_main_screen()
                 return 200
             elif selection_type == 201:
-                self.app.log(f"Shop For Data screen returned: {selection_type}, request to search for a term ")
+                # self.app.log(f"Shop For Data screen returned: {selection_type}, request to search for a term ")
                 await self.app.push_screen(
                     SearchForTermScreen(),
                     callback=self.app.search_for_term_callback,
                 )
                 return 200
             elif selection_type == 211:
-                self.app.log(f"Shop For Data screen returned: {selection_type}, request to subscribe to data source ")
+                # self.app.log(f"Shop For Data screen returned: {selection_type}, request to subscribe to data source ")
                 await self.request_to_subscribe_data_source(
                     selection_parm_1, selection_parm_2, selection_parm_3, row_values=selection_parm_4
                 )
                 return 211
             elif selection_type == 212:
-                self.app.log(f"Shop For Data screen returned: {selection_type}, request to sample data source ")
+                # self.app.log(f"Shop For Data screen returned: {selection_type}, request to sample data source ")
                 await self.request_to_sample_data_source(
                     selection_parm_1, selection_parm_2, selection_parm_3, row_values=selection_parm_4
                 )
                 return 200
             else:
-                self.app.log(f"Shop For Data screen returned: {selection_type}.")
+                # self.app.log(f"Shop For Data screen returned: {selection_type}.")
                 self.show_main_screen()
                 return selection_type
 
         if selection_type == "dictionary":
-            self.app.log(f"Selected dictionary with qualified name: {selection_parm_1}")
+            # self.app.log(f"Selected dictionary with qualified name: {selection_parm_1}")
             self.build_dictionary_details(selection_parm_1, selection_parm_2)
         elif selection_type == "domain":
-            self.app.log(f"Selected business domain with qualified name: {selection_parm_1}")
+            # self.app.log(f"Selected business domain with qualified name: {selection_parm_1}")
             self.build_domain_details(selection_parm_1, selection_parm_2)
         elif selection_type == "catalog":
-            self.app.log(f"Selected catalog with qualified name: {selection_parm_1}, guid: {selection_parm_3}")
+            # self.app.log(f"Selected catalog with qualified name: {selection_parm_1}, guid: {selection_parm_3}")
             self.build_catalog_details(selection_parm_1, selection_parm_2, target_guid=selection_parm_3)
         elif selection_type == "glossary":
-            self.app.log(f"Selected glossary with qualified name: {selection_parm_2}")
+            # self.app.log(f"Selected glossary with qualified name: {selection_parm_2}")
             self.build_glossary_details(selection_parm_1, selection_parm_2)
         elif selection_type == "collection":
-            self.app.log(f"Selected Root Collection with qualified name: {selection_parm_1}")
+            # self.app.log(f"Selected Root Collection with qualified name: {selection_parm_1}")
             self.build_root_collection_details(selection_parm_1, selection_parm_2)
         else:
-            self.app.log(f"Unknown selection type: {selection_type}")
+            # self.app.log(f"Unknown selection type: {selection_type}")
             return(429)
 
     def build_dictionary_details(self, target_qualified_name: str, target_display_name: str) -> Any:
         """Build the details object for a dictionary details screen."""
-        self.app.log(f"Building dictionary details for qualified name: {target_qualified_name}")
+        # self.app.log(f"Building dictionary details for qualified name: {target_qualified_name}")
         self.dictionary_qualified_name = target_qualified_name
         self.dictionary_display_name = target_display_name
         build_structure: dict = {}
@@ -589,14 +589,14 @@ class ShopForDataMixin():
             )
         except PyegeriaException as e:
             print_basic_exception(e)
-            self.app.log(f"Error retrieving dictionary details: {e!s}")
+            # self.app.log(f"Error retrieving dictionary details: {e!s}")
             return 420
 
-        self.app.log(f"Dictionary Details: {self.dictionary_details}")
+        # self.app.log(f"Dictionary Details: {self.dictionary_details}")
         if not self.dictionary_details:
             error_category = "Dictionary Details"
             error_message = "No dictionary details found"
-            self.app.log(f"Error retrieving dictionary details: {error_category}, {error_message}")
+            # self.app.log(f"Error retrieving dictionary details: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.app.status_callback)
         elif isinstance(self.dictionary_details, dict) and self.dictionary_details.get("kind") == "empty":
             dictionary_tree: Tree = Tree(label="Empty Dictionary", id="data_dictionary_tree")
@@ -609,7 +609,7 @@ class ShopForDataMixin():
             self.dictionary_details_data: list[dict] = self._extract_report_data(self.dictionary_details)
 
             for term in self.dictionary_details_data:
-                self.app.log(f"Dictionary term: {term} being processed")
+                # self.app.log(f"Dictionary term: {term} being processed")
                 term_qualified_name = term.get("Qualified Name") or ""
                 term_subject = term.get("Subject Area") or ""
                 term_summary = term.get("Summary") or ""
@@ -618,11 +618,11 @@ class ShopForDataMixin():
                 build_structure[term_subject].append({term_qualified_name: term_summary})
 
             for term_subject, terms in build_structure.items():
-                self.app.log(f"Building tree for subject: {term_subject}, term: {terms}")
+                # self.app.log(f"Building tree for subject: {term_subject}, term: {terms}")
                 dictionary_branch = dictionary_tree.root.add(term_subject)
                 dictionary_branch.expand()
                 for term_dict in terms:
-                    self.app.log(f"Adding term to tree: {term_dict}")
+                    # self.app.log(f"Adding term to tree: {term_dict}")
                     for term_qualified_name, term_summary in term_dict.items():
                         dictionary_branch.add_leaf(term_summary, data=term_qualified_name)
                 dictionary_tree.root.expand()
@@ -637,7 +637,7 @@ class ShopForDataMixin():
 
     def build_domain_details(self, target_qualified_name: str, target_type__name: str) -> Any:
         """Build the details object for a business domain details screen."""
-        self.app.log(f"Building domain details for qualified name: {target_qualified_name}")
+        # self.app.log(f"Building domain details for qualified name: {target_qualified_name}")
         self.domain_qualified_name = target_qualified_name
         self.domain_type__name = target_type__name
         build_structure: dict = {}
@@ -658,14 +658,14 @@ class ShopForDataMixin():
             )
         except PyegeriaException as e:
             print_basic_exception(e)
-            self.app.log(f"Error retrieving business domain details: {e!s}")
+            # self.app.log(f"Error retrieving business domain details: {e!s}")
             return 420
 
-        self.app.log(f"domain_details: {self.domain_details}")
+        # self.app.log(f"domain_details: {self.domain_details}")
         if not self.domain_details:
             error_category = "Business Domain Details"
             error_message = "No domain details found"
-            self.app.log(f"Error retrieving business domain details: {error_category}, {error_message}")
+            # self.app.log(f"Error retrieving business domain details: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
         elif isinstance(self.domain_details, dict) and self.domain_details.get("kind") == "empty":
             domain_tree: Tree = Tree(label="Empty Business Domain", id="business_domain_tree")
@@ -674,7 +674,7 @@ class ShopForDataMixin():
         else:
             domain_items = self._extract_report_data(self.domain_details)
             self.domain_details_data = domain_items
-            self.app.log(f"domain_details_data: {self.domain_details_data}")
+            # self.app.log(f"domain_details_data: {self.domain_details_data}")
             if domain_items:
                 self.domain_display_name = domain_items[0].get("Qualified Name") or target_type__name
             else:
@@ -718,7 +718,7 @@ class ShopForDataMixin():
 
     def build_catalog_details(self, target_qualified_name: str, target_display_name: str, target_guid: str | None = None) -> Any:
         """Build the details object for a product catalog details screen."""
-        self.app.log(f"Building product catalog details for qualified name: {target_qualified_name}, guid: {target_guid}")
+        # self.app.log(f"Building product catalog details for qualified name: {target_qualified_name}, guid: {target_guid}")
         self.catalog_qualified_name = target_qualified_name
         self.catalog_display_name = target_display_name
         self.catalog_guid = target_guid
@@ -739,14 +739,14 @@ class ShopForDataMixin():
             )
         except PyegeriaException as e:
             print_basic_exception(e)
-            self.app.log(f"Error retrieving catalog details: {e!s}")
+            # self.app.log(f"Error retrieving catalog details: {e!s}")
             return 420
 
-        self.app.log(f"catalog_details: {self.catalog_details}")
+        # self.app.log(f"catalog_details: {self.catalog_details}")
         if not self.catalog_details:
             error_category = "Catalog Details"
             error_message = "No catalog details found"
-            self.app.log(f"Error retrieving catalog details: {error_category}, {error_message}")
+            # self.app.log(f"Error retrieving catalog details: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
             return
         elif isinstance(self.catalog_details, dict) and self.catalog_details.get("kind") == "empty":
@@ -759,15 +759,15 @@ class ShopForDataMixin():
             catalog_tree.root.expand()
             catalog_tree.auto_expand = True
             self.catalog_details_data = self._extract_report_data(self.catalog_details)
-            self.app.log(f"catalog_details_data: {self.catalog_details_data}")
+            # self.app.log(f"catalog_details_data: {self.catalog_details_data}")
             if not self.catalog_details_data:
                 error_category = "Catalog Details"
                 error_message = "No catalog details found or the data dict entry is missing"
-                self.app.log(f"Error retrieving catalog details: {error_category}, {error_message}")
+                # self.app.log(f"Error retrieving catalog details: {error_category}, {error_message}")
                 self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
                 return
             for product in self.catalog_details_data:
-                self.app.log(f"product: {product}")
+                # self.app.log(f"product: {product}")
                 term_qualified_name = product.get("Qualified Name") or ""
                 term_subject = product.get("Display Name") or ""
                 term_summary = product.get("Description") or ""
@@ -775,7 +775,7 @@ class ShopForDataMixin():
                 if term_subject not in build_structure:
                     build_structure[term_subject] = []
                 build_structure[term_subject].append({term_qualified_name: (term_summary, product_guid)})
-                self.app.log(f"build_structure: {build_structure}")
+                # self.app.log(f"build_structure: {build_structure}")
 
             sample_data = []
             for instance, data_prods in build_structure.items():
@@ -787,7 +787,7 @@ class ShopForDataMixin():
                         else:
                             term_summary, leaf_guid = item_info, term_qualified_name
                         catalog_branch.add_leaf(term_summary, data=leaf_guid)
-                        self.app.log(f"term_qualified_name: {term_qualified_name}, term summary: {term_summary}, guid: {leaf_guid}")
+                        # self.app.log(f"term_qualified_name: {term_qualified_name}, term summary: {term_summary}, guid: {leaf_guid}")
                 catalog_tree.root.expand()
 
             # get some sample data from the data source for each product
@@ -795,16 +795,16 @@ class ShopForDataMixin():
                 collection_memberships = product.get("Member Of")
                 if collection_memberships:
                     collection_membership_list = value_names(collection_memberships)  # R4
-                    self.app.log(f"Membership List for product {product.get('Display Name')}: {collection_membership_list}")
+                    # self.app.log(f"Membership List for product {product.get('Display Name')}: {collection_membership_list}")
                     for membership_qname in collection_membership_list:
-                        self.app.log(f"Processing collection membership: {membership_qname}")
+                        # self.app.log(f"Processing collection membership: {membership_qname}")
                         if "DigitalProduct" in membership_qname:
-                            self.app.log(f"Processing dataset: {membership_qname}")
+                            # self.app.log(f"Processing dataset: {membership_qname}")
                             try:
                                 dclient = Egeria(self.view_server, self.platform_url, self.user_name, self.user_password)
                                 token = dclient.create_egeria_bearer_token(self.user_name, self.user_password)
                                 data_set = find_data_set(dclient, membership_qname)
-                                self.app.log(f"Dataset lookup for {membership_qname}: {data_set.answer}")
+                                # self.app.log(f"Dataset lookup for {membership_qname}: {data_set.answer}")
                                 if data_set.found:
                                     data_set_guid = data_set.matches[0].get("GUID")
                                     if data_set_guid:
@@ -814,17 +814,17 @@ class ShopForDataMixin():
                                             max_row_count=10,
                                             output_format="MD",
                                         )
-                                        self.app.log(f"Dataset data retrieved: {data_set_data}")
+                                        # self.app.log(f"Dataset data retrieved: {data_set_data}")
                                         sample_data.append(data_set_data)
                                     else:
                                         sample_data.append(f"No GUID found for dataset {membership_qname}")
                                 else:
                                     sample_data.append(data_set_absence_words(data_set, membership_qname))
                             except PyegeriaException as e:
-                                self.app.log(f"Error retrieving dataset data: {e}")
+                                # self.app.log(f"Error retrieving dataset data: {e}")
                                 print_basic_exception(e)
-                    self.app.log(f"Sample data after product {product.get('Display Name')}: {sample_data}")
-            self.app.log(f"Final sample data length: {len(sample_data)}")
+                    # self.app.log(f"Sample data after product {product.get('Display Name')}: {sample_data}")
+            # self.app.log(f"Final sample data length: {len(sample_data)}")
 
         self.app.push_screen(
             SelectionOverviewScreen(
@@ -837,7 +837,7 @@ class ShopForDataMixin():
 
     def build_glossary_details(self, target_qualified_name: str, target_display_name: str) -> None:
         """Build the details object for a glossary details screen."""
-        self.app.log(f"Building glossary details for qualified name: {target_qualified_name}")
+        # self.app.log(f"Building glossary details for qualified name: {target_qualified_name}")
         self.glossary_qualified_name = target_qualified_name
         self.glossary_display_name = target_display_name
 
@@ -848,7 +848,7 @@ class ShopForDataMixin():
         for glossary_instance in ([selected] if selected else self.glossary_data_extract):
             if glossary_instance.get("Qualified Name") == target_qualified_name:
                 self.glossary_folders = glossary_instance.get("Folders") or None
-                self.app.log(f"glossary_folders: {self.glossary_folders}")
+                # self.app.log(f"glossary_folders: {self.glossary_folders}")
                 if self.glossary_folders is not None:
                     glossary_tree.root.expand()
                     glossary_tree.auto_expand = True
@@ -889,7 +889,7 @@ class ShopForDataMixin():
 
                     glossary_tree.refresh()
                 else:
-                    self.app.log("No glossary folders found in the glossary data extract")
+                    # self.app.log("No glossary folders found in the glossary data extract")
                     folder_category = "Empty Glossary"
                     category = glossary_tree.root.add(folder_category)
                     folder_term = "No glossary terms found for this glossary"
@@ -909,17 +909,17 @@ class ShopForDataMixin():
         member_tree.root.expand()
         member_tree.auto_expand = True
 
-        self.app.log(f"Building root collection details for qualified name: {target_qualified_name}")
+        # self.app.log(f"Building root collection details for qualified name: {target_qualified_name}")
         self.root_collection_qualified_name = target_qualified_name
         collection_branch = member_tree.root.add(self.root_collection_qualified_name, expand=True)
-        self.app.log(f"self_collections: {self.collections}")
+        # self.app.log(f"self_collections: {self.collections}")
         # Containing Members are related elements: absent from the depth-0 list, so fetch the
         # selected collection at depth 1 (this also works for any row, not just the first).
         collection = self._fetch_one("BasicCollections", target_qualified_name) or {}
-        self.app.log(f"collection: {collection}")
+        # self.app.log(f"collection: {collection}")
         if target_qualified_name == collection.get("Qualified Name"):
             root_collection_contains = collection.get("Containing Members") or ""
-            self.app.log(f"root_collection_contains: {root_collection_contains}")
+            # self.app.log(f"root_collection_contains: {root_collection_contains}")
             if root_collection_contains:
                 folders = value_names(root_collection_contains)  # R4: a list, or a (link-wrapped) string
                 for folder in folders:
@@ -942,43 +942,43 @@ class ShopForDataMixin():
         if r_code == 410:
             error_category = "Collection Category"
             error_message = "Unknown collection category returned"
-            self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
+            # self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
         elif r_code == 411:
             error_category = "Glossary"
             error_message = "query_one no matches found for glossary tree"
-            self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
+            # self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
         elif r_code == 412:
             error_category = "Digital Product Catalog"
             error_message = "query_one no matches found for digital product catalog tree"
-            self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
+            # self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
         elif r_code == 413:
             error_category = "Data Dictionary"
             error_message = "query_one no matches found for data dictionary tree"
-            self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
+            # self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
             self.app.push_screen(StatusScreen(f"{error_category}: {error_message}"), callback=self.status_callback)
         elif r_code == 414:
             error_category = "Business Domain"
             error_message = "query_one no matches fround for business domain tree"
-            self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
+            # self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
         elif r_code == 415:
             error_category = "Root Collections"
             error_message = "query_one no matches found for root collections tree"
-            self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
+            # self.app.log(f"Error in selection overview processing: {error_category}, {error_message}")
         else:
-            self.app.log(f"Overview screen callback, return code : {r_code}")
+            # self.app.log(f"Overview screen callback, return code : {r_code}")
             if r_code == 211:
-                self.app.log(f"Subscribing to selected item: {self.selected_item} from {self.selected_tree}")
+                # self.app.log(f"Subscribing to selected item: {self.selected_item} from {self.selected_tree}")
                 self.app.push_screen(CreateSubscriptionRequestScreen(self.selected_item), callback=self.create_subscription_callback)
 
     def create_subscription_callback(self, result: Any) -> None:
         """Callback routine for create subscription request screen."""
         if result is None or result == 200:
-            self.app.log("User cancelled subscription creation")
+            # self.app.log("User cancelled subscription creation")
             return
-        self.app.log(f"Subscription created: {result}")
+        # self.app.log(f"Subscription created: {result}")
 
         display_name = result.get("displayName", "") if isinstance(result, dict) else str(result)
         description = result.get("description", "") if isinstance(result, dict) else ""
@@ -1020,9 +1020,9 @@ class ShopForDataMixin():
             s_client = ProductManager(self.view_server, self.platform_url, self.user_name, self.user_password)
             s_client.create_egeria_bearer_token(self.user_name, self.user_password)
             subscription_guid = s_client.create_digital_subscription(body)
-            self.app.log(f"Created digital subscription successfully: {subscription_guid}")
+            # self.app.log(f"Created digital subscription successfully: {subscription_guid}")
         except Exception as e:
-            self.app.log(f"Error creating digital subscription in callback: {e}")
+            # self.app.log(f"Error creating digital subscription in callback: {e}")
             self.app.notify(f"Error creating digital subscription: {e}", severity="error")
             if s_client:
                 s_client.close_session()
@@ -1043,7 +1043,7 @@ class ShopForDataMixin():
             else:
                 problems.append("your profile GUID is unknown")
         except Exception as e:
-            self.app.log(f"Error linking digital subscription {subscription_guid}: {e}")
+            # self.app.log(f"Error linking digital subscription {subscription_guid}: {e}")
             problems.append(str(e))
         finally:
             s_client.close_session()
@@ -1066,9 +1066,9 @@ class ShopForDataMixin():
         self.row_highlighted = selection_parm_1
         self.cursor_row_highlighted = selection_parm_2
         self.data_table_highlighted = selection_parm_3
-        self.app.log(
-            f"Direct subscribe requested: row={selection_parm_1}, cursor_row={selection_parm_2}, data_table={selection_parm_3}, row_values={row_values}"
-        )
+        # self.app.log(
+        #     f"Direct subscribe requested: row={selection_parm_1}, cursor_row={selection_parm_2}, data_table={selection_parm_3}, row_values={row_values}"
+        # )
 
         item_content = []
         if row_values and isinstance(row_values, (list, tuple)) and len(row_values) > 0:
@@ -1095,7 +1095,8 @@ class ShopForDataMixin():
                     elif hasattr(table_obj, "get_row_at"):
                         item_content = list(table_obj.get_row_at(0))
                 except Exception as e:
-                    self.app.log(f"Error getting row from table fallback: {e}")
+                    pass
+                    # self.app.log(f"Error getting row from table fallback: {e}")
 
         element_name = "Selected Data Element"
         element_qname = ""
@@ -1129,13 +1130,13 @@ class ShopForDataMixin():
         )
 
         if is_placeholder:
-            self.app.log("No valid data element selected to subscribe")
+            # self.app.log("No valid data element selected to subscribe")
             self.app.notify("No data element selected to subscribe", title="Shop for Data", severity="warning")
             await self.handle_shop_for_data_option()
             return
 
         target_subscription_item = element_guid or element_qname or self.selected_item
-        self.app.log(f"Direct subscription for item: {target_subscription_item} ({element_name})")
+        # self.app.log(f"Direct subscription for item: {target_subscription_item} ({element_name})")
 
         push_res = self.app.push_screen(
             CreateSubscriptionRequestScreen(self.selected_item),
@@ -1156,9 +1157,9 @@ class ShopForDataMixin():
         self.row_highlighted = selection_parm_1
         self.cursor_row_highlighted = selection_parm_2
         self.data_table_highlighted = selection_parm_3
-        self.app.log(
-            f"Data selected: row={selection_parm_1}, cursor_row={selection_parm_2}, data_table={selection_parm_3}, row_values={row_values}"
-        )
+        # self.app.log(
+        #     f"Data selected: row={selection_parm_1}, cursor_row={selection_parm_2}, data_table={selection_parm_3}, row_values={row_values}"
+        # )
 
         item_content = []
         if row_values and isinstance(row_values, (list, tuple)) and len(row_values) > 0:
@@ -1185,7 +1186,8 @@ class ShopForDataMixin():
                     elif hasattr(table_obj, "get_row_at"):
                         item_content = list(table_obj.get_row_at(0))
                 except Exception as e:
-                    self.app.log(f"Error getting row from table fallback: {e}")
+                    pass
+                    # self.app.log(f"Error getting row from table fallback: {e}")
 
         element_name = "Selected Data Element"
         element_qname = ""
@@ -1217,7 +1219,7 @@ class ShopForDataMixin():
         )
 
         if is_placeholder:
-            self.app.log("No valid data element selected to sample")
+            # self.app.log("No valid data element selected to sample")
             self.app.notify("No data element selected to sample", title="Shop for Data", severity="warning")
             await self.handle_shop_for_data_option()
             return
@@ -1246,7 +1248,8 @@ class ShopForDataMixin():
                             output_format="DICT",
                         )
             except Exception as e:
-                self.app.log(f"Error fetching sample tabular data: {e}")
+                pass
+                # self.app.log(f"Error fetching sample tabular data: {e}")
 
         if sample_data is None:
             # Provide structured element sample attributes
@@ -1271,14 +1274,14 @@ class ShopForDataMixin():
 
     async def generic_data_view_callback(self, result: Any) -> None:
         """Callback for Generic Data View screen."""
-        self.app.log(f"Generic Data View screen returned: {result}")
+        # self.app.log(f"Generic Data View screen returned: {result}")
         if isinstance(result, list) and len(result) > 0 and result[0] == 211:
             element_qname = (
                 result[2]
                 if len(result) > 2 and result[2]
                 else (result[1] if len(result) > 1 and result[1] else self.selected_item)
             )
-            self.app.log(f"Subscribing to data element from sample view: {element_qname}")
+            # self.app.log(f"Subscribing to data element from sample view: {element_qname}")
             # Same request form as the other subscribe paths, so the subscription is named and linked
             await self.app.push_screen(CreateSubscriptionRequestScreen(self.selected_item),
                                        callback=self.create_subscription_callback)

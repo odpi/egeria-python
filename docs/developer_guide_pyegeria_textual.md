@@ -539,8 +539,8 @@ textual console                          # terminal 1: shows self.log(...) outpu
 textual run --dev my_egeria/my_egeria/my_profile.py  # terminal 2
 ```
 
-Most of My Profile's own `self.log(...)` calls are commented out, so the console shows mainly
-Textual's messages; uncomment the ones you need (Shop for Data still logs).
+My Profile's own `self.log(...)` calls are commented out, so the console shows mainly
+Textual's messages; uncomment the ones you need.
 
 > **Pitfall:** make sure the `textual` command is the one from your project's `.venv`
 > (`which textual`). A global install brings its own, possibly older, pydantic. pyegeria then

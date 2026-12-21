@@ -82,7 +82,7 @@ textual run --dev my_egeria/my_egeria/my_profile.py
 
 Use Python 3.13: Textual currently fails on Python 3.14 (an assertion in `textual/rlock.py` at startup).
 
-Most of the app's own diagnostic messages (its `self.log(...)` calls) are commented out, so the developer console shows mainly Textual's messages; the Catalogs/Shop for Data code (`shop_for_data_handler.py`) still logs its steps. To trace a problem elsewhere, uncomment the ones you need in the source.
+The app's own diagnostic messages (its `self.log(...)` and `self.app.log(...)` calls) are commented out, so the developer console shows mainly Textual's messages. To trace a problem, uncomment the ones you need in the source.
 
 To serve the app in a web browser instead of a terminal:
 
