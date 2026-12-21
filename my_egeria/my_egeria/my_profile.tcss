@@ -374,6 +374,71 @@ ProjectRolesScreen {
     margin-top: 1;
 }
 
+/* Linked Projects: title row, then the tree (two columns) and the highlighted project's details */
+ProjectLinksScreen {
+    grid-rows: auto 1fr;
+    background: $background;
+}
+
+#project_links_container {
+    column-span: 2;
+    width: 100%;
+    height: 100%;
+}
+
+#project_link_detail_container {
+    width: 100%;
+    height: 100%;
+}
+
+#project_links_switches {
+    height: auto;
+}
+
+#project_links_switches .progress_switch_label {
+    width: auto;
+    padding: 1 1 0 2;
+}
+
+#project_links_tree {
+    height: auto;
+    min-height: 8;
+}
+
+#project_links_note {
+    padding: 1 0 0 0;
+}
+
+#project_link_text {
+    padding: 1 0;
+}
+
+#open_linked_project_btn {
+    width: 100%;
+}
+
+#project_link_buttons {
+    height: auto;
+    margin-top: 1;
+    width: 100%;
+}
+
+#project_link_buttons Button {
+    width: 1fr;
+    min-width: 8;
+    margin: 0;
+}
+
+#project_link_edit_text, #link_direction_note {
+    padding: 1 0;
+}
+
+#link_projects_table {
+    height: auto;
+    max-height: 12;
+    margin-bottom: 1;
+}
+
 #member_assignment_type, #new_assignment_type, #project_role_assignment_type {
     width: 40;
 }
@@ -417,7 +482,7 @@ ElementFeedbackScreen {
 NewBlogPostScreen, AddCommunityCommentScreen, RateElementScreen,
 NewProjectBlogPostScreen, AddProjectCommentScreen, CreateProjectScreen, ConfirmLeaveProjectScreen, EditProjectScreen, ProjectProgressScreen,
 AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen, ConfirmDeleteProjectScreen,
-ProjectRoleFormScreen, ConfirmRoleActionScreen {
+ProjectRoleFormScreen, ConfirmRoleActionScreen, AddProjectLinkScreen {
     grid-rows: auto 1fr;
     background: $background;
 }
@@ -425,14 +490,16 @@ ProjectRoleFormScreen, ConfirmRoleActionScreen {
 #new_blog_post_container, #add_community_comment_container, #create_community_container, #rate_element_container,
 #new_project_blog_post_container, #add_project_comment_container, #create_project_container, #confirm_leave_project_container, #edit_project_container, #project_progress_container,
 #add_project_member_container, #change_assignment_container, #confirm_remove_member_container,
-#confirm_delete_project_container, #project_role_form_container, #confirm_role_action_container {
+#confirm_delete_project_container, #project_role_form_container, #confirm_role_action_container,
+#add_project_link_container {
     column-span: 3;
 }
 
 #new_blog_post_container Horizontal, #add_community_comment_container Horizontal, #create_community_container Horizontal, #rate_element_container Horizontal,
 #new_project_blog_post_container Horizontal, #add_project_comment_container Horizontal, #create_project_container Horizontal, #confirm_leave_project_container Horizontal, #edit_project_container Horizontal, #project_progress_container Horizontal,
 #add_project_member_container Horizontal, #change_assignment_container Horizontal, #confirm_remove_member_container Horizontal,
-#confirm_delete_project_container Horizontal, #project_role_form_container Horizontal, #confirm_role_action_container Horizontal {
+#confirm_delete_project_container Horizontal, #project_role_form_container Horizontal, #confirm_role_action_container Horizontal,
+#add_project_link_container Horizontal {
     height: auto;
 }
 
@@ -506,7 +573,7 @@ ModalScreen > Header, ModalScreen > Footer {
     column-span: 3;
 }
 
-#communities_title, #community_title, #projects_title, #project_title, #element_feedback_title, #rate_element_title, #new_blog_post_title, #new_project_blog_post_title, #add_community_comment_title, #add_project_comment_title, #create_community_title, #create_project_title, #edit_project_title, #project_progress_title, #add_project_member_title, #change_assignment_title, #confirm_remove_member_title, #confirm_delete_project_title, #project_role_form_title, #confirm_role_action_title, #project_roles_title, #confirm_leave_community_title, #confirm_leave_project_title, #my_network_title, #confirm_remove_peer_title, #edit_profile_title, #create_profile_title, #edit_teams_title, #edit_roles_title, #edit_communities_title, #edit_identities_title, #status_title, #generic_data_view_title, #feedback_title, #feedback_log_title, .span-3 {
+#communities_title, #community_title, #projects_title, #project_title, #element_feedback_title, #rate_element_title, #new_blog_post_title, #new_project_blog_post_title, #add_community_comment_title, #add_project_comment_title, #create_community_title, #create_project_title, #edit_project_title, #project_progress_title, #add_project_member_title, #change_assignment_title, #confirm_remove_member_title, #confirm_delete_project_title, #project_role_form_title, #confirm_role_action_title, #project_roles_title, #project_links_title, #add_project_link_title, #confirm_leave_community_title, #confirm_leave_project_title, #my_network_title, #confirm_remove_peer_title, #edit_profile_title, #create_profile_title, #edit_teams_title, #edit_roles_title, #edit_communities_title, #edit_identities_title, #status_title, #generic_data_view_title, #feedback_title, #feedback_log_title, .span-3 {
     column-span: 3;
     text-align: center;
     background: #89b4fa;

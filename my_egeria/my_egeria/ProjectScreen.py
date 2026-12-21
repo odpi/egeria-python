@@ -21,6 +21,7 @@ from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddP
                                   is_direct_member, leaves_no_leader, EDITOR_ASSIGNMENT_TYPES,
                                   JOIN_ASSIGNMENT_TYPES)
 from ProjectRolesScreen import ProjectRolesScreen
+from ProjectLinksScreen import ProjectLinksScreen
 from profile_utils import set_screen_heading
 
 
@@ -204,13 +205,16 @@ class ProjectScreen(ModalScreen):
         ("ctrl+w", "join", "Join Project"),
         ("ctrl+t", "edit_project", "Edit Project"),
         ("ctrl+e", "record_progress", "Record Progress"),
+        ("ctrl+l", "linked_projects", "Linked Projects"),
     ]
 
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, project_guid: str, project_name: str, *args, **kwargs):
-        """Store the GUID and name of the project to show."""
-        super().__init__(id="project_screen", *args, **kwargs)
+        """Store the GUID and name of the project to show. A Project screen opened on top of another (from its
+        linked projects) is given its own id, since Textual won't stack two screens with the same one."""
+        kwargs.setdefault("id", "project_screen")
+        super().__init__(*args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
         # Full text of each blog post, by GUID, shown below the posts table
@@ -222,6 +226,8 @@ class ProjectScreen(ModalScreen):
         self.can_edit = False
         self.edited = False
         self.deleted = False
+        # Whether the user joined, edited or deleted another project opened from this one's linked projects
+        self.others_changed = False
         # The project's details as get_project_details returned them; None until read, or if they couldn't be
         self.details: dict | None = None
         # The members rows as get_project_members returned them; empty until read
@@ -233,7 +239,8 @@ class ProjectScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(self.project_name, classes="span-3", id="project_title")
         yield Vertical(
-            Static("[b]Details[/b]  [dim]ctrl+t edits them; ctrl+e records progress (project leaders only)[/dim]"),
+            Static("[b]Details[/b]  [dim]ctrl+t edits them; ctrl+e records progress (project leaders only); "
+                   "ctrl+l shows the linked projects[/dim]"),
             Horizontal(
                 Static("", id="project_details_progress", classes="project_details_column"),
                 Static("", id="project_details_dates", classes="project_details_column"),
@@ -244,6 +251,7 @@ class ProjectScreen(ModalScreen):
                 Button("Edit Project", id="edit_project_btn", variant="primary"),
                 Button("Record Progress", id="record_progress_btn", variant="primary"),
                 Button("Delete Project", id="delete_project_btn", variant="error"),
+                Button("Linked Projects", id="linked_projects_btn", variant="primary"),
                 Static("", id="project_edit_text"),
                 id="project_details_buttons",
             ),
@@ -539,6 +547,39 @@ class ProjectScreen(ModalScreen):
     def handle_record_progress_button(self, event: Button.Pressed) -> None:
         """Open the Record Progress screen when the Record Progress button is pressed."""
         self.action_record_progress()
+
+    def action_linked_projects(self) -> None:
+        """Open the Linked Projects screen (ctrl+l or the Linked Projects button), where a leader can also change
+        the links. A project chosen there opens on top of this one, so escape comes back here; 210 from either
+        goes on to the main screen."""
+        def on_close(result) -> None:
+            """Open the chosen project, or pass a 'main screen' request on."""
+            if result == 210:
+                self.dismiss(210)
+            elif isinstance(result, dict) and result.get("guid"):
+                self._open_linked_project(result["guid"], result.get("name") or "")
+
+        self.app.push_screen(ProjectLinksScreen(self.project_guid, self.project_name, self.can_edit), callback=on_close)
+
+    def _open_linked_project(self, project_guid: str, project_name: str) -> None:
+        """Open a linked project's own Project screen on top of this one, passing on what happens there."""
+        depth = sum(isinstance(screen, ProjectScreen) for screen in self.app.screen_stack)
+        linked_screen = ProjectScreen(project_guid, project_name, id=f"project_screen_{depth}")
+
+        def on_close(result) -> None:
+            """Note any change for the projects list to reload, and pass a 'main screen' request on."""
+            if (linked_screen.joined or linked_screen.edited or linked_screen.deleted
+                    or linked_screen.others_changed):
+                self.others_changed = True
+            if result == 210:
+                self.dismiss(210)
+
+        self.app.push_screen(linked_screen, callback=on_close)
+
+    @on(Button.Pressed, "#linked_projects_btn")
+    def handle_linked_projects_button(self, event: Button.Pressed) -> None:
+        """Open the Linked Projects screen when the Linked Projects button is pressed."""
+        self.action_linked_projects()
 
     def action_delete_project(self) -> None:
         """Delete the project once the user has typed its name to confirm (the Delete Project button), then close

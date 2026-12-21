@@ -297,7 +297,8 @@ class ProjectsScreen(ModalScreen):
             # q on the project screen goes on to the main screen
             if result == 210:
                 self.dismiss(200)
-            elif project_screen.joined or project_screen.edited or project_screen.deleted:
+            elif (project_screen.joined or project_screen.edited or project_screen.deleted
+                  or project_screen.others_changed):
                 # Joined from inside the project, it moves from the found list to the user's own;
                 # edited, its name or description may have changed; deleted, it leaves both lists
                 self._reload()

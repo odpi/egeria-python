@@ -32,6 +32,7 @@ class DummyShopApp(App, ShopForDataMixin):
     def __init__(self, backend=None):
         super().__init__()
         self.pushed_screens = []
+        self.started_workers = []
         self.exit_code = None
         self.shown_main_screen = False
         self.log_messages = []
@@ -52,6 +53,18 @@ class DummyShopApp(App, ShopForDataMixin):
 
     def log(self, msg, *args, **kwargs):
         self.log_messages.append(str(msg))
+
+    def run_worker(self, work, name="", group="default", **kwargs):
+        """Record the worker instead of starting it.
+
+        This app is never run, so a real Textual worker would be scheduled on
+        the test's event loop and fail on `app.log.worker` (the `log` override
+        above has no `.worker`), printing a stray "Task exception was never
+        retrieved" traceback whenever the loop got to it before the test ended.
+        Tests call the worker bodies directly through `__wrapped__` instead.
+        """
+        self.started_workers.append((name, group))
+        return MagicMock(name=f"worker:{name}")
 
     def _show_main_screen(self):
         self.shown_main_screen = True
@@ -141,6 +154,10 @@ class TestShopForDataMixin:
         assert len(app.pushed_screens) == 1
         screen, cb = app.pushed_screens[0]
         assert isinstance(screen, ShopForDataScreen)
+        # One background load per table, each in its own worker group.
+        assert sorted(group for _, group in app.started_workers) == [
+            "dictionary_group", "domain_group", "glossary_group", "product_group", "root_group",
+        ]
 
     @pytest.mark.asyncio
     @patch("shop_for_data_handler.DataTable")
