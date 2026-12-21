@@ -6,6 +6,7 @@
 
    Author: Peter Coldicott
 """
+import re
 from typing import Any
 
 from textual.widgets._tree import TreeNode
@@ -19,6 +20,25 @@ from textual.screen import ModalScreen
 from textual.widgets import Header, Static, OptionList, Button, Footer, Input, Tree, TextArea
 from textual.widgets._option_list import Option
 from profile_utils import set_screen_heading
+
+
+def field_id_base(name: str, used: set[str]) -> str:
+    """A Textual-safe, unique base for a parameter's widget ids, recorded in used.
+
+    Textual ids may hold only letters, digits, '_' and '-', and may not start with a digit, so anything else
+    in an Egeria parameter name (spaces, '.', ':', ...) becomes '_'. Two names that come out the same get
+    '_2', '_3', ... so their widgets can both be mounted. The id can't be turned back into the name, so
+    callers keep a map from widget id to the real name.
+    """
+    base = re.sub(r"[^A-Za-z0-9_-]", "_", name or "") or "parameter"
+    if base[0].isdigit():
+        base = f"p_{base}"
+    unique, count = base, 1
+    while unique in used:
+        count += 1
+        unique = f"{base}_{count}"
+    used.add(unique)
+    return unique
 
 
 class TechnologyTypeOptionsScreen(ModalScreen):
@@ -329,6 +349,7 @@ class TechnologyTypeProcessesScreen(ModalScreen[Any]):
                         # self.log("Selected process has no req   uest parameters, skipping display")
                         return
                     else:
+                        used_ids: set[str] = set()
                         for parameter in placeholderProperties:
                             if parameter.get("class") != "SupportedRequestParameter":
                                 continue
@@ -341,9 +362,7 @@ class TechnologyTypeProcessesScreen(ModalScreen[Any]):
                                 # governance_action_steps = self.full_process.get("Governance Action Steps") or None
 
                                 # Sanitize the name for use as a CSS ID
-                                safe_name = name.replace(" ", "_") if name else f"placeholder_{id(self.selected_t_process)}"
-                                safe_name = safe_name.replace("::", "_")
-                                safe_name = safe_name.replace(":", "_")
+                                safe_name = field_id_base(name, used_ids)
                                 # self.log(f"Safe name = {safe_name}")
                                 placeholder_text: TextArea = TextArea(
                                     f"{name}\n\nDescription: {Description}\nType: {Type}\nExample: {Example}\nRequired: {Required}",
@@ -576,6 +595,8 @@ class TechnologyTypeTemplatesScreen(ModalScreen[Any]):
         self.selected_t_option_selected = tech_type_option_selected
         self.tech_type_templates = tech_type_templates
         self.full_template = None
+        # Input widget id -> the placeholder name it collects
+        self.parameter_names: dict[str, str] = {}
         self.selected_t_template = None
 
     async def on_mount(self) -> None:
@@ -612,6 +633,7 @@ class TechnologyTypeTemplatesScreen(ModalScreen[Any]):
                         # self.log("Selected template has no placeholder properties, skipping display")
                         return
                     else:
+                        used_ids: set[str] = set()
                         for placeholder in placeholderProperties:
                             if placeholder.get("class") != "PlaceholderProperty":
                                 continue
@@ -623,7 +645,7 @@ class TechnologyTypeTemplatesScreen(ModalScreen[Any]):
                                 Required = placeholder.get("required") or False
 
                                 # Sanitize the name for use as a CSS ID
-                                safe_name = name.replace(" ", "_") if name else f"placeholder_{id(placeholder)}"
+                                safe_name = field_id_base(name, used_ids)
                                 placeholder_text: TextArea = TextArea(
                                     f"{name}\n\nDescription: {Description}\nType: {Type}\nExample: {Example}\nRequired: {Required}",
                                     id=f"{safe_name}_placeholder_text_area",
@@ -633,6 +655,8 @@ class TechnologyTypeTemplatesScreen(ModalScreen[Any]):
                                 placeholder_text.styles.height = 8
 
                                 placeholder_input = Input(id=f"{safe_name}_placeholder_input", placeholder="Enter value here")
+                                # Remember the real placeholder name: the CSS-safe id can't be turned back into it
+                                self.parameter_names[placeholder_input.id] = name or safe_name
                                 # self.log(f"Placeholder: {placeholder_text.text}\n {placeholder_input}")
 
                                 # Mount the TextArea and the associated Input field into the ScrollableContainer
@@ -672,7 +696,7 @@ class TechnologyTypeTemplatesScreen(ModalScreen[Any]):
         save_input_data: dict = {}
         for input_widget in self.query("Input"):
             # self.log(f"Input widget: {input_widget.id}, value: {input_widget.value}")
-            save_input_data.update({input_widget.id: input_widget.value})
+            save_input_data.update({self.parameter_names.get(input_widget.id, input_widget.id): input_widget.value})
         # self.log(f"Save input data: {save_input_data}")
         self.dismiss(["input", save_input_data, self.full_template])
 

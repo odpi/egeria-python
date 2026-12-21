@@ -7,6 +7,7 @@
    Author: Peter Coldicott
 """
 
+import re
 import uuid
 from unittest.mock import MagicMock, AsyncMock, patch
 import pytest
@@ -53,6 +54,7 @@ from TechnologyTypeScreens import (
     TechnologyTypeOptionsScreen,
     TechnologyTypeTemplatesScreen,
     TechnologyTypeProcessesScreen,
+    field_id_base,
 )
 from SelectionOverviewScreen import SelectionOverviewScreen
 from ShopForDataScreen import ShopForDataScreen
@@ -764,6 +766,51 @@ class TestTechnologyTypeScreens:
             assert app.dismissed_result is None
             assert any("serverName" in n.message and "mount failed" in n.message and n.severity == "error"
                        for n in app._notifications)
+
+    NAMES = ["server.name", "host:port", "server_name", "Server Name", "dup", "dup", "1st"]
+
+    @staticmethod
+    async def _submitted_names(app, pilot, button_id):
+        """Fill every field with its own index and submit; the dismissed {name: value} dict."""
+        await pilot.pause()
+        inputs = list(app.target_screen.query(Input))
+        for index, field in enumerate(inputs):
+            field.value = str(index)
+        app.target_screen.query_one(button_id, Button).press()
+        await pilot.pause()
+        return len(inputs), app.dismissed_result
+
+    @pytest.mark.asyncio
+    async def test_template_fields_for_awkward_names(self):
+        placeholders = [{"class": "PlaceholderProperty", "name": n} for n in self.NAMES]
+        templates = [{"displayName": "Tmpl1", "specification": {"placeholderProperty": placeholders}}]
+        app = ScreenTestHostApp(lambda: TechnologyTypeTemplatesScreen("user", 100, "PostgreSQL", "DB", "template",
+                                                                      "Tmpl1", templates))
+        async with app.run_test() as pilot:
+            count, result = await self._submitted_names(app, pilot, "#template_submit_button")
+        assert count == len(self.NAMES)
+        assert result[0] == "input"
+        # every real name comes back (the two "dup" fields share a key, so the last value wins)
+        assert set(result[1]) == set(self.NAMES)
+
+    @pytest.mark.asyncio
+    async def test_process_fields_for_awkward_names(self):
+        parameters = [{"class": "SupportedRequestParameter", "name": n} for n in self.NAMES]
+        processes = [{"displayName": "Proc1", "specification": {"supportedRequestParameter": parameters}}]
+        app = ScreenTestHostApp(lambda: TechnologyTypeProcessesScreen("user", 100, "PostgreSQL", "DB", "process",
+                                                                      "Proc1", processes))
+        async with app.run_test() as pilot:
+            count, result = await self._submitted_names(app, pilot, "#process_submit_button")
+        assert count == len(self.NAMES)
+        assert set(result[1]) == set(self.NAMES)
+
+
+class TestFieldIdBase:
+    def test_names_become_valid_unique_ids(self):
+        used = set()
+        ids = [field_id_base(n, used) for n in ["server.name", "host:port", "Server Name", "dup", "dup", "1st", "", None]]
+        assert ids == ["server_name", "host_port", "Server_Name", "dup", "dup_2", "p_1st", "parameter", "parameter_2"]
+        assert all(re.fullmatch(r"[A-Za-z_-][A-Za-z0-9_-]*", i) for i in ids)
 
 class TestShopForDataAndOverviewScreens:
     """Tests for ShopForDataScreen and SelectionOverviewScreen."""
