@@ -127,7 +127,7 @@ class _Publisher:
         guid = await async_guid_by_qualified_name(self.client, qualified_name, METHOD)
         if guid is None:
             return None
-        element = await async_retrieve(self.client, names.ELEMENT_BY_GUID, elementGUID=guid)
+        element = await async_retrieve(self.client, names.ELEMENT_BY_GUID, graph_query_depth=0, elementGUID=guid)
         if element is None:
             refuse(METHOD, f"{METHOD}: {qualified_name} names {guid}, which could not be read; nothing was created.")
         if not is_type(element, type_name):

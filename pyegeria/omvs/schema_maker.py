@@ -1352,7 +1352,8 @@ class SchemaMaker(ServerClient):
     async def _layout_resolve_schema_type(self, schema_type: str, method: str) -> dict:
         """The DirectorySchemaType element named by a GUID (plain or type-prefixed) or a qualifiedName."""
         if is_guid_reference(schema_type):
-            element = await dl.async_retrieve(self, layout.SCHEMA_TYPE_RETRIEVE, schemaTypeGUID=schema_type.strip())
+            element = await dl.async_retrieve(self, layout.SCHEMA_TYPE_RETRIEVE, graph_query_depth=0,
+                                              schemaTypeGUID=schema_type.strip())
         else:
             body = {"class": "FilterRequestBody", "filter": schema_type,
                     "metadataElementTypeName": layout.DIRECTORY_SCHEMA_TYPE, "startFrom": 0, "pageSize": 10}
@@ -1682,7 +1683,7 @@ class SchemaMaker(ServerClient):
         for role, guid, wanted, path, key in (("parent", parent_guid, parent_type, parent_path, parent_key),
                                               ("segment", segment_guid, layout.PATH_SEGMENT_ATTRIBUTE,
                                                layout.SCHEMA_ATTRIBUTE_RETRIEVE, "schemaAttributeGUID")):
-            element = await dl.async_retrieve(self, path, **{key: guid})
+            element = await dl.async_retrieve(self, path, graph_query_depth=0, **{key: guid})
             if element is None:
                 refuse(method, f"{method}: the {role} {guid} was not found.")
             if not dl.is_type(element, wanted):
@@ -1773,7 +1774,7 @@ class SchemaMaker(ServerClient):
             schema_type = shared[0] if shared else None
         if schema_type is None:
             return None
-        folder = await dl.async_retrieve(self, layout.ELEMENT_BY_GUID,
+        folder = await dl.async_retrieve(self, layout.ELEMENT_BY_GUID, graph_query_depth=0,
                                          elementGUID=folder_guid)
         folder_qn = dl.element_properties(folder).get("qualifiedName") if folder else None
         binding = []
