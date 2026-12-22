@@ -16,6 +16,8 @@
    The fakes below page like Egeria: ``paged(p0, p1, ...)`` returns page i for start_from = i * page_size and
    null ("No elements found") past the last; ``FILTERED`` returns [] forever (every page filtered empty, so the
    end is never reached).
+
+   Author: Dan Wolfson
 """
 
 import asyncio

@@ -3,7 +3,7 @@
 
 # My Profile App User Manual
 
-The **My Profile App** is a terminal user interface (TUI), built with [Textual](https://textual.textualize.io/) and the `pyegeria` SDK, that gives an Egeria user a personal dashboard: their profile, roles, teams, communities, blogs, journal, to-dos and user identities, plus access to comments, feedback, data shopping, subscriptions, technology types and their network of peers.
+The **My Profile App** is a terminal user interface (TUI), built with [Textual](https://textual.textualize.io/) and the `pyegeria` SDK, that gives an Egeria user a personal dashboard: their profile, roles, teams, communities, projects, blogs, journal, to-dos and user identities, plus access to comments, feedback, data shopping, subscriptions, technology types and their network of peers.
 
 This manual describes how to *use* the app. For how it works internally (screens, handlers, Egeria calls and flow diagrams) see the [My Profile Reference Guide](My-Egeria-Doc.md).
 
@@ -32,7 +32,7 @@ The app's source is in `my_egeria/my_egeria/`.
 
 ## Prerequisites
 
-- **Python 3.12+**, with this repository's dependencies installed (`uv sync`, then `source .venv/bin/activate`).
+- **Python 3.12 or 3.13** (Textual currently fails on 3.14; see below), with this repository's dependencies installed (`uv sync`, then `source .venv/bin/activate`).
 - **pydantic 2.12.3 or later.** The app checks this at startup and exits with code `430` if an older version is found. This most often happens when the app is launched with a globally installed `textual` rather than the project's virtual environment.
 - A running **Egeria platform** with a **view server** (for example `qs-view-server`), and a user ID and password for it.
 
@@ -66,11 +66,11 @@ EGERIA_USER_PASSWORD=your_password
 }
 ```
 
-If no user or server is configured, the app falls back to user `garygeeke`, password `secret`, view server `qs-view-server` and platform `https://127.0.0.1:9443`.
+If no user or server is configured, the app falls back to user `garygeeke`, password `secret`, view server `qs-view-server` and platform `https://localhost:9443`.
 
 ## Starting the App
 
-From the app folder, inside the project's virtual environment:
+From the repository root, inside the project's virtual environment:
 
 ```bash
 my_profile                 # installed console script, runs from any directory
@@ -82,7 +82,7 @@ textual run --dev my_egeria/my_egeria/my_profile.py
 
 Use Python 3.13: Textual currently fails on Python 3.14 (an assertion in `textual/rlock.py` at startup).
 
-The app's own diagnostic messages (its `self.log(...)` calls) are commented out, so the developer console shows only Textual's messages. To trace a problem, uncomment the ones you need in the source.
+The app's own diagnostic messages (its `self.log(...)` and `self.app.log(...)` calls) are commented out, so the developer console shows mainly Textual's messages. To trace a problem, uncomment the ones you need in the source.
 
 To serve the app in a web browser instead of a terminal:
 
@@ -237,9 +237,6 @@ The **feedback log** (`F3`, or **Feedback Log** in the menu) lists all feedback,
 
 ## Other Functions Menu
 
-### User Identities
-A read-only table of your user identities: display name, category, description, type, URL, GUID, qualified name, metadata collection ID and name, user ID and distinguished name. Press `q` or `Escape` to return.
-
 ### Catalogs/Shop for Data
 Opens a screen with five tables, each loading in the background: **Glossaries**, **Digital Product Catalog**, **Data Dictionaries**, **Business Domains** and **Root Collections**.
 
@@ -388,18 +385,18 @@ See [Leaving Feedback](#leaving-feedback).
 
 Every screen follows the same rules:
 
-- `Escape` goes back one level, on every screen except the main screen.
-- `q` returns to the main screen, or quits the app when you are on the main screen. Screens that are mostly text fields (Add screens, Add Comment, Create Subscription, Create/Edit Profile, Search for Term, Feedback, New Blog Post, Create Community, Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link, Template and Process forms) have no `q`, because it would be typed into the field; use `Escape`.
-- Every other action is a `ctrl` key, and a key means the same thing wherever it appears. `ctrl` keys work even while a text field has focus.
+- `Escape` goes back one level, on every screen except the main screen and the connection error screen.
+- `q` returns to the main screen, or quits the app when you are on the main screen. Screens that are mostly text fields (Add screens, Add Comment, Create Subscription, Create/Edit Profile, Search for Term, Feedback, New Blog Post, Create Community, Rate, Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link, Template and Process forms) have no `q`, because it would be typed into the field; use `Escape`.
+- Every other action is a `ctrl` key. A key keeps the same meaning across similar screens, though some mean different things on different screens (the table says where). While a text field has focus, the field takes `ctrl+a`, `ctrl+d`, `ctrl+e`, `ctrl+k`, `ctrl+u`, `ctrl+w`, `ctrl+x` and `ctrl+v` for editing, so move out of the field (`Tab`) before using one of those as a screen action; other `ctrl` keys, such as `ctrl+s` and `ctrl+f`, work while you type.
 
 | Key | Action | Where |
 | :--- | :--- | :--- |
-| `Escape` | Back | Every screen except Main; continue on the splash screen; cancel on confirm dialogs and Change User |
+| `Escape` | Back | Every screen except Main and the connection error screen; continue on the splash screen; cancel on confirm dialogs and Change User |
 | `r` / `u` / `q` | Retry now / Change User / Quit | Connection error screen |
 | `q` | Main menu / quit the app | Every list screen / Main screen |
-| `Enter` | Select the highlighted row; continue | Tables and trees; Status screen |
-| `Space` | Expand or collapse the highlighted project | Linked Projects |
-| `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
+| `Enter` | Select the highlighted row; continue | Tables and trees; Status and splash screens |
+| `Space` | Expand or collapse the highlighted project; continue | Linked Projects; splash screen |
+| `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Rate, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
 | `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), Project Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
 | `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects (leave), a project you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
 | `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects (open), a community/project (feedback on the highlighted post or resource) |
@@ -418,7 +415,8 @@ Every screen follows the same rules:
 | `ctrl+r` | Refresh all data from Egeria / rate | Main screen / feedback on a post or resource |
 | `ctrl+f` | Leave feedback | Any screen |
 | `F3` | Show the feedback log | Any screen (feedback owner only) |
-| `ctrl+c` | Force quit (terminal) | Anywhere |
+| `ctrl+q` | Quit the app (code `200`) | Anywhere |
+| `ctrl+c` | Shows how to quit; it doesn't quit the app | Anywhere |
 
 ## Exit and Return Codes
 
@@ -444,7 +442,7 @@ The full list is in `RETURN_CODES.md` in the app folder.
 
 ## Troubleshooting
 
-**The app exits immediately with code 430.** Your environment has an old pydantic, often because a globally installed `textual` was used. Activate the project's `.venv` and run `textual run --dev my_egeria.py` or `python my_egeria.py` from there.
+**The app exits immediately with code 430.** Your environment has an old pydantic, often because a globally installed `textual` was used. Activate the project's `.venv` and run `my_profile` (or `python -m my_egeria.my_profile`) from there.
 
 **The connection error screen keeps retrying.** The profile could not be retrieved (`402` if you then quit). The red message says why. Check that:
 - `EGERIA_PLATFORM_URL` is correct and reachable (VPN and firewall included) – the screen shows the URL being tried;
@@ -457,7 +455,7 @@ The full list is in `RETURN_CODES.md` in the app folder.
 
 **"Couldn't confirm whether Egeria already holds ... Nothing was created; try again later."** Before creating something that must exist only once (your bookmarks collection, the feedback log, a community, a community's blog) or adding a bookmark or a person to your network, the app asks Egeria whether it already exists. If Egeria's answer is anything other than a clear yes or a clear "not found", the app writes nothing rather than risk a duplicate. Try again; if it keeps happening, check that Egeria is healthy.
 
-**The app quit unexpectedly.** The app only exits by itself in a few cases: a startup problem (codes `403`, `430`; `402` only when you press Quit on the connection error screen), a failure fetching technology types (`416`), or an error looking up a glossary term (`440`). A failed team lookup is reported as a message instead.
+**The app quit unexpectedly.** The app only exits by itself in a few cases: a startup problem (codes `403`, `430`; `402` only when you press Quit on the connection error screen), a newly created profile that can't be read back (`412`, or `413` if it comes back empty), a failure fetching technology types or an unexpected result from the Technology Types screen (`415`, `416`), or an error looking up a glossary term (`440`). A failed team lookup is reported as a message instead.
 
 ## Known Limitations
 

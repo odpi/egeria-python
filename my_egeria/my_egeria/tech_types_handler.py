@@ -323,10 +323,10 @@ class TechTypesMixin:
         if isinstance(self.placeholder_input, dict):
             for input_item, input_value in self.placeholder_input.items():
                 # self.log(f"input_item: {input_item}, input_value: {input_value}")
-                input_fix1 = input_item.replace("_", " ")
-                # self.log(f"input_item after underscore removal: {input_fix1}")
-                input_fix2 = input_fix1.replace(" placeholder input", "")
-                # self.log(f"input_item after placeholder removal: {input_fix2}")
+                # Keys are real placeholder names; only a raw widget id needs converting back
+                input_fix2 = input_item
+                if input_fix2.endswith("_placeholder_input"):
+                    input_fix2 = input_fix2[: -len("_placeholder_input")].replace("_", " ")
                 # self.log(f"fixed input_item: {input_fix2}, {input_value}")
                 my_placeholderPropertyValues[input_fix2] = input_value
         else:

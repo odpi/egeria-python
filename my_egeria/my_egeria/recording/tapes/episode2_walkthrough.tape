@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
 # VHS Tape: Episode 2 - Zero-Touch Data Stewardship & Curation at Scale
 # Lead Persona: Peter Profile (peterprofile)
 # Output: 1080p TrueColor MP4 Terminal Walkthrough
