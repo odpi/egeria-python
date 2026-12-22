@@ -19,6 +19,8 @@ default scheme come from the public URL; the host comes from the request.
 
 The apps run with the same Python interpreter as this entry point, so this works
 wherever pyegeria is installed (no `textual` CLI from textual-dev needed).
+
+Author: Dan Wolfson
 """
 import os
 import re

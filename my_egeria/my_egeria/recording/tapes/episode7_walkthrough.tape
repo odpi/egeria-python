@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
 # VHS Tape: Episode 7 - The Executive Cockpit: Measuring Data ROI & Strategy
 # Lead Persona: Jules Keeper & Reggie Mint (juleskeeper)
 # Output: 1080p TrueColor MP4 Terminal Walkthrough

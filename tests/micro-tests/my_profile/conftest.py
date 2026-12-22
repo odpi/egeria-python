@@ -206,9 +206,8 @@ def live_catalog_template(backend):
 def live_template_placeholders(backend, live_catalog_template):
     """Placeholder values for a real template, keyed the way the screen keys them.
 
-    `TechnologyTypeTemplatesScreen` builds one Input per placeholder with id
-    `{name-with-spaces-as-underscores}_placeholder_input`, and the handler
-    reverses that to recover the placeholder name. Values come from each
+    `TechnologyTypeTemplatesScreen` hands the handler each placeholder's real
+    name (its Input ids are only CSS-safe stand-ins). Values come from each
     placeholder's own `example` so they stay type-valid, with a unique suffix on
     identity-ish fields so repeated live runs don't collide on qualifiedName.
     """
@@ -225,7 +224,7 @@ def live_template_placeholders(backend, live_catalog_template):
         example = placeholder.get("example") or ""
         identity_like = any(token in name.lower() for token in ("name", "identifier"))
         value = f"pytest-{name}-{suffix}" if identity_like else example
-        values[f"{name.replace(' ', '_')}_placeholder_input"] = value
+        values[name] = value
     return values
 
 @pytest.fixture

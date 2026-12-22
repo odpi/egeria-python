@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
 # VHS Tape: Episode 3 - Trusted Clinical Data Provenance & Trial Integrity
 # Lead Persona: Dr. Tessa Tube (tessatube)
 # Output: 1080p TrueColor MP4 Terminal Walkthrough

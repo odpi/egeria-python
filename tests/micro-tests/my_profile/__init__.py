@@ -3,4 +3,6 @@
    Copyright Contributors to the ODPi Egeria project.
 
    Test suite package for My Profile Textual App.
+
+   Author: Peter Coldicott
 """

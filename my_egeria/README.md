@@ -30,5 +30,10 @@ Use Python 3.13 — Textual fails on Python 3.14.
 The app uses the following environment variables (with defaults):
 - `EGERIA_PLATFORM_URL`: URL of the Egeria platform (default: `https://localhost:9443`)
 - `EGERIA_VIEW_SERVER`: Name of the view server (default: `qs-view-server`)
-- `EGERIA_USER`: Egeria user (default: `erinoverview`)
+- `EGERIA_USER`: Egeria user (default: `garygeeke`)
 - `EGERIA_USER_PASSWORD`: Egeria password (default: `secret`)
+
+In browser mode (`serve_my_profile`) these are also read:
+- `MY_EGERIA_HOST`: host to listen on (default: `0.0.0.0`)
+- `MY_PROFILE_PORT`: port to listen on (default: `8020`)
+- `MY_PROFILE_PUBLIC_URL` or `MY_EGERIA_PUBLIC_URL` (optional): the public URL when the app is published behind a reverse proxy

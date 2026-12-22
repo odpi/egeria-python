@@ -336,32 +336,46 @@ class TestShopForDataMixin:
         screen, cb = app.pushed_screens[0]
         assert isinstance(screen, CreateSubscriptionRequestScreen)
 
+    @staticmethod
+    def _fake_product_manager():
+        """A fake ProductManager client whose create succeeds (used in fake mode only)."""
+        client = MagicMock()
+        client.create_digital_subscription.return_value = "created-sub-guid"
+        return client
+
     def test_create_subscription_callback_cancelled(self):
         app = DummyShopApp()
-        app.create_subscription_callback(None)
-        assert any("cancelled" in msg for msg in app.log_messages)
+        with patch("shop_for_data_handler.ProductManager") as product_manager:
+            app.create_subscription_callback(None)
+            app.create_subscription_callback(200)
+        assert not product_manager.called
+        assert app.log_messages == []
 
     @pytest.mark.live_capable
     def test_create_subscription_callback_success(self, backend):
         # Reaches ProductManager.create_digital_subscription: a real write when live.
-        backend.patch("shop_for_data_handler.ProductManager")
+        backend.patch("shop_for_data_handler.ProductManager", returns=self._fake_product_manager())
         app = DummyShopApp(backend)
-        app.create_subscription_callback(backend.unique("Sub-Result-123"))
-        assert any("Subscription created" in msg for msg in app.log_messages)
+        name = backend.unique("Sub-Result-123")
+        app.create_subscription_callback(name)
+        assert any(msg.startswith(f"Notify: Created digital subscription {name}") for msg in app.log_messages), \
+            app.log_messages
 
     @pytest.mark.live_capable
     def test_create_subscription_callback_dict_with_guid(self, backend):
-        backend.patch("shop_for_data_handler.ProductManager")
+        backend.patch("shop_for_data_handler.ProductManager", returns=self._fake_product_manager())
         app = DummyShopApp(backend)
         app.selected_item = "fallback-guid"
+        name = backend.unique("Test Sub")
         app.create_subscription_callback({
             "externalSourceGUID": "item-guid-123",
-            "displayName": backend.unique("Test Sub"),
+            "displayName": name,
             "Status": "ACTIVE",
             "description": "Test Desc",
             "identifier": "TS1",
         })
-        assert any("Subscription created" in msg for msg in app.log_messages)
+        assert any(msg.startswith(f"Notify: Created digital subscription {name}") for msg in app.log_messages), \
+            app.log_messages
 
     def test_create_subscription_links_item_and_subscriber(self):
         app = DummyShopApp()
@@ -438,7 +452,7 @@ class TestShopForDataMixin:
             "digital_product_catalog_table",
             row_values=["No digital product catalogs found", "No data returned from Egeria", "", ""],
         )
-        assert any("No valid data element selected to subscribe" in msg for msg in app.log_messages)
+        assert "Notify: No data element selected to subscribe" in app.log_messages
         assert app.handle_shop_for_data_option.called
 
     @pytest.mark.live_capable
@@ -465,7 +479,7 @@ class TestShopForDataMixin:
         # real create reached Egeria without error.
         if backend.live:
             assert mock_pm_cls.called
-            assert any("Created digital subscription successfully" in msg for msg in app.log_messages), (
+            assert any(msg.startswith("Notify: Created digital subscription") for msg in app.log_messages), (
                 f"live create_digital_subscription failed: {app.log_messages}"
             )
         else:
@@ -477,7 +491,7 @@ class TestShopForDataMixin:
             assert call_args["class"] == "NewElementRequestBody"
             assert call_args["properties"]["contentStatus"] == "ACTIVE"
             assert call_args["properties"]["displayName"] == display_name
-            assert any("Created digital subscription successfully" in msg for msg in app.log_messages)
+            assert any(msg.startswith("Notify: Created digital subscription") for msg in app.log_messages)
 
     def test_on_worker_state_changed_product_group(self):
         app = DummyShopApp()

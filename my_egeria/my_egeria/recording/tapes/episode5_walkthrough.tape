@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
 # VHS Tape: Episode 5 - Connecting Business Glossaries to Technical Architecture
 # Lead Persona: Erin Overview (erinoverview)
 # Output: 1080p TrueColor MP4 Terminal Walkthrough
