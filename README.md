@@ -20,8 +20,9 @@ open metadata environment from python. Details about the
 open source Egeria project can be found at [Egeria Project](https://egeria-project.org).
 
 This package is in active development. There is initial
-support for many of Egeria's services including configuration and operation.  This client depends on 
-This release supports Egeria 6.0 - although most of the functions may work on earlier versions of Egeria as well. 
+support for many of Egeria's services including configuration and operation.
+
+pyegeria 6.4 goes with Egeria 6.4. Most functions also work with Egeria 6.3; those that need 6.4 say so.
 
 The code is organized to mimic the existing Egeria Java Client structure.
 
@@ -33,6 +34,7 @@ An examples folder holds some useful examples showing different facets of using 
 ## Documentation
 
 For detailed information on using pyegeria, see:
+- [docs/release-notes/6.4.0.md](docs/release-notes/6.4.0.md): What's new in 6.4, and what behaves differently.
 - [docs/user_programming.md](docs/user_programming.md): A comprehensive guide to the programming model, configuration, and client usage.
 - [docs/output-formats-and-report-specs.md](docs/output-formats-and-report-specs.md): Guidance on output formats and report specs (including nested/master–detail).
 - [md_processing/v2/README.md](md_processing/v2/README.md): Detailed documentation on the Dr. Egeria v2 (Async) markdown processing engine, including rules for attribute validation and reference resolution.
@@ -97,8 +99,8 @@ For more details on setting up your configuration and available variables, see [
 # EGERIA_USER_PASSWORD=mypassword
 # EGERIA_WIDTH=280
 
-Your password: where pyegeria looks for it, how to set it, and the change coming in 6.4 (the CLIs' demo-password
-fallback goes) are in [docs/setting-your-egeria-password.md](docs/setting-your-egeria-password.md).
+Your password: where pyegeria looks for it, how to set it, and the change coming in a later release (the CLIs'
+demo-password fallback goes) are in [docs/setting-your-egeria-password.md](docs/setting-your-egeria-password.md).
 
 Lines starting with # are comments. Quotes are optional; python-dotenv/pydantic-settings handle both.
 
