@@ -185,15 +185,15 @@ notes.
   - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
     has the name, the GUID's element is updated and keeps its own name, with a warning.
 
-## Planned for pyegeria 6.4 or the next release
+## Planned for a release after 6.4
 
-- **No default password, and no built-in identity outside a named demo profile.** pyegeria 6.4 or the next release drops the quickstart
+- **No default password, and no built-in identity outside a named demo profile.** A release after 6.4 drops the quickstart
   defaults (`erinoverview` / `secret`): a client gets credentials only from its arguments, the environment,
   config.json, or a demo profile named explicitly.
-  - **The command-line tools lose their demo-password fallback.** Until 6.4, `hey_egeria` and the other CLIs read the
+  - **The command-line tools lose their demo-password fallback.** Until then, `hey_egeria` and the other CLIs read the
     password only from `--password` / `--user_pass` and the `EGERIA_USER_PASSWORD` environment variable, and fall back
     to the QuickStart demo password otherwise. They don't read `config.json` or `.env` for it, so a password set only
-    there isn't used. From 6.4 they read it the same way as the library, and a command with no password set fails with
+    there isn't used. After that they read it the same way as the library, and a command with no password set fails with
     "No password to sign in to Egeria…". **Set the `EGERIA_USER_PASSWORD` environment variable now**: see
     [Setting your Egeria password](../setting-your-egeria-password.md).
 
@@ -206,7 +206,7 @@ notes.
   have no literal defaults either. With no password set, `create_egeria_bearer_token` raises
   `PyegeriaInvalidParameterException` ("No password to sign in to Egeria as '<user>' …") before any request is sent.
   **A behaviour change:** before, the request went to Egeria and came back as a 401, so code that catches that 401 for
-  a missing password should catch the new exception. The CLIs keep their demo-password fallback until 6.4 (above).
+  a missing password should catch the new exception. The CLIs keep their demo-password fallback in 6.4 (above).
   See [Setting your Egeria password](../setting-your-egeria-password.md).
 - `md_processing/md_processing_utils/properties_class_fields.py` is now regenerated from Egeria c61bad65.
 - `ProjectProperties` gains `scope`; 25 SchemaType-family classes drop `queries`, matching #9448's `SchemaTypeProperties`
