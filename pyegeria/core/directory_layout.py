@@ -388,14 +388,18 @@ RELATED_MAX_PAGES = 100
 
 
 async def async_related(client: Any, guid: str, relationship: str, start_at_end: int = 1) -> list[dict]:
-    """Every element related to `guid` by `relationship`, read page by page from Classification Explorer.
-    Egeria's not-found (nothing related) is an empty list."""
+    """Every element related to `guid` by `relationship`, read page by page from Classification Explorer: its header,
+    its properties and the link that relates it. Not what the element is itself related to, nor its diagram: with
+    Egeria's default depth those made up nearly all of the answer (3.2 MB for the 83 names of one layout, and 7 seconds
+    against 0.07), and a large layout ran past the client's time limit. Egeria's not-found (nothing related) is an
+    empty list."""
     from pyegeria.core._exceptions import PyegeriaNotFoundException
     url = e64_url(client.platform_url, client.view_server, names.RELATED_ELEMENTS, elementGUID=guid,
                   relationshipTypeName=relationship, startingAtEnd=str(start_at_end))
     out: list[dict] = []
     for page in range(RELATED_MAX_PAGES):
-        body = {"class": "ResultsRequestBody", "startFrom": page * RELATED_PAGE_SIZE, "pageSize": RELATED_PAGE_SIZE}
+        body = {"class": "ResultsRequestBody", "startFrom": page * RELATED_PAGE_SIZE, "pageSize": RELATED_PAGE_SIZE,
+                "graphQueryDepth": 0}
         try:
             response = await client._async_make_request("POST", url, body)
         except PyegeriaNotFoundException:
@@ -410,12 +414,21 @@ async def async_related(client: Any, guid: str, relationship: str, start_at_end:
     return out
 
 
-async def async_retrieve(client: Any, path: str, **guids: str) -> Optional[dict]:
-    """One element by GUID through a ``…/retrieve`` path; None when Egeria has no such element."""
+async def async_retrieve(client: Any, path: str, *, graph_query_depth: Optional[int] = None,
+                         **guids: str) -> Optional[dict]:
+    """One element by GUID through a ``…/retrieve`` path; None when Egeria has no such element.
+
+    `graph_query_depth` is how far Egeria follows the element's relationships. 0 is much faster, and right for a caller
+    that uses only the element's header and properties. Left out, Egeria uses its own default, and the answer also has
+    the related elements and the diagram, which some callers use (Dr.Egeria's search keywords, the Portal's layout
+    diagram)."""
     from pyegeria.core._exceptions import PyegeriaNotFoundException
     url = e64_url(client.platform_url, client.view_server, path, **guids)
+    body: dict = {"class": "GetRequestBody"}
+    if graph_query_depth is not None:
+        body["graphQueryDepth"] = graph_query_depth
     try:
-        response = await client._async_make_request("POST", url, {"class": "GetRequestBody"})
+        response = await client._async_make_request("POST", url, body)
     except PyegeriaNotFoundException:
         return None
     element = (response.json() or {}).get("element")
@@ -525,7 +538,7 @@ async def async_read_specification(client: Any, specification_guid: str) -> Opti
 
     Reads only (classification explorer); every list is in the order Egeria returned it.
     """
-    spec = await async_retrieve(client, names.ELEMENT_BY_GUID, elementGUID=specification_guid)
+    spec = await async_retrieve(client, names.ELEMENT_BY_GUID, graph_query_depth=0, elementGUID=specification_guid)
     if spec is None:
         return None
     if not is_type(spec, names.DATA_FOLDER_LAYOUT_SPECIFICATION):

@@ -245,6 +245,7 @@ class DirectoryLayoutProcessor(AsyncBaseCommandProcessor):
         return []
 
     async def fetch_element(self, guid: str, _max_timeout_retries: int = 2) -> Optional[Dict[str, Any]]:
+        # The whole answer, not graph_query_depth=0: the search keywords the element already has are read from it.
         sm = self.client.schema_maker
         if self._om_type() == layout.PATH_SEGMENT_ATTRIBUTE:
             return await dl.async_retrieve(sm, layout.SCHEMA_ATTRIBUTE_RETRIEVE, schemaAttributeGUID=guid)
@@ -383,7 +384,8 @@ class DirectoryLayoutProcessor(AsyncBaseCommandProcessor):
         if not parent_guid:
             raise ValueError(f"{self.command.verb} Path Segment needs a {PARENT}: the DirectorySchemaType or the "
                              f"directory Path Segment it belongs to. Nothing was sent to Egeria.")
-        element = await dl.async_retrieve(self.client.schema_maker, layout.ELEMENT_BY_GUID, elementGUID=parent_guid)
+        element = await dl.async_retrieve(self.client.schema_maker, layout.ELEMENT_BY_GUID, graph_query_depth=0,
+                                          elementGUID=parent_guid)
         if element is None:
             raise ValueError(f"{PARENT} '{value(attributes, PARENT)}' ({parent_guid}) was not found. "
                              f"Nothing was sent to Egeria.")

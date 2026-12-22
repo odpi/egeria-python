@@ -239,6 +239,17 @@ async def test_what_is_published_reads_back_as_the_translation(egeria, profile_i
     assert read["extends"] == []
 
 
+async def test_publishing_and_reading_ask_for_no_related_elements(egeria, bids):
+    from pyegeria.core.directory_layout import async_find_specification, async_read_specification
+    for _ in range(2):                          # the second publish finds and reads everything
+        await _publish(egeria, bids)
+    client = fake.FakeClient(egeria)
+    assert await async_read_specification(client, await async_find_specification(client, bids.qualified_name))
+    reads = [body for _, _, body in egeria.calls if (body or {}).get("class") in ("GetRequestBody", "ResultsRequestBody")]
+    assert {b["class"] for b in reads} == {"GetRequestBody", "ResultsRequestBody"}
+    assert all(b.get("graphQueryDepth") == 0 for b in reads)
+
+
 async def test_reading_a_missing_specification_gives_none(egeria):
     from pyegeria.core.directory_layout import async_find_specification, async_read_specification
     client = fake.FakeClient(egeria)
