@@ -123,13 +123,13 @@ class TestMyProfileAppLifecycle:
                 ("#roles_table", 1),
                 ("#teams_table", 1),
                 ("#todos_table", 1),
+                # A user needn't have written a blog entry, e.g. on a freshly reloaded server
+                ("#blogs_table", 1),
             ):
                 table = main_screen.query_one(table_id, DataTable)
                 backend.expect(
                     table.row_count, fake=fake_rows, live=at_least(0), label=table_id
                 )
-            blogs_table = main_screen.query_one("#blogs_table", DataTable)
-            assert blogs_table.row_count >= 1
 
     @pytest.mark.asyncio
     async def test_app_on_mount_prompt_create_profile(self, backend):
