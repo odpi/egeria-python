@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""The bids-dataset profile 0.1.1 on generated trees (samples/bids_gen.py), the dataset_description.json content checks
+"""The bids-dataset profile 0.1.2 on generated trees (samples/bids_gen.py), the dataset_description.json content checks
 (NOTE-PHASE2 §2 row and §10), and the real ds000117 file list (names only; reported, not scored). Synthetic files only, except the ds000117
 names and its dataset_description.json, which are copied as SOURCES.md records."""
 from . import _paths
@@ -50,7 +50,7 @@ def truth_key(t):
 # ---- the profile --------------------------------------------------------------------------------------------------------------------------------
 def test_the_profile_names_its_spec_version_and_tuning():
     text = (PROFILES / "bids-dataset.yaml").read_text()
-    assert "v1.11.2" in text and PROF.version == "0.1.1" and PROF.status == "proposed"
+    assert "v1.11.2" in text and PROF.version == "0.1.2" and PROF.status == "proposed"
     for item in (*PROF.path_grammar, *PROF.name_grammar):
         assert item.tuned_on[0] == "generated (bids_gen seeds 1-3)"
         assert set(item.tuned_on[1:]) <= {"BIDS spec; noticed on ds000117 (reported-only sample)"}      # read-back FIX-A/B: spec facts, noticed there
@@ -353,10 +353,10 @@ def test_study_consistency_is_scored_apart_from_the_standard(tmp_path):
     assert cats["standard"]["checked"] + cats["study-consistency"]["checked"] == c["conformance"]["checked"]["total"]
     assert {x["rule_id"]: x["category"] for x in f} == {"RQ-session": "study-consistency", "AO-datatype": "standard"}
     assert {r.id for r in PROF.required if r.category == "study-consistency"} == {"RQ-session", "RQ-datatype", "RQ-datatype-ses", "RQ-participants",
-                                                                                  "RQ-changes", "RQ-readme"}      # gaps closed in 0.1.1
+                                                                                  "RQ-changes", "RQ-readme"}      # gaps closed in 0.1.2
 
 
-# ---- from a read of ds000117: three gaps of 0.1.0 closed in 0.1.1 ---------------------------------------------------------------------------
+# ---- from a read of ds000117: three gaps of 0.1.0 closed in 0.1.2 ---------------------------------------------------------------------------
 @pytest.mark.parametrize("name,rule", [("CHANGES", "RQ-changes"), ("participants.tsv", "RQ-participants"), ("README", "RQ-readme")])   # README
 def test_g1_an_optional_or_recommended_top_level_file_is_study_consistency(tmp_path, name, rule):
     spec = g.parse_spec({"mutations": [{"class": "missing-top-level-file", "file": name}]})

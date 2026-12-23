@@ -7,8 +7,7 @@ The page is generated, never edited by hand:
 
   * from the shipped profiles (``profiles/*.yaml``): id, version, description, what they extend, what the
     translator (``specification.profile_to_specification``) can and cannot carry into an Egeria folder layout
-    specification (model 0583), and whether the older template translator (``translate.profile_to_template``, for an
-    Egeria without 0583) can publish it;
+    specification (model 0583);
   * from ``coverage.yaml``: what code cannot know (which public notebook covers each profile, its scenario level,
     what is underway), and Egeria's own compound asset rules and format readers at a named Egeria build.
 
@@ -30,7 +29,6 @@ import yaml
 
 from pyegeria.layout.profiles import SHIPPED_DIR, load_profile
 from pyegeria.layout.specification import GAP_WORDS, profile_to_specification
-from pyegeria.layout.translate import profile_to_template
 
 COVERAGE_FILE = Path(__file__).resolve().parent / "coverage.yaml"
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "layout-standards-and-formats.md"
@@ -96,17 +94,6 @@ def _specification_cells(raw: Mapping, raws: Mapping) -> tuple[str, str]:
     return f"publishable ({count} item{'s' if count != 1 else ''} not carried{open_folders})", gaps
 
 
-def _template_cell(raw: Mapping, raws: Mapping) -> str:
-    """Whether the template translator (an Egeria without 0583) can publish the profile."""
-    try:
-        t = profile_to_template(raw, raws)
-    except ValueError as exc:
-        return f"not translated: {_not_translated(exc, 'profile_to_template')}"
-    if not t.publishable:
-        return "nothing to publish"
-    return f"publishable (gaps {', '.join(str(g) for g in t.gaps) or 'none'})"
-
-
 def _cell(value) -> str:
     text = "; ".join(str(v) for v in value) if isinstance(value, list) else str(value)
     return text.replace("|", "\\|").replace("\n", " ")
@@ -136,15 +123,14 @@ def render(coverage: dict | None = None) -> str:
         "- **Validate in Egeria:** a profile's conformance rules are translated into an Egeria folder layout "
         "specification (`pyegeria.layout.specification`), published (`pyegeria.layout.publish`), and checked by "
         "Egeria's own folder survey. What a specification cannot say is listed as *not carried*, by gap number, and "
-        "never guessed. This needs an Egeria with the folder layout specification model (0583). An Egeria without it "
-        "checks the older directory layout template instead (`pyegeria.layout.translate`), which carries less: see "
-        "the last column.",
+        "never guessed. This needs an Egeria with the folder layout specification model (0583). Egeria 6.3 and earlier "
+        "don't check folder layouts.",
         "",
         "## Shipped layout profiles",
         "",
         "| Profile | Version | What it is | Extends | Egeria specification | Gaps not carried | Covered by | Level | "
-        "Underway | Template (Egeria without 0583) |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "Underway |",
+        "|---|---|---|---|---|---|---|---|---|",
     ]
     for pid in sorted(raws):
         raw, row = raws[pid], rows[pid]
@@ -153,14 +139,10 @@ def render(coverage: dict | None = None) -> str:
         extends = ", ".join(f"`{e}`" for e in raw.get("extends") or []) or "none"
         out.append("| " + " | ".join([
             f"`{pid}`", prof.version, _cell(prof.description or "no description"), extends, _cell(specification), gaps,
-            _cell(row["covered_by"]), _cell(row["level"]), _cell(row["underway"]),
-            _cell(_template_cell(raw, raws))]) + " |")
+            _cell(row["covered_by"]), _cell(row["level"]), _cell(row["underway"])]) + " |")
     out += [
         "",
-        "**Gaps not carried into an Egeria specification** (the translator's numbers). The template also had gaps "
-        "1 (a conditional requirement), 2 (a misnamed form) and 6 (a token shared across levels), which the "
-        "specification carries, and its gap 5 covered name grammars, content checks, `for_each` and requirements "
-        "without a closed set, which the specification carries too:",
+        "**Gaps not carried into an Egeria specification** (the translator's numbers):",
         "",
     ]
     out += [f"- **{n}:** {GAP_WORDS[n]}." for n in sorted(GAP_WORDS)]
