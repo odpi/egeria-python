@@ -7,7 +7,8 @@ notes and are not repeated here. Items that shipped in 6.3.4 (solution boundarie
 boundary Update fix, the Content Status pointer and the Solution Role template fix) are in the 6.3.4 notes. The
 Data File/Folder path Update and the layout survey header (#650) are in the 6.3.9 notes. The layout check, the layout name pattern refusal and the Dr.Egeria
 Link properties filter are in the 6.3.10 notes. Layout recognition and the layout numeric-escape refusal are in the 6.3.11
-notes.
+notes. The Lakehouse and BIDS layout corrections, the refusal of a name that two layouts place in one folder, faster layout
+reads and My Egeria's linked projects are in the 6.3.17 notes.
 
 ## New
 
@@ -49,20 +50,6 @@ notes.
     reads a published specification by its qualified name, or by Layout Profile and Profile Version. On an Egeria
     with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
     Segment) now names Publish Layout Specification. Without 0583 they work as before.
-
-- **Published layouts: Lakehouse and BIDS folders are now checked correctly by Egeria's folder survey**
-  (`pyegeria.layout.specification`). Publish these layouts again to use the changes.
-  - A token name that is used again further down a path no longer has to have the same value there, unless the profile
-    says so. `region=eu/dt=2026-01-05` was reported as a problem, because both folders use the token for the key.
-    Subject and session labels in BIDS file names must still match their folders.
-  - `bids-dataset` is version 0.1.2. Its subject pattern is now one that Java and Python read the same way, so Egeria
-    checks the whole dataset and not only the top folder's required files. "Every subject has every session" is
-    checked in datasets that have session folders. "Every subject has every datatype folder" is listed as not carried:
-    pyegeria's own check makes it.
-  - A layout that places a name in a folder where a layout it extends places the same name is refused, and both rules
-    are named. So are two extended layouts that do. Egeria would have reported that name as missing.
-  - [Layout standards and formats](../layout-standards-and-formats.md) no longer describes the older directory layout
-    template: Egeria 6.3 and earlier don't check folder layouts.
 
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
