@@ -152,7 +152,6 @@ def main():
     parser.add_argument("--url", help="URL Platform to connect to")
     parser.add_argument("--userid", help="User Id")
     parser.add_argument("--password", help="User Password")
-    parser.add_argument("--timeout", help="Time Out (legacy)")
     parser.add_argument("--timeout", help="Time Out")
 
     args = parser.parse_args()
@@ -161,8 +160,7 @@ def main():
     url = args.url if args.url is not None else EGERIA_PLATFORM_URL
     userid = args.userid if args.userid is not None else EGERIA_USER
     user_pass = args.password if args.password is not None else EGERIA_USER_PASSWORD
-    time_out_val = args.timeout or args.time_out
-    timeout = int(time_out_val) if time_out_val is not None else 60
+    timeout = int(args.timeout) if args.timeout is not None else 60
     try:
         search_string = Prompt.ask("Enter an asset search string:", default="")
         display_assets(search_string, server, url, userid, user_pass, timeout=timeout)

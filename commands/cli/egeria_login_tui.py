@@ -293,19 +293,13 @@ class Egeria_login(App):
         )
 
 
-# @click.object_action("egeria-login")
-# @click.option("--server", default=EGERIA_VIEW_SERVER, help="Egeria view server to use.")
-# @click.option(
-#     "--url", default=EGERIA_VIEW_SERVER_URL, help="URL of Egeria platform to connect to"
-# )
-# @click.option("--userid", default=EGERIA_USER, help="Egeria user")
-# @click.option("--password", default=EGERIA_USER_PASSWORD, help="Egeria user password")
-def login(userid: str, password: str, server: str, url: str) -> None:
-    app = Egeria_login()
-    app.run()
-    return "peterprofile"
+@click.command(name="egeria_login")
+def login() -> None:
+    """Open a screen that asks for a user, password, platform URL and view server, then shows what was entered.
+
+    Nothing is saved: other commands don't use what you enter here."""
+    Egeria_login().run()
 
 
 if __name__ == "__main__":
-    app = Egeria_login()
-    app.run()
+    login()
