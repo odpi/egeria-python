@@ -4,7 +4,7 @@
 # https://bids-specification.readthedocs.io/en/v1.11.2/, by the BIDS contributors, licensed CC-BY-4.0
 # (https://creativecommons.org/licenses/by/4.0/). No text of the specification is copied. See pyegeria/layout/SOURCES.md.
 #
-# bids-dataset 0.1.1: conformance of a BIDS-shaped dataset to a DECLARED SUBSET of the Brain Imaging Data Structure (BIDS) specification v1.11.2
+# bids-dataset 0.1.2: conformance of a BIDS-shaped dataset to a DECLARED SUBSET of the Brain Imaging Data Structure (BIDS) specification v1.11.2
 # (https://bids-specification.readthedocs.io/en/v1.11.2/, CC-BY-4.0; see SOURCES.md).
 #
 # The subset: the datatypes anat, func, dwi and fmap; the entities sub, ses, task, acq, dir, run and echo, in the specification's order; the
@@ -17,7 +17,7 @@
 # in that session (study-consistency checks, which BIDS itself does not require). The scanned root is the dataset root.
 schema_version: 1
 profile_id: bids-dataset
-version: 0.1.1
+version: 0.1.2
 status: proposed
 applies_to: any
 description: "A BIDS neuroimaging dataset (a declared subset of BIDS 1.11.2): subjects, sessions, datatype folders and file names."
@@ -28,7 +28,7 @@ rules: []
 path_grammar:
   - id: PG-subject
     pattern: "sub-{sub}"
-    tokens: {sub: {regex: "(?!emptyroom$)[a-zA-Z0-9]+"}}
+    tokens: {sub: {regex: "(?!emptyroom(?![a-zA-Z0-9]))[a-zA-Z0-9]+"}}
     yields: subject
     basis: convention
     confidence: high

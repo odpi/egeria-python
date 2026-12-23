@@ -1,8 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    Sample request body for initiating the Create Subscription governance action process (experimental reference).
+
+   Author: Peter Coldicott
 """
 ###
 # @name initiateGovernanceActionProcess (Create Subscription)

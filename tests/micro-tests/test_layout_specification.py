@@ -15,7 +15,7 @@ from pyegeria.core.directory_layout import LayoutTemplateError
 from pyegeria.layout.specification import TOP, profile_to_specification
 
 PROFILES_DIR = Path(__file__).resolve().parents[2] / "pyegeria" / "layout" / "profiles"
-ANCHOR_FREE_SUBJECT = "(?!emptyroom(?![a-zA-Z0-9]))[a-zA-Z0-9]+"
+SUBJECT = "(?!emptyroom(?![a-zA-Z0-9]))[a-zA-Z0-9]+"
 
 
 def _load(profile_id: str) -> dict:
@@ -32,14 +32,9 @@ def _translate(profile_id: str, change=None):
     return profile_to_specification(profile, EXTENDED)
 
 
-def _bids_without_the_anchor(profile: dict) -> None:
-    subject = next(p for p in profile["path_grammar"] if p["id"] == "PG-subject")
-    subject["tokens"]["sub"]["regex"] = ANCHOR_FREE_SUBJECT
-
-
 @pytest.fixture(scope="module")
 def bids():
-    return _translate("bids-dataset", _bids_without_the_anchor)
+    return _translate("bids-dataset")
 
 
 def _rules(t, kind=None, folder=None, segment=None):
@@ -54,7 +49,7 @@ def _tokens(t, segment):
 # --- names --------------------------------------------------------------------------------------------------------
 
 def test_the_specification_is_named_by_profile_and_version(bids):
-    assert bids.qualified_name == "DataFolderLayoutSpecification::bids-dataset::0.1.1"
+    assert bids.qualified_name == "DataFolderLayoutSpecification::bids-dataset::0.1.2"
     assert bids.segment_qualified_name("sub-{sub}/") == bids.qualified_name + "::sub-{sub}/"
 
 
@@ -85,10 +80,51 @@ def test_path_patterns_become_directory_segments_with_their_last_level(bids):
     assert seg[names.SEGMENT_TYPE] == names.SEGMENT_TYPE_DIRECTORY
     name = seg[names.NAME_PATTERN]
     assert name.startswith("{datatype:") and set(name[len("{datatype:"):-1].split("|")) == {"anat", "func", "dwi", "fmap"}
-    assert bids.segment("sub-{sub}/")[names.NAME_PATTERN] == "sub-{sub:" + ANCHOR_FREE_SUBJECT + "}"
+    assert bids.segment("sub-{sub}/")[names.NAME_PATTERN] == "sub-{sub:" + SUBJECT + "}"
 
 
-def test_each_path_token_is_linked_to_one_data_field_per_token_name(bids):
+def _fields_of(t, token):
+    return {x["segment"]: x["field"] for x in t.tokens if x[names.TOKEN_NAME] == token}
+
+
+def test_a_token_name_used_again_down_a_path_has_a_field_of_its_own():
+    """Egeria reads one field on two segments of a path as "the same value": region=eu/dt=2026-01-05 has two keys."""
+    t = _translate("lakehouse-partitions")
+    for token in ("k", "d", "s", "n", "v"):
+        fields = _fields_of(t, token)
+        assert len(fields) > 1 and len(set(fields.values())) == len(fields), token
+    assert _fields_of(t, "k")["{t}/{k}={d}/"] == "token:k"
+    assert _fields_of(t, "k")["{t}/{p1}/{k}={d}/"] == "token:k@{t}/{p1}/{k}={d}/"
+
+
+def test_a_token_the_profile_repeats_shares_one_field(bids):
+    """The subject and session of a file name are those of its folders."""
+    assert set(_fields_of(bids, "sub").values()) == {"token:sub"} and len(_fields_of(bids, "sub")) == 3
+    assert set(_fields_of(bids, "ses").values()) == {"token:ses"} and len(_fields_of(bids, "ses")) == 2
+    t = profile_to_specification({"profile_id": "p", "version": "1", "path_grammar": [
+        {"id": "A", "pattern": "run-{n}", "tokens": {"n": {"regex": "[0-9]+"}}},
+        {"id": "B", "pattern": "run-{n}/part-{n}", "tokens": {"n": {"regex": "[0-9]+"}}},
+        {"id": "C", "pattern": "run-{n}/part-{n}/{x}", "tokens": {"n": {"regex": "[0-9]+"}, "x": {"regex": "[a-z]"}}}],
+        "allowed_only": [{"id": "1", "under": ".", "dirs": ["A"]}, {"id": "2", "under": ["A"], "dirs": ["B"]},
+                         {"id": "3", "under": ["B"], "dirs": ["C"]}]})
+    assert _fields_of(t, "n") == {"run-{n}/": "token:n", "run-{n}/part-{n}/": "token:n"}
+
+
+def test_a_name_entity_with_a_folder_tokens_name_but_not_bound_to_it_has_its_own_field():
+    profile = {"profile_id": "p", "version": "1", "path_grammar": [
+        {"id": "A", "pattern": "run-{run}", "tokens": {"run": {"regex": "[a-z]+"}}}],
+        "name_grammar": [{"id": "NG", "label": "[0-9]+", "entities": [{"key": "run"}], "suffixes": ["x"],
+                          "extensions": {"default": [".csv"]}}],
+        "allowed_only": [{"id": "1", "under": ".", "dirs": ["A"]},
+                         {"id": "2", "under": ["A"], "name_grammar": ["NG"]}]}
+    t = profile_to_specification(profile)
+    fields = _fields_of(t, "run")
+    assert fields == {"run-{run}/": "token:run", "run-{run}/{NG}": "token:run@run-{run}/{NG}"}
+    assert {f["key"]: f.get("regex") for f in t.fields if f["key"] in fields.values()} == \
+        {"token:run": None, "token:run@run-{run}/{NG}": "[0-9]+"}
+
+
+def test_each_path_token_is_linked_to_a_data_field(bids):
     for key, token in [("sub-{sub}/", "sub"), ("sub-{sub}/ses-{ses}/", "ses"), ("sub-{sub}/{datatype}/", "datatype")]:
         [link] = _tokens(bids, key)
         assert (link["field"], link[names.TOKEN_NAME], link[names.POSITION]) == (f"token:{token}", token, 1)   # positions count from 1
@@ -117,8 +153,12 @@ def test_values_tokens_become_alternations():
 
 
 def test_a_regex_java_reads_differently_leaves_the_folder_open():
-    """As shipped, the BIDS subject regex has an anchor: gap 9, and the top folder keeps only its requirements."""
-    t = _translate("bids-dataset")
+    """An anchor in the BIDS subject regex: gap 9, and the top folder keeps only its requirements."""
+    def anchored(profile):
+        subject = next(p for p in profile["path_grammar"] if p["id"] == "PG-subject")
+        subject["tokens"]["sub"]["regex"] = "(?!emptyroom$)[a-zA-Z0-9]+"
+
+    t = _translate("bids-dataset", anchored)
     assert {"gap": 9, "item": "PG-subject (sub)", "what": "a regex Java and Python would read differently"} \
         in t.not_carried
     assert t.not_judged == [TOP]
@@ -159,11 +199,33 @@ def test_required_files_point_at_the_allowed_segment(bids):
     assert rule[names.CATEGORY] == "study-consistency"
 
 
-def test_for_each_requirements_carry_their_tokens(bids):
+def test_the_shipped_bids_layout_judges_its_top_folder(bids):
+    assert bids.not_judged == [] and 9 not in bids.gaps
+    assert _rules(bids, "allowed", TOP, "sub-{sub}/")
+
+
+def test_a_for_each_requirement_carries_the_tokens_of_its_own_segment(bids):
     [session] = [r for r in bids.rules if r[names.LABEL] == "bids-dataset:RQ-session"]
     assert (session["kind"], session["folder"], session["segment"]) == \
         ("required", "sub-{sub}/", "sub-{sub}/ses-{ses}/")
-    assert session[names.FOR_EACH_TOKENS] == ["sub"]
+    assert session[names.FOR_EACH_TOKENS] == ["ses"]        # Egeria compares what each subject folder holds
+
+
+def test_a_for_each_requirement_is_not_asked_of_a_folder_that_has_the_other_form(bids):
+    """Egeria reports "no folder has one" as missing from every folder, and a dataset without sessions is valid."""
+    [session] = [r for r in bids.rules if r[names.LABEL] == "bids-dataset:RQ-session"]
+    assert session[names.WHEN_ABSENT][:4] == ["anat", "func", "dwi", "fmap"]
+    subject = next(a for a in _load("bids-dataset")["allowed_only"] if a["id"] == "AO-subject")
+    assert set(session[names.WHEN_ABSENT][4:]) == {n for n in subject["not_checked"] if "*" not in n}
+    assert "meg" in session[names.WHEN_ABSENT] and not [n for n in session[names.WHEN_ABSENT] if "*" in n]
+    [note] = [n for n in bids.not_carried if n["item"].startswith("RQ-session")]
+    assert note["gap"] == 5 and "anat, func, dwi, fmap" in note["what"]
+
+
+@pytest.mark.parametrize("rule_id", ["RQ-datatype", "RQ-datatype-ses"])
+def test_a_for_each_requirement_egeria_would_judge_differently_is_not_carried(bids, rule_id):
+    assert not [r for r in bids.rules if r[names.LABEL] == f"bids-dataset:{rule_id}"]
+    assert {"gap": 5, "item": rule_id, "what": "a check Egeria's layouts do not have"} in bids.not_carried
 
 
 def test_when_absent_and_when_present_are_carried():
@@ -266,10 +328,59 @@ def test_a_base_with_conformance_items_is_listed():
     base = copy.deepcopy(_load("fea-sweep"))
     base.update(profile_id="base-layout", extends=["generic-relevance"])
     child = _load("bids-dataset")
-    _bids_without_the_anchor(child)
     child["extends"] = ["base-layout"]
     t = profile_to_specification(child, {**EXTENDED, "base-layout": base})
     assert t.extends == ["base-layout"]
+
+
+def _study(profile_id, extends=(), files=(), required=(), **more):
+    return {"profile_id": profile_id, "version": "1", "extends": list(extends),
+            "allowed_only": [{"id": "AO", "under": ".", "files": list(files)}] if files else [],
+            "required": [{"id": "RQ", "path": name} for name in required], **more}
+
+
+@pytest.mark.parametrize("own", [{"files": ["LICENSE", "README.md"]}, {"required": ["README.md"]}])
+def test_a_name_an_extended_profile_places_in_the_same_folder_is_refused(own):
+    base, middle = _study("base", files=["README.md"], required=["README.md"]), _study("middle", ["base"])
+    for parent in ("base", "middle"):                       # also through a profile in between
+        with pytest.raises(LayoutTemplateError) as refused:
+            profile_to_specification(_study("child", [parent], **own), {"base": base, "middle": middle})
+        words = str(refused.value)
+        assert ("child:AO" if "files" in own else "child:RQ") in words and "base:AO" in words
+        assert "README.md in the top folder" in words
+
+
+def test_two_extended_profiles_that_place_the_same_name_are_refused():
+    one, two = (_study(p, files=["README.md"], required=["README.md"]) for p in ("one", "two"))
+    with pytest.raises(LayoutTemplateError, match="one:AO and two:AO both place README.md in the top folder"):
+        profile_to_specification(_study("child", ["one", "two"], files=["LICENSE"]), {"one": one, "two": two})
+
+
+def test_an_extended_profile_reached_twice_is_no_clash():
+    base = _study("base", files=["README.md"], required=["README.md"])
+    left, right = _study("left", ["base"], files=["a.txt"]), _study("right", ["base"], files=["b.txt"])
+    t = profile_to_specification(_study("child", ["left", "right"], files=["LICENSE"]),
+                                 {"base": base, "left": left, "right": right})
+    assert t.extends == ["left", "right"]
+
+
+def test_the_same_name_in_another_folder_or_not_checked_is_not_refused():
+    folder = {"path_grammar": [{"id": "D", "pattern": "docs"}],
+              "allowed_only": [{"id": "1", "under": ".", "dirs": ["D"]}, {"id": "2", "under": ["D"], "files": ["README.md"]}]}
+    base = _study("base", files=["README.md"], required=["README.md"])
+    t = profile_to_specification({**_study("child", ["base"]), **folder}, {"base": base})
+    assert t.extends == ["base"] and "docs/README.md" in {s["key"] for s in t.segments}
+    unchecked = _study("child", ["base"])
+    unchecked["allowed_only"] = [{"id": "AO", "under": ".", "files": ["LICENSE"], "not_checked": ["README.md"]}]
+    assert profile_to_specification(unchecked, {"base": base}).extends == ["base"]
+
+
+def test_a_folder_an_extended_profile_places_too_is_refused_whatever_its_token_is_called():
+    def runs(token):
+        return {"path_grammar": [{"id": "R", "pattern": f"run-{{{token}}}", "tokens": {token: {"regex": "[0-9]+"}}}],
+                "allowed_only": [{"id": "AO", "under": ".", "dirs": ["R"]}]}
+    with pytest.raises(LayoutTemplateError, match="both place run-"):
+        profile_to_specification({**_study("child", ["base"]), **runs("m")}, {"base": {**_study("base"), **runs("n")}})
 
 
 def test_an_extended_profile_that_was_not_supplied_is_refused():

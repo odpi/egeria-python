@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
 # VHS Tape: Episode 4 - Supply Chain Traceability & ESG Sustainability
 # Lead Persona: Stew Faster (stewfaster)
 # Output: 1080p TrueColor MP4 Terminal Walkthrough

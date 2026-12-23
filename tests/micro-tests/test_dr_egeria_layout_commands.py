@@ -616,3 +616,21 @@ async def test_link_schema_folder_to_a_layout_takes_prefixed_guids(monkeypatch):
     assert result["status"] == "success", result
     [link] = fake.writes(f"elements/{FOLDER}/schema-types/{ST}/attach")
     assert link["body"]["class"] == "NewRelationshipRequestBody"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("om_type", ["DirectorySchemaType", "PathSegmentAttribute"])
+async def test_the_element_to_update_is_read_whole(monkeypatch, om_type):
+    """The search keywords it already has are read from its related elements, so that none is added twice."""
+    from md_processing.v2 import directory_layouts as commands
+    asked = []
+
+    async def retrieve(client, path, *, graph_query_depth=None, **guids):
+        asked.append(graph_query_depth)
+        return {}
+    monkeypatch.setattr(commands.dl, "async_retrieve", retrieve)
+    processor = types.SimpleNamespace(client=types.SimpleNamespace(schema_maker=None), _om_type=lambda: om_type)
+    cls = next(c for c in vars(commands).values()
+               if isinstance(c, type) and "_merge_segments" in vars(c))
+    await cls.fetch_element(processor, "guid-1")
+    assert asked == [None]

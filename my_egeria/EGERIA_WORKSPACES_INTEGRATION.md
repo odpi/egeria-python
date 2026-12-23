@@ -87,8 +87,10 @@ Two approaches, in order of complexity:
 
 ### Option A — Single instance, app handles login (simplest, do this first)
 Same compose block as quickstart but without `EGERIA_USER` / `EGERIA_USER_PASSWORD`
-in the environment. The Textual app's existing login screen (`CreateProfileScreen`)
-prompts the user for credentials in the browser. No portal changes needed.
+in the environment. The app then starts as the default user (`garygeeke`); the user
+signs in as themselves with **Change User** (`ChangeUserScreen`, offered on the splash
+screen, in the Other Functions menu, and on the connection error screen). No portal
+changes needed.
 
 ### Option B — Per-session process spawning (proper multi-user)
 The portal's login flow calls a small management API that:
@@ -164,7 +166,9 @@ command as a new service pointing at the same image.
 
 When additional Textual apps are ready:
 
-1. Add a `serve_<app>()` function to `my_egeria/serve.py` in egeria-python.
+1. In `my_egeria/my_egeria/serve.py` in egeria-python, add an entry to the `APPS` table
+   (module, port variable, default port, public URL variable) and a `serve_<app>()`
+   function that calls `_serve("<name>")`.
 2. Add the `serve_<app>` entry point to `pyproject.toml`.
 3. Add a compose service in egeria-workspaces (copy the `my-profile` block,
    change port and entry point).

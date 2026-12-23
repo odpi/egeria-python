@@ -313,6 +313,19 @@ class TestTechTypesMixin:
         else:
             assert "new-elem-guid-999" in screen.status_message
 
+    def test_tech_type_templates_callback_keeps_real_placeholder_names(self):
+        """The screen hands over real placeholder names, which are sent as they are (underscores and all);
+        a raw widget id is still turned back into a name."""
+        app = DummyTechTypesApp()
+        app.autoc = MagicMock()
+        mock_instance = MagicMock()
+        mock_instance.create_elem_from_template.return_value = "new-elem-guid"
+        with patch("tech_types_handler.AutomatedCuration", return_value=mock_instance):
+            app.tech_type_templates_callback(["input", {"server_name": "a", "host.url": "b", "Server_Name_placeholder_input": "c"},
+                                              {"templateGUID": "t"}])
+        body = mock_instance.create_elem_from_template.call_args.kwargs["body"]
+        assert body["placeholderPropertyValues"] == {"server_name": "a", "host.url": "b", "Server Name": "c"}
+
     def test_tech_type_templates_callback_invalid(self):
         app = DummyTechTypesApp()
         res = app.tech_type_templates_callback(400)

@@ -1,9 +1,10 @@
 """
-   PDX-License-Identifier: Apache-2.0
+   SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
    This file provides a set of Data Product functions for my_egeria.
 
+   Author: Peter Coldicott
 """
 import ast
 import os

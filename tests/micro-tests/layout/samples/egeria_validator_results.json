@@ -1,0 +1,222 @@
+{
+ "about": "What Egeria's own FolderLayoutValidator reports for the shipped layouts, as translated by profile_to_specification, on trees of empty files. Written by running that class, never by hand.",
+ "egeria_commit": "605a45297d",
+ "cases": [
+  {
+   "case": "CAE",
+   "profile": "cae-sweep",
+   "version": "0.3.0",
+   "sample": "cae_sweep_fixture.paths.tsv",
+   "also": [],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 94,
+    "checked": 86,
+    "unchecked": 0,
+    "violations": [
+     {
+      "violationType": "UNEXPECTED_DIRECTORY",
+      "path": "campaign=2026-11-faulty/copy_of_dp003",
+      "expected": "baseline/ | dp={n:[0-9]{3}}_pressure={p:[0-9]+(\\.[0-9]+)?}_cup={c:[0-9]+(\\.[0-9]+)?}_fric={f:[0-9]+(\\.[0-9]+)?}/",
+      "ruleId": "cae-sweep:AO-campaign"
+     },
+     {
+      "violationType": "UNEXPECTED_FILE",
+      "path": "campaign=2026-11-faulty/dp=003_pressure=150.0_cup=0.80_fric=0.10/debug_scratch.tmp",
+      "expected": "_dp_manifest.json | history_force.csv | input_deck.inp | kpis.json | probes.parquet | results.frd | solve.log",
+      "ruleId": "cae-sweep:AO-dp"
+     },
+     {
+      "violationType": "MISSING_REQUIRED",
+      "path": "campaign=2026-11-faulty/dp=004_pressure=160.0_cup=0.80_fric=0.10",
+      "expected": "kpis.json",
+      "ruleId": "cae-sweep:RQ-dp-kpis"
+     },
+     {
+      "violationType": "MISSING_REQUIRED",
+      "path": "campaign=2026-11-faulty/dp=005_pressure=170.0_cup=0.80_fric=0.10",
+      "expected": "input_deck.inp",
+      "ruleId": "cae-sweep:RQ-dp-deck"
+     },
+     {
+      "violationType": "UNEXPECTED_DIRECTORY",
+      "path": "campaign=2026-11-faulty/dp_006_pressure180",
+      "expected": "baseline/ | dp={n:[0-9]{3}}_pressure={p:[0-9]+(\\.[0-9]+)?}_cup={c:[0-9]+(\\.[0-9]+)?}_fric={f:[0-9]+(\\.[0-9]+)?}/",
+      "ruleId": "cae-sweep:AO-campaign"
+     }
+    ]
+   }
+  },
+  {
+   "case": "FEA",
+   "profile": "fea-sweep",
+   "version": "0.1.0",
+   "sample": "fea_sweep_gen 1 (2, 2, 1)",
+   "also": [],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 100,
+    "checked": 27,
+    "unchecked": 28,
+    "violations": []
+   }
+  },
+  {
+   "case": "Lakehouse-clean",
+   "profile": "lakehouse-partitions",
+   "version": "0.1.0",
+   "sample": "lakehouse_sample.paths.tsv",
+   "also": [],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 100,
+    "checked": 58,
+    "unchecked": 46,
+    "violations": []
+   }
+  },
+  {
+   "case": "Lakehouse-two-faults",
+   "profile": "lakehouse-partitions",
+   "version": "0.1.0",
+   "sample": "lakehouse_sample.paths.tsv",
+   "also": [
+    "inventory_delta/date=2026-01-09/channel=web/",
+    "inventory_delta/dt=2026-01-05/notes.tmp"
+   ],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 96,
+    "checked": 60,
+    "unchecked": 46,
+    "violations": [
+     {
+      "violationType": "MISNAMED",
+      "path": "inventory_delta/date=2026-01-09",
+      "expected": "{k:(?!(?:dt|date|region|site|bucket)=)[a-z_][a-z0-9_]*}={v:[A-Za-z0-9_.%-]+}/",
+      "ruleId": "lakehouse-partitions:AO-table"
+     },
+     {
+      "violationType": "UNEXPECTED_FILE",
+      "path": "inventory_delta/dt=2026-01-05/notes.tmp",
+      "expected": "_SUCCESS",
+      "ruleId": "lakehouse-partitions:AO-L1"
+     }
+    ]
+   }
+  },
+  {
+   "case": "BIDS-ds000117",
+   "profile": "bids-dataset",
+   "version": "0.1.2",
+   "sample": "ds000117/paths.tsv",
+   "also": [],
+   "only_the_profiles_own_check": [
+    "RQ-datatype-ses"
+   ],
+   "egeria": {
+    "score": 100,
+    "checked": 763,
+    "unchecked": 99,
+    "violations": []
+   }
+  },
+  {
+   "case": "BIDS-no-sessions",
+   "profile": "bids-dataset",
+   "version": "0.1.2",
+   "sample": null,
+   "also": [
+    "dataset_description.json",
+    "README",
+    "participants.tsv",
+    "CHANGES",
+    "sub-01/anat/sub-01_T1w.nii.gz",
+    "sub-02/anat/sub-02_T1w.nii.gz",
+    "sub-03/anat/sub-03_T1w.nii.gz"
+   ],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 100,
+    "checked": 13,
+    "unchecked": 0,
+    "violations": []
+   }
+  },
+  {
+   "case": "BIDS-one-session-missing",
+   "profile": "bids-dataset",
+   "version": "0.1.2",
+   "sample": null,
+   "also": [
+    "dataset_description.json",
+    "README",
+    "participants.tsv",
+    "CHANGES",
+    "sub-01/ses-a/anat/sub-01_ses-a_T1w.nii.gz",
+    "sub-01/ses-b/anat/sub-01_ses-b_T1w.nii.gz",
+    "sub-02/ses-a/anat/sub-02_ses-a_T1w.nii.gz",
+    "sub-02/ses-b/anat/sub-02_ses-b_T1w.nii.gz",
+    "sub-03/ses-a/anat/sub-03_ses-a_T1w.nii.gz"
+   ],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 95,
+    "checked": 23,
+    "unchecked": 0,
+    "violations": [
+     {
+      "violationType": "MISSING_REQUIRED",
+      "path": "sub-03",
+      "expected": "ses-b/",
+      "ruleId": "bids-dataset:RQ-session"
+     }
+    ]
+   }
+  },
+  {
+   "case": "BIDS-wrong-subject",
+   "profile": "bids-dataset",
+   "version": "0.1.2",
+   "sample": null,
+   "also": [
+    "dataset_description.json",
+    "README",
+    "participants.tsv",
+    "CHANGES",
+    "sub-01/ses-a/anat/sub-02_ses-a_T1w.nii.gz",
+    "sub-01/ses-a/anat/sub-01_ses-b_T1w.nii.gz",
+    "sub-01/ses-a/anat/sub-01_ses-a_T1w.nii.gz",
+    "sub-02/ses-a/func/sub-02_ses-a_bold.nii.gz"
+   ],
+   "only_the_profiles_own_check": [
+    "RQ-datatype-ses"
+   ],
+   "egeria": {
+    "score": 78,
+    "checked": 14,
+    "unchecked": 0,
+    "violations": [
+     {
+      "violationType": "MISNAMED",
+      "path": "sub-01/ses-a/anat/sub-01_ses-b_T1w.nii.gz",
+      "expected": "sub-<label>_ses-<label>[_task-<label>][_acq-<label>][_dir-<label>][_run-<label>][_echo-<label>]_<suffix><extension>",
+      "ruleId": "bids-dataset:AO-datatype"
+     },
+     {
+      "violationType": "MISNAMED",
+      "path": "sub-01/ses-a/anat/sub-02_ses-a_T1w.nii.gz",
+      "expected": "sub-<label>_ses-<label>[_task-<label>][_acq-<label>][_dir-<label>][_run-<label>][_echo-<label>]_<suffix><extension>",
+      "ruleId": "bids-dataset:AO-datatype"
+     },
+     {
+      "violationType": "MISNAMED",
+      "path": "sub-02/ses-a/func/sub-02_ses-a_bold.nii.gz",
+      "expected": "sub-<label>_ses-<label>[_task-<label>][_acq-<label>][_dir-<label>][_run-<label>][_echo-<label>]_<suffix><extension>",
+      "ruleId": "bids-dataset:AO-datatype"
+     }
+    ]
+   }
+  }
+ ]
+}

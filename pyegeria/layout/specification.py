@@ -32,21 +32,32 @@ How the profile keys are carried:
   * ``required``: a RequiredPathSegment, with ``whenAbsent``, ``whenPresent``, ``forEachTokens`` and ``category``. A
     required name the folder does not allow gets a segment of its own; a folder with requirements and no allowed set is
     open (only its requirements are checked).
+  * ``for_each``: Egeria compares what the folders of one rule hold, by the tokens of the required segment itself, and
+    reports it missing from every folder when no folder has it. So a ``for_each`` item is carried only when its tokens
+    are all the tokens above the pattern's last level (one folder for each of their values), with the last level's own
+    tokens as ``forEachTokens``, and only when the names a folder may hold instead can be listed: they become
+    ``whenAbsent``, so that a tree that uses the other form is not reported. Any other is gap 5.
   * ``name_grammar``: a file segment per folder it is allowed in (``tokenSeparator`` ``_``, ``keySeparator`` ``-``),
     with a token per entity, per suffix set and per extension set (keys below). An entity bound to a folder token is
     required where the folder has that token and left out where it has not.
   * ``content_checks``: a DataStructure on the file's segment, one data field per field (``isNullable`` false; a regex
     as the data class's pattern). An ``unreadable`` check needs nothing.
-  * ``extends``: listed; a base with conformance items is published as its own specification and linked.
+  * ``extends``: listed; a base with conformance items is published as its own specification and linked. A profile that
+    places a name in a folder where one it extends places it too is refused, and so are two extended profiles that do:
+    Egeria gives each entry to one segment, so the other profile's rule would report the entry as missing.
   * the hide rules of the profile and its bases: what they hide in a folder is unchecked there.
 
 Data field keys: ``token:<name>``, ``suffix:<token value>`` (or ``suffix``), ``extension`` and
-``extension:<suffix>``, ``content:<file>:<field>``.
+``extension:<suffix>``, ``content:<file>:<field>``. Egeria reads one data field on two segments of a path as "the same
+value in both". So segments share a token's field only where the profile says that: the pattern repeats the token
+above its last level, or a name grammar binds an entity to it. Any other segment that uses the same token name has a
+field of its own, ``token:<name>@<segment key>``; the first keeps ``token:<name>``.
 
 What is not carried is in ``not_carried`` ({gap, item, what}), and a folder whose allowed set is left out, so that
 Egeria checks only its requirements, is in ``not_judged`` (``.`` or the pattern's path):
 
-  * 5: manifest reading, structural rules, a requirement below another folder (``path`` with ``/``), a required name the
+  * 5: manifest reading, structural rules, a requirement below another folder (``path`` with ``/``), a ``for_each`` item
+    Egeria would judge differently (above), a required name the
     profile also accepts as the other kind of entry, and a content check other than a regex or not empty. A required
     name the profile lists as an allowed file or a fixed folder is that kind, even where a ``not_checked`` glob would
     also accept the other kind (a folder called ``dataset_description.json``);
@@ -160,6 +171,50 @@ def _glob_regex(name: str) -> str:
     return glob_to_regex(name)[1:-1]
 
 
+def _alike(name_pattern: str) -> str:
+    """A name pattern without the names of its tokens, which do not change what it matches."""
+    return re.sub(r"\{[A-Za-z_][A-Za-z0-9_]*:", "{:", name_pattern)
+
+
+def _placed_names(t: Translation) -> dict:
+    """(folder, segment type, name) -> (the name as written, its rule's label), for each name the translation places."""
+    patterns = {s["key"]: s[names.NAME_PATTERN] for s in t.segments}
+
+    def folder(key: str) -> tuple:
+        levels = [] if key == TOP else key.rstrip("/").split("/")
+        return tuple(_alike(patterns.get("/".join(levels[:i + 1]) + "/", level)) for i, level in enumerate(levels))
+
+    out: dict = {}
+    for rule in t.rules:
+        if rule["kind"] != "unchecked":
+            segment = t.segment(rule["segment"])
+            where = (folder(rule["folder"]), segment[names.SEGMENT_TYPE], _alike(segment[names.NAME_PATTERN]))
+            out.setdefault(where, (rule["segment"].rstrip("/").rpartition("/")[2], rule["folder"], rule[names.LABEL]))
+    return out
+
+
+def _refuse_names_placed_twice(out: Translation, profile: Mapping, extended: Mapping[str, Mapping]) -> None:
+    """Refuse a name that two profiles of the set (the profile and every one it extends, at any depth) place in the
+    same folder. A profile reached twice is one profile."""
+    placed = {where: (out.profile_id, *what) for where, what in _placed_names(out).items()}
+    pending, seen = list(profile.get("extends") or []), {out.profile_id}
+    while pending:
+        base = extended[pending.pop(0)]
+        if base["profile_id"] in seen:
+            continue
+        seen.add(base["profile_id"])
+        pending.extend(base.get("extends") or [])
+        if not any(base.get(k) for k in CONFORMANCE_KEYS):
+            continue
+        for where, what in _placed_names(_Builder(base, extended).build()).items():
+            owner, name, folder, label = placed.setdefault(where, (base["profile_id"], *what))
+            if owner != base["profile_id"]:
+                _refuse(f"{label} and {what[2]} both place {name} in "
+                        f"{'the top folder' if folder == TOP else folder}. Egeria would match it to one of them and "
+                        f"report it missing for the other: leave it out of "
+                        f"{owner if owner == out.profile_id else 'one of them'}")
+
+
 def _check_extended(profile: Mapping, extended: Mapping[str, Mapping]) -> list:
     """The bases in the `extends` chain that have conformance items of their own (published as their own
     specifications). Every profile in the chain must be supplied: nothing is assumed about one that was not."""
@@ -190,6 +245,7 @@ def profile_to_specification(profile: Mapping, extended: Optional[Mapping[str, M
     bases = _check_extended(profile, extended or {})
     try:
         out = _Builder(profile, extended or {}).build()
+        _refuse_names_placed_twice(out, profile, extended or {})
     except (KeyError, TypeError, AttributeError) as exc:
         _refuse(f"{profile['profile_id']}: the profile is not in the expected shape ({type(exc).__name__}: {exc})")
     out.extends = bases
@@ -204,6 +260,9 @@ class _Builder:
                                ([str(applies)] if isinstance(applies, str) else [str(a) for a in applies])
                                if applies else None)
         self.patterns: dict = {}            # id -> _Pattern
+        self.values: dict = {}              # id -> {token: its listed values, or None when it has a regex}
+        self.same: dict = {}                # (segment key, token) -> another one with the same value (see root)
+        self.token_regexes: dict = {}       # (segment key, token) -> the regex of its data class
         self.yields: dict = {}              # id -> what a folder of the pattern is (its artifactRole)
         self.bad_patterns: set = set()      # left out for gap 9
         self.left_out: set = set()          # left out for gap 2 or 9
@@ -251,6 +310,7 @@ class _Builder:
             pattern.rendered()                      # refuses a token the pattern does not define
             self.patterns[pattern.id] = pattern
             self.yields[pattern.id] = raw.get("yields")
+            self.values[pattern.id] = {t: v.get("values") for t, v in (raw.get("tokens") or {}).items()}
         self.grammars = {g["id"]: g for g in self.profile.get("name_grammar") or []}
         for raw in self.profile.get("allowed_only") or []:
             under = raw["under"] if isinstance(raw["under"], list) else [raw["under"]]
@@ -322,19 +382,48 @@ class _Builder:
     def add_token(self, segment: str, field_key: str, token_name: str, position: int, **more) -> None:
         token = {"segment": segment, "field": field_key, names.TOKEN_NAME: token_name, names.POSITION: position}
         token.update({k: v for k, v in more.items() if v is not None})
-        self.out.tokens.append(token)
+        if token not in self.out.tokens:                    # a folder is walked once for each folder it is in
+            self.out.tokens.append(token)
+
+    # --- tokens that mean the same value -----------------------------------------------------------------------
+    def root(self, use: tuple) -> tuple:
+        while use in self.same:
+            use = self.same[use]
+        return use
+
+    def share(self, use: tuple, token: str, levels: list, chain: tuple) -> None:
+        """`use` has the value `token` has in each of `levels` that names it; `chain` are the folders of those levels."""
+        for level, folder in zip(levels, chain):
+            if token in _TOKEN.findall(level) and token in _TOKEN.findall(self.patterns[folder].name):
+                above, mine = self.root((self.pattern_path(folder), token)), self.root(use)
+                if above != mine:
+                    self.same[mine] = above
+
+    def token_fields(self) -> None:
+        """Give each token that is still named by its use its data field: one for all uses with the same value."""
+        keys: dict = {}
+        for token in self.out.tokens:
+            if isinstance(token["field"], tuple):
+                first, name = self.root(token["field"])
+                if (first, name) not in keys:
+                    plain = f"token:{name}"
+                    keys[first, name] = plain if plain not in keys.values() else f"{plain}@{token['segment']}"
+                token["field"] = self.add_field(keys[first, name], name,
+                                                regex=self.token_regexes.get(token["field"]))
 
     def file_key(self, folder: str, name: str) -> str:
         """A file segment's path: its first folder's path, then its name."""
         return f"{self.folder_paths[folder]}{name}"
 
-    def directory_segment(self, pattern: _Pattern) -> str:
+    def directory_segment(self, pattern: _Pattern, chain: tuple) -> str:
         key = self.pattern_path(pattern.id)
+        for token in dict.fromkeys(_TOKEN.findall(pattern.name)):
+            self.share((key, token), token, pattern.levels[:-1], chain)
         if not any(s["key"] == key for s in self.out.segments):
             self.add_segment(key, names.SEGMENT_TYPE_DIRECTORY, pattern.rendered(),
                              **{names.ARTIFACT_ROLE: self.yields.get(pattern.id)})
             for position, token in enumerate(dict.fromkeys(_TOKEN.findall(pattern.name)), FIRST_POSITION):
-                self.add_token(key, self.add_field(f"token:{token}", token), token, position)
+                self.add_token(key, (key, token), token, position)
         return key
 
     # --- the walk --------------------------------------------------------------------------------------------
@@ -393,7 +482,7 @@ class _Builder:
         placed = []
         for kid in kids:
             rule_id = next(r for d, r in allowed["dirs"] if d == kid.id)
-            key = self.directory_segment(kid)
+            key = self.directory_segment(kid, (ancestors + (folder,))[1:])
             self.folder_paths.setdefault(kid.id, key)
             self.placed.setdefault(key, []).append(folder)
             if closed:
@@ -408,7 +497,7 @@ class _Builder:
             self.files(folder, allowed, closed)
             self.unchecked(folder, allowed, secret, {k.name for k in kids if not k.variable})
             for grammar_id, rule_id in dict.fromkeys(allowed["grammars"]):
-                self.name_grammar(folder, self.grammars[grammar_id], rule_id, closed)
+                self.name_grammar(folder, self.grammars[grammar_id], rule_id, closed, (ancestors + (folder,))[1:])
         for kid in placed:
             self.walk(kid.id, ancestors + (folder,))
         self.requirements(folder, {k.name: k for k in kids if not k.variable})
@@ -466,7 +555,8 @@ class _Builder:
             self.add_segment(key, segment_type, pattern)
             self.add_rule("unchecked", self.folder_key(folder), key, rule_id)
 
-    def name_grammar(self, folder: str, grammar: Mapping, rule_id: str, closed: bool) -> None:
+    def name_grammar(self, folder: str, grammar: Mapping, rule_id: str, closed: bool,
+                     chain: tuple) -> None:
         """A file segment for the grammar in this folder: an entity bound to a folder token is in it only where the
         folder has that token."""
         folder_tokens = set() if folder == TOP else {t for level in self.patterns[folder].levels
@@ -484,10 +574,14 @@ class _Builder:
         position = FIRST_POSITION
         for entity in entities:
             token = entity.get("token") or entity["key"]
-            field_key = self.add_field(f"token:{token}", token, regex=self.checked_regex(
-                entity.get("label", default_label), f"{grammar['id']} entity {entity['key']}"))
+            # An entity bound to no folder token is one field for the grammar, in every folder it is allowed in.
+            use = (key if entity.get("token") else f"{{{grammar['id']}}}", token)
+            if entity.get("token"):
+                self.share(use, token, self.patterns[folder].levels, chain)
+            self.token_regexes[use] = self.checked_regex(entity.get("label", default_label),
+                                                         f"{grammar['id']} entity {entity['key']}")
             required_for = list(entity.get("required_for") or [])
-            self.add_token(key, field_key, token, position, **{
+            self.add_token(key, use, token, position, **{
                 names.TOKEN_KEY: entity["key"],
                 names.OPTIONAL: None if entity.get("token") else True,
                 names.REQUIRED_WHEN_TOKEN_NAME: "suffix" if required_for else None,
@@ -543,13 +637,43 @@ class _Builder:
             key = self.pattern_path(pattern_id)
             if self.placed.get(key) and folder in self.placed[key]:
                 for raw in raws:
-                    self.add_rule("required", self.folder_key(folder), key, raw["id"], **self.conditions(raw))
+                    self.for_each(folder, key, raw)
+
+    def for_each(self, folder: str, key: str, raw: Mapping) -> None:
+        """A `for_each` item, where Egeria judges it as the profile does (see the module docstring)."""
+        pattern = self.patterns[raw["of"]]
+        above = {t for level in pattern.levels[:-1] for t in _TOKEN.findall(level)}
+        own = [t for t in dict.fromkeys(_TOKEN.findall(pattern.name))]
+        instead = self.names_instead(folder, raw["of"])
+        if set(raw["for_each"]) != above or above & set(own) or not own or not instead:
+            self.skip(5, raw["id"])
+            return
+        self.skip(5, f"{raw['id']} in some folders", f"Egeria does not ask it of a folder that holds one of: "
+                                                     f"{', '.join(instead)}")
+        self.add_rule("required", self.folder_key(folder), key, raw["id"],
+                      **{**self.conditions(raw), names.FOR_EACH_TOKENS: own, names.WHEN_ABSENT: instead})
+
+    def names_instead(self, folder: str, pattern_id: str) -> list:
+        """The names of what `folder` may hold instead of a folder of the pattern: its other folders and the names it
+        does not check. Empty when one of the other folders has a name that cannot be listed."""
+        allowed = self.allowed.get(folder) or {"dirs": [], "not_checked": []}
+        out: list = []
+        for other in [self.patterns[d] for d, _ in dict.fromkeys(allowed["dirs"]) if d != pattern_id]:
+            listed = [other.name]
+            for token in dict.fromkeys(_TOKEN.findall(other.name)):
+                values = self.values[other.id].get(token)
+                if not values:
+                    return []
+                listed = [name.replace(f"{{{token}}}", str(v)) for name in listed for v in values]
+            out += listed
+        if not out:
+            return []
+        return list(dict.fromkeys(out + [n for n, _ in allowed["not_checked"] if not is_glob(n) and n[0] != "."]))
 
     def conditions(self, raw: Mapping) -> dict:
         absent = raw.get("when_absent")
         return {names.WHEN_ABSENT: ([absent] if isinstance(absent, str) else list(absent)) if absent else None,
                 names.WHEN_PRESENT: raw.get("when_present"),
-                names.FOR_EACH_TOKENS: list(raw["for_each"]) if raw.get("for_each") else None,
                 names.CATEGORY: raw.get("category")}
 
     def content_checks(self) -> None:
@@ -583,6 +707,7 @@ class _Builder:
         if not any(self.profile.get(k) for k in CONFORMANCE_KEYS):
             return self.out
         self.walk(TOP, ())
+        self.token_fields()
         for key in [k for k in self.required if isinstance(k, str) and k != TOP and k not in self.folder_paths]:
             _refuse(f"required items of {key}, which no allowed_only item places in the layout")
         self.content_checks()

@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+# Author: Peter Coldicott
+#
 # VHS Tape: Episode 6 - Forensic Data Auditing & Fraud Investigation
 # Lead Persona: Sidney Seeker (sidneyseeker)
 # Output: 1080p TrueColor MP4 Terminal Walkthrough

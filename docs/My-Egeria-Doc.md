@@ -33,8 +33,12 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `network_handler.py`, `MyNetworkScreen.py` | `NetworkMixin` (peers linked by `Peer` relationships), `MyNetworkScreen` and `ConfirmRemovePeerScreen` |
 | `community_handler.py`, `CommunitiesScreen.py` | `CommunitiesMixin` (community membership through `AssignmentScope` relationships, resources, feedback on posts and resources), `CommunitiesScreen`, `CreateCommunityScreen` and `ConfirmLeaveCommunityScreen` |
 | `CommunityScreen.py` | `CommunityScreen` (one community's members, blog, resources and comments, and joining it), `NewBlogPostScreen`, `AddCommunityCommentScreen`, `ElementFeedbackScreen` (likes, ratings and comments on a blog post or resource) and `RateElementScreen` |
-| `project_handler.py`, `ProjectsScreen.py` | `ProjectsMixin` (project membership through `AssignmentScope` relationships, team members, resources & dependencies, blog notes, comments), `ProjectsScreen`, `CreateProjectScreen` and `ConfirmLeaveProjectScreen` |
-| `ProjectScreen.py` | `ProjectScreen` (one project's members, blog, resources & dependencies, and comments, and joining it), `NewProjectBlogPostScreen` and `AddProjectCommentScreen` |
+| `project_handler.py`, `ProjectsScreen.py` | `ProjectsMixin` (project membership through `AssignmentScope` relationships, details and progress, team members and roles, resources, linked projects, blog notes, comments), `ProjectsScreen`, `CreateProjectScreen` and `ConfirmLeaveProjectScreen` |
+| `ProjectScreen.py` | `ProjectScreen` (one project's details, members, blog, resources and comments; joining it; and, for its leaders, editing, recording progress, managing the team and deleting it), `NewProjectBlogPostScreen` and `AddProjectCommentScreen` |
+| `ProjectManageScreens.py` | The leader-only project forms: `EditProjectScreen`, `ProjectProgressScreen`, `AddProjectMemberScreen`, `ChangeAssignmentScreen`, `ConfirmRemoveMemberScreen` and `ConfirmDeleteProjectScreen`, plus `can_edit_project` |
+| `ProjectRolesScreen.py` | `ProjectRolesScreen` (a project's roles and who holds them), `ProjectRoleFormScreen` and `ConfirmRoleActionScreen` |
+| `ProjectLinksScreen.py` | `ProjectLinksScreen` (a tree of the project's hierarchy and dependency links), `LinksTree`, `AddProjectLinkScreen` and `link_sentence` |
+| `serve.py` | Serves the app in a web browser through `textual-serve` (the `serve_my_profile` console script) |
 | `paging_support.py` | Egeria's paging contract as the handlers use it: `read_all`/`PagedRows`, the "at least" and "none" words, and the found / absent / unknown guards that writes check first (see [Paging and write guards](#paging-and-write-guards)) |
 | `UserIdentitiesScreen.py` | Read-only user identity table |
 | `StatusScreen.py` | Result message with copy-GUID |
@@ -103,6 +107,15 @@ classDiagram
         search_projects()
         get_project_members()
         get_project_resources()
+        get_project_details() / get_project_valid_values()
+        update_project_details() / record_project_progress()
+        search_people_for_project()
+        add_project_member() / change_member_assignment() / remove_project_member()
+        get_project_roles() / create_project_role() / update_project_role()
+        delete_project_role() / unlink_project_role()
+        appoint_to_role() / end_role_appointment()
+        get_project_links() / add_project_link() / remove_project_link()
+        delete_project()
         create_project()
         join_project() / leave_project()
         get_project_blog_posts() / add_project_blog_post()
@@ -125,10 +138,10 @@ classDiagram
   - `ctrl+r` re-runs the profile load and table population.
   - `ctrl+f` (feedback) and `f3` (feedback log) are *priority* bindings. Textual ignores ordinary App bindings while a modal screen is active, and priority bindings get round that.
 - **`check_action`** hides and disables `view_feedback_log` unless the current user is the feedback owner (`garygeeke`).
-- **Screen registration:** most screens are registered by name in `SCREENS`. `EditCollectionsScreen`, `AddCollectionScreen`, `AddUserIdentityScreen`, `FeedbackScreen`, `FeedbackLogScreen` and `ConfirmDeleteScreen` are pushed as instances instead.
+- **Screen registration:** the screens that need no arguments are registered by name in `SCREENS`. Every screen that's built with data (the community, project, network, bookmarks, feedback and confirmation screens, among others) is pushed as an instance instead.
 - **Mixins and `@on`:** the mixins are plain Python classes, not Textual message pumps. Textual only collects `@on(...)`-decorated handlers from classes built with its own metaclass, so an `@on` handler defined on a mixin is never dispatched. Put any `@on` handler on `MyProfileApp` itself and have it delegate to the mixin, as `_on_roles_row_selected` and `_on_associations_row_selected` do. Handlers found by name (`on_worker_state_changed`, `action_*`) and callbacks passed to `push_screen` work on mixins.
 - **Screen headings:** every screen with a header calls `set_screen_heading(screen, context)` from `on_mount`. It sets the title to `Egeria - <context>` (just `Egeria` on the main screen) and the sub-title to `User: <user>, Karma Points: <points>`, read from the app's `user_name` and `karma_points`. The app passes `app=self` when it sets the main screen's heading itself, because `screen.app` isn't always available then. It does that in `_process_profile_data`, once the Karma Points are known, and in `change_user`. Screens opened later read the current values when they mount.
-- **Diagnostic logging is off.** The app's `self.log(...)` calls are commented out across every module, so the Textual developer console shows only Textual's own messages. Uncomment the ones you need to trace a problem. Where commenting one out would have left a block empty, a `pass` was added. The two "Unexpected table name" messages in `elements_crud_handler.py` are still logged, and also shown to the user with `notify`.
+- **Diagnostic logging is off.** The app's `self.log(...)` and `self.app.log(...)` calls are commented out across every module, so the Textual developer console shows only Textual's own messages. Uncomment the ones you need to trace a problem. Where commenting one out would have left a block empty, a `pass` was added. The two "Unexpected table name" messages in `elements_crud_handler.py` are still logged, and also shown to the user with `notify`.
 - **Entry point:** `main()` runs the app. It is the target of the `my_profile` console script.
 
 ---
@@ -157,10 +170,10 @@ flowchart TD
     SPLASH -- "Change User → ChangeUserScreen:<br/>dismiss([user, pwd])" --> MAINLINE
     MAINLINE -- "list (user changed)" --> RELOAD["cancel task,<br/>change_user(user, pwd)"]
     MAINLINE -- "None" --> AWAIT["await task"]
-    TASK --> GET["MyProfile._async_get_my_profile('My-User-MD', DICT)"]
+    TASK --> GET["MyProfile._async_get_my_profile(JSON)<br/>formatted locally as 'My-User-MD' (DICT)"]
     GET -- "PyegeriaConnectionException" --> ERR["set load_error,<br/>return False"]
     GET -- "PyegeriaException" --> ACCESS["check_egeria_access()<br/>for the reason"] --> ERR
-    GET --> PROC["_process_profile_data()<br/>• get_my_profile('User-Identities')<br/>• get_my_to_dos('My-User-ToDos')<br/>• resolve user GUID (fallback: 'Actor-Profiles')"]
+    GET --> PROC["_process_profile_data()<br/>• 'User-Identities' formatted from the same JSON<br/>• get_my_to_dos('My-User-ToDos')<br/>• resolve user GUID (fallback: 'Actor-Profiles')"]
     PROC --> POP["_populate_tables()"]
     AWAIT --> AFTER{"_after_profile_load()"}
     RELOAD --> AFTER
@@ -177,6 +190,7 @@ flowchart TD
     CPS -- "not 200" --> EXIT403(["exit(403)"])
 ```
 
+- **One profile read.** The profile is read once, as JSON, and the `My-User-MD` and `User-Identities` views are both formatted from it locally with `_generate_my_profile_output(raw, "My", "MyProfile", "DICT", <report spec>)`. Only if the raw profile isn't a dict are the identities read separately, with `get_my_profile(report_spec="User-Identities", output_format="DICT")`.
 - **Parallel loading.** The profile load starts as soon as the app mounts, while the splash screen is still showing. If the user switches account, the background task is cancelled and the load is repeated for the new user.
 - **Escape on the splash screen** dismisses it, the same as **Continue to App**. It must dismiss rather than `pop_screen`, because `pop_screen` discards the pushed screen's callback, so `mainline` (and the missing-profile check) would never run.
 - **Load failures don't exit.** `_load_profile_and_populate` catches the error, records a message in `self.load_error` and returns `False`. `_after_profile_load` (shared by the startup path and `_load_or_create_profile`) checks `load_error` *before* the missing-profile check, so an unreachable Egeria never sends the user to Create Profile. A `PyegeriaConnectionException` gives a fixed "Unable to connect to the Egeria platform at …" message; any other `PyegeriaException` calls `check_egeria_access` for the reason, because `str(e)` is often empty (for example on a 401).
@@ -210,7 +224,7 @@ It returns `200` on success and `401` on failure.
 | `teams_table` | Teams from `My-User-MD` | |
 | `blogs_table`, `journal_table` | Note Logs from `My-User-MD` | |
 | `todos_table` | `MyProfile.get_my_to_dos(report_spec="My-User-ToDos")` | |
-| `user_identity_table` | `MyProfile.get_my_profile(report_spec="User-Identities")` | |
+| `user_identity_table` | `User-Identities`, formatted from the profile JSON already read | |
 | `projects_table` | Projects from `My-User-MD` | `Enter` on a row opens that project: `_on_projects_row_selected` → `open_project_row` → `ProjectScreen` |
 
 `communities_table` is not on the main screen (communities show in User Associations); `_populate_tables_sync` skips any table that isn't composed.
@@ -221,7 +235,6 @@ It returns `200` on success and `401` on failure.
 
 | Option | Action |
 | :--- | :--- |
-| User Identities | `UserIdentitiesScreen(karma_points, user_identities)` |
 | Catalogs/Shop for Data | `handle_shop_for_data_option()` |
 | Edit Profile | `EditProfileScreen(karma_points, user_profile, user_GUID)` |
 | Subscriptions | `ViewSubscriptionsScreen()` |
@@ -322,7 +335,7 @@ sequenceDiagram
     User->>Main: select table, ctrl+t
     Main->>Crud: edit_tables(table)
     Crud->>Edit: push_screen(EDIT_TABLE_ROUTES[table])
-    alt add a row ('a')
+    alt add a row (ctrl+n)
         Edit->>Crud: add_to_tables(table, row)
         Crud->>Add: push_screen(ADD_TABLE_ROUTES[table](table, user_GUID))
         User->>Add: fill form, Add
@@ -331,7 +344,7 @@ sequenceDiagram
         User->>Add: Quit
         Add->>Crud: dismiss(200) → add_*_callback → _after_add()
         Crud->>Main: pop to main, action_refresh()
-    else delete a row ('d')
+    else delete a row (ctrl+d)
         Edit->>User: ConfirmDeleteScreen
         User->>Edit: Delete
         Edit->>Crud: delete_element(table, guid)
@@ -429,7 +442,7 @@ When a row in the Roles table is selected, `MyProfileApp._on_roles_row_selected`
 2. `find_team_members()` takes the text after the first `::` in the role name and runs `exec_report_spec("Team-Members")`.
 3. The handler then pushes `MyTeam(members, properties)`.
 
-`MyTeam` shows the team name, qualified name, category and description, and a Name / Role / GUID table. `q` returns `"200"` and `b` returns `"201"`.
+`MyTeam` shows the team name, qualified name, category and description, and a Name / Role / GUID table. `q` returns `"200"` and `Escape` returns `"201"`.
 
 ---
 
@@ -442,16 +455,16 @@ flowchart TD
     HSO --> W["5 thread workers → exec_report_spec:<br/>• Glossaries<br/>• Digital-Product-Catalog-MyE<br/>• Data-Dictionaries<br/>• BusinessCapabilities<br/>• BasicCollections ('RootCollection')"]
     W --> WSC["on_worker_state_changed() fills tables"]
     SFDS -- "Enter on row:<br/>[category, qname, ...]" --> CB["shop_for_data_callback"]
-    SFDS -- "s: [212, ...]" --> CB
-    SFDS -- "u / ctrl+s: [211, ...]" --> CB
+    SFDS -- "ctrl+l: [212, ...]" --> CB
+    SFDS -- "ctrl+u: [211, ...]" --> CB
     CB -- "category" --> BUILD["build_*_details() → tree"]
     BUILD --> SOS["SelectionOverviewScreen"]
     CB -- "212" --> SAMPLE["request_to_sample_data_source()"] --> GDV["GenericDataViewScreen"]
     CB -- "211" --> SUB["request_to_subscribe_data_source()"] --> CSRS["CreateSubscriptionRequestScreen"]
-    SFDS -- "t: [201]" --> CB
+    SFDS -- "ctrl+g: [201]" --> CB
     CB -- "201" --> SFT["SearchForTermScreen"]
-    SOS -- "s: [211, node, parent]" --> OC["overview_callback"] --> CSRS
-    GDV -- "s: [211, name, qname]" --> GDVC["generic_data_view_callback"] --> CSRS
+    SOS -- "ctrl+u: [211, node, parent]" --> OC["overview_callback"] --> CSRS
+    GDV -- "ctrl+u: [211, name, qname]" --> GDVC["generic_data_view_callback"] --> CSRS
     CSRS -- "dict" --> CSC["create_subscription_callback → _create_subscription()<br/>• create_digital_subscription(body)<br/>• link_agreement_item(sub, item)<br/>• link_subscriber(profile, sub)"]
 ```
 
@@ -461,7 +474,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | dictionary | `Data-Dictionaries` | Grouped by subject area |
 | domain | `BusinessCapabilities` | Containing members / member of |
-| catalog | `Digital-Product-Catalog` | Products. For each digital product it also calls `find_tabular_data_sets(page_size=1)` and `get_tabular_data_set(max_row_count=10, output_format="MD")` to get sample data. |
+| catalog | `Digital-Product-Catalog` | Products. For each digital product it also finds the product's data set by qualified name with `find_tabular_data_sets(page_size=25, graph_query_depth=0, output_format="DICT")`, paged through `lookup`, and calls `get_tabular_data_set(max_row_count=10, output_format="MD")` to get sample data. |
 | glossary | Pre-fetched "Folders" | Folders |
 | collection | Pre-fetched root collections | First collection only |
 
@@ -477,7 +490,7 @@ flowchart TD
 | domain | `BusinessCapabilities` | DICT, shown in a text area |
 | collection | `Collections` | MD |
 
-`q` returns `210`, `b` returns `200` and `s` returns `[211, node, parent]`.
+`q` returns `210`, `Escape` returns `200` and `ctrl+u` returns `[211, node, parent]`.
 
 ### Sampling
 
@@ -495,7 +508,7 @@ Only digital products have real sample data. For other rows the sample view show
 
 ### Glossary term search
 
-`SearchForTermScreen` runs `exec_report_spec("Glossary-Terms", output_format="MD", search_string=term)` and renders the Markdown. `ctrl+g` on `ShopForDataScreen` returns `[201]`, which opens it. Going back from it (`g`, result `201`) re-runs `handle_shop_for_data_option()`, so the catalog tables are reloaded rather than shown empty.
+`SearchForTermScreen` runs `exec_report_spec("Glossary-Terms", output_format="MD", search_string=term)` and renders the Markdown. `ctrl+g` on `ShopForDataScreen` returns `[201]`, which opens it. Going back from it (`Escape`, result `201`) re-runs `handle_shop_for_data_option()`, so the catalog tables are reloaded rather than shown empty.
 
 ---
 
@@ -543,7 +556,7 @@ sequenceDiagram
 
 ## Bookmarks
 
-pyegeria has no favourites API, so `BookmarksMixin` (`bookmarks_handler.py`) keeps a user's bookmarks as the members of a personal collection. Its qualified name is `Collection::<user>::Bookmarks` and its display name is "My Bookmarks".
+pyegeria has no favourites API, so `BookmarksMixin` (`bookmarks_handler.py`) keeps a user's bookmarks as the members of a personal collection. Its qualified name is `Bookmarks::<user>` and its display name is "My Bookmarks".
 
 | Function | What it does |
 | :--- | :--- |
@@ -551,7 +564,7 @@ pyegeria has no favourites API, so `BookmarksMixin` (`bookmarks_handler.py`) kee
 | `show_my_bookmarks()` | Pushes `MyBookMarksScreen(rows)` |
 | `add_my_bookmark(guid)` | Creates the collection on first use (`create_collection`), only when the unique-name read says not-found. Checks with `lookup` that the element isn't already a member: found is a "already bookmarked" warning, unknown is refused, and only absent goes on to `add_to_collection(collection, guid)` |
 | `delete_my_bookmark(guid)` | `remove_from_collection(collection, guid)`; if the collection's unique-name read is neither found nor not-found, nothing is removed and the user is told why |
-| `bookmark_table_row(table, row_key)` | Reads the row's GUID column (labelled `GUID` or ending ` GUID`) with `profile_utils.row_identity()`. If there's no GUID, it resolves the row's `Qualified Name` with `get_guid_for_name`. Then it calls `add_my_bookmark`. Used by `ctrl+k` on `MainScreen` and on `ShopForDataScreen`. |
+| `bookmark_table_row(table, row_key)` | Gets the row's GUID through `_resolve_row`: it reads the row's GUID column (labelled `GUID` or ending ` GUID`) with `profile_utils.row_identity()`, and if there's no GUID, resolves the row's `Qualified Name` with Egeria's exact unique-name read, `get_element_guid_by_unique_name`. A failed read is reported as a failed read, not as a row with no identity. Then it calls `add_my_bookmark`. Used by `ctrl+k` on `MainScreen` and on `ShopForDataScreen`. |
 
 `MyBookMarksScreen` lists the rows:
 - `ctrl+n` adds a bookmark by GUID;
@@ -761,7 +774,7 @@ sequenceDiagram
 
 ## Work with Projects
 
-A user belongs to a project when an actor is linked to it by an `AssignmentScope` relationship, whose `assignmentType` says how they take part. The actor is either the user's own profile or a role they are appointed to. A project's blog is a `NoteLog` attached to it holding `BlogEntry` notes, and comments are attached to the project directly. Its resources are the elements it lists with `ResourceList` relationships, elements `ScopedBy` it, `ProjectDependency` links, and `SupportedProject` relationships. `ProjectsMixin` (`project_handler.py`) makes the Egeria calls; `ProjectsScreen` and `ProjectScreen` drive it through `self.app`. Each call builds a fresh `Egeria` client with a bearer token (`_project_client()`) and closes its session afterwards.
+A user belongs to a project when an actor is linked to it by an `AssignmentScope` relationship, whose `assignmentType` says how they take part. The actor is either the user's own profile or a role they are appointed to. A project's blog is a `NoteLog` attached to it holding `BlogEntry` notes, and comments are attached to the project directly. Its resources are the elements it lists with `ResourceList` relationships and the elements `ScopedBy` it. Its links to other projects (`ProjectHierarchy` and `ProjectDependency`) are not resources: they have their own screen (see [Linked projects](#linked-projects)). `ProjectsMixin` (`project_handler.py`) makes the Egeria calls; `ProjectsScreen` and `ProjectScreen` drive it through `self.app`. Each call builds a fresh `Egeria` client with a bearer token (`_project_client()`) and closes its session afterwards.
 
 There are three ways in:
 - **Work with Projects** on the Other Functions menu: `show_projects()`.
@@ -816,8 +829,8 @@ sequenceDiagram
 | `open_project_row(table, row_key)` | Opens the project in a main-screen Projects row `(type, name, description, GUID)`; warns and does nothing if the row has no GUID |
 | `list_my_projects()` | `get_my_profile(JSON)`, then reads the profile's own `assignmentScope` links and each `performsRoles` appointment's `nestedElements`, keeping only `Project` and subtype elements. Returns one `(name, assignment types, linked through, description, GUID)` row per project; "linked through" is `Your profile` and/or `Role: <name>`. `None` if Egeria can't be reached |
 | `search_projects(search_string)` | Pages `find_projects(..., ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops projects the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
-| `join_project(guid, assignment_type)` | `link_assignment_scope(guid, user_GUID, NewRelationshipRequestBody)` with `AssignmentScopeProperties`. Offers `Leader`, `Contributor` and `Observer` (`JOIN_ASSIGNMENT_TYPES`) |
-| `create_project(name, description, mission, project_type, assignment_type)` | Builds the qualified name with `__create_qualified_name__(project_type, name)` and asks Egeria's unique-name read (`by_unique_name`) whether it exists. Found is a "find it below to join it" warning; an unclear answer is refused with the "Couldn't confirm ..." words. Both return `None` and create nothing. On not-found it calls `create_project(NewElementRequestBody)` with `ProjectProperties` (`mission` only when given), then, unless `assignment_type` is empty, links the user's profile. Returns the new GUID. The form offers `Project`, `Campaign`, `Task`, `StudyProject`, `PersonalProject` types and `Leader` (the default), `Contributor`, `Observer` and "Don't join" |
+| `join_project(guid, assignment_type)` | `link_assignment_scope(guid, user_GUID, NewRelationshipRequestBody)` with `AssignmentScopeProperties`. Offers `Contributor`, `Observer` and `ProjectManagement` (`JOIN_ASSIGNMENT_TYPES`): a user can't make themselves a leader of someone else's project |
+| `create_project(name, description, mission, project_type, assignment_type)` | Builds the qualified name with `__create_qualified_name__(project_type, name)` and asks Egeria's unique-name read (`by_unique_name`) whether it exists. Found is a "find it below to join it" warning; an unclear answer is refused with the "Couldn't confirm ..." words. Both return `None` and create nothing. On not-found it calls `create_project(NewElementRequestBody)` with `ProjectProperties` (`mission` only when given), then, unless `assignment_type` is empty, links the user's profile. Returns the new GUID. The form offers the `Project`, `Campaign`, `Task`, `PersonalProject`, `StudyProject`, `Experiment` and `Investigation` types, and `Leader` (the default), `ProjectManager`, `Contributor`, `Observer`, `ProjectManagement` and "Don't join" (`CREATOR_ASSIGNMENT_TYPES`) |
 | `leave_project(guid)` | `detach_assignment_scope(guid, user_GUID, DeleteRelationshipRequestBody)`, using the same GUID order as `link_assignment_scope` (scope first, actor second) |
 
 - **Leaving only unlinks the profile.** The screen refuses to leave a project reached only through a role, because the role may be shared and belongs to whoever manages it.
@@ -825,9 +838,9 @@ sequenceDiagram
 - **The main screen.** A successful join, leave, or create-and-join sets `projects_changed`. When the user returns to the main screen, `projects_callback` or `project_callback` sees the flag, clears it and calls `call_later(action_refresh)`, so Projects is current. Nothing is refreshed if no membership changed.
 - **Return code.** `ProjectsScreen` dismisses with `200` on `q`.
 
-### A project: team members, blog, resources & dependencies, and comments
+### A project: details, team members, blog, resources and comments
 
-`ProjectScreen(guid, name)` loads its four lists when it mounts and reloads a list after a successful add. `ctrl+n` opens `AddProjectCommentScreen` when the comments table has focus, otherwise `NewProjectBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
+`ProjectScreen(guid, name)` loads the project's details (`get_project_details`) and its four lists when it mounts and reloads a list after a successful add. `ctrl+n` opens `AddProjectCommentScreen` when the comments table has focus, otherwise `NewProjectBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
 
 ```mermaid
 sequenceDiagram
@@ -844,7 +857,7 @@ sequenceDiagram
     App->>EG: get_attached_note_logs(GUID), paged
     App->>EG: get_notes_for_note_log(log, "BlogEntry") for each log, paged
     PrS->>App: get_project_resources(GUID)
-    App->>EG: get_project_by_guid(JSON, graph_query_depth=1, include_only_relationships=[ResourceList, ScopedBy, ProjectDependency, SupportedProject])
+    App->>EG: get_project_by_guid(JSON, graph_query_depth=1, include_only_relationships=[ResourceList, ScopedBy])
     PrS->>App: get_project_comments(GUID)
     App->>EG: get_attached_comments(GUID), paged
     opt join (ctrl+w), shown only when the user isn't a member
@@ -868,12 +881,79 @@ sequenceDiagram
 | `get_project_members(guid)` | People only. Reads `assignedActors`, `projectTeam`, and `resourceListUsers` from `get_project_by_guid(guid, JSON, graph_query_depth=1)`. A `Person` actor is a direct member. For an actor whose type is or inherits `ActorRole`, it calls `get_actor_role_by_guid(..., graph_query_depth=1, include_only_relationships=["PersonRoleAppointment"])` and takes the `Person` elements in `rolePerformers`. Other actors are skipped. Returns one `(name, assignment types, member through, qualified name, GUID)` row per person, sorted by name; "member through" is `Direct` and/or `Role: <name>`. A role that can't be read is skipped and reported with one warning; `None` if the project itself can't be read |
 | `get_project_blog_posts(guid)` | Pages the `BlogEntry` notes from every note log attached to the project, so posts written by other tools are included. Returns the `LATEST_POSTS` (20) newest as `(title, author, posted, text, GUID)` rows; author and time come from the element header's `versions`. When any read wasn't confirmed complete it warns that newer posts may be missing |
 | `add_project_blog_post(guid, name, title, text)` | Finds the blog note log, qualified name `NoteLog::<guid>::ProjectBlog`, with Egeria's unique-name read. It creates the log (attached, display name "_name_ Blog") only when that read says not-found, then `create_note(log, BlogEntryProperties)`. On any other answer nothing is created or posted (`LookupUnconfirmed`, a warning) |
-| `get_project_resources(guid)` | `get_project_by_guid(guid, JSON, graph_query_depth=1, include_only_relationships=["ResourceList", "ScopedBy", "ProjectDependency", "SupportedProject"])`. Takes `resourceList` (linked as `Resource`, or `Resource: <use>`), `relevantToScopes` (`In scope`), `projectDependencies` (`Dependency`), and `supportedProjects` (`Supported Project`). Returns one `(name, type, linked as, description, GUID)` row per element, sorted by name; `None` if the read fails |
+| `get_project_resources(guid)` | `get_project_by_guid(guid, JSON, graph_query_depth=1, include_only_relationships=["ResourceList", "ScopedBy"])` (`RESOURCE_RELATIONSHIPS`). Takes `resourceList` (linked as `Resource`, or `Resource: <use>`) and `relevantToScopes` (`In scope`); an element linked both ways is one row. Returns one `(name, type, linked as, description, GUID)` row per element, sorted by name; `None` if the read fails |
 | `get_project_comments(guid)` | Pages `get_attached_comments(guid, graph_query_depth=0)` → `(comment, type, author, posted, GUID)` rows, newest first, as `PagedRows` (via the shared `_comment_rows`); warns with the "at least" note when the end wasn't confirmed |
 | `add_project_comment(guid, text, type)` | `add_element_comment(guid, text, type)`; the form offers pyegeria's `COMMENT_TYPES` |
 
 - **Joining from here.** `_load_members` sets `is_member` when the app's `user_GUID` is among the members (directly or through a role) and shows the join controls (`project_join_controls`: `Leader`/`Contributor`/`Observer` and **Join Project**, `ctrl+w`) only when it is `False`.
-- **Return codes.** `ProjectScreen` dismisses with `200` on `Escape` (back to the projects list, or the main screen if opened from there) and `210` on `q`; on `210` `ProjectsScreen` dismisses itself too, so `q` reaches the main screen.
+- **Return codes.** `ProjectScreen` dismisses with `200` on `Escape` (back to the projects list, the main screen, or the project it was opened from) and `210` on `q`; on `210` every screen beneath it passes `210` on too, so `q` reaches the main screen.
+- **`ctrl+n`** adds to whichever list was last active: a comment, a member (leaders only), or otherwise a blog post.
+
+### Leaders: editing, progress, the team and deleting
+
+Only a project's leaders may change it: `can_edit_project(members, user_GUID)` is `True` when one of the user's own member rows has an assignment type in `EDITOR_ASSIGNMENT_TYPES` (`Leader`, `ProjectManager`). `ProjectScreen` works it out after loading the members and sets `can_edit`. `_show_edit_access` then enables **Edit Project**, **Record Progress** and **Delete Project** and shows the team buttons for a leader, and tells anyone else why they're disabled. Each action also checks `_may_manage` first, so a key binding can't get round a disabled button.
+
+| Key / button | Screen | Function |
+| :--- | :--- | :--- |
+| `ctrl+t` Edit Project | `EditProjectScreen` | `update_project_details(guid, current, changes)` |
+| `ctrl+e` Record Progress | `ProjectProgressScreen` | `record_project_progress(guid, name, current, changes, note)` |
+| `ctrl+n` on the members list | `AddProjectMemberScreen` | `search_people_for_project(text)`, then `add_project_member(guid, person, name, type)` |
+| `Enter` on a member | `ChangeAssignmentScreen` | `change_member_assignment(guid, person, name, type)` |
+| `ctrl+d` Remove Member | `ConfirmRemoveMemberScreen` | `remove_project_member(guid, person, name)` |
+| `ctrl+a` Project Roles | `ProjectRolesScreen` | see [Project roles](#project-roles) |
+| Delete Project | `ConfirmDeleteProjectScreen` (type the project's name) | `delete_project(guid, name)` |
+
+| Function | What it does |
+| :--- | :--- |
+| `get_project_details(guid)` | `get_project_by_guid(guid, JSON, graph_query_depth=0)` → `{"kind", "properties", ...PROJECT_DETAIL_KEYS}`; `kind` is the `ProjectKind` classification name, or `Project`. Every property Egeria returned is kept, so an edit that clears a field can resend the rest |
+| `get_project_valid_values()` | Egeria's valid metadata values for `projectStatus`, `projectPhase` and `projectHealth` (`get_valid_metadata_values`), read once per session; `DEFAULT_VALID_VALUES` when Egeria has none or can't be read |
+| `update_project_details(guid, current, changes)` | `update_project`. With nothing cleared, only the changed properties are sent, as a merge update. Clearing a property needs a full replace, because a merge leaves alone what it doesn't mention: every property Egeria returned is resent, minus the cleared ones. A changed kind clears the old `ProjectKind` classification and sets the new one (`set_project_as_<kind>` / `clear_project_as_<kind>`) |
+| `record_project_progress(guid, name, current, changes, note)` | Updates status, phase, health and the actual dates, then posts a progress entry to the project's blog, titled `Progress <date>: <status>, <phase>, <health>` and holding the note and the list of changes. Nothing is posted if the update fails |
+| `search_people_for_project(text)` | Pages `find_actor_profiles`, keeping only `Person` profiles → `(name, qualified name, GUID)` rows |
+| `add_project_member` / `change_member_assignment` | `link_assignment_scope(guid, person, AssignmentScopeProperties)`; Egeria replaces the type on an existing link |
+| `remove_project_member(guid, person, name)` | `detach_assignment_scope(guid, person)` |
+| `delete_project(guid, name)` | `delete_project`; Egeria deletes the anchored blog, posts and comments with it. `ProjectScreen` then closes |
+
+A leader gives a member any of `MEMBER_ASSIGNMENT_TYPES` (`Leader`, `ProjectManager`, `Contributor`, `Observer`, `ProjectManagement`). A change that would leave the project with no leader is refused (`leaves_no_leader` for members, `role_change_leaves_no_leader` for roles), and removing yourself is confirmed with a warning that you won't be able to manage the project any more.
+
+### Project roles
+
+`ProjectRolesScreen(guid, name, can_edit, members)` lists the roles linked to the project and who holds each. Everyone can see them; only leaders can change them.
+
+| Key | Action |
+| :--- | :--- |
+| `ctrl+n` | New role (`ProjectRoleFormScreen`), or, when the holders list was last active, appoint a person (`AddProjectMemberScreen`) |
+| `ctrl+t` | Edit the highlighted role |
+| `ctrl+d` | Delete the role (or, for a role anchored elsewhere, remove it from the project), or, when the holders list was last active, end the highlighted appointment |
+| `Escape` / `q` | `200` back to the project / `210` to the main screen |
+
+| Function | What it does |
+| :--- | :--- |
+| `get_project_roles(guid)` | `get_project_by_guid(guid, JSON, graph_query_depth=1)`, then `get_actor_role_by_guid` for each linked role → `{"guid", "name", "description", "type", "assignment_type", "project_role", "holders"}`. `project_role` is `True` for a role anchored to this project, which is the only kind managed here |
+| `create_project_role(guid, name, description, type)` | `create_actor_role` (a `PersonRole` anchored to the project, qualified name `PersonRole::<project GUID>::<name>`), then `link_assignment_scope`. If the link fails the role is deleted again |
+| `update_project_role(guid, role, ...)` | `update_actor_role` and, if the assignment type changed, `link_assignment_scope`; only what changed is sent |
+| `delete_project_role(role)` / `unlink_project_role(guid, role)` | `delete_actor_role` (its appointments and link go with it) / `detach_assignment_scope` (the role itself is unchanged) |
+| `appoint_to_role(role, person, name)` / `end_role_appointment(...)` | `link_person_role_to_profile` / `detach_person_role_from_profile` |
+
+Each confirmation uses `ConfirmRoleActionScreen`. When a change affects the user's own membership, `projects_changed` is set, so the main screen's Projects list is refreshed on return. `ProjectScreen` reloads its members when the roles screen reports `changed`.
+
+### Linked projects
+
+`ctrl+l` (or **Linked Projects**) on `ProjectScreen` opens `ProjectLinksScreen(guid, name, can_edit)`: a tree with the project at its root and up to four branches, each optional through two switches.
+
+| Direction | Branch | Egeria key | Relationship |
+| :--- | :--- | :--- | :--- |
+| `parents` | Part of | `managingProjects` | `ProjectHierarchy` (end 1 is the parent) |
+| `children` | Sub-projects | `managedProjects` | `ProjectHierarchy` |
+| `depends_on` | Depends on | `dependsOnProjects` | `ProjectDependency` (end 1 is the dependent project) |
+| `needed_by` | Needed by | `dependentProjects` | `ProjectDependency` |
+
+- **Reading.** `get_project_links(guid, directions)` calls `get_project_by_guid(guid, JSON, graph_query_depth=1, include_only_relationships=<the directions' types>)` and returns each linked project's name, kind, status and health with the link's own `label` and `description`. The tree reads one project's links in one direction the first time its node is expanded (`space`), so a chain is followed only as far as the user goes. A project already on the path from the root is shown with `↻` and not expanded again.
+- **Refused access.** If Egeria refuses to let the user read a project (HTTP 403; `_not_permitted` ignores a 401, which is a sign-in failure), `get_project_links` returns `{"permitted": False, "reason": ...}` and the tree shows `🔒 Not permitted` with Egeria's message. Egeria silently leaves out linked projects the user may not read, and everything behind them, so the lock can only appear on a project read directly. The screen says so in a note.
+- **Opening a project.** `Enter` on a linked project dismisses with `{"guid", "name"}`. `ProjectScreen._open_linked_project` pushes that project's own `ProjectScreen` on top (with the id `project_screen_<depth>`, since Textual won't stack two screens with one id), so `Escape` comes back. Changes made there set `others_changed`, so the projects list reloads on return.
+- **Changing links (leaders).** `ctrl+n` opens `AddProjectLinkScreen`, which searches projects with `search_projects` (leaving out the current one), offers the direction of the highlighted branch first, and takes an optional label and description; it refuses a link that already exists. `ctrl+d` removes the highlighted link, but only the current project's own links, listed straight under a branch. Both are confirmed with `ConfirmRoleActionScreen`, worded by `link_sentence`. `add_project_link` calls `set_project_hierarchy(child, parent)` or `set_project_dependency(dependent, upstream)`, and `remove_project_link` the matching `clear_project_*`.
+- **Egeria's rules.** A project has at most one parent: linking it under a new one silently replaces the old, so the app asks first, both for a new parent and for a new sub-project that is already part of another project. Egeria accepts a link from a project to itself, so the app refuses that. Linking twice leaves one link, and removing a link that's gone does nothing.
+- **Keys.** `Escape` (`200`, back to the project), `q` (`210`, to the main screen), `Enter` Open Project, `space` Expand/Collapse, `ctrl+g` Hierarchy On/Off, `ctrl+k` Dependencies On/Off, `ctrl+n` Add Link, `ctrl+d` Remove Link.
 
 ---
 
@@ -960,15 +1040,24 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 
 `test_my_egeria.py` checks the menu routing, including **Find Community**. The blog and comment functions were run against a live server on 2026-10-28. Listing and finding communities, `create_community` (with and without joining, and the duplicate check) and `get_community_members` were run there on 2026-10-30. Joining and leaving, `get_community_resources`, and liking, unliking, rating and commenting on a blog post and a resource were run there on 2026-11-17, and the community and feedback screens were rendered against live data. The screens haven't yet been driven by hand end to end on a live server.
 
-**Work with Projects.** `test_project_handler.py` covers `ProjectsMixin`, `ProjectsScreen`, `ProjectScreen`, and dialogs. That includes:
+**Work with Projects.** `test_project_handler.py` covers `ProjectsMixin`, `ProjectsScreen`, `ProjectScreen`, `ProjectRolesScreen`, `ProjectLinksScreen`, and dialogs. That includes:
 - memberships direct and through roles, the leave confirmation, and refusing to leave a role membership;
-- creating a project: subtypes (`Project`, `Campaign`, `Task`, `StudyProject`, `PersonalProject`), creator assignment types (`Leader`, `Contributor`, `Observer`, "Don't join"), duplicate name checks via unique-name reads, failed create, and failed link handling;
+- creating a project: the project kinds (set as a `ProjectKind` classification), the creator assignment types and "Don't join", duplicate name checks via unique-name reads, failed create, and failed link handling;
 - the Create Project form: validation, cancellation, and highlighting the newly created project;
 - members as people only, direct and through roles, merged per person;
 - creating the project blog note log on the first post and reusing it on subsequent posts, and the blog post and comment forms;
-- resources: `ResourceList`, `ScopedBy`, `ProjectDependency`, and `SupportedProject` relationships merged per element;
+- resources: `ResourceList` and `ScopedBy` merged per element, with project dependencies kept out of the list;
 - joining from the project screen, and moving the project from the found list to the user's project list;
-- opening a project from a main-screen `projects_table` row, Find Project starting with search focus, and main-screen auto-refresh on return after membership changes.
+- opening a project from a main-screen `projects_table` row, Find Project starting with search focus, and main-screen auto-refresh on return after membership changes;
+- details and editing (`TestProjectEditing`): the valid values and their fallback, merge updates, clearing a property by full replace, changing the kind, and only leaders getting the controls;
+- recording progress (`TestRecordProgress`): the entry's title and text, and posting nothing when the update fails;
+- the team (`TestTeamManagement`) and roles (`TestProjectRoles`): adding, changing and removing members, creating, editing and deleting roles and appointments, a role that couldn't be linked being deleted again, and refusing a change that would leave the project with no leader;
+- deleting a project (`TestDeleteProject`), confirmed by typing its name;
+- linked projects (`TestProjectLinks`, `TestLinkedProjects`, `TestProjectLinkEditing`): all four directions, a refused read (403) shown as not permitted but a bad token (401) as an error, following chains and loops, opening a linked project on top, and adding and removing links, including a self-link being refused.
+
+**Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
+
+**Strict bodies.** `test_my_profile_strict_bodies.py` builds the project, network and bookmarks create bodies with the real handlers and checks that they send only properties their class declares, because strict Egeria refuses any other (`OPEN-METADATA-400-028`).
 
 **Paging.** `test_paging_contract.py` checks the handlers against Egeria's paging contract: no total or "none" without a confirmed end, and no write when a guard's answer is unknown.
 

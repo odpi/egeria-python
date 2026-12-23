@@ -81,7 +81,7 @@ profiles:
   bids-dataset:
     covered_by: ["Coco workbook 7 (layout semantics), notebook 05 conformance-and-drift"]
     level: 2
-    underway: "Level 3 needs a Resource Explorer run compared with known answers. Egeria's folder layout specification model (0583) carries the BIDS name grammar and content checks; validating them in Egeria waits for an Egeria release with that model. The end anchor in the subject pattern is read differently by Java and Python (gap 9), so the top folder is checked for its requirements only."
+    underway: "Level 3 needs a Resource Explorer run compared with known answers. Egeria's folder layout specification model (0583) carries the BIDS name grammar and content checks; validating them in Egeria waits for an Egeria release with that model. Egeria does not check that every subject has every datatype folder; pyegeria's own check does."
   fea-sweep:
     covered_by: ["Coco workbook 7 (layout semantics), notebook 04a simulation-case-layout"]
     level: 2
