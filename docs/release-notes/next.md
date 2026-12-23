@@ -20,7 +20,7 @@ notes.
   - `profile_to_specification(profile, extended)` translates a layout profile into the specification graph:
     segments, allowed, required and unchecked folder rules, tokens, data fields and classes, content structures and
     the bases it extends. It carries what the template could not: conditional requirements (`whenAbsent`,
-    `whenPresent`), `for_each`, name grammars, JSON content checks, open folders and tokens shared across levels.
+    `whenPresent`), `for_each` (where Egeria judges it as the profile does), name grammars, JSON content checks, open folders and tokens shared across levels.
     What is still not carried is listed by gap number (5, 9, 10 and 11), never guessed.
   - `publish_specification(client, translation, rule_guid=..., bases=...)` writes it through the Data Designer view
     service. A run finds each element by qualified name and updates it, so running it again changes nothing and
@@ -49,6 +49,20 @@ notes.
     reads a published specification by its qualified name, or by Layout Profile and Profile Version. On an Egeria
     with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
     Segment) now names Publish Layout Specification. Without 0583 they work as before.
+
+- **Published layouts: Lakehouse and BIDS folders are now checked correctly by Egeria's folder survey**
+  (`pyegeria.layout.specification`). Publish these layouts again to use the changes.
+  - A token name that is used again further down a path no longer has to have the same value there, unless the profile
+    says so. `region=eu/dt=2026-01-05` was reported as a problem, because both folders use the token for the key.
+    Subject and session labels in BIDS file names must still match their folders.
+  - `bids-dataset` is version 0.1.2. Its subject pattern is now one that Java and Python read the same way, so Egeria
+    checks the whole dataset and not only the top folder's required files. "Every subject has every session" is
+    checked in datasets that have session folders. "Every subject has every datatype folder" is listed as not carried:
+    pyegeria's own check makes it.
+  - A layout that places a name in a folder where a layout it extends places the same name is refused, and both rules
+    are named. So are two extended layouts that do. Egeria would have reported that name as missing.
+  - [Layout standards and formats](../layout-standards-and-formats.md) no longer describes the older directory layout
+    template: Egeria 6.3 and earlier don't check folder layouts.
 
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
@@ -185,15 +199,15 @@ notes.
   - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
     has the name, the GUID's element is updated and keeps its own name, with a warning.
 
-## Planned for pyegeria 6.4 or the next release
+## Planned for a release after 6.4
 
-- **No default password, and no built-in identity outside a named demo profile.** pyegeria 6.4 or the next release drops the quickstart
+- **No default password, and no built-in identity outside a named demo profile.** A release after 6.4 drops the quickstart
   defaults (`erinoverview` / `secret`): a client gets credentials only from its arguments, the environment,
   config.json, or a demo profile named explicitly.
-  - **The command-line tools lose their demo-password fallback.** Until 6.4, `hey_egeria` and the other CLIs read the
+  - **The command-line tools lose their demo-password fallback.** Until then, `hey_egeria` and the other CLIs read the
     password only from `--password` / `--user_pass` and the `EGERIA_USER_PASSWORD` environment variable, and fall back
     to the QuickStart demo password otherwise. They don't read `config.json` or `.env` for it, so a password set only
-    there isn't used. From 6.4 they read it the same way as the library, and a command with no password set fails with
+    there isn't used. After that they read it the same way as the library, and a command with no password set fails with
     "No password to sign in to Egeria…". **Set the `EGERIA_USER_PASSWORD` environment variable now**: see
     [Setting your Egeria password](../setting-your-egeria-password.md).
 
@@ -206,7 +220,7 @@ notes.
   have no literal defaults either. With no password set, `create_egeria_bearer_token` raises
   `PyegeriaInvalidParameterException` ("No password to sign in to Egeria as '<user>' …") before any request is sent.
   **A behaviour change:** before, the request went to Egeria and came back as a 401, so code that catches that 401 for
-  a missing password should catch the new exception. The CLIs keep their demo-password fallback until 6.4 (above).
+  a missing password should catch the new exception. The CLIs keep their demo-password fallback in 6.4 (above).
   See [Setting your Egeria password](../setting-your-egeria-password.md).
 - `md_processing/md_processing_utils/properties_class_fields.py` is now regenerated from Egeria c61bad65.
 - `ProjectProperties` gains `scope`; 25 SchemaType-family classes drop `queries`, matching #9448's `SchemaTypeProperties`

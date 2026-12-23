@@ -1012,3 +1012,36 @@ def test_a_segment_is_named_as_egerias_adopt_action_names_it():
 
     assert path == "run_{n:\\d+}/"
     assert dl.segment_qualified_name("DirectorySchemaType::runs", path) == "DirectorySchemaType::runs::run_{n:\\d+}/"
+
+
+# --- How far Egeria follows an element's relationships (graphQueryDepth) ---------------------------------------
+# Egeria's default sends back everything an element is related to, several steps out: 3.2 MB and 7 s for the 83 names
+# of one layout. The layout reads use only headers, properties and links.
+
+@pytest.mark.asyncio
+async def test_related_elements_are_asked_for_without_their_own_relationships(monkeypatch):
+    calls: list = []
+    monkeypatch.setattr(dl, "RELATED_PAGE_SIZE", 1)
+    client = _client(SchemaMaker, calls, monkeypatch)
+    pages = iter([[_element(ST, n.DIRECTORY_SCHEMA_TYPE)], []])
+
+    async def answer(method, url, body=None):
+        calls.append(body)
+        return _Response(_as("elements", *next(pages)))
+    client._async_make_request = answer
+
+    assert len(await dl.async_related(client, "folder-1", n.SCHEMA)) == 1
+    assert calls == [{"class": "ResultsRequestBody", "startFrom": start, "pageSize": 1, "graphQueryDepth": 0}
+                     for start in (0, 1)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("asked, sent", [({}, {}), ({"graph_query_depth": 0}, {"graphQueryDepth": 0}),
+                                         ({"graph_query_depth": 2}, {"graphQueryDepth": 2})])
+async def test_retrieve_sends_a_depth_only_when_asked(monkeypatch, asked, sent):
+    """The default stays Egeria's own: callers outside this module read the diagram and related elements from it."""
+    calls: list = []
+    client = _client(SchemaMaker, calls, monkeypatch)
+    await dl.async_retrieve(client, n.ELEMENT_BY_GUID, elementGUID="folder-1", **asked)
+    assert [(c["url"], c["body"]) for c in calls] == [
+        (_url(n.ELEMENT_BY_GUID, elementGUID="folder-1"), {"class": "GetRequestBody", **sent})]

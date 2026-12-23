@@ -146,7 +146,7 @@ class LayoutSpecificationProcessor(AsyncBaseCommandProcessor):
         if guid is None:
             raise ValueError(f"{PUBLISH_COMMAND}: no element is named {rule!r}; give the {LAYOUT_STANDARD_RULE}'s "
                              f"GUID or qualified name. Nothing was published.")
-        element = await async_retrieve(client, names.ELEMENT_BY_GUID, elementGUID=guid)
+        element = await async_retrieve(client, names.ELEMENT_BY_GUID, graph_query_depth=0, elementGUID=guid)
         if element is None or not is_type(element, LAYOUT_STANDARD_RULE_TYPE):
             found = element_type(element) if element else "nothing Egeria could read"
             raise ValueError(f"{PUBLISH_COMMAND}: {rule} is {found}, not a {LAYOUT_STANDARD_RULE_TYPE}. Nothing "
