@@ -12,6 +12,7 @@ from os import system
 from typing import Any
 
 import click
+from rich.text import Text
 from textual import on, work
 from textual.app import App, ComposeResult
 from textual.containers import (
@@ -80,7 +81,7 @@ class UserInfo(Screen):
             yield Input("", id="username", classes="uinput")
         with VerticalScroll(id="pwd-container"):
             yield Label("Password: ", classes="uprompt")
-            yield Input("", id="password", classes="uinput")
+            yield Input("", id="password", classes="uinput", password=True)
         with VerticalScroll(id="platform-container"):
             yield Label("Platform URL: ", classes="uprompt")
             yield Input("", id="platform_url", classes="uinput")
@@ -131,10 +132,8 @@ class UserInfo(Screen):
             result[0] = self.user
         else:
             result[0] = "erinoverview"
-        if self.password:
-            result[1] = self.password
-        else:
-            result[1] = "secret"
+        # None when no password was typed; the callback then uses the demo password.
+        result[1] = self.password or None
         if self.platformu:
             result[2] = self.platformu
         else:
@@ -155,7 +154,7 @@ class UserInfo(Screen):
 
     @on(Button.Pressed, "#cancel")
     def on_cancel(self) -> None:
-        self.action_dismiss()
+        self.app.exit()
 
 
 class ExitScreen(ModalScreen):
@@ -217,15 +216,15 @@ class Egeria_login(App):
     def compose(self) -> ComposeResult:
         """Compose the main display"""
 
-        yield Label(f"User: {EGERIA_USER}, password: {EGERIA_USER_PASSWORD}")
-        yield Label(
-            f"Platform: {EGERIA_PLATFORM_URL}, View Server: {EGERIA_VIEW_SERVER}"
-        )
+        # Filled in by input_userinfo_callback, once the form is submitted. Never the password itself.
+        yield Label("", id="entered-user")
+        yield Label("", id="entered-platform")
         yield Button("Finish", "success", id="finish")
         yield RichLog()
         yield Footer()
 
-    def on_button_pressed(self, event: Button.Pressed) -> (str, str, str, str):
+    @on(Button.Pressed, "#finish")
+    def on_finish(self) -> None:
         """Yes the user wants to quit the app"""
 
         self.exit(
@@ -285,6 +284,11 @@ class Egeria_login(App):
         else:
             EGERIA_VIEW_SERVER = "view-server"
 
+        self.query_one("#entered-user", Label).update(
+            Text(f"User: {EGERIA_USER}, password: {'set' if user_input[1] else 'not set'}"))
+        self.query_one("#entered-platform", Label).update(
+            Text(f"Platform: {EGERIA_PLATFORM_URL}, View Server: {EGERIA_VIEW_SERVER}"))
+
         return (
             EGERIA_USER,
             EGERIA_USER_PASSWORD,
@@ -293,19 +297,14 @@ class Egeria_login(App):
         )
 
 
-# @click.object_action("egeria-login")
-# @click.option("--server", default=EGERIA_VIEW_SERVER, help="Egeria view server to use.")
-# @click.option(
-#     "--url", default=EGERIA_VIEW_SERVER_URL, help="URL of Egeria platform to connect to"
-# )
-# @click.option("--userid", default=EGERIA_USER, help="Egeria user")
-# @click.option("--password", default=EGERIA_USER_PASSWORD, help="Egeria user password")
-def login(userid: str, password: str, server: str, url: str) -> None:
-    app = Egeria_login()
-    app.run()
-    return "peterprofile"
+@click.command(name="egeria_login")
+def login() -> None:
+    """Ask for a user, password, platform URL and view server, then show what was entered.
+
+    The password is never shown, only whether one was entered. For anything else left blank, the default is shown.
+    Nothing is saved: other commands don't use what you enter here."""
+    Egeria_login().run()
 
 
 if __name__ == "__main__":
-    app = Egeria_login()
-    app.run()
+    login()
