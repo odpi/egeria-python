@@ -20,7 +20,8 @@ a rule is given. Every name and URL path is in pyegeria.core.egeria_layout_names
   * A link that is there with the same properties is left alone. One with other properties is detached and attached
     again. A link of one of the specification's own kinds (a folder rule, a token, a content structure, a member
     field) that the translation no longer has is detached. Elements the translation no longer has are not deleted;
-    the path segments among them are listed in ``PublishResult.stale``.
+    the path segments among them are listed in ``PublishResult.stale``. A data field that no segment uses any more is
+    left with no token link, so Egeria's survey, which follows those links, no longer reads it.
 
 **Zones.** With ``zones`` given (a list, an empty one included), every element the publisher *creates* (the
 specification, segments, data fields, data classes and data structures) is created with a ZoneMembership

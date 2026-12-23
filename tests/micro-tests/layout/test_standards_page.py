@@ -79,11 +79,15 @@ def test_missing_format_readers_are_refused(tmp_path):
         sp.load_coverage(path)
 
 
-def test_bids_is_a_specification_but_not_a_template():
-    """bids-dataset translates as a specification (0583); the template translator still refuses it, and says why."""
+def test_bids_is_publishable_with_every_folder_checked():
     cells = next(line for line in sp.render().splitlines() if line.startswith("| `bids-dataset`")).split(" | ")
-    assert cells[4].startswith("publishable") and cells[5] == "9, 10"
-    assert cells[-1].startswith("not translated: required RQ-session")
+    assert cells[4].startswith("publishable") and "requirements only" not in cells[4] and cells[5] == "5, 10"
+
+
+def test_the_page_says_nothing_of_the_older_layout_template():
+    page = sp.render()
+    assert "template" not in page.split("## Shipped layout profiles")[0].lower() and "Template (" not in page
+    assert "Egeria 6.3 and earlier don't check folder layouts." in page
 
 
 def test_a_profile_egeria_cannot_take_says_why():

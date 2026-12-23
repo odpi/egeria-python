@@ -20,7 +20,7 @@ notes.
   - `profile_to_specification(profile, extended)` translates a layout profile into the specification graph:
     segments, allowed, required and unchecked folder rules, tokens, data fields and classes, content structures and
     the bases it extends. It carries what the template could not: conditional requirements (`whenAbsent`,
-    `whenPresent`), `for_each`, name grammars, JSON content checks, open folders and tokens shared across levels.
+    `whenPresent`), `for_each` (where Egeria judges it as the profile does), name grammars, JSON content checks, open folders and tokens shared across levels.
     What is still not carried is listed by gap number (5, 9, 10 and 11), never guessed.
   - `publish_specification(client, translation, rule_guid=..., bases=...)` writes it through the Data Designer view
     service. A run finds each element by qualified name and updates it, so running it again changes nothing and
@@ -49,6 +49,20 @@ notes.
     reads a published specification by its qualified name, or by Layout Profile and Profile Version. On an Egeria
     with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
     Segment) now names Publish Layout Specification. Without 0583 they work as before.
+
+- **Published layouts: Lakehouse and BIDS folders are now checked correctly by Egeria's folder survey**
+  (`pyegeria.layout.specification`). Publish these layouts again to use the changes.
+  - A token name that is used again further down a path no longer has to have the same value there, unless the profile
+    says so. `region=eu/dt=2026-01-05` was reported as a problem, because both folders use the token for the key.
+    Subject and session labels in BIDS file names must still match their folders.
+  - `bids-dataset` is version 0.1.2. Its subject pattern is now one that Java and Python read the same way, so Egeria
+    checks the whole dataset and not only the top folder's required files. "Every subject has every session" is
+    checked in datasets that have session folders. "Every subject has every datatype folder" is listed as not carried:
+    pyegeria's own check makes it.
+  - A layout that places a name in a folder where a layout it extends places the same name is refused, and both rules
+    are named. So are two extended layouts that do. Egeria would have reported that name as missing.
+  - [Layout standards and formats](../layout-standards-and-formats.md) no longer describes the older directory layout
+    template: Egeria 6.3 and earlier don't check folder layouts.
 
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build

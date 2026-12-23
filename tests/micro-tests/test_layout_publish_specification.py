@@ -29,10 +29,7 @@ def _load(profile_id):
 
 
 def _bids_profile():
-    profile = _load("bids-dataset")
-    subject = next(p for p in profile["path_grammar"] if p["id"] == "PG-subject")
-    subject["tokens"]["sub"]["regex"] = "(?!emptyroom(?![a-zA-Z0-9]))[a-zA-Z0-9]+"
-    return profile
+    return _load("bids-dataset")
 
 
 EXTENDED = {"generic-relevance": _load("generic-relevance")}
@@ -67,7 +64,7 @@ async def test_the_specification_and_every_segment_are_written_with_their_versio
     segments = egeria.of_type(names.PATH_SEGMENT_SPECIFICATION)
     assert len(segments) == len(bids.segments)
     for guid in segments + [spec]:
-        assert egeria.elements[guid]["properties"][names.VERSION_IDENTIFIER] == "0.1.1"
+        assert egeria.elements[guid]["properties"][names.VERSION_IDENTIFIER] == "0.1.2"
     for seg in bids.segments:
         guid = egeria.by_name(bids.segment_qualified_name(seg["key"]))
         assert egeria.elements[guid]["properties"][names.NAME_PATTERN] == seg[names.NAME_PATTERN]
@@ -82,7 +79,7 @@ async def test_folder_rules_hang_off_the_specification_or_the_folder_segment(ege
     [top_allows_sub] = [r for r in egeria.links(names.ALLOWED_PATH_SEGMENT, spec) if r[2] == sub]
     assert top_allows_sub[3] == {names.LABEL: "bids-dataset:AO-root", names.MULTIPLE: True}
     [required] = [r for r in egeria.links(names.REQUIRED_PATH_SEGMENT, sub) if r[2] == session]
-    assert required[3][names.FOR_EACH_TOKENS] == ["sub"]
+    assert required[3][names.FOR_EACH_TOKENS] == ["ses"]
     for kind, rel in (("allowed", names.ALLOWED_PATH_SEGMENT), ("required", names.REQUIRED_PATH_SEGMENT),
                       ("unchecked", names.UNCHECKED_PATH_SEGMENT)):
         assert len(egeria.links(rel)) == len([r for r in bids.rules if r["kind"] == kind]), kind
@@ -91,10 +88,10 @@ async def test_folder_rules_hang_off_the_specification_or_the_folder_segment(ege
 async def test_tokens_link_segments_to_data_fields_with_classes(egeria, bids):
     await _publish(egeria, bids)
     assert len(egeria.links(names.PATH_SEGMENT_TOKEN)) == len(bids.tokens)
-    run = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.1::token:run")
+    run = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.2::token:run")
     [(_, _, data_class, _)] = egeria.links(names.DATA_VALUE_DEFINITION, run)
     assert egeria.elements[data_class]["properties"][names.DATA_PATTERNS] == ["[0-9]+"]
-    session = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.1::token:datatype")
+    session = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.2::token:datatype")
     assert not egeria.links(names.DATA_VALUE_DEFINITION, session)   # a path token only: its values are inline
 
 
@@ -215,6 +212,28 @@ async def test_the_other_profiles_publish_and_republish_cleanly(egeria, profile_
     assert egeria.writes() == []
 
 
+async def test_republishing_a_layout_that_shared_one_field_per_token_name_leaves_no_old_link(egeria):
+    """Before, every segment's token `k` had the one field token:k."""
+    now = profile_to_specification(_load("lakehouse-partitions"), EXTENDED)
+    before = copy.deepcopy(now)
+    for token in before.tokens:
+        token["field"] = token["field"].split("@")[0]
+    before.fields = [f for f in before.fields if "@" not in f["key"]]
+    before.fields.append({"key": "token:gone", names.DISPLAY_NAME: "gone"})
+    before.tokens.append({"segment": "{t}/", "field": "token:gone", names.TOKEN_NAME: "gone", names.POSITION: 2})
+    await _publish(egeria, before)
+    result = await _publish(egeria, now)
+    qn = lambda key: egeria.by_name(f"{names.DATA_FIELD}::lakehouse-partitions::{now.version}::{key}")  # noqa: E731
+    wanted = {(egeria.by_name(now.segment_qualified_name(t["segment"])), qn(t["field"])) for t in now.tokens}
+    assert {(r[1], r[2]) for r in egeria.links(names.PATH_SEGMENT_TOKEN)} == wanted
+    assert result.detached == len([t for t in now.tokens if "@" in t["field"]]) + 1
+    gone = qn("token:gone")                                 # an unused field stays, and nothing leads to it
+    assert gone and not [r for r in egeria.links(names.PATH_SEGMENT_TOKEN) if r[2] == gone]
+    egeria.calls.clear()
+    await _publish(egeria, now)
+    assert egeria.writes() == []
+
+
 # --- reading it back -------------------------------------------------------------------------------------------
 
 def _without_none(items):
@@ -313,7 +332,7 @@ async def test_a_property_no_longer_wanted_is_cleared_by_a_replacing_update(eger
     run["values"] = ["1", "2"]
     egeria.update_kinds.clear()
     await _publish(egeria, changed)
-    data_class = egeria.by_name(f"{names.DATA_CLASS}::bids-dataset::0.1.1::token:run")
+    data_class = egeria.by_name(f"{names.DATA_CLASS}::bids-dataset::0.1.2::token:run")
     props = egeria.elements[data_class]["properties"]
     assert names.DATA_PATTERNS not in props and props[names.VALUE_LIST] == ["1", "2"]
     assert egeria.update_kinds == [False]
@@ -328,7 +347,7 @@ async def test_a_field_that_loses_its_class_is_unlinked_from_it(egeria, bids):
     run = next(f for f in changed.fields if f["key"] == "token:run")
     del run["regex"]
     result = await _publish(egeria, changed)
-    field = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.1::token:run")
+    field = egeria.by_name(f"{names.DATA_FIELD}::bids-dataset::0.1.2::token:run")
     assert egeria.links(names.DATA_VALUE_DEFINITION, field) == []
     assert result.detached == 1
 
