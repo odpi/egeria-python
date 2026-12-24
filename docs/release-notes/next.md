@@ -186,14 +186,14 @@ sign-in fixes, are in the 6.3.18 notes.
     the command says what it looked for and sends nothing. Correct the value, or remove it to find the element by name.
   - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
     has the name, the GUID's element is updated and keeps its own name, with a warning.
-
-## Planned for a release after 6.4
-
 - **`Setup Valid Metadata Value` can add only what is missing** (Dr.Egeria). With `Only Add Missing` set to `true`, a value that is
   already set up is left exactly as it is, a deprecated one included, and reported as "Already there, left as it is".
   Without it the command replaces the value, as before. Use it in documents that are loaded again and again. If Egeria
   can't say whether a value is there, nothing is written for it. A document that relies on this option needs this release:
   an older one may ignore it and replace the values.
+
+## Planned for a release after 6.4
+
 - **No default password, and no built-in identity outside a named demo profile.** A release after 6.4 drops the quickstart
   defaults (`erinoverview` / `secret`): a client gets credentials only from its arguments, the environment,
   config.json, or a demo profile named explicitly.
@@ -320,6 +320,22 @@ sign-in fixes, are in the 6.3.18 notes.
   the first.
 
 ## Fixes
+
+- **Publishing a layout refuses a rule that Egeria would never have checked.** A layout profile can extend another and add an
+  `allowed_only` rule inside a folder that the other one describes. Egeria can't check such a rule, and
+  `profile_to_specification` left it out with nothing said, so Egeria reported files that the rule allows. It is now refused,
+  as a `required` rule there already was. The message names both profiles, the rule and the folder pattern, and says what to
+  do: write one layout. pyegeria and Resource Explorer still check the rule. A rule about a copy of the other profile's folder
+  pattern, which no check can use, is refused too. No shipped profile is affected.
+
+- **A layout's `match_of` is listed as not carried.** Egeria can't check that each folder of one pattern has a partner of
+  another, and `profile_to_specification` left the rule out with nothing said. The preview and the published description now
+  say it. Of the shipped layouts only `fea-sweep` uses it, so its list has one more entry. What Egeria checks is the same.
+  Publishing `fea-sweep` again updates the description of a copy that is already published.
+
+- **A layout with the short form of `extensions` can be published.** `extensions: [".csv"]` in a file name pattern passed the
+  check, but publishing it failed with `'list' object has no attribute 'get'`. It now gives the same specification as
+  `extensions: {default: [".csv"], by_suffix: {}}`.
 
 - **Folder layout specifications number positions from 1.** Egeria reads a position of 0 as "no position set", and
   its folder survey sorts those last. `profile_to_specification` started a name's token positions at 0, and
