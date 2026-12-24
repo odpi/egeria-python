@@ -346,6 +346,10 @@ class _Builder:
             if NEVER_MATCHES in tokens.values():
                 self.left_out.add(pattern.id)
                 continue
+            if raw.get("match_of"):
+                self.skip(5, f"{pattern.id} match_of {raw['match_of']}",
+                          f"Egeria does not check that each folder has its partner, a folder of {raw['match_of']} "
+                          "with the same token values")
             bad = [t for t, rx in tokens.items() if shared_regex_problem(rx)]
             if bad:
                 self.skip(9, f"{pattern.id} ({', '.join(bad)})")
@@ -648,6 +652,8 @@ class _Builder:
                                                       names.WHEN_VALUES: [str(value)]})
         position += 1
         extensions = grammar["extensions"]
+        if isinstance(extensions, list):                # the short form: the same extensions after every suffix
+            extensions = {"default": extensions}
         self.add_token(key, self.add_field("extension", "extension", values=list(extensions.get("default") or [])),
                        "extension", position)
         for suffix, listed in (extensions.get("by_suffix") or {}).items():

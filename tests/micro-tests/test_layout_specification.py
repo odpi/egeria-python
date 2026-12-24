@@ -474,6 +474,21 @@ def test_the_translation_is_the_same_every_time():
         (second.segments, second.rules, second.tokens, second.fields)
 
 
+def test_a_folder_that_needs_a_partner_is_said_to_be_not_carried():
+    """`match_of`: Egeria has no such check. The preview says so in plain words, and nothing else changes."""
+    t = _translate("fea-sweep")
+    [note] = [n for n in t.not_carried if "match_of" in n["item"]]
+    assert note == {"gap": 5, "item": "PG-post-case match_of PG-case",
+                    "what": "Egeria does not check that each folder has its partner, a folder of PG-case with the same "
+                            "token values"}
+    assert note["what"] in t.description()
+
+    without = _translate("fea-sweep", lambda p: [g.pop("match_of", None) for g in p["path_grammar"]])
+    assert (t.segments, t.rules, t.tokens, t.fields) == \
+        (without.segments, without.rules, without.tokens, without.fields)
+    assert len(t.not_carried) == len(without.not_carried) + 1
+
+
 def test_the_description_names_what_is_not_carried():
     t = _translate("cae-sweep")
     assert t.description().startswith("Translated from layout profile cae-sweep 0.3.0.")
@@ -510,6 +525,17 @@ def test_a_folder_the_profile_hides_is_allowed_but_not_looked_into():
     assert _rules(t, "allowed", TOP, "node_modules/")
     assert not _rules(t, folder="node_modules/")
     assert "node_modules/index.js" not in {s["key"] for s in t.segments}
+
+
+def test_the_short_list_of_extensions_gives_the_same_specification():
+    def translated(extensions):
+        profile = _small()
+        profile["name_grammar"][0]["extensions"] = extensions
+        return profile_to_specification(profile, {"generic-relevance": _load("generic-relevance")})
+
+    short, full = translated([".csv", ".tsv"]), translated({"default": [".csv", ".tsv"], "by_suffix": {}})
+    assert short == full
+    assert short.tokens and any(f.get("values") == [".csv", ".tsv"] or ".tsv" in str(f) for f in full.fields)
 
 
 def test_a_name_grammar_in_an_open_folder_is_not_an_allowed_rule():
