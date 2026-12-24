@@ -28,6 +28,8 @@ from typing import Any, Optional
 
 from loguru import logger
 
+from pyegeria.core.refused_lookup import why_refused
+
 #: The #9463 merge into odpi/egeria main: a 6.4-SNAPSHOT built at or after it carries the additions.
 EGERIA_6_4_MERGE_SHA = "90232870b2955ea33a1e791c331b4d085cc9da3e"
 EGERIA_6_4_SNAPSHOT_CUTOFF = "2026-11-21T19:51:36Z"
@@ -111,14 +113,18 @@ async def async_egeria_6_4_status(client: Any) -> tuple[Optional[bool], str, str
     hit = _CACHE.get(url)
     if hit is not None and hit[0] > time.monotonic():
         return hit[1], hit[2], url
-    about = None
+    about, refused = None, ""
     try:
         reader = _about_reader(client)
         if reader is not None:
             import asyncio
             about = await asyncio.wait_for(reader(), timeout=GATE_ABOUT_TIMEOUT_SECONDS)
+            refused = why_refused(about)
     except Exception as e:  # noqa: BLE001 -- a failed about-read is "unknown"
+        refused = why_refused(e)
         logger.debug(f"Egeria 6.4 gate: could not read {url}/api/about: {e}")
+    if refused:                     # about this sign-in, not the platform: unknown, and not remembered
+        return None, "", url
     carries, version = carries_6_4(about) if about else (None, "")
     ttl = GATE_TTL_SECONDS if about else GATE_FAILED_TTL_SECONDS
     _CACHE[url] = (time.monotonic() + ttl, carries, version)
