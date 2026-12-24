@@ -169,7 +169,7 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
         Asked by the unique name that Egeria gives the value. Its get-value call won't do: for a value set up for one
         type it falls back to the one for all types. A lookup that fails raises, so nothing is written over.
         """
-        name = f"Egeria:ValidMetadataValue:{(type_name or '').strip()}:{property_name}-({preferred_value})"
+        name = f"Egeria:ValidMetadataValue:{type_name or ''}:{property_name}-({preferred_value})"
         found = await self.client.metadata_expert._async_get_metadata_guid_by_unique_name(name, "qualifiedName")
         return bool(found) and found != NO_ELEMENTS_FOUND
 
@@ -222,7 +222,7 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
 
         else:
             property_name = _v(attributes, "Metadata Property Name")
-            type_name = _v(attributes, "Type Name")
+            type_name = (_v(attributes, "Type Name") or "").strip() or None   # the same for the lookup and the write
             preferred_value = _v(attributes, "Preferred Value")
             rows = _v(attributes, "Metadata Value Table") or []
             option = _v(attributes, "Only Add Missing")

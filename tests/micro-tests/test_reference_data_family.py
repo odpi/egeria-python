@@ -336,6 +336,15 @@ async def test_only_add_missing_for_one_value_and_all_types():
     assert len(client.valid_metadata.calls) == 1
 
 
+@pytest.mark.parametrize("written, sent", [(" Project ", "Project"), ("  ", None), (None, None)])
+async def test_the_lookup_and_the_write_use_the_same_type_name(written, sent):
+    client = _Client()
+    client.metadata_expert = _Expert()
+    await _setup(client, Type_Name=written, Preferred_Value="On Track", Only_Add_Missing=True).apply_changes()
+    assert client.metadata_expert.asked == [f"Egeria:ValidMetadataValue:{sent or ''}:projectHealth-(On Track)"]
+    assert [c[1] for c in client.valid_metadata.calls] == [sent]
+
+
 @pytest.mark.parametrize("option", [{}, {"Only_Add_Missing": "false"}, {"Only_Add_Missing": False}])
 async def test_without_the_option_a_value_is_set_up_again_and_nothing_is_looked_up(option):
     client = _Client()
