@@ -69,6 +69,29 @@ def test_a_base_that_is_right_only_once_extended_loads_and_the_extension_lists_n
     assert "uncheckable_rules" not in extended and extended["said"] == [("box=1/x.csv", "unexpected", "AO-box")]
 
 
+PLACES = [("b_{n}", False), ("a_{n}/b_{n2}", True), ("a_{n}/c/b_{n2}", False)]
+
+
+@pytest.mark.parametrize("pattern, placed", PLACES, ids=[p for p, _ in PLACES])
+def test_a_pattern_is_placed_only_one_level_below_the_folder_that_names_it(tmp_path, pattern, placed):
+    tokens = {t: N["n"] for t in ("n", "n2") if "{%s}" % t in pattern}
+    doc = {"profile_id": "alone", **HEAD,
+           "path_grammar": [{"id": "PG-a", "pattern": "a_{n}", "tokens": N, **C}, {"id": "PG-b", "pattern": pattern, "tokens": tokens, **C}],
+           "required": [{"id": "RQ-b", "of": "PG-b", "path": "readme.md", **C}],
+           "allowed_only": [{"id": "AO-top", "under": ".", "dirs": ["PG-a"], **C}, {"id": "AO-a", "under": ["PG-a"], "dirs": ["PG-b"], **C}]}
+    r = check(tmp_path, "alone", ["a_1/b_1/x.csv"], doc)
+    assert (("a_1/b_1/readme.md", "missing", "RQ-b") in r["said"]) is placed           # what the check really looked at
+    assert r.get("uncheckable_rules") == (None if placed else [{"rule_id": "RQ-b", "kind": "required", "patterns": ["PG-b"]}])
+
+
+def test_a_pattern_placed_at_the_right_level_too_is_not_listed(tmp_path):
+    doc = {"profile_id": "alone", **HEAD, "path_grammar": [BOX, {"id": "PG-b", "pattern": "b_{n}", "tokens": N, **C}],
+           "required": [{"id": "RQ-b", "of": "PG-b", "path": "readme.md", **C}],
+           "allowed_only": [{"id": "AO-top", "under": ".", "dirs": ["PG-box", "PG-b"], **C}, {"id": "AO-box", "under": ["PG-box"], "dirs": ["PG-b"], **C}]}
+    r = check(tmp_path, "alone", ["b_1/x.csv"], doc)
+    assert "uncheckable_rules" not in r and ("b_1/readme.md", "missing", "RQ-b") in r["said"]
+
+
 def test_a_pattern_placed_only_below_an_unreachable_one_is_listed(tmp_path):
     inner = {"id": "PG-in", "pattern": "box={n}/in", "tokens": N, **C}
     doc = {"profile_id": "alone", **HEAD, "path_grammar": [BOX, inner],
