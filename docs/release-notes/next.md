@@ -316,6 +316,13 @@ sign-in fixes, are in the 6.3.18 notes.
 
 ## Fixes
 
+- **Publishing a layout refuses a rule that Egeria would never have checked.** A layout profile can extend another and add an
+  `allowed_only` rule inside a folder that the other one describes. Egeria can't check such a rule, and
+  `profile_to_specification` left it out with nothing said, so Egeria reported files that the rule allows. It is now refused,
+  as a `required` rule there already was. The message names both profiles, the rule and the folder pattern, and says what to
+  do: write one layout. pyegeria and Resource Explorer still check the rule. A rule about a copy of the other profile's folder
+  pattern, which no check can use, is refused too. No shipped profile is affected.
+
 - **Folder layout specifications number positions from 1.** Egeria reads a position of 0 as "no position set", and
   its folder survey sorts those last. `profile_to_specification` started a name's token positions at 0, and
   `publish_specification` started a content structure's field positions at 0. Both now start at 1
