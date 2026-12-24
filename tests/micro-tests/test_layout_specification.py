@@ -496,9 +496,82 @@ def test_a_folder_that_needs_a_partner_is_said_to_be_not_carried():
 
 def test_the_description_names_what_is_not_carried():
     t = _translate("cae-sweep")
-    assert t.description().startswith("Translated from layout profile cae-sweep 0.3.0.")
-    assert "gap 5" in t.description()
+    own, rest = t.description().split(" Translated from layout profile cae-sweep 0.3.0. Not carried: ")
+    assert own == _load("cae-sweep")["description"] and "gap 5" in rest
     assert all(isinstance(v, str) for v in t.additional_properties().values())
+
+
+@pytest.mark.parametrize("own, published", [
+    ("A sweep", "A sweep. Translated from layout profile river 1."), ("Is it?\n  Yes.", "Is it? Yes. Translated from layout profile river 1."),
+    (None, "Translated from layout profile river 1.")])
+def test_the_profiles_own_description_comes_first(own, published):
+    profile = {"profile_id": "river", "version": "1", "description": own, "allowed_only": [{"id": "AO", "under": ".", "files": ["a.csv"]}]}
+    assert profile_to_specification(profile, {}).description() == published
+
+
+def test_the_sources_that_ask_for_credit_are_in_what_is_published():
+    assert "copyright ICH" in _translate("ectd-submission").description() and "Checks names only." in _translate("ectd-submission").description()
+    assert "BIDS contributors, licensed CC BY 4.0" in _translate("bids-dataset").description()
+
+
+# --- a required name that no allowed_only item lists ----------------------------------------------------------------
+
+def _needs(path="docs", patterns=("docs",), allowed=(), key="path", **more):
+    return profile_to_specification(
+        {"profile_id": "p", "version": "1", "path_grammar": [{"id": f"PG-{n}", "pattern": n} for n in patterns],
+         "required": [{"id": "RQ", key: path}, *more.get("required", [])], "allowed_only": list(allowed)}, {})
+
+
+def test_a_required_name_with_a_folder_pattern_is_a_folder():
+    t = _needs()
+    assert [(s["key"], s[names.SEGMENT_TYPE]) for s in t.segments] == [("docs/", names.SEGMENT_TYPE_DIRECTORY)]
+    assert [(r["kind"], r["segment"]) for r in t.rules] == [("required", "docs/")]      # required, not allowed
+    assert t.read_as_files == [] and t.not_carried == []
+
+
+def test_without_a_pattern_it_is_a_file_and_the_description_says_so():
+    t = _needs(patterns=())
+    assert [(s["key"], s[names.SEGMENT_TYPE]) for s in t.segments] == [("docs", names.SEGMENT_TYPE_FILE)]
+    assert t.read_as_files == [{"item": "RQ", "name": "docs"}] and t.not_carried == []
+    assert t.description() == "Translated from layout profile p 1. Checked as files: docs (RQ)."
+
+
+@pytest.mark.parametrize("kwargs", [{"key": "file"}, {"allowed": [{"id": "AO", "under": ".", "files": ["docs"]}]},
+                                    {"allowed": [{"id": "AO", "under": ".", "files": ["d*"]}]}])
+def test_a_name_the_profile_says_is_a_file_is_not_noted(kwargs):
+    t = _needs(patterns=(), **kwargs)
+    assert t.read_as_files == [] and all(s[names.SEGMENT_TYPE] == names.SEGMENT_TYPE_FILE for s in t.segments)
+
+
+def test_a_file_stays_a_file_beside_a_pattern_of_the_same_name():
+    assert all(s[names.SEGMENT_TYPE] == names.SEGMENT_TYPE_FILE for s in _needs(key="file").segments)
+
+
+def test_the_rules_inside_a_required_folder_are_carried():
+    t = _needs(allowed=[{"id": "AO", "under": "PG-docs", "files": ["index.md"]}], required=[{"id": "RQ-in", "of": "PG-docs", "path": "index.md"}])
+    assert ("allowed", "docs/", "docs/index.md") in {(r["kind"], r["folder"], r["segment"]) for r in t.rules}
+    assert ("required", "docs/", "docs/index.md") in {(r["kind"], r["folder"], r["segment"]) for r in t.rules}
+
+
+def test_a_pattern_of_another_folder_does_not_make_it_a_folder():
+    assert _needs(patterns=("src/docs",)).read_as_files == [{"item": "RQ", "name": "docs"}]
+
+
+def test_a_name_that_may_be_either_is_still_left_out_with_a_note():
+    t = _needs(allowed=[{"id": "AO", "under": ".", "not_checked": ["*"]}])
+    assert [n["item"] for n in t.not_carried] == ["RQ"] and "required" not in {r["kind"] for r in t.rules}
+
+
+def test_ectd_needs_no_allowed_only_item_to_say_that_dtd_is_a_folder():
+    t = _translate("ectd-submission", lambda p: p.update(allowed_only=[a for a in p["allowed_only"] if a["id"] != "AO-util"]))
+    [dtd] = [s for s in t.segments if s["key"].endswith("util/dtd/")]
+    assert dtd[names.SEGMENT_TYPE] == names.SEGMENT_TYPE_DIRECTORY
+
+
+def test_job_sta_is_still_checked_and_is_the_only_shipped_name_read_as_a_file():
+    found = {p: _translate(p).read_as_files for p in ("bids-dataset", "cae-sweep", "ectd-submission", "fea-sweep", "lakehouse-partitions")}
+    assert {p: f for p, f in found.items() if f} == {"fea-sweep": [{"item": "RQ-case-status", "name": "job.sta"}]}
+    assert any(r["kind"] == "required" and r["segment"].endswith("/job.sta") for r in _translate("fea-sweep").rules)
 
 
 # --- a small made-up profile for the branches the shipped ones do not reach -----------------------------------------

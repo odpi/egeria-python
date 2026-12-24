@@ -83,6 +83,6 @@ def test_submissions_and_modules_are_components_and_every_file_has_a_role(tmp_pa
 
 def test_every_rule_can_apply_and_the_layout_says_what_it_does_not_do():
     assert grammar.uncheckable_rules(PROFILE.path_grammar, PROFILE.allowed_only, PROFILE.required) == []
-    assert PROFILE.description.endswith(NAMES_ONLY)
+    assert NAMES_ONLY in PROFILE.description and "copyright ICH" in PROFILE.description
     header = (_paths.PROFILES / "ectd-submission.yaml").read_text(encoding="utf-8").split("schema_version")[0]
     assert NAMES_ONLY in header and "copyright ICH" in header and "ICH doesn't endorse this layout" in header

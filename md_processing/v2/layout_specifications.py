@@ -110,6 +110,10 @@ def _gap_sections(translation) -> List[str]:
     out = ["", "## What Egeria does not check for this profile\n"]
     out += [f"- {n['item']}: {n['what']} (gap {n['gap']})" for n in translation.not_carried] \
         or ["- Nothing: every rule of the profile is carried."]
+    if translation.read_as_files:
+        out += ["", "## Required names checked as files\n",
+                "The profile doesn't say whether these are files or folders. For a folder, add a `path_grammar` item for it.\n"]
+        out += [f"- `{n['name']}` ({n['item']})" for n in translation.read_as_files]
     out += ["", "## Folders where only the requirements are checked\n"]
     out += [f"- `{folder}`: Egeria reports a missing required entry there, but not an entry the profile does not "
             f"allow." for folder in translation.not_judged] or ["- None: every folder's allowed entries are checked."]

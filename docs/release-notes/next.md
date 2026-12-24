@@ -91,8 +91,14 @@ sign-in fixes, are in the 6.3.18 notes.
 - **A layout for drug submissions (eCTD)**, `ectd-submission`: the top-level folders and files of eCTD 3.2.2 submissions.
   Checks names only. It does not open files, compare checksums or validate a submission. Names inside the modules aren't
   checked either. Published to a test Egeria, its folder check gave the same findings as pyegeria on two small made-up
-  applications. Based on the ICH eCTD Specification, copyright ICH; ICH doesn't
-  endorse it.
+  applications. Based on the ICH eCTD Specification, copyright ICH; ICH doesn't endorse it.
+
+- **A published layout now says what it is.** The description Egeria shows starts with the layout's own description, then
+  what it was translated from. Publishing a layout again rewrites its text in Egeria, also for a layout it extends that is
+  published with it. If you may not change that one, publishing stops.
+- **A required folder is published as a folder** when the layout has a `path_grammar` item for it, also when no
+  `allowed_only` item lists it. Before, it was published as a file, and Egeria reported the folder as missing. Any other
+  required name that isn't listed is still checked as a file, and the description now names it ("Checked as files").
 
 - **My Egeria: project leaders can run their projects (#689, Peter Coldicott).** A project's leaders (members whose
   assignment is Leader or ProjectManager, directly or through a role) can now, from the project screen: see its full

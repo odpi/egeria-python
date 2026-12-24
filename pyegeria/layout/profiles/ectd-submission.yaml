@@ -26,7 +26,7 @@ profile_id: ectd-submission
 version: 0.1.0
 status: proposed
 applies_to: any
-description: "Top-level folders and files of a drug application's eCTD 3.2.2 submissions. Checks names only. It does not open files, compare checksums or validate a submission."
+description: "Top-level folders and files of a drug application's eCTD 3.2.2 submissions. Checks names only. It does not open files, compare checksums or validate a submission. Based on the ICH eCTD Specification, copyright ICH, in a changed form; ICH doesn't endorse this layout."
 extends: []
 roles: [component, source, config]
 relevance:
