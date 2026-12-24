@@ -97,6 +97,8 @@ The definition can't find these. pyegeria refuses the layout when it loads it:
 - a regular expression that is badly written
 - a token in a pattern that `tokens` doesn't define, or the other way round, or one used twice
 - a name that refers to an item that doesn't exist, in `of`, `under`, `dirs`, `name_grammar`, `match_of` or `extends`
+- a layout that extends itself, directly or through another
+- a `match_of` that names its own item, or a pattern with no token in common
 - a `for_each` token that isn't in the pattern
 - an id used twice
 - a role in `relevance` that isn't in `roles`, or is listed twice

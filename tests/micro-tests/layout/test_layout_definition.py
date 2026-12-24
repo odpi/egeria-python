@@ -184,17 +184,27 @@ ONE_MISTAKE_EACH = (
      item("path_grammar", pattern="{a}/{a}", tokens={"a": {"regex": "a"}})],
     [item("required", of="NONE", path="a"), item("allowed_only", under="NONE", files=["a"]), item("allowed_only", under=".", dirs=["NONE"]),
      item("allowed_only", under=".", name_grammar=["NONE"]), item("path_grammar", pattern="a", tokens={}, match_of="NONE"), {"extends": ["none"]}],
+    [{"extends": ["river-watch"]}, {"extends": ["other"]}],
+    [item("path_grammar", pattern="a", tokens={}, match_of="NEW"), item("path_grammar", pattern="a", tokens={}, match_of="PG-station")],
     [item("required", of="PG-year", for_each=["other"])],
     [item("required", path="a", id="PG-year")],
     [{"relevance": {"primary": ["source"]}}, {"relevance": {"primary": ["component"], "hidden": ["component"]}}],
 )
 
 
-@pytest.mark.parametrize("mistake, changes", zip(format_page.LOADER_ONLY, ONE_MISTAKE_EACH, strict=True))
-def test_the_page_is_right_about_what_only_the_loader_finds(mistake, changes):
+REFUSED_WITH = ("bad regex", "defined tokens|used twice in the pattern", "not a path_grammar id|nor a path_grammar id|not a name_grammar id|not another|not found|no profile",
+                "extends cycle", "not another path_grammar id|shares no token", "are not tokens of", "must be unique", "not in this profile's roles|is listed under")
+
+
+@pytest.mark.parametrize("mistake, changes, words", zip(format_page.LOADER_ONLY, ONE_MISTAKE_EACH, REFUSED_WITH, strict=True))
+def test_the_page_is_right_about_what_only_the_loader_finds(mistake, changes, words, tmp_path):
+    (tmp_path / "other.yaml").write_text(yaml.safe_dump({**LAYOUT, "profile_id": "other", "extends": ["river-watch"]}))
     for change in changes:
-        assert CHECK.is_valid({**LAYOUT, **change}), (mistake, change)
-        assert not loads({**LAYOUT, **change}), (mistake, change)
+        doc = {**LAYOUT, **change}
+        assert CHECK.is_valid(doc), (mistake, change)
+        (tmp_path / "river-watch.yaml").write_text(yaml.safe_dump(doc))
+        with pytest.raises(ProfileError, match=words):
+            profiles.load_profile("river-watch", tmp_path)
 
 
 def test_the_committed_page_is_current(tmp_path):
