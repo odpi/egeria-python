@@ -895,6 +895,9 @@ def parse_profile(doc: Any, source: str = "<profile>", profiles_dir: Path | None
     extends = doc.get("extends") or []
     if not isinstance(extends, list):
         raise ProfileError(f"{source}: extends must be a list of profile ids")
+    for base_id in extends:
+        if not isinstance(base_id, str) or not SLUG.fullmatch(base_id):
+            raise ProfileError(f"{source}: extends must list profile ids; {base_id!r} is not one")
     own_lists, overrides = _own_lists(source, doc.get("lists"))
     bases = []
     for base_id in extends:                                  # J0: the extended profiles are loaded FIRST, so this profile's rules can refer to their lists

@@ -1112,6 +1112,9 @@ class Recognizer:
         extra = {"content_reading": {"enabled": cenabled, "files_read": clog}} if self.p.content_checks else {}
         if self.p.states:                                         # F3: counts, never findings, never in the score
             extra["states"] = res.states
+        uncheckable = gm.uncheckable_rules(self.p.path_grammar, self.p.allowed_only, self.p.required, self.p.states)
+        if uncheckable:                                           # rules about patterns no folder can be given: said, never in the score
+            extra["uncheckable_rules"] = uncheckable
         if self.instance is not None:                             # F4
             extra["instance"] = {"id": self.instance.id, "file": self.instance_file[0] if self.instance_file else None,
                                  "sha256": self.instance_file[1] if self.instance_file else None, "grid_checked": gchecked,

@@ -489,6 +489,36 @@ def check_references(where, path_grammar, name_grammar, required, allowed_only, 
                 raise GrammarError(f"{where} allowed_only {a.id!r}: name_grammar names {n!r}, not a name_grammar id")
 
 
+def uncheckable_rules(path_grammar, allowed_only, required, states=()) -> list:
+    """The rules that can't be checked, whatever the tree holds: [{rule_id, kind, patterns}], `patterns` the path_grammar ids no folder can be given.
+
+    `evaluate` gives a folder only the patterns that the `dirs` of its parent's allowed_only items name, starting at the top folder, and a pattern
+    matches the whole path. So a pattern can be given only through an `under` exactly one level above it: `b_{n}` in the `dirs` of `a_{n}` never
+    matches `a_1/b_1`. Only the level is looked at, so a wrong parent at the right level is not found. A rule about a pattern that can't be given is
+    skipped, so these are listed:
+      * an allowed_only item when none of its `under` can be reached;
+      * a required item or a state when its `of` can't;
+      * a pattern with `match_of` when it can't be reached itself (its pairing is never checked), or when the pattern it is paired with can't (every
+        folder of it is then reported as unmatched, whatever is there).
+    An unreachable pattern that no rule uses is not listed: nothing is skipped. Not an error on loading: a base layout may leave a pattern for the
+    layout that extends it to place."""
+    level = {".": 0, **{p.id: len(p.segs) for p in path_grammar}}
+    reached = {"."}
+    grew = True
+    while grew:
+        new = {d for a in allowed_only for u in a.under if u in reached for d in a.dirs if level[d] == level[u] + 1} - reached
+        reached |= new
+        grew = bool(new)
+    out = [{"rule_id": r.id, "kind": "required", "patterns": [r.of]} for r in required if r.of is not None and r.of not in reached]
+    out += [{"rule_id": a.id, "kind": "allowed_only", "patterns": list(a.under)} for a in allowed_only if not reached.intersection(a.under)]
+    out += [{"rule_id": st.id, "kind": "states", "patterns": [st.of]} for st in states if st.of not in reached]
+    for p in path_grammar:
+        lost = next((x for x in (p.id, p.match_of) if x not in reached), None) if p.match_of is not None else None
+        if lost is not None:
+            out.append({"rule_id": p.id, "kind": "match_of", "patterns": [lost]})
+    return out
+
+
 # ---- evaluation ---------------------------------------------------------------------------------------------------------------------------------------
 @dataclass
 class Result:
