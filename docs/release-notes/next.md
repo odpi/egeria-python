@@ -328,6 +328,10 @@ sign-in fixes, are in the 6.3.18 notes.
   say it. Of the shipped layouts only `fea-sweep` uses it, so its list has one more entry. What Egeria checks is the same.
   Publishing `fea-sweep` again updates the description of a copy that is already published.
 
+- **A layout with the short form of `extensions` can be published.** `extensions: [".csv"]` in a file name pattern passed the
+  check, but publishing it failed with `'list' object has no attribute 'get'`. It now gives the same specification as
+  `extensions: {default: [".csv"], by_suffix: {}}`.
+
 - **Folder layout specifications number positions from 1.** Egeria reads a position of 0 as "no position set", and
   its folder survey sorts those last. `profile_to_specification` started a name's token positions at 0, and
   `publish_specification` started a content structure's field positions at 0. Both now start at 1

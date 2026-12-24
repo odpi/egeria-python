@@ -527,6 +527,17 @@ def test_a_folder_the_profile_hides_is_allowed_but_not_looked_into():
     assert "node_modules/index.js" not in {s["key"] for s in t.segments}
 
 
+def test_the_short_list_of_extensions_gives_the_same_specification():
+    def translated(extensions):
+        profile = _small()
+        profile["name_grammar"][0]["extensions"] = extensions
+        return profile_to_specification(profile, {"generic-relevance": _load("generic-relevance")})
+
+    short, full = translated([".csv", ".tsv"]), translated({"default": [".csv", ".tsv"], "by_suffix": {}})
+    assert short == full
+    assert short.tokens and any(f.get("values") == [".csv", ".tsv"] or ".tsv" in str(f) for f in full.fields)
+
+
 def test_a_name_grammar_in_an_open_folder_is_not_an_allowed_rule():
     bad = {"id": "PG-run", "pattern": "run-{n}", "tokens": {"n": {"regex": "[0-9]+$"}}}
     t = profile_to_specification(_small(path_grammar=[bad, {"id": "PG-modules", "pattern": "node_modules"}]),

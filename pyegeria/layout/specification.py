@@ -652,6 +652,8 @@ class _Builder:
                                                       names.WHEN_VALUES: [str(value)]})
         position += 1
         extensions = grammar["extensions"]
+        if isinstance(extensions, list):                # the short form: the same extensions after every suffix
+            extensions = {"default": extensions}
         self.add_token(key, self.add_field("extension", "extension", values=list(extensions.get("default") or [])),
                        "extension", position)
         for suffix, listed in (extensions.get("by_suffix") or {}).items():
