@@ -43,7 +43,7 @@ GATE_FAILED_TTL_SECONDS = 60     # an unknown answer is asked again soon
 WHY_SIGN_IN = "sign-in"          # the lookup was refused with 401: the sign-in is missing, wrong or expired
 WHY_PERMISSION = "permission"    # the lookup was refused with 403
 WHY_FAILED = "failed"            # anything else
-_REFUSED = {401: WHY_SIGN_IN, 403: WHY_PERMISSION}
+_REFUSED = {"401": WHY_SIGN_IN, "403": WHY_PERMISSION}
 
 
 class TypesAnswer(NamedTuple):
@@ -101,9 +101,22 @@ def answer_from_lookup(response_json: Any, type_name: str = names.CAPABILITY_TYP
     return None
 
 
-def _refused(code: Any) -> str:
-    """WHY_SIGN_IN or WHY_PERMISSION for an HTTP code of 401 or 403 (a number or its text), else ""."""
-    return _REFUSED.get(int(code), "") if str(code or "").isdigit() else ""
+def why_refused(result: Any) -> str:
+    """WHY_SIGN_IN, WHY_PERMISSION, or "" when a lookup was not refused. `result` is what it gave: the exception it raised,
+    or the body of an answer that arrived normally (Egeria can put an error inside one).
+
+    Egeria also uses 403 for errors that have nothing to do with permission (ISSUE-142), so a 403 that names an exception
+    class other than UserNotAuthorizedException is not a refusal."""
+    if isinstance(result, BaseException):
+        # Egeria's own code, else the HTTP status: a bare 403 is a PyegeriaClientException, which has only the status
+        code = getattr(result, "related_http_code", None) or getattr(result, "http_status_code", None)
+        result = getattr(result, "additional_info", None)
+    else:
+        code = result.get("relatedHTTPCode") if isinstance(result, dict) else None
+    named = str(result.get("exceptionClassName") or "") if isinstance(result, dict) else ""
+    if str(code) == "403" and named and not named.endswith("UserNotAuthorizedException"):
+        return ""
+    return _REFUSED.get(str(code), "")
 
 
 async def async_layout_types_status(client: Any) -> Optional[bool]:
@@ -144,13 +157,12 @@ async def _async_type_answer(client: Any, type_name: str) -> TypesAnswer:
         url = e64_url(platform_url, view_server, names.TYPE_DEF_BY_NAME, typeName=type_name)
         response = await client._async_make_request("GET", url)
         body = response.json()
-        answer = answer_from_lookup(body, type_name)
-        if answer is None and isinstance(body, dict):
-            refused = _refused(body.get("relatedHTTPCode"))
+        refused = why_refused(body)
+        answer = None if refused else answer_from_lookup(body, type_name)
     except PyegeriaNotFoundException:
         answer = False
     except Exception as e:  # noqa: BLE001 -- any other failure is "unknown", never "no"
-        refused = _refused(getattr(e, "related_http_code", None))
+        refused = why_refused(e)
         logger.debug(f"Layout types gate: could not look up {type_name} at {platform_url}: {e}")
     if refused:                                          # about this sign-in, not the platform: not remembered
         return TypesAnswer(None, refused)

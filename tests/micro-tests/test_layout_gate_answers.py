@@ -6,7 +6,12 @@ import pytest
 
 from pyegeria.core import egeria_layout_gate as gate
 from pyegeria.core import egeria_layout_names as names
-from pyegeria.core._exceptions import PyegeriaAPIException, PyegeriaConnectionException, PyegeriaUnauthorizedException
+from pyegeria.core._exceptions import (
+    PyegeriaAPIException,
+    PyegeriaClientException,
+    PyegeriaConnectionException,
+    PyegeriaUnauthorizedException,
+)
 
 pytestmark = pytest.mark.unit
 
@@ -36,13 +41,27 @@ def raised(code: int):
     return PyegeriaUnauthorizedException(response({}, code), {}, {"relatedHTTPCode": code})
 
 
-def raised_with_another_class(code: int):
-    body = {"class": "VoidResponse", "relatedHTTPCode": code, "exceptionClassName": "org.example.SomeOtherException"}
-    return PyegeriaAPIException(response(body), {}, additional_info=body)
+def wrapped(code: int, exception_class: str = "") -> dict:
+    return {"class": "VoidResponse", "relatedHTTPCode": code, **({"exceptionClassName": exception_class} if exception_class else {})}
+
+
+def raised_as_an_api_error(code: int):
+    return PyegeriaAPIException(response(wrapped(code)), {}, additional_info=wrapped(code))
+
+
+def raised_with_only_a_status(code: int):
+    return PyegeriaClientException(response({}, code), {}, {})
 
 
 def inside_a_response(code: int):
-    return {"class": "TypeDefResponse", "relatedHTTPCode": code}
+    return {"class": "TypeDefResponse", "relatedHTTPCode": code, "typeDef": None}
+
+
+def names_the_refusal(code: int):
+    return wrapped(code, "org.example.UserNotAuthorizedException")
+
+
+OTHER_403 = wrapped(403, "org.example.InvalidParameterException")     # ISSUE-142: a 403 that isn't about permission
 
 
 @pytest.fixture(autouse=True)
@@ -53,7 +72,7 @@ def fresh():
 
 
 @pytest.mark.parametrize("answer_of, status_of, type_name", GATES, ids=["layout-types", "specification-types"])
-@pytest.mark.parametrize("make", [raised, raised_with_another_class, inside_a_response])
+@pytest.mark.parametrize("make", [raised, raised_as_an_api_error, raised_with_only_a_status, inside_a_response, names_the_refusal])
 @pytest.mark.parametrize("code, why", [(401, "sign-in"), (403, "permission")])
 async def test_a_refused_lookup_says_why_and_is_not_remembered(answer_of, status_of, type_name, make, code, why):
     refused = Client(make(code))
@@ -64,8 +83,9 @@ async def test_a_refused_lookup_says_why_and_is_not_remembered(answer_of, status
     assert await answer_of(signed_in) == (True, "")                   # the real answer, straight away
 
 
-@pytest.mark.parametrize("result", [PyegeriaConnectionException({}, {}, Exception("down")), {"relatedHTTPCode": 500}, "not an object"],
-                         ids=["no-connection", "error-500", "unreadable"])
+@pytest.mark.parametrize("result", [PyegeriaConnectionException({}, {}, Exception("down")), {"relatedHTTPCode": 500}, "not an object", OTHER_403,
+                                    PyegeriaAPIException(response(OTHER_403), {}, additional_info=OTHER_403)],
+                         ids=["no-connection", "error-500", "unreadable", "another-403", "another-403-raised"])
 async def test_any_other_failure_is_remembered_with_its_why(result):
     failing = Client(result)
     assert await gate.async_specification_types_answer(failing) == (None, "failed")
