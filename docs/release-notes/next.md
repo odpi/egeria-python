@@ -187,14 +187,13 @@ sign-in fixes, are in the 6.3.18 notes.
   - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
     has the name, the GUID's element is updated and keeps its own name, with a warning.
 
+## Planned for a release after 6.4
+
 - **`Setup Valid Metadata Value` can add only what is missing** (Dr.Egeria). With `Only Add Missing` set to `true`, a value that is
   already set up is left exactly as it is, a deprecated one included, and reported as "Already there, left as it is".
   Without it the command replaces the value, as before. Use it in documents that are loaded again and again. If Egeria
   can't say whether a value is there, nothing is written for it. A document that relies on this option needs this release:
   an older one may ignore it and replace the values.
-
-## Planned for a release after 6.4
-
 - **No default password, and no built-in identity outside a named demo profile.** A release after 6.4 drops the quickstart
   defaults (`erinoverview` / `secret`): a client gets credentials only from its arguments, the environment,
   config.json, or a demo profile named explicitly.
