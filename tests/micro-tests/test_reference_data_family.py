@@ -321,7 +321,7 @@ async def test_only_add_missing_leaves_what_is_there_and_says_so():
                Metadata_Value_Table=[{"Preferred Value": "On Track"}, {"Preferred Value": "At Risk"}])
     await p.apply_changes()
     assert [c[2]["preferredValue"] for c in client.valid_metadata.calls] == ["At Risk"]
-    said = [r["message"] for r in p.related_results]
+    said = [r["label"] for r in p.related_results]   # the label, because the report doesn't show the message
     assert said == ["Set up 1: At Risk", "Already there, left as it is (1): On Track"]
 
 

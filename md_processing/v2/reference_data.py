@@ -247,7 +247,7 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
                     await client._async_setup_valid_metadata_value(property_name, type_name, body)
                     done.append(value)
                 if done or not kept:
-                    self.add_related_result("Valid Metadata Values", message=f"Set up {len(done)}: {', '.join(done)}")
+                    self.add_related_result(f"Set up {len(done)}: {', '.join(done)}")   # the label is what the report shows
             elif verb == "Setup":
                 if not preferred_value:
                     raise PyegeriaException(f"{verb} {object_type}: give a Preferred Value or a Metadata Value Table")
@@ -263,8 +263,7 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
             else:
                 await client._async_clear_valid_metadata_value(property_name, type_name, preferred_value)
             if kept:
-                self.add_related_result("Valid Metadata Values",
-                                        message=f"Already there, left as it is ({len(kept)}): {', '.join(kept)}")
+                self.add_related_result(f"Already there, left as it is ({len(kept)}): {', '.join(kept)}")
 
         logger.success(f"{verb} {object_type}")
         return f"\n\n## {verb} {object_type}\n\nOperation completed.\n\n"
