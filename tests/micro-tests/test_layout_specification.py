@@ -316,8 +316,13 @@ def test_content_checks_become_a_data_structure_on_the_file(bids):
 # --- gaps, extends, refusals ---------------------------------------------------------------------------------------
 
 def test_only_gaps_5_9_10_and_11_remain():
-    for profile_id in ("bids-dataset", "cae-sweep", "fea-sweep", "lakehouse-partitions"):
+    for profile_id in ("bids-dataset", "cae-sweep", "ectd-submission", "fea-sweep", "lakehouse-partitions"):
         assert set(_translate(profile_id).gaps) <= {5, 9, 10, 11}, profile_id
+
+
+def test_the_ectd_layout_is_carried_in_full():
+    t = _translate("ectd-submission")
+    assert t.publishable and t.not_carried == [] and t.not_judged == []
 
 
 def test_a_base_without_conformance_items_is_not_an_extension(bids):
@@ -553,6 +558,6 @@ def test_every_position_counts_from_1():
     would come before the others. So no token, in any profile, is at 0."""
     from pyegeria.layout.specification import FIRST_POSITION
     assert FIRST_POSITION == 1
-    for profile_id in ("bids-dataset", "cae-sweep", "fea-sweep", "lakehouse-partitions"):
+    for profile_id in ("bids-dataset", "cae-sweep", "ectd-submission", "fea-sweep", "lakehouse-partitions"):
         positions = [tk[names.POSITION] for tk in _translate(profile_id).tokens]
         assert not positions or min(positions) == 1, profile_id

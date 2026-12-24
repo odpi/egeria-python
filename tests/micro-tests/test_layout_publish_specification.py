@@ -202,7 +202,7 @@ async def test_a_run_that_stops_halfway_is_finished_by_the_next(egeria, bids):
     assert len(egeria.links(names.PATH_SEGMENT_TOKEN)) == len(bids.tokens)
 
 
-@pytest.mark.parametrize("profile_id", ["cae-sweep", "fea-sweep", "lakehouse-partitions"])
+@pytest.mark.parametrize("profile_id", ["cae-sweep", "ectd-submission", "fea-sweep", "lakehouse-partitions"])
 async def test_the_other_profiles_publish_and_republish_cleanly(egeria, profile_id):
     t = profile_to_specification(_load(profile_id), EXTENDED)
     await _publish(egeria, t)
@@ -240,7 +240,7 @@ def _without_none(items):
     return [{k: v for k, v in i.items() if v is not None} for i in items]
 
 
-@pytest.mark.parametrize("profile_id", ["bids-dataset", "cae-sweep", "fea-sweep", "lakehouse-partitions"])
+@pytest.mark.parametrize("profile_id", ["bids-dataset", "cae-sweep", "ectd-submission", "fea-sweep", "lakehouse-partitions"])
 async def test_what_is_published_reads_back_as_the_translation(egeria, profile_id):
     from pyegeria.core.directory_layout import async_find_specification, async_read_specification
     t = profile_to_specification(_bids_profile() if profile_id == "bids-dataset" else _load(profile_id), EXTENDED)

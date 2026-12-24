@@ -90,6 +90,10 @@ profiles:
     covered_by: ["checked against a private ground-truth corpus: one campaign family at level 4 (with version 0.2.0), a second at level 3"]
     level: 4
     underway: "Publishing version 0.3.0 to Egeria, and taking the second campaign family to level 4."
+  ectd-submission:
+    covered_by: ["none yet"]
+    level: none
+    underway: "A Coco walk-through with made-up submissions. The layout hasn't been tried in Egeria yet."
   lakehouse-partitions:
     covered_by: ["none yet"]
     level: none

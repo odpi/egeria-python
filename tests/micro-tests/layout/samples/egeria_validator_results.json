@@ -217,6 +217,88 @@
      }
     ]
    }
+  },
+  {
+   "case": "eCTD-good",
+   "profile": "ectd-submission",
+   "version": "0.1.0",
+   "sample": "ectd_gen good",
+   "also": [
+    "0000/util/style/a.xsl",
+    "0000/util/readme.txt"
+   ],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 100,
+    "checked": 24,
+    "unchecked": 2,
+    "violations": []
+   }
+  },
+  {
+   "case": "eCTD-four-faults",
+   "profile": "ectd-submission",
+   "version": "0.1.0",
+   "sample": "ectd_gen faulty",
+   "also": [],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 84,
+    "checked": 26,
+    "unchecked": 0,
+    "violations": [
+     {
+      "violationType": "MISNAMED",
+      "path": "0000/M2",
+      "expected": "m2/",
+      "ruleId": "ectd-submission:AO-submission"
+     },
+     {
+      "violationType": "UNEXPECTED_DIRECTORY",
+      "path": "0000/drafts",
+      "expected": "m1/ | m2/ | m3/ | m4/ | m5/ | util/",
+      "ruleId": "ectd-submission:AO-submission"
+     },
+     {
+      "violationType": "MISSING_REQUIRED",
+      "path": "0001",
+      "expected": "index-md5.txt",
+      "ruleId": "ectd-submission:RQ-checksum"
+     },
+     {
+      "violationType": "UNEXPECTED_FILE",
+      "path": "notes.txt",
+      "expected": "no files",
+      "ruleId": "ectd-submission:AO-application"
+     }
+    ]
+   }
+  },
+  {
+   "case": "eCTD-no-dtd",
+   "profile": "ectd-submission",
+   "version": "0.1.0",
+   "sample": null,
+   "also": [
+    "0000/index.xml",
+    "0000/index-md5.txt",
+    "0000/m1/a.pdf",
+    "0000/util/style/a.xsl"
+   ],
+   "only_the_profiles_own_check": [],
+   "egeria": {
+    "score": 83,
+    "checked": 6,
+    "unchecked": 1,
+    "violations": [
+     {
+      "violationType": "MISSING_REQUIRED",
+      "path": "0000/util",
+      "expected": "dtd/",
+      "ruleId": "ectd-submission:RQ-dtd"
+     }
+    ]
+   }
   }
  ]
 }

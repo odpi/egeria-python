@@ -13,6 +13,19 @@ https://bids-specification.readthedocs.io/en/v1.11.2/, by the BIDS contributors,
 No text of the specification is copied. The profile checks a declared subset of BIDS and is stricter than BIDS on
 purpose in places; its header says where. It is not the BIDS validator, and is not endorsed by the BIDS project.
 
+## The ICH eCTD Specification: acknowledgement
+
+`profiles/ectd-submission.yaml` restates facts (the names of the top-level folders and files of a submission) from the
+**ICH Electronic Common Technical Document Specification, version 3.2.2** (16 July 2008),
+https://admin.ich.org/sites/default/files/inline-files/eCTD_Specification_v3_2_2_0.pdf, by the International Council for
+Harmonisation of Technical Requirements for Pharmaceuticals for Human Use (ICH). **ICH holds the copyright.** ICH's legal
+notice, https://ich.org/legal-mentions/ (read on 24 December 2026), allows the material on its website to be used and
+adapted when that copyright is acknowledged.
+
+The form is changed: the facts are written as folder rules. No text, table or logo is copied. The layout is stricter
+than the specification on purpose in places; its header says where. It checks names only and doesn't validate a
+submission. ICH doesn't endorse it.
+
 ## Named only (no code, text or data copied)
 
 - **CalculiX** (http://www.calculix.de/, GPL-2.0-or-later) and **Gmsh** (https://gmsh.info/, GPL-2.0-or-later with a
