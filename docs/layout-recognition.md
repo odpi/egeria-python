@@ -119,6 +119,10 @@ A profile can also say what a conforming tree looks like. Every item carries `id
   `not_checked` globs of names that are counted but never judged. A `files` entry is an exact name or a glob of one
   entry (`*.step`); a name that matches only ignoring case is `misnamed`.
 
+A folder is given a pattern only when `dirs` names it for the folder above. A pattern describes the whole path, so it must
+be one level deeper than the `under` pattern whose `dirs` names it. A rule about a pattern that fails either test can't be
+checked, and the result lists it under `uncheckable_rules` (`rule_id`, `kind` and `patterns`).
+
 A conformance finding has a `kind` (`structure`, `naming` or `content-type`) and a `status`: `missing` or `unexpected`
 for structure, `misnamed` for naming (with a short `reason`), and `missing-field`, `invalid-value` or `unreadable` for
 content.
