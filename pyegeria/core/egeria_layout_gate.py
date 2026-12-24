@@ -15,6 +15,10 @@ The answer:
 * None (unknown): the lookup failed for another reason (a network error, a server that does not serve Valid
   Metadata). The request is sent, and Egeria answers for itself. Unknown is never reported as "no".
 
+An answer about the platform is remembered. A lookup refused for the sign-in or its permissions (401, 403) says nothing
+about the platform, so it is unknown and is not remembered: the next call asks again. :func:`async_layout_types_answer`
+and :func:`async_specification_types_answer` also say why an answer is unknown (:class:`TypesAnswer`).
+
 Every layout method in pyegeria asks here first, through :func:`async_require_layout_types`.
 
 The specification model (0583) has its own gate, on the DataFolderLayoutSpecification type, with the same three
@@ -26,7 +30,7 @@ there, with words that say to publish a specification instead.
 from __future__ import annotations
 
 import time
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
 from loguru import logger
 
@@ -36,7 +40,21 @@ from pyegeria.core.egeria_6_4_bodies import e64_url, refuse
 GATE_TTL_SECONDS = 3600          # a definite answer
 GATE_FAILED_TTL_SECONDS = 60     # an unknown answer is asked again soon
 
-_CACHE: dict[tuple, tuple[float, Optional[bool]]] = {}   # (platform URL, view server[, type]) -> (expires, answer)
+WHY_SIGN_IN = "sign-in"          # the lookup was refused with 401: the sign-in is missing, wrong or expired
+WHY_PERMISSION = "permission"    # the lookup was refused with 403
+WHY_FAILED = "failed"            # anything else
+_REFUSED = {401: WHY_SIGN_IN, 403: WHY_PERMISSION}
+
+
+class TypesAnswer(NamedTuple):
+    """Whether a platform has a type: `answer` True | False | None (unknown). `why` is "" unless the answer is None, and
+    then WHY_SIGN_IN, WHY_PERMISSION or WHY_FAILED: a code for the caller to put in words, never Egeria's own text."""
+
+    answer: Optional[bool]
+    why: str = ""
+
+
+_CACHE: dict[tuple, tuple[float, TypesAnswer]] = {}      # (platform URL, view server[, type]) -> (expires, answer)
 
 
 def layout_types_words(what: str, platform_url: str = "") -> str:
@@ -83,22 +101,37 @@ def answer_from_lookup(response_json: Any, type_name: str = names.CAPABILITY_TYP
     return None
 
 
+def _refused(code: Any) -> str:
+    """WHY_SIGN_IN or WHY_PERMISSION for an HTTP code of 401 or 403 (a number or its text), else ""."""
+    return _REFUSED.get(int(code), "") if str(code or "").isdigit() else ""
+
+
 async def async_layout_types_status(client: Any) -> Optional[bool]:
     """Whether the client's platform has the layout types: True | False | None (unknown). Never raises."""
-    return await _async_type_status(client, names.CAPABILITY_TYPE)
+    return (await async_layout_types_answer(client)).answer
 
 
 async def async_specification_types_status(client: Any) -> Optional[bool]:
     """Whether the client's platform has the specification model (0583): True | False | None (unknown). Never
     raises."""
-    return await _async_type_status(client, names.SPECIFICATION_CAPABILITY_TYPE)
+    return (await async_specification_types_answer(client)).answer
 
 
-async def _async_type_status(client: Any, type_name: str) -> Optional[bool]:
+async def async_layout_types_answer(client: Any) -> TypesAnswer:
+    """:func:`async_layout_types_status`, with why when it is unknown. Never raises."""
+    return await _async_type_answer(client, names.CAPABILITY_TYPE)
+
+
+async def async_specification_types_answer(client: Any) -> TypesAnswer:
+    """:func:`async_specification_types_status`, with why when it is unknown. Never raises."""
+    return await _async_type_answer(client, names.SPECIFICATION_CAPABILITY_TYPE)
+
+
+async def _async_type_answer(client: Any, type_name: str) -> TypesAnswer:
     platform_url = getattr(client, "platform_url", None)
     view_server = getattr(client, "view_server", None)
     if not isinstance(platform_url, str) or not platform_url or not isinstance(view_server, str) or not view_server:
-        return None
+        return TypesAnswer(None, WHY_FAILED)
     key = (platform_url, view_server) if type_name == names.CAPABILITY_TYPE else (platform_url, view_server, type_name)
     hit = _CACHE.get(key)
     if hit is not None and hit[0] > time.monotonic():
@@ -106,17 +139,25 @@ async def _async_type_status(client: Any, type_name: str) -> Optional[bool]:
 
     from pyegeria.core._exceptions import PyegeriaNotFoundException
     answer: Optional[bool] = None
+    refused = ""
     try:
         url = e64_url(platform_url, view_server, names.TYPE_DEF_BY_NAME, typeName=type_name)
         response = await client._async_make_request("GET", url)
-        answer = answer_from_lookup(response.json(), type_name)
+        body = response.json()
+        answer = answer_from_lookup(body, type_name)
+        if answer is None and isinstance(body, dict):
+            refused = _refused(body.get("relatedHTTPCode"))
     except PyegeriaNotFoundException:
         answer = False
     except Exception as e:  # noqa: BLE001 -- any other failure is "unknown", never "no"
+        refused = _refused(getattr(e, "related_http_code", None))
         logger.debug(f"Layout types gate: could not look up {type_name} at {platform_url}: {e}")
+    if refused:                                          # about this sign-in, not the platform: not remembered
+        return TypesAnswer(None, refused)
+    found = TypesAnswer(answer, "" if answer is not None else WHY_FAILED)
     ttl = GATE_TTL_SECONDS if answer is not None else GATE_FAILED_TTL_SECONDS
-    _CACHE[key] = (time.monotonic() + ttl, answer)
-    return answer
+    _CACHE[key] = (time.monotonic() + ttl, found)
+    return found
 
 
 async def async_require_layout_types(client: Any, method: str) -> None:
@@ -144,7 +185,7 @@ def set_status(platform_url: str, view_server: str, answer: Optional[bool], ttl:
                type_name: str = names.CAPABILITY_TYPE) -> None:
     """Record an answer for a platform (tests; a caller that already knows)."""
     key = (platform_url, view_server) if type_name == names.CAPABILITY_TYPE else (platform_url, view_server, type_name)
-    _CACHE[key] = (time.monotonic() + ttl, answer)
+    _CACHE[key] = (time.monotonic() + ttl, TypesAnswer(answer, "" if answer is not None else WHY_FAILED))
 
 
 def clear_cache() -> None:
