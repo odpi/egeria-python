@@ -90,7 +90,8 @@ sign-in fixes, are in the 6.3.18 notes.
 
 - **A layout for drug submissions (eCTD)**, `ectd-submission`: the top-level folders and files of eCTD 3.2.2 submissions.
   Checks names only. It does not open files, compare checksums or validate a submission. Names inside the modules aren't
-  checked either. It hasn't been tried in Egeria yet. Based on the ICH eCTD Specification, copyright ICH; ICH doesn't
+  checked either. Published to a test Egeria, its folder check gave the same findings as pyegeria on two small made-up
+  applications. Based on the ICH eCTD Specification, copyright ICH; ICH doesn't
   endorse it.
 
 - **My Egeria: project leaders can run their projects (#689, Peter Coldicott).** A project's leaders (members whose

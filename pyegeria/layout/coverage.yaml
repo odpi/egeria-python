@@ -93,7 +93,7 @@ profiles:
   ectd-submission:
     covered_by: ["none yet"]
     level: none
-    underway: "A Coco walk-through with made-up submissions. The layout hasn't been tried in Egeria yet."
+    underway: "A Coco walk-through with made-up submissions. Published to a test Egeria, its folder check gave the same findings as pyegeria on two small made-up applications."
   lakehouse-partitions:
     covered_by: ["none yet"]
     level: none

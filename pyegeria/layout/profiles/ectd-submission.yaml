@@ -20,6 +20,7 @@
 # accepts an additional folder where its own names don't fit. This layout reports such a folder at the top two levels, so that somebody looks at it.
 #
 # It extends no other layout, so that nothing in a submission is hidden: a backup or a log file beside the index is reported too.
+# One difference in Egeria: its folder check skips names that start with a dot, so it doesn't report a .DS_Store. pyegeria's check does.
 schema_version: 1
 profile_id: ectd-submission
 version: 0.1.0
