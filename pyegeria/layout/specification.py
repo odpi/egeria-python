@@ -346,6 +346,10 @@ class _Builder:
             if NEVER_MATCHES in tokens.values():
                 self.left_out.add(pattern.id)
                 continue
+            if raw.get("match_of"):
+                self.skip(5, f"{pattern.id} match_of {raw['match_of']}",
+                          f"Egeria does not check that each folder has its partner, a folder of {raw['match_of']} "
+                          "with the same token values")
             bad = [t for t, rx in tokens.items() if shared_regex_problem(rx)]
             if bad:
                 self.skip(9, f"{pattern.id} ({', '.join(bad)})")

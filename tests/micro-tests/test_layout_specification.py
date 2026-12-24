@@ -474,6 +474,21 @@ def test_the_translation_is_the_same_every_time():
         (second.segments, second.rules, second.tokens, second.fields)
 
 
+def test_a_folder_that_needs_a_partner_is_said_to_be_not_carried():
+    """`match_of`: Egeria has no such check. The preview says so in plain words, and nothing else changes."""
+    t = _translate("fea-sweep")
+    [note] = [n for n in t.not_carried if "match_of" in n["item"]]
+    assert note == {"gap": 5, "item": "PG-post-case match_of PG-case",
+                    "what": "Egeria does not check that each folder has its partner, a folder of PG-case with the same "
+                            "token values"}
+    assert note["what"] in t.description()
+
+    without = _translate("fea-sweep", lambda p: [g.pop("match_of", None) for g in p["path_grammar"]])
+    assert (t.segments, t.rules, t.tokens, t.fields) == \
+        (without.segments, without.rules, without.tokens, without.fields)
+    assert len(t.not_carried) == len(without.not_carried) + 1
+
+
 def test_the_description_names_what_is_not_carried():
     t = _translate("cae-sweep")
     assert t.description().startswith("Translated from layout profile cae-sweep 0.3.0.")
