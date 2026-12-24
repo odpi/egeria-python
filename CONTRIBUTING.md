@@ -61,6 +61,15 @@ leaving a field blank) and regenerates `docs/layout-standards-and-formats.md`:
 
 `tests/micro-tests/layout/test_standards_page.py` fails when the page is stale or a shipped profile has no row.
 
+A pull request that changes the layout format (a key or an allowed value in `pyegeria/layout/profiles.py` or
+`grammar.py`) also updates its definition, `pyegeria/layout/layout-profile-1.json`, and regenerates
+`docs/layout-format.md`:
+
+`python -m pyegeria.layout.format_page`
+
+`tests/micro-tests/layout/test_layout_definition.py` fails when the definition and the loader disagree, or the page is
+stale.
+
 ## Pull Request Process
 
 ### Developer Certificate of Origin (DCO)

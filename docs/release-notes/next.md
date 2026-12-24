@@ -187,6 +187,11 @@ sign-in fixes, are in the 6.3.18 notes.
   - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
     has the name, the GUID's element is updated and keeps its own name, with a warning.
 
+- **The layout format has a definition** (`pyegeria/layout/layout-profile-1.json`, a JSON Schema) and a reference page made
+  from it, [The layout format](../layout-format.md). It covers the parts you write to check a folder tree: the header,
+  `path_grammar`, `required` and `allowed_only`. An editor that supports YAML schemas can use it to mark mistakes as you
+  type. How layouts load hasn't changed, and pyegeria still finds mistakes that the definition can't.
+
 ## Planned for a release after 6.4
 
 - **No default password, and no built-in identity outside a named demo profile.** A release after 6.4 drops the quickstart
