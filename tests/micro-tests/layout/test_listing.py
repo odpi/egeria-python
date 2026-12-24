@@ -57,7 +57,7 @@ def test_what_only_egeria_has_comes_last_with_its_newest_description():
     river, other = entries[-2:]
     assert (river.source, river.description, river.version, river.checks) == ("published", "new", None, True)
     assert not river.version_published
-    assert other.published[0]["version"] == "7"
+    assert other.published[0]["version"] == "7" and other.checks is None
 
 
 def test_own_files_are_listed_and_one_that_doesnt_load_says_why(tmp_path):

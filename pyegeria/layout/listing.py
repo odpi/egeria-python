@@ -4,7 +4,7 @@
 
 Nothing here reads Egeria. The caller reads the published layouts as the signed-in person and passes them in, so the
 list never holds a published layout that person may not see. The same goes for ``extra_dirs``: pass only directories whose
-layouts the person may see, and note that a file's ``error`` can name its folder.
+layouts the person may see, and note that a file's ``error`` can name its folder and quote lines of the file.
 """
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ class LayoutEntry:
     version: Optional[str] = None           # the file's version; None for a layout that is only published
     status: Optional[str] = None            # the file's status: proposed, confirmed or retired
     applies_to: Optional[str] = None
-    checks: Optional[bool] = None           # True: checks folders. False: only recognises them. None: not known, the file doesn't load
+    checks: Optional[bool] = None           # True: checks folders. False: only recognises them. None: not known
     extends: tuple = ()
     published: tuple = ()
     error: Optional[str] = None             # why the file doesn't load
@@ -92,9 +92,10 @@ def list_layouts(published: Iterable[Mapping] = (), extra_dirs: Iterable[str | o
         else:
             out.append(LayoutEntry(f.profile_id, f.source, p.description, p.version, p.status, p.applies_to, checks_folders(p),
                                    tuple(p.extends), rows))
-    for layout in sorted(by_layout, key=lambda x: (x.lower(), x)):       # an empty layout can't be published: these all check
+    for layout in sorted(by_layout, key=lambda x: (x.lower(), x)):
         rows = tuple(by_layout[layout])
-        out.append(LayoutEntry(layout, "published", str(rows[-1].get("description") or ""), checks=True, published=rows))
+        ours = layout_and_version(rows[0]["qualifiedName"]) is not None  # pyegeria doesn't publish a layout that checks nothing
+        out.append(LayoutEntry(layout, "published", str(rows[-1].get("description") or ""), checks=True if ours else None, published=rows))
     return out
 
 
