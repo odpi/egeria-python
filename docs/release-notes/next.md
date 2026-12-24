@@ -8,7 +8,8 @@ boundary Update fix, the Content Status pointer and the Solution Role template f
 Data File/Folder path Update and the layout survey header (#650) are in the 6.3.9 notes. The layout check, the layout name pattern refusal and the Dr.Egeria
 Link properties filter are in the 6.3.10 notes. Layout recognition and the layout numeric-escape refusal are in the 6.3.11
 notes. The Lakehouse and BIDS layout corrections, the refusal of a name that two layouts place in one folder, faster layout
-reads and My Egeria's linked projects are in the 6.3.17 notes.
+reads and My Egeria's linked projects are in the 6.3.17 notes. The list of rules a layout check can't check, and the failed
+sign-in fixes, are in the 6.3.18 notes.
 
 ## New
 
