@@ -41,6 +41,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field, replace
 from typing import Any, Awaitable, Callable, Hashable, List, Optional, Tuple
 
+from pyegeria.core.refused_lookup import why_refused
+
 DEFAULT_FETCH_PAGE_SIZE = 100   # rows asked for per request; below the server's maximum page size
 DEFAULT_PROBE_PAGES = 3         # extra pages read after a null on a suspect path
 DEFAULT_MAX_EMPTY_ROWS = 2000   # consecutive filtered positions before giving up (rows, not pages)
@@ -302,8 +304,11 @@ def platform_fixes(client: Any) -> frozenset:
     try:
         reader = _about_reader(client, "get_platform_origin")
         about = _call_about(reader) if reader is not None else None
-    except Exception:  # noqa: BLE001 -- a failed about-read only means "no fixes"
-        about = None
+        refused = why_refused(about)
+    except Exception as e:  # noqa: BLE001 -- a failed about-read only means "no fixes"
+        about, refused = None, why_refused(e)
+    if refused:                     # about this sign-in, not the platform: not remembered
+        return NO_FIXES
     return _gate_store(url, fixes_from_about(about), failed=not about)
 
 
@@ -322,8 +327,11 @@ async def async_platform_fixes(client: Any) -> frozenset:
         if reader is not None:
             import asyncio
             about = await asyncio.wait_for(reader(), timeout=GATE_ABOUT_TIMEOUT_SECONDS)
-    except Exception:  # noqa: BLE001 -- a failed or slow about-read only means "no fixes"
-        about = None
+        refused = why_refused(about)
+    except Exception as e:  # noqa: BLE001 -- a failed or slow about-read only means "no fixes"
+        about, refused = None, why_refused(e)
+    if refused:                     # about this sign-in, not the platform: not remembered
+        return NO_FIXES
     return _gate_store(url, fixes_from_about(about), failed=not about)
 
 
