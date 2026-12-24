@@ -123,4 +123,14 @@ ___
 >	**Description**: A user provided or system generated request id for a conversation.
 
 
+### Only Add Missing
+>	**Input Required**: False
+
+>	**Attribute Type**: Bool
+
+>	**Description**: If true, a value that is already set up is left exactly as it is, whatever its status, and only missing values are added. If false or not given, a value that is already set up is replaced by what this command says.
+
+>	**Default Value**: false
+
+
 ___
