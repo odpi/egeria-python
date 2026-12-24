@@ -44,7 +44,9 @@ How the profile keys are carried:
     as the data class's pattern). An ``unreadable`` check needs nothing.
   * ``extends``: listed; a base with conformance items is published as its own specification and linked. A profile that
     places a name in a folder where one it extends places it too is refused, and so are two extended profiles that do:
-    Egeria gives each entry to one segment, so the other profile's rule would report the entry as missing.
+    Egeria gives each entry to one segment, so the other profile's rule would report the entry as missing. A rule of a
+    profile about a folder that one it extends describes is refused too: Egeria keeps each profile's folders apart, so
+    it can't check such a rule.
   * the hide rules of the profile and its bases: what they hide in a folder is unchecked there.
 
 Data field keys: ``token:<name>``, ``suffix:<token value>`` (or ``suffix``), ``extension`` and
@@ -74,7 +76,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Mapping, Optional
+from typing import Iterator, Mapping, Optional
 
 from pyegeria.core import egeria_layout_names as names
 from pyegeria.core.directory_layout import LayoutTemplateError, compile_name_pattern
@@ -294,6 +296,49 @@ class _Builder:
     def pattern_path(self, pattern_id: str) -> str:
         return "/".join(self.patterns[pattern_id].levels) + "/"
 
+    def base_patterns(self) -> Iterator[tuple]:
+        """(profile id, raw path pattern) of every profile this one extends, at any depth, each profile once."""
+        pending, seen = list(self.profile.get("extends") or []), {self.out.profile_id}
+        while pending:
+            profile_id = pending.pop(0)
+            if profile_id in seen:
+                continue
+            seen.add(profile_id)
+            base = self.extended[profile_id]
+            for raw in base.get("path_grammar") or []:
+                yield profile_id, raw
+            pending.extend(base.get("extends") or [])
+
+    def refuse_rule_in_base(self, rule: str, folder: str, base: str, still: str = "") -> None:
+        _refuse(f"{self.out.profile_id}: {rule} is about {folder}, a folder that {base} describes, and "
+                f"{self.out.profile_id} extends {base}. Egeria can't check a rule of one layout inside a folder of "
+                f"another. To publish it, write one layout that has the rules of both{still}")
+
+    def refuse_folder_of_base(self, rule: str, pattern_id: str) -> None:
+        """Refuse `rule` when `pattern_id` is a path pattern of a profile this one extends."""
+        for base, raw in self.base_patterns():
+            if raw["id"] == pattern_id:
+                self.refuse_rule_in_base(rule, f"{pattern_id} ({raw['pattern']})", base,
+                                         ". A check with pyegeria or Resource Explorer still uses the rule")
+
+    def refuse_copied_folders(self) -> None:
+        """Refuse the rules about a pattern that no allowed_only item places, when it repeats a folder that an extended
+        profile describes, or is below one: they would be left out with nothing said."""
+        rules = [(k, f"allowed_only {r['id']}") for r in self.profile.get("allowed_only") or []
+                 for k in (r["under"] if isinstance(r["under"], list) else [r["under"]])]
+        rules += [(r["of"], f"required {r['id']}") for r in self.profile.get("required") or [] if r.get("of")]
+        for pattern_id, rule in rules:
+            own = self.patterns.get(pattern_id)
+            if own is None or pattern_id in self.folder_paths:
+                continue
+            for base, raw in self.base_patterns():
+                levels = raw["pattern"].split("/")
+                theirs = {t: _token_regex(v) for t, v in (raw.get("tokens") or {}).items()}
+                if len(levels) <= len(own.levels) and all(
+                        may_share_a_name(_Pattern("", [a], own.tokens).rendered(), _Pattern("", [b], theirs).rendered())
+                        for a, b in zip(own.levels, levels)):
+                    self.refuse_rule_in_base(rule, f"{pattern_id} ({'/'.join(own.levels)})", base)
+
     def read(self) -> None:
         for raw in self.profile.get("path_grammar") or []:
             tokens = {t: _token_regex(v) for t, v in (raw.get("tokens") or {}).items()}
@@ -316,6 +361,10 @@ class _Builder:
             under = raw["under"] if isinstance(raw["under"], list) else [raw["under"]]
             unknown = [d for d in raw.get("dirs") or [] if d not in self.patterns and d not in self.left_out]
             unknown += [g for g in raw.get("name_grammar") or [] if g not in self.grammars]
+            for pattern_id in [f for f in under if f != TOP] + unknown:
+                if pattern_id not in self.patterns and pattern_id not in self.left_out:
+                    self.refuse_folder_of_base(f"allowed_only {raw['id']}", pattern_id)
+            unknown += [f for f in under if f != TOP and f not in self.patterns and f not in self.left_out]
             if unknown:
                 _refuse(f"{raw['id']} names items the profile does not define: {', '.join(unknown)}")
             for glob in [g for key in ("files", "not_checked") for g in raw.get(key) or []
@@ -335,10 +384,12 @@ class _Builder:
             folder = raw.get("of") or TOP
             if raw.get("for_each") and not (raw.get("path") or raw.get("file")):
                 if raw["of"] not in self.patterns:
+                    self.refuse_folder_of_base(f"required {raw['id']}", raw["of"])
                     _refuse(f"required {raw['id']} names a path pattern the profile does not define: {raw['of']}")
                 self.required.setdefault(("for_each", raw["of"]), []).append(raw)
                 continue
             if folder != TOP and folder not in self.patterns:
+                self.refuse_folder_of_base(f"required {raw['id']}", folder)
                 _refuse(f"required {raw['id']} names a path pattern the profile does not define: {folder}")
             name = raw.get("path") or raw.get("file")
             if not name:
@@ -708,6 +759,7 @@ class _Builder:
             return self.out
         self.walk(TOP, ())
         self.token_fields()
+        self.refuse_copied_folders()
         for key in [k for k in self.required if isinstance(k, str) and k != TOP and k not in self.folder_paths]:
             _refuse(f"required items of {key}, which no allowed_only item places in the layout")
         self.content_checks()

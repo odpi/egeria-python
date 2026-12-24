@@ -383,6 +383,74 @@ def test_a_folder_an_extended_profile_places_too_is_refused_whatever_its_token_i
         profile_to_specification({**_study("child", ["base"]), **runs("m")}, {"base": {**_study("base"), **runs("n")}})
 
 
+SITE = {"id": "PG-site", "pattern": "site={site}", "tokens": {"site": {"regex": "[a-z]+"}}}
+VISIT = {"id": "PG-visit", "pattern": "site={site}/visit={n}",
+         "tokens": {"site": {"regex": "[a-z]+"}, "n": {"regex": "[0-9]+"}}}
+
+
+def _river(profile_id="river", **more):
+    """A base with a folder in a folder: sites, and visits in them."""
+    return {"profile_id": profile_id, "version": "1", "path_grammar": [SITE, VISIT],
+            "allowed_only": [{"id": "AO-top", "under": ".", "dirs": ["PG-site"]},
+                             {"id": "AO-site", "under": ["PG-site"], "dirs": ["PG-visit"]},
+                             {"id": "AO-visit", "under": ["PG-visit"], "files": ["a.csv"]}], **more}
+
+
+def _refused(profile, extended) -> str:
+    with pytest.raises(LayoutTemplateError) as refused:
+        profile_to_specification(profile, extended)
+    return str(refused.value)
+
+
+@pytest.mark.parametrize("folder", ["PG-site", "PG-visit"])
+@pytest.mark.parametrize("parent", ["river", "middle"])     # the base itself, and a base of the base
+@pytest.mark.parametrize("key, item", [
+    ("allowed_only", {"id": "MINE", "under": ["{}"], "files": ["b.csv"]}),
+    ("allowed_only", {"id": "MINE", "under": "{}", "files": ["b.csv"]}),
+    ("allowed_only", {"id": "MINE", "under": [".", "{}"], "files": ["b.csv"]}),
+    ("allowed_only", {"id": "MINE", "under": ".", "dirs": ["{}"]}),
+    ("required", {"id": "MINE", "of": "{}", "path": "b.csv"}),
+    ("required", {"id": "MINE", "of": "{}", "for_each": ["site"]})])
+def test_a_rule_in_a_folder_an_extended_profile_describes_is_refused(key, item, parent, folder):
+    item = {k: [x.format(folder) for x in v] if isinstance(v, list) else v.format(folder) for k, v in item.items()}
+    words = _refused({"profile_id": "lab", "version": "1", "extends": [parent], key: [item]},
+                     {"river": _river(), "middle": _study("middle", ["river"], files=["LICENSE"])})
+    pattern = {"PG-site": "site={site}", "PG-visit": "site={site}/visit={n}"}[folder]
+    assert f"lab: {key} MINE is about {folder} ({pattern}), a folder that river describes" in words
+    assert "write one layout" in words and "Resource Explorer still uses the rule" in words
+
+
+def test_a_base_with_such_a_rule_is_refused_by_its_own_name():
+    middle = {**_study("middle", ["river"]), "allowed_only": [{"id": "MINE", "under": ["PG-visit"], "files": ["b.csv"]}]}
+    words = _refused(_study("child", ["middle"], files=["LICENSE"]), {"river": _river(), "middle": middle})
+    assert "middle: allowed_only MINE is about PG-visit" in words and "that river describes" in words
+
+
+@pytest.mark.parametrize("path, name", [("site={place}", "a copy"), ("site={place}/notes", "a folder below")])
+@pytest.mark.parametrize("key, item", [("allowed_only", {"id": "MINE", "under": ["PG-own"], "files": ["b.csv"]}),
+                                       ("required", {"id": "MINE", "of": "PG-own", "path": "b.csv"})])
+def test_a_rule_in_a_copy_of_an_extended_profiles_folder_is_refused(key, item, path, name):
+    own = {"id": "PG-own", "pattern": path, "tokens": {"place": {"regex": "[a-z]+"}}}
+    words = _refused({"profile_id": "lab", "version": "1", "extends": ["river"], "path_grammar": [own], key: [item]},
+                     {"river": _river()})
+    assert f"lab: {key} MINE is about PG-own ({path}), a folder that river describes" in words, name
+    assert "still uses the rule" not in words                 # no folder is given the copy, so no check uses it
+
+
+def test_a_folder_of_its_own_beside_the_extended_profiles_is_carried():
+    lab = {"profile_id": "lab", "version": "1", "extends": ["river"], "path_grammar": [{"id": "PG-lab", "pattern": "lab"}],
+           "allowed_only": [{"id": "AO-top2", "under": ".", "dirs": ["PG-lab"]},
+                            {"id": "AO-lab", "under": ["PG-lab"], "files": ["methods.md"]}],
+           "required": [{"id": "RQ-lab", "of": "PG-lab", "path": "methods.md"}]}
+    t = profile_to_specification(lab, {"river": _river()})
+    assert t.not_carried == [] and "lab/methods.md" in {s["key"] for s in t.segments}
+
+
+def test_an_allowed_only_under_an_unknown_pattern_is_refused():
+    profile = {**_river(), "allowed_only": [{"id": "MINE", "under": ["PG-nowhere"], "files": ["b.csv"]}]}
+    assert "MINE names items the profile does not define: PG-nowhere" in _refused(profile, {})
+
+
 def test_an_extended_profile_that_was_not_supplied_is_refused():
     with pytest.raises(LayoutTemplateError, match="not supplied"):
         profile_to_specification(_load("bids-dataset"), {})

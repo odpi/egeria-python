@@ -123,6 +123,9 @@ A folder is given a pattern only when `dirs` names it for the folder above. A pa
 be one level deeper than the `under` pattern whose `dirs` names it. A rule about a pattern that fails either test can't be
 checked, and the result lists it under `uncheckable_rules` (`rule_id`, `kind` and `patterns`).
 
+A profile that `extends` another can have rules about the other's folder patterns, and pyegeria checks them. Egeria can't, so
+`profile_to_specification` refuses to translate such a profile. To publish it, write one profile that has both sets of rules.
+
 A conformance finding has a `kind` (`structure`, `naming` or `content-type`) and a `status`: `missing` or `unexpected`
 for structure, `misnamed` for naming (with a short `reason`), and `missing-field`, `invalid-value` or `unreadable` for
 content.
