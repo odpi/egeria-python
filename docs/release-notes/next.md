@@ -52,6 +52,10 @@ sign-in fixes, are in the 6.3.18 notes.
     with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
     Segment) now names Publish Layout Specification. Without 0583 they work as before.
 
+- **One list of layouts** (`pyegeria.layout.listing.list_layouts`). It joins the layouts in files, shipped or your own,
+  with the ones published in Egeria that you pass in. Each entry says what the layout is for, where it comes from,
+  whether it checks folders or only recognises them, and which versions are published.
+
 - **Paging: one version gate per upstream fix, with odpi/egeria #9454 added** (`pyegeria.core.paging`). The gate
   used to know one fix (#9453, the find paths). It now holds a table, `FIXES`, with each fix's SNAPSHOT build
   cutoff, the first release carrying it, and whether later lines' SNAPSHOTs carry it. `METHOD_NEEDS` says which
@@ -192,6 +196,16 @@ sign-in fixes, are in the 6.3.18 notes.
     the command says what it looked for and sends nothing. Correct the value, or remove it to find the element by name.
   - If a GUID and a Qualified Name are both written and belong to different elements, the command stops. If no element
     has the name, the GUID's element is updated and keeps its own name, with a warning.
+- **`Setup Valid Metadata Value` can add only what is missing** (Dr.Egeria). With `Only Add Missing` set to `true`, a value that is
+  already set up is left exactly as it is, a deprecated one included, and reported as "Already there, left as it is".
+  Without it the command replaces the value, as before. Use it in documents that are loaded again and again. If Egeria
+  can't say whether a value is there, nothing is written for it. A document that relies on this option needs this release:
+  an older one may ignore it and replace the values.
+
+- **The layout format has a definition** (`pyegeria/layout/layout-profile-1.json`, a JSON Schema) and a reference page made
+  from it, [The layout format](../layout-format.md). It covers the parts you write to check a folder tree: the header,
+  `path_grammar`, `required` and `allowed_only`. An editor that supports YAML schemas can use it to mark mistakes as you
+  type. How layouts load hasn't changed, and pyegeria still finds mistakes that the definition can't.
 
 ## Planned for a release after 6.4
 
