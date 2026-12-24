@@ -11,6 +11,7 @@ from typing import Any, cast
 
 import pytest
 
+from pyegeria import PyegeriaException
 from md_processing.v2.extraction import DrECommand
 from md_processing.v2.reference_data import (
     ReferenceDataElementProcessor,
@@ -293,6 +294,70 @@ async def test_setup_valid_metadata_value_table():
         ("projectHealth", "Project", {"displayName": "On Track", "description": "fine", "preferredValue": "On Track"}),
         ("projectHealth", "Project", {"displayName": "At Risk", "description": None, "preferredValue": "At Risk"}),
     ]
+
+
+class _Expert:
+    """Knows some unique names; `fails` stands for a lookup that Egeria couldn't answer."""
+    def __init__(self, *names, fails=False):
+        self.names, self.fails, self.asked = names, fails, []
+
+    async def _async_get_metadata_guid_by_unique_name(self, name, property_name):
+        assert property_name == "qualifiedName"
+        self.asked.append(name)
+        if self.fails:
+            raise PyegeriaException("Egeria could not be reached")
+        return "a-guid" if name in self.names else "No elements found"
+
+
+def _setup(client, **attrs):
+    return _processor(ValidMetadataValueProcessor, client, "Setup", "Valid Metadata Value",
+                      _a(Metadata_Property_Name="projectHealth", **attrs))
+
+
+async def test_only_add_missing_leaves_what_is_there_and_says_so():
+    client = _Client()
+    client.metadata_expert = _Expert("Egeria:ValidMetadataValue:Project:projectHealth-(On Track)")
+    p = _setup(client, Type_Name="Project", Only_Add_Missing="true",
+               Metadata_Value_Table=[{"Preferred Value": "On Track"}, {"Preferred Value": "At Risk"}])
+    await p.apply_changes()
+    assert [c[2]["preferredValue"] for c in client.valid_metadata.calls] == ["At Risk"]
+    said = [r["message"] for r in p.related_results]
+    assert said == ["Set up 1: At Risk", "Already there, left as it is (1): On Track"]
+
+
+async def test_only_add_missing_for_one_value_and_all_types():
+    client = _Client()
+    client.metadata_expert = _Expert("Egeria:ValidMetadataValue::projectHealth-(On Track)")
+    p = _setup(client, Preferred_Value="On Track", Only_Add_Missing=True)
+    await p.apply_changes()
+    assert client.valid_metadata.calls == []
+    # the same value for one type is another value: the one for all types doesn't stand in for it
+    await _setup(client, Type_Name="Project", Preferred_Value="On Track", Only_Add_Missing=True).apply_changes()
+    assert len(client.valid_metadata.calls) == 1
+
+
+@pytest.mark.parametrize("option", [{}, {"Only_Add_Missing": "false"}, {"Only_Add_Missing": False}])
+async def test_without_the_option_a_value_is_set_up_again_and_nothing_is_looked_up(option):
+    client = _Client()
+    client.metadata_expert = _Expert("Egeria:ValidMetadataValue::projectHealth-(On Track)")
+    await _setup(client, Preferred_Value="On Track", **option).apply_changes()
+    assert len(client.valid_metadata.calls) == 1 and client.metadata_expert.asked == []
+
+
+async def test_only_add_missing_writes_nothing_when_the_lookup_fails_or_the_option_is_mistyped():
+    client = _Client()
+    client.metadata_expert = _Expert(fails=True)
+    with pytest.raises(PyegeriaException):
+        await _setup(client, Preferred_Value="On Track", Only_Add_Missing="true").apply_changes()
+    with pytest.raises(PyegeriaException, match="must be true or false"):
+        await _setup(client, Preferred_Value="On Track", Only_Add_Missing="ture").apply_changes()
+    assert client.valid_metadata.calls == []
+
+
+def test_only_add_missing_is_off_unless_asked_for():
+    vm = _family("commands_valid_metadata_compact")
+    assert vm["attribute_definitions"]["Only Add Missing"]["default_value"] == "false"
+    assert "Only Add Missing" in vm["commands"]["Setup Valid Metadata Value"]["custom_attributes"]
 
 
 async def test_setup_valid_metadata_value_needs_a_value():
