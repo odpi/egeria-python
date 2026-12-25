@@ -20,7 +20,7 @@ profile_id: bids-dataset
 version: 0.1.2
 status: proposed
 applies_to: any
-description: "A BIDS neuroimaging dataset (a declared subset of BIDS 1.11.2): subjects, sessions, datatype folders and file names."
+description: "A BIDS neuroimaging dataset (a declared subset of BIDS 1.11.2): subjects, sessions, datatype folders and file names. Based on the BIDS specification by the BIDS contributors, licensed CC BY 4.0, in a changed form; the BIDS project doesn't endorse this layout."
 extends: [generic-relevance]
 roles: [component]
 relevance: {primary: [component], supporting: [], hidden: []}

@@ -466,3 +466,40 @@ async def test_a_rerun_with_the_same_zones_writes_nothing_and_rezones_nothing(eg
     again = await _publish(egeria, bids, zones=["layouts"])
     assert egeria.writes()[before:] == []
     assert again.created == 0 and again.not_rezoned == first.created
+
+
+# --- a layout published with the old description -------------------------------------------------------------------------
+
+async def _with_the_old_text(egeria, translation):
+    """Published as before the profile's own description was: only the generated sentence."""
+    await _publish(egeria, translation)
+    spec = egeria.elements[egeria.by_name(translation.qualified_name)]["properties"]
+    spec[names.DESCRIPTION] = spec[names.DESCRIPTION][spec[names.DESCRIPTION].index("Translated from"):]
+
+
+async def test_publishing_again_rewrites_the_old_description_and_nothing_else(egeria):
+    t = profile_to_specification(_load("ectd-submission"), EXTENDED)
+    await _with_the_old_text(egeria, t)
+    guids = set(egeria.elements)
+    result = await _publish(egeria, t)
+    assert (result.created, result.updated, result.relinked, result.detached) == (0, 1, 0, 0) and set(egeria.elements) == guids
+    assert egeria.elements[result.specification_guid]["properties"][names.DESCRIPTION] == t.description()
+    assert (await _publish(egeria, t)).updated == 0
+
+
+async def test_somebody_who_may_not_change_it_is_stopped_and_nothing_is_changed(egeria):
+    t = profile_to_specification(_load("ectd-submission"), EXTENDED)
+    await _with_the_old_text(egeria, t)
+    before, links = copy.deepcopy(egeria.elements), copy.deepcopy(egeria.relationships)
+    egeria.fail_next = names.SPECIFICATION_UPDATE.split("{")[0]
+    with pytest.raises(RuntimeError):
+        await _publish(egeria, t)
+    assert egeria.fail_next is None and egeria.elements == before and egeria.relationships == links
+
+
+async def test_somebody_who_may_not_change_it_can_publish_again_when_the_text_is_the_same(egeria):
+    t = profile_to_specification(_load("ectd-submission"), EXTENDED)
+    await _publish(egeria, t)
+    written = len([c for c in egeria.writes() if (c[2] or {}).get("class") == "UpdateElementRequestBody"])
+    result = await _publish(egeria, t)
+    assert result.updated == 0 and written == len([c for c in egeria.writes() if (c[2] or {}).get("class") == "UpdateElementRequestBody"])

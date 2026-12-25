@@ -30,8 +30,9 @@ How the profile keys are carried:
     and a file segment for each name or glob. Names that start with a dot are left out: Egeria never looks at them
     unless a pattern there starts with a dot, and writing one would make it look at all of them.
   * ``required``: a RequiredPathSegment, with ``whenAbsent``, ``whenPresent``, ``forEachTokens`` and ``category``. A
-    required name the folder does not allow gets a segment of its own; a folder with requirements and no allowed set is
-    open (only its requirements are checked).
+    required name the folder does not allow gets a segment of its own: a folder when a path pattern of the profile says
+    it is one, and otherwise a file, listed in ``read_as_files`` (``path`` may mean either). A folder with requirements
+    and no allowed set is open (only its requirements are checked).
   * ``for_each``: Egeria compares what the folders of one rule hold, by the tokens of the required segment itself, and
     reports it missing from every folder when no folder has it. So a ``for_each`` item is carried only when its tokens
     are all the tokens above the pattern's last level (one folder for each of their values), with the last level's own
@@ -126,6 +127,10 @@ class Translation:
     extends: list = field(default_factory=list)
     not_carried: list = field(default_factory=list)
     not_judged: list = field(default_factory=list)
+    #: The profile's own description, published first (see description()).
+    profile_description: str = ""
+    #: {item, name} of each required ``path`` that the profile doesn't say is a file or a folder: carried as a file.
+    read_as_files: list = field(default_factory=list)
 
     @property
     def publishable(self) -> bool:
@@ -144,7 +149,14 @@ class Translation:
         return f"{self.qualified_name}::{key}"
 
     def description(self) -> str:
-        head = f"Translated from layout profile {self.profile_id} {self.version}."
+        """The published description: the profile's own, what it was translated from, the required names read as files,
+        and last what is not carried (the Portal shows what comes before " Not carried: " as the description)."""
+        own = " ".join(self.profile_description.split())
+        if own and own[-1] not in ".!?":
+            own += "."
+        head = f"{own} Translated from layout profile {self.profile_id} {self.version}.".strip()
+        if self.read_as_files:
+            head += " Checked as files: " + "; ".join(f"{n['name']} ({n['item']})" for n in self.read_as_files) + "."
         if not self.not_carried:
             return head
         return head + " Not carried: " + "; ".join(
@@ -260,7 +272,7 @@ class _Builder:
         applies = profile.get("applies_to")
         self.out = Translation(str(profile["profile_id"]), str(profile["version"]),
                                ([str(applies)] if isinstance(applies, str) else [str(a) for a in applies])
-                               if applies else None)
+                               if applies else None, profile_description=str(profile.get("description") or ""))
         self.patterns: dict = {}            # id -> _Pattern
         self.values: dict = {}              # id -> {token: its listed values, or None when it has a regex}
         self.same: dict = {}                # (segment key, token) -> another one with the same value (see root)
@@ -533,14 +545,16 @@ class _Builder:
             kids = [self.patterns[d] for d, _ in dict.fromkeys(allowed["dirs"])
                     if len(self.patterns[d].levels) == depth
                     and all(may_share_a_name(*pair) for pair in self.above(self.patterns[d], folder))]
+        needed = self.required_folders(folder)
+        kids += needed
         # This folder's own entries first, so that a segment several folders share takes its key from the highest.
         placed = []
         for kid in kids:
-            rule_id = next(r for d, r in allowed["dirs"] if d == kid.id)
             key = self.directory_segment(kid, (ancestors + (folder,))[1:])
             self.folder_paths.setdefault(kid.id, key)
             self.placed.setdefault(key, []).append(folder)
-            if closed:
+            if closed and kid not in needed:
+                rule_id = next(r for d, r in allowed["dirs"] if d == kid.id)
                 self.add_rule("allowed", self.folder_key(folder), key, rule_id, multiple=True if kid.variable else None)
             if not kid.variable and kid.name in secret.directories:
                 continue                                    # hidden by the profile: accepted, never looked into
@@ -556,6 +570,31 @@ class _Builder:
         for kid in placed:
             self.walk(kid.id, ancestors + (folder,))
         self.requirements(folder, {k.name: k for k in kids if not k.variable})
+
+    def kinds_allowed(self, folder: str) -> tuple:
+        """(names that may be either kind, names of files, name patterns of folders) `folder` allows, as regexes."""
+        allowed = self.allowed.get(folder) or {}
+        either, files = ([_glob_regex(n) if is_glob(n) else re.escape(n) for n, _ in allowed.get(key, [])]
+                         for key in ("not_checked", "files"))
+        dirs = [compile_name_pattern(self.patterns[d].rendered(), "profile_to_specification")
+                for d, _ in allowed.get("dirs", [])]
+        return either, files, dirs
+
+    def required_folders(self, folder: str) -> list:
+        """The path patterns that say a required name of `folder` is a folder, where no allowed_only item says what the
+        name is."""
+        parent = [] if folder == TOP else self.patterns[folder].levels
+        either, files, dirs = self.kinds_allowed(folder)
+        found = {}
+        for raw in self.required.get(folder, []):
+            name = raw.get("path")
+            if not name or any(re.fullmatch(rx, name) for rx in either + files) or any(rx.fullmatch(name) for rx in dirs):
+                continue
+            for p in self.patterns.values():
+                if p.name == name and len(p.levels) == len(parent) + 1 and all(
+                        may_share_a_name(*pair) for pair in self.above(p, folder)):
+                    found.setdefault(name, p)
+        return list(found.values())
 
     def folder_key(self, folder: str) -> str:
         return TOP if folder == TOP else self.pattern_path(folder)
@@ -667,9 +706,8 @@ class _Builder:
 
     def requirements(self, folder: str, fixed_dirs: dict) -> None:
         allowed = self.allowed.get(folder) or {"files": [], "not_checked": []}
-        either = [_glob_regex(n) if is_glob(n) else re.escape(n) for n, _ in allowed["not_checked"]]
+        either, file_rx, _ = self.kinds_allowed(folder)
         files_here = {n for n, _ in allowed["files"]}
-        file_rx = [_glob_regex(n) if is_glob(n) else re.escape(n) for n in files_here]
         variable_dirs = [compile_name_pattern(self.patterns[d].rendered(), "profile_to_specification")
                          for d, _ in allowed.get("dirs", []) if d in self.patterns and self.patterns[d].variable]
         for raw in self.required.get(folder, []):
@@ -688,6 +726,8 @@ class _Builder:
                 if key is None:
                     key = self.add_segment(self.file_key(folder, name), names.SEGMENT_TYPE_FILE, name)
                     self.segment_by_folder_name[(folder, names.SEGMENT_TYPE_FILE, name)] = key
+                    if raw.get("path") and not any(re.fullmatch(rx, name) for rx in file_rx):
+                        self.out.read_as_files.append({"item": raw["id"], "name": name})
             self.add_rule("required", self.folder_key(folder), key, raw["id"], **self.conditions(raw))
         for (kind, pattern_id), raws in [(k, v) for k, v in self.required.items()
                                          if isinstance(k, tuple) and k[1] in self.patterns]:
