@@ -278,6 +278,18 @@ Project
 | At Risk         | At Risk      | Slipping; needs attention |
 ```
 
+`Setup Valid Metadata Value` replaces a value that is already set up, its status included. To leave such values exactly as
+they are and add only the missing ones, set `Only Add Missing`:
+
+```markdown
+### Only Add Missing
+true
+```
+
+Each value that was there is reported as "Already there, left as it is". Use this in a document that is loaded more than
+once, so that it doesn't undo what people have changed since. A value for one type and the same value for all types are
+two values. An older pyegeria doesn't know this option, and may replace the values.
+
 These commands were part of the Reference Data family until 2026-10-13.
 Their names did not change when they moved.
 

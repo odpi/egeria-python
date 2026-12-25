@@ -12,7 +12,7 @@ from typing import Any, Dict, Optional
 
 from loguru import logger
 
-from pyegeria import PyegeriaException
+from pyegeria import NO_ELEMENTS_FOUND, PyegeriaException
 from pyegeria.core.utils import body_slimmer
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.md_processing_utils.common_md_utils import (
@@ -163,6 +163,16 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
     async def fetch_as_is(self) -> Optional[Dict[str, Any]]:
         return None
 
+    async def _already_set_up(self, property_name: str, type_name: Optional[str], preferred_value: str) -> bool:
+        """Is this value set up for exactly this property and type?
+
+        Asked by the unique name that Egeria gives the value. Its get-value call won't do: for a value set up for one
+        type it falls back to the one for all types. A lookup that fails raises, so nothing is written over.
+        """
+        name = f"Egeria:ValidMetadataValue:{type_name or ''}:{property_name}-({preferred_value})"
+        found = await self.client.metadata_expert._async_get_metadata_guid_by_unique_name(name, "qualifiedName")
+        return bool(found) and found != NO_ELEMENTS_FOUND
+
     async def apply_changes(self) -> str:
         verb = self.command.verb
         object_type = self.canonical_object_type or self.command.object_type
@@ -212,11 +222,16 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
 
         else:
             property_name = _v(attributes, "Metadata Property Name")
-            type_name = _v(attributes, "Type Name")
+            type_name = (_v(attributes, "Type Name") or "").strip() or None   # the same for the lookup and the write
             preferred_value = _v(attributes, "Preferred Value")
             rows = _v(attributes, "Metadata Value Table") or []
+            option = _v(attributes, "Only Add Missing")
+            only_missing = _bool(option, default=False)
+            if option and not only_missing and str(option).strip().lower() not in {"false", "no", "0", "off", "n"}:
+                # Reading a mistyped "true" as false would replace the values it was meant to protect.
+                raise PyegeriaException(f"{verb} {object_type}: Only Add Missing must be true or false, not {option!r}")
+            done, kept = [], []
             if verb == "Setup" and rows:
-                done = []
                 for row in rows:
                     cols = {str(k).strip().lower(): v for k, v in row.items()}
                     value = cols.get("preferred value") or cols.get("value")
@@ -226,9 +241,13 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
                     body = {"displayName": cols.get("display name") or value,
                             "description": cols.get("description"),
                             "preferredValue": value}
+                    if only_missing and await self._already_set_up(property_name, type_name, value):
+                        kept.append(value)
+                        continue
                     await client._async_setup_valid_metadata_value(property_name, type_name, body)
                     done.append(value)
-                self.add_related_result("Valid Metadata Values", message=f"Set up {len(done)}: {', '.join(done)}")
+                if done or not kept:
+                    self.add_related_result(f"Set up {len(done)}: {', '.join(done)}")   # the label is what the report shows
             elif verb == "Setup":
                 if not preferred_value:
                     raise PyegeriaException(f"{verb} {object_type}: give a Preferred Value or a Metadata Value Table")
@@ -237,9 +256,14 @@ class ValidMetadataValueProcessor(AsyncBaseCommandProcessor):
                     "description": _v(attributes, "Metadata Description"),
                     "preferredValue": preferred_value,
                 }
-                await client._async_setup_valid_metadata_value(property_name, type_name, body)
+                if only_missing and await self._already_set_up(property_name, type_name, preferred_value):
+                    kept.append(preferred_value)
+                else:
+                    await client._async_setup_valid_metadata_value(property_name, type_name, body)
             else:
                 await client._async_clear_valid_metadata_value(property_name, type_name, preferred_value)
+            if kept:
+                self.add_related_result(f"Already there, left as it is ({len(kept)}): {', '.join(kept)}")
 
         logger.success(f"{verb} {object_type}")
         return f"\n\n## {verb} {object_type}\n\nOperation completed.\n\n"

@@ -457,6 +457,25 @@
       "max_cardinality": 0,
       "level": "Basic",
       "Journal Entry": "Added 2026-10-13 -- Reference Data authoring."
+    },
+    "Only Add Missing": {
+      "variable_name": "only_add_missing",
+      "inUpdate": true,
+      "attr_labels": "",
+      "examples": "",
+      "default_value": "false",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "If true, a value that is already set up is left exactly as it is, whatever its status, and only missing values are added. If false or not given, a value that is already set up is replaced by what this command says.",
+      "generated": false,
+      "style": "Bool",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Advanced",
+      "Journal Entry": ""
     }
   },
   "bundles": {
@@ -553,7 +572,8 @@
       "OM_TYPE": "",
       "bundle": "Valid Metadata Value Base",
       "custom_attributes": [
-        "Metadata Value Table"
+        "Metadata Value Table",
+        "Only Add Missing"
       ],
       "Journal Entry": ""
     },

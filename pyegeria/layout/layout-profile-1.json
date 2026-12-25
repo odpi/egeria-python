@@ -1,0 +1,636 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/odpi/egeria-python/main/pyegeria/layout/layout-profile-1.json",
+  "$comment": "SPDX-License-Identifier: Apache-2.0. Copyright Contributors to the ODPi Egeria project. pyegeria's loader (profiles.py) decides what loads; a test fails when this file and the loader disagree.",
+  "title": "Layout profile, schema version 1",
+  "description": "A layout profile says which folders and files a folder tree should have. This file defines the header and the parts that check a tree: `path_grammar`, required and `allowed_only`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "profile_id",
+    "version",
+    "status",
+    "applies_to",
+    "roles",
+    "relevance",
+    "rules"
+  ],
+  "properties": {
+    "schema_version": {
+      "description": "The version of this format. Leave it out for 1.",
+      "type": "integer",
+      "enum": [
+        1
+      ],
+      "default": 1
+    },
+    "profile_id": {
+      "description": "The layout's id: lowercase letters, digits, `.`, `_` and `-`. The same as the file's name without `.yaml`.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$"
+    },
+    "version": {
+      "description": "The layout's version: three numbers with dots, in quotes, such as `0.1.0`.",
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "status": {
+      "description": "How settled the layout is.",
+      "enum": [
+        "proposed",
+        "confirmed",
+        "retired"
+      ]
+    },
+    "applies_to": {
+      "description": "The kind of folder tree the layout is for.",
+      "enum": [
+        "any",
+        "code-repo",
+        "docs-site",
+        "workspace-of-repos"
+      ]
+    },
+    "description": {
+      "description": "What the layout is for, in one line.",
+      "type": "string"
+    },
+    "extends": {
+      "description": "The ids of the layouts this one builds on. It gets their rules too. Ids only, not files.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9][a-z0-9._-]*$"
+      }
+    },
+    "roles": {
+      "description": "The roles that recognition rules may give to a folder or file. A layout that only checks needs at least one too, such as `component`.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "component",
+          "source",
+          "test",
+          "docs",
+          "config",
+          "generated",
+          "vendored",
+          "scratch",
+          "archive",
+          "audit",
+          "runtime-output",
+          "vcs-internal",
+          "worktree-copy",
+          "backup",
+          "secret",
+          "example",
+          "ci",
+          "tooling",
+          "build",
+          "data-fixture",
+          "other",
+          "fixture",
+          "static-assets",
+          "theme",
+          "include-fragments",
+          "test-support"
+        ]
+      }
+    },
+    "relevance": {
+      "description": "Which roles are primary, supporting or hidden. `{}` is allowed. Each role may be listed once, and must be in `roles`.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "primary": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "component",
+              "source",
+              "test",
+              "docs",
+              "config",
+              "generated",
+              "vendored",
+              "scratch",
+              "archive",
+              "audit",
+              "runtime-output",
+              "vcs-internal",
+              "worktree-copy",
+              "backup",
+              "secret",
+              "example",
+              "ci",
+              "tooling",
+              "build",
+              "data-fixture",
+              "other",
+              "fixture",
+              "static-assets",
+              "theme",
+              "include-fragments",
+              "test-support"
+            ]
+          }
+        },
+        "supporting": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "component",
+              "source",
+              "test",
+              "docs",
+              "config",
+              "generated",
+              "vendored",
+              "scratch",
+              "archive",
+              "audit",
+              "runtime-output",
+              "vcs-internal",
+              "worktree-copy",
+              "backup",
+              "secret",
+              "example",
+              "ci",
+              "tooling",
+              "build",
+              "data-fixture",
+              "other",
+              "fixture",
+              "static-assets",
+              "theme",
+              "include-fragments",
+              "test-support"
+            ]
+          }
+        },
+        "hidden": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "component",
+              "source",
+              "test",
+              "docs",
+              "config",
+              "generated",
+              "vendored",
+              "scratch",
+              "archive",
+              "audit",
+              "runtime-output",
+              "vcs-internal",
+              "worktree-copy",
+              "backup",
+              "secret",
+              "example",
+              "ci",
+              "tooling",
+              "build",
+              "data-fixture",
+              "other",
+              "fixture",
+              "static-assets",
+              "theme",
+              "include-fragments",
+              "test-support"
+            ]
+          }
+        }
+      }
+    },
+    "path_grammar": {
+      "description": "The folders the layout knows: each item is a pattern for a folder's path, with named tokens for the parts that vary.",
+      "x-order": "doesn't matter",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/path_pattern"
+      }
+    },
+    "required": {
+      "description": "The files and folders that must be there.",
+      "x-order": "doesn't matter",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/required_path"
+      }
+    },
+    "allowed_only": {
+      "description": "The folders where only the listed entries may be. Anything else in them is reported.",
+      "x-order": "matters: when several items cover a folder, an unexpected entry is reported under the first",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/allowed_only"
+      }
+    },
+    "rules": {
+      "description": "The rules that recognise what a folder is, in order: the first match wins. Required, but may be `[]`.",
+      "x-not-described": true,
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "file_roles": {
+      "description": "The rules that recognise files, in order: the first match wins.",
+      "x-not-described": true
+    },
+    "structural_rules": {
+      "description": "Rules that recognise a component from the folders around it.",
+      "x-not-described": true
+    },
+    "manifest_reading": {
+      "description": "Which build files are read, and how much of them.",
+      "x-not-described": true
+    },
+    "lists": {
+      "description": "Named lists that recognition rules refer to.",
+      "x-not-described": true
+    },
+    "settings": {
+      "description": "Settings that switch recognition rules on or off.",
+      "x-not-described": true
+    },
+    "disable": {
+      "description": "The ids of recognition rules of an extended layout that don't apply here.",
+      "x-not-described": true
+    },
+    "name_grammar": {
+      "description": "Patterns for file names. The order of their entities matters.",
+      "x-not-described": true
+    },
+    "content_checks": {
+      "description": "Checks of a few fields inside a file. For layouts shipped with pyegeria only.",
+      "x-not-described": true
+    },
+    "states": {
+      "description": "Counts folders where a file is missing, without reporting them.",
+      "x-not-described": true
+    }
+  },
+  "$defs": {
+    "id": {
+      "description": "A name for this item, used in findings: letters, digits, `.`, `_` and `-`. Unique in the layout and in the layouts it extends.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    },
+    "basis": {
+      "description": "Where the rule comes from.",
+      "enum": [
+        "manifest",
+        "manifest-content",
+        "convention",
+        "judgement"
+      ]
+    },
+    "confidence": {
+      "description": "How sure you are of the rule.",
+      "enum": [
+        "high",
+        "medium",
+        "low"
+      ]
+    },
+    "evidence": {
+      "description": "Why the rule is there, in words. It's shown with each finding.",
+      "type": "string",
+      "pattern": "\\S"
+    },
+    "tuned_on": {
+      "description": "The folder trees that led to the rule.",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "token": {
+      "description": "What a token may be: exactly one of `regex` or `values`.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "regex": {
+          "description": "A regular expression (Python's) that the whole token must match.",
+          "type": "string",
+          "minLength": 1
+        },
+        "values": {
+          "description": "The names the token may be, exactly as written.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/]+$"
+          }
+        }
+      }
+    },
+    "path_pattern": {
+      "description": "One kind of folder.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "pattern",
+        "tokens",
+        "basis",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "pattern": {
+          "description": "The folder's path from the top of the tree, with tokens in braces: `station-{station}/{year}`. Each token may be used once.",
+          "type": "string",
+          "pattern": "^(?!\\.{0,2}(/|$))([^/{}]|\\{[A-Za-z_][A-Za-z0-9_]*\\})+(/(?!\\.{0,2}(/|$))([^/{}]|\\{[A-Za-z_][A-Za-z0-9_]*\\})+)*$"
+        },
+        "tokens": {
+          "description": "What each token in the pattern may be. `{}` when the pattern has none.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/token"
+          }
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "yields": {
+          "description": "What such a folder stands for, such as `station`. Used in findings.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1
+        },
+        "match_of": {
+          "description": "The id of another pattern that shares a token with this one: a folder here must have a matching folder there.",
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+        },
+        "tuned_on": {
+          "$ref": "#/$defs/tuned_on"
+        }
+      }
+    },
+    "required_path": {
+      "description": "One thing that must be there. Three forms: `path` alone; `of` with `path`; `of` with `for_each`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "basis",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "path": {
+          "description": "Alone: a path from the top of the tree. With `of`: a path inside each folder of that pattern. No tokens.",
+          "type": "string",
+          "pattern": "^(?!\\.{0,2}(/|$))[^/{]+(/(?!\\.{0,2}(/|$))[^/{]+)*$"
+        },
+        "of": {
+          "description": "The id of a `path_grammar` item.",
+          "type": "string",
+          "minLength": 1
+        },
+        "for_each": {
+          "description": "With `of` and no `path`: for every value seen of these tokens, the pattern's folders must be there.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "when_present": {
+          "description": "With `of` and `path`: only in folders that have this path.",
+          "type": "string",
+          "pattern": "^(?!\\.{0,2}(/|$))[^/{]+(/(?!\\.{0,2}(/|$))[^/{]+)*$"
+        },
+        "when_absent": {
+          "description": "With `of` and `path`: only in folders with no entry that matches this name or glob, or any of these.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/entry_glob"
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/entry_glob"
+              }
+            }
+          ]
+        },
+        "category": {
+          "description": "Whether the standard asks for it, or it's what this one study does.",
+          "enum": [
+            "standard",
+            "study-consistency"
+          ],
+          "default": "standard"
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "tuned_on": {
+          "$ref": "#/$defs/tuned_on"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "path"
+          ]
+        },
+        {
+          "required": [
+            "of"
+          ]
+        }
+      ],
+      "dependentRequired": {
+        "for_each": [
+          "of"
+        ],
+        "when_present": [
+          "of",
+          "path"
+        ],
+        "when_absent": [
+          "of",
+          "path"
+        ]
+      },
+      "if": {
+        "required": [
+          "path"
+        ]
+      },
+      "then": {
+        "properties": {
+          "for_each": false
+        }
+      },
+      "else": {
+        "required": [
+          "for_each"
+        ]
+      }
+    },
+    "entry_glob": {
+      "description": "The name of one entry, or a glob such as `attempt=*`. No `/`.",
+      "type": "string",
+      "pattern": "^(?!\\.{1,2}$)[^/{]+$"
+    },
+    "allowed_only": {
+      "description": "What may be directly in some folders. At least one of `dirs`, `files` and `name_grammar`.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "under",
+        "basis",
+        "confidence",
+        "evidence"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "under": {
+          "description": "The folders the item is about: `.` for the top of the tree, or ids of `path_grammar` items. One, or a list.",
+          "anyOf": [
+            {
+              "type": "string",
+              "minLength": 1
+            },
+            {
+              "type": "array",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          ]
+        },
+        "dirs": {
+          "description": "The folders allowed there: ids of `path_grammar` items.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "files": {
+          "description": "The files allowed there: exact names, or globs such as `*.csv`. No `/`.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/]+$"
+          }
+        },
+        "name_grammar": {
+          "description": "Ids of `name_grammar` items whose file names are allowed there.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "not_checked": {
+          "description": "Names or globs that are counted and never reported, such as `.DS_Store`. No `/`.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^/]+$"
+          }
+        },
+        "basis": {
+          "$ref": "#/$defs/basis"
+        },
+        "confidence": {
+          "$ref": "#/$defs/confidence"
+        },
+        "evidence": {
+          "$ref": "#/$defs/evidence"
+        },
+        "tuned_on": {
+          "$ref": "#/$defs/tuned_on"
+        }
+      },
+      "anyOf": [
+        {
+          "required": [
+            "dirs"
+          ]
+        },
+        {
+          "required": [
+            "files"
+          ]
+        },
+        {
+          "required": [
+            "name_grammar"
+          ]
+        }
+      ]
+    }
+  }
+}
