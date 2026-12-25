@@ -13,7 +13,7 @@ import yaml
 from pyegeria.layout.profiles import load_profile
 from pyegeria.layout.recognize import Recognizer
 from pyegeria.layout.specification import profile_to_specification
-from .samples import fea_sweep_gen
+from .samples import ectd_gen, fea_sweep_gen
 
 SAMPLES = _paths.PROFILES.parents[2] / "tests" / "micro-tests" / "layout" / "samples"
 CASES = json.loads((SAMPLES / "egeria_validator_results.json").read_text())["cases"]
@@ -26,6 +26,8 @@ def _entries(case):
     elif case["sample"].endswith(".tsv"):
         lines = (SAMPLES / case["sample"]).read_text().splitlines()
         out = [x.split("\t")[0] for x in lines if x and not x.startswith("#")]
+    elif case["sample"].startswith("ectd_gen"):
+        out = {"good": ectd_gen.good, "faulty": ectd_gen.faulty}[case["sample"].split()[1]]()
     else:
         out = list(fea_sweep_gen.generate(1, (2, 2, 1))[0])
     # the recognizer reads files: an empty folder is given one

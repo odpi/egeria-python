@@ -92,6 +92,12 @@ sign-in fixes, are in the 6.3.18 notes.
   reported "not applied".
 - **Dr.Egeria Project Scope maps to `ProjectProperties.scope`** (PY-5 / EG-14).
 
+- **A layout for drug submissions (eCTD)**, `ectd-submission`: the top-level folders and files of eCTD 3.2.2 submissions.
+  Checks names only. It does not open files, compare checksums or validate a submission. Names inside the modules aren't
+  checked either. Published to a test Egeria, its folder check gave the same findings as pyegeria on two small made-up
+  applications. Based on the ICH eCTD Specification, copyright ICH; ICH doesn't
+  endorse it.
+
 - **My Egeria: project leaders can run their projects (#689, Peter Coldicott).** A project's leaders (members whose
   assignment is Leader or ProjectManager, directly or through a role) can now, from the project screen: see its full
   details; edit it; record progress, which also posts a note to the project's blog; add, change and remove members

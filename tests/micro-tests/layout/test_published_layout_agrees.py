@@ -15,7 +15,7 @@ from pyegeria.layout.egeria_check import check_layout
 from pyegeria.layout.hidden import HideRules
 from pyegeria.layout.profiles import load_profile, parse_profile
 from pyegeria.layout.recognize import Recognizer
-from .samples import fea_sweep_gen, lakehouse_gen
+from .samples import ectd_gen, fea_sweep_gen, lakehouse_gen
 
 DOCS = {p.stem: yaml.safe_load(p.read_text()) for p in _paths.PROFILES.glob("*.yaml")}
 C = {"basis": "convention", "confidence": "high", "evidence": "made up"}
@@ -44,6 +44,7 @@ TREES = {
     "cae-sweep/crate": ["ro-crate-metadata.json", *key_value_points()],
     "fea-sweep": list(fea_sweep_gen.generate(1, (2, 2, 1))[0]),
     "lakehouse-partitions": [path for path, _size in lakehouse_gen.generate(1)[0]],
+    "ectd-submission": ectd_gen.good(),
 }
 #: Files a name or a place hides, put in every folder. Build output is not here: its rules look at what is beside it.
 HIDDEN = ["node_modules/a.js", "venv/bin/python", "site-packages/a.py", "__pycache__/a.pyc", "db-backups/a", "x.log", "run.log",
@@ -106,6 +107,7 @@ def test_a_hidden_file_in_any_folder_is_never_reported_by_the_layout_alone(tmp_p
     ("fea-sweep", ["study-flange/cases/old_runs/a", "study-flange/post/x.log"], {"study-flange/cases/old_runs", "study-flange/post/x.log"}),
     ("lakehouse-partitions", ["clickstream_hive/notes.txt", "lookup_codes/date=2026-01-01/part-0.parquet"],
      {"clickstream_hive/notes.txt", "lookup_codes/date=2026-01-01"}),
+    ("ectd-submission", ["0000/drafts/a.pdf", "0000/M2/a.pdf", "notes.txt"], {"0000/drafts", "0000/M2", "notes.txt"}),
 ])
 def test_a_real_problem_is_reported_by_both(tmp_path, tree, broken, reported):
     name, paths = tree.split("/")[0], TREES[tree] + broken

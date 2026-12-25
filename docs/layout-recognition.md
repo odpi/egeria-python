@@ -28,9 +28,10 @@ for entry in shipped_profiles():                 # the profiles that ship with p
 profile = load_profile("bids-dataset")           # a shipped profile, by id
 ```
 
-Thirteen profiles ship with pyegeria, in `pyegeria/layout/profiles/`: `generic-relevance`, `code-repo`,
+Fourteen profiles ship with pyegeria, in `pyegeria/layout/profiles/`: `generic-relevance`, `code-repo`,
 `code-repo-conventions`, `docs-site`, `workspace-repo`, `workspace-runtime-data`, `worktree-copies`,
-`egeria-workspace`, `bids-dataset`, `fea-sweep`, `cae-sweep`, `lakehouse-partitions` and `sim-output-containers`.
+`egeria-workspace`, `bids-dataset`, `fea-sweep`, `cae-sweep`, `lakehouse-partitions`,
+`sim-output-containers` and `ectd-submission`.
 
 What each profile is, whether Egeria can validate it through a published layout template (and what the template
 cannot carry), which notebook covers it, and Egeria's own compound asset rules are listed in

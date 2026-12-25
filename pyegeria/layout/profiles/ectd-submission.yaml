@@ -1,0 +1,159 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright Contributors to the ODPi Egeria project.
+#
+# ectd-submission 0.1.0 (proposed): the top-level folders and files of a drug application's electronic submissions (eCTD).
+#
+# Checks names only. It does not open files, compare checksums or validate a submission.
+#
+# The scanned folder is one application. Each folder in it is one submission, named by its sequence number: 0000, 0001, ...
+#
+# Checked, by names:
+#   * a submission folder is four digits;
+#   * it holds index.xml, index-md5.txt and util/dtd;
+#   * it may hold the modules m1 to m5. A later submission may leave modules out, so none is required;
+#   * anything else in the application folder, or directly in a submission, is reported.
+# Not checked: the names and folders inside the modules, how long a path is, what a file holds, and each region's own rules.
+#
+# Based on the ICH eCTD Specification, version 3.2.2 (16 July 2008), copyright ICH. The form is changed: facts from it are restated here as rules, and
+# no text is copied. ICH doesn't endorse this layout. See SOURCES.md.
+# Stricter than the specification on purpose: it calls its folder names recommended but optional, shows four-digit numbers only in its examples, and
+# accepts an additional folder where its own names don't fit. This layout reports such a folder at the top two levels, so that somebody looks at it.
+#
+# It extends no other layout, so that nothing in a submission is hidden: a backup or a log file beside the index is reported too.
+# One difference in Egeria: its folder check skips names that start with a dot, so it doesn't report a .DS_Store. pyegeria's check does.
+schema_version: 1
+profile_id: ectd-submission
+version: 0.1.0
+status: proposed
+applies_to: any
+description: "Top-level folders and files of a drug application's eCTD 3.2.2 submissions. Checks names only. It does not open files, compare checksums or validate a submission."
+extends: []
+roles: [component, source, config]
+relevance:
+  primary: [component]
+  supporting: [source, config]
+rules:
+  - id: R-ectd-submission
+    match: {path_glob: "*", name_regex: "^[0-9]{4}$"}
+    assign: {role: component, kind: ectd-submission}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "a four-digit folder of an application is one submission"
+  - id: R-ectd-module
+    match: {path_glob: ["*/m1", "*/m2", "*/m3", "*/m4", "*/m5"]}
+    assign: {role: component, kind: ectd-module}
+    grain: component
+    basis: convention
+    confidence: high
+    evidence: "m1 to m5 are the five modules of a submission"
+  - id: R-ectd-index
+    match: {path_glob: ["*/index.xml", "*/index-md5.txt", "*/util/**"]}
+    assign: {role: config, kind: ectd-index}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "the index, its checksum file and the supporting files; recognized by name, never read"
+  - id: R-ectd-document
+    match: {path_glob: ["*/m1/**", "*/m2/**", "*/m3/**", "*/m4/**", "*/m5/**"]}
+    assign: {role: source, kind: ectd-document}
+    grain: dir
+    basis: convention
+    confidence: high
+    evidence: "the files of a module are the submission's documents; their names aren't judged"
+path_grammar:
+  - id: PG-submission
+    pattern: "{seq}"
+    tokens: {seq: &seq {regex: "[0-9]{4}"}}
+    yields: submission
+    basis: convention
+    confidence: medium
+    evidence: "a submission folder is named by its sequence number, written with four digits as in the specification's examples"
+  - id: PG-m1
+    pattern: "{seq}/m1"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "module 1: regional administrative information"
+  - id: PG-m2
+    pattern: "{seq}/m2"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "module 2: overviews and summaries"
+  - id: PG-m3
+    pattern: "{seq}/m3"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "module 3: quality"
+  - id: PG-m4
+    pattern: "{seq}/m4"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "module 4: nonclinical study reports"
+  - id: PG-m5
+    pattern: "{seq}/m5"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "module 5: clinical study reports"
+  - id: PG-util
+    pattern: "{seq}/util"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "the files a submission needs to be read, such as the definition file of its index"
+  - id: PG-dtd
+    pattern: "{seq}/util/dtd"
+    tokens: {seq: *seq}
+    basis: convention
+    confidence: high
+    evidence: "the folder with the definition file of the index"
+required:
+  - id: RQ-index
+    of: PG-submission
+    path: index.xml
+    basis: convention
+    confidence: high
+    evidence: "every submission holds its index"
+  - id: RQ-checksum
+    of: PG-submission
+    path: index-md5.txt
+    basis: convention
+    confidence: high
+    evidence: "every submission holds the checksum file of its index; the checksum isn't compared"
+  - id: RQ-util
+    of: PG-submission
+    path: util
+    basis: convention
+    confidence: high
+    evidence: "every submission holds its supporting files in util"
+  - id: RQ-dtd
+    of: PG-util
+    path: dtd
+    basis: convention
+    confidence: high
+    evidence: "the definition file of the index is in util/dtd"
+allowed_only:
+  - id: AO-application
+    under: "."
+    dirs: [PG-submission]
+    basis: convention
+    confidence: medium
+    evidence: "an application folder holds its submissions; anything else there is reported so that somebody looks at it"
+  - id: AO-submission
+    under: [PG-submission]
+    dirs: [PG-m1, PG-m2, PG-m3, PG-m4, PG-m5, PG-util]
+    files: [index.xml, index-md5.txt]
+    basis: convention
+    confidence: medium
+    evidence: "a submission holds its index, the checksum file, modules and util; an additional folder is reported so that somebody looks at it"
+  - id: AO-util
+    under: [PG-util]
+    dirs: [PG-dtd]
+    not_checked: ["*"]
+    basis: convention
+    confidence: high
+    evidence: "says that dtd is a folder; anything else in util is accepted and not checked"
