@@ -9,7 +9,8 @@ Data File/Folder path Update and the layout survey header (#650) are in the 6.3.
 Link properties filter are in the 6.3.10 notes. Layout recognition and the layout numeric-escape refusal are in the 6.3.11
 notes. The Lakehouse and BIDS layout corrections, the refusal of a name that two layouts place in one folder, faster layout
 reads and My Egeria's linked projects are in the 6.3.17 notes. The list of rules a layout check can't check, and the failed
-sign-in fixes, are in the 6.3.18 notes.
+sign-in fixes, are in the 6.3.18 notes. The eCTD layout, the definition of the layout format, the list of layouts, the layout
+publishing fixes and `Only Add Missing` are in the 6.3.19 notes.
 
 ## New
 
