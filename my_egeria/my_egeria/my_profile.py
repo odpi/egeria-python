@@ -768,6 +768,10 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
             self.show_projects()
         elif selected_option == "Find Project":
             self.show_projects(find=True)
+        elif selected_option == "Work with Teams":
+            self.show_teams()
+        elif selected_option == "Find Team":
+            self.show_teams(find=True)
         elif selected_option == "Change User":
             await self.push_screen(ChangeUserScreen(), callback=self.change_user_callback)
         elif selected_option == "Subscriptions":

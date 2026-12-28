@@ -78,6 +78,8 @@ class MainScreen(Screen):
                 Option("[] Find Community"),
                 Option("[] Work with Projects"),
                 Option("[] Find Project"),
+                Option("[] Work with Teams"),
+                Option("[] Find Team"),
                 Option("[] User Bookmarks"),
                 Option("[] Leave Feedback"),
                 Option("[] Feedback Log"),

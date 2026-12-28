@@ -305,6 +305,16 @@ class TestMyProfileAppActionsAndOptions:
         await app.handle_option_selected(event)
         app.show_communities.assert_called_once_with(find=True)
 
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("option, kwargs", [("Work with Teams", {}), ("Find Team", {"find": True})])
+    async def test_teams_menu_options(self, option, kwargs):
+        app = MyProfileApp()
+        app.show_teams = MagicMock()
+        event = MagicMock()
+        event.option.prompt = f"[] {option}"
+        await app.handle_option_selected(event)
+        app.show_teams.assert_called_once_with(**kwargs)
+
     def test_status_callback(self):
         """Closing a status screen returns to the main screen; it must not end the app."""
         app = MyProfileApp()

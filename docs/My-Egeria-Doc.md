@@ -28,7 +28,7 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `ShopForDataScreen.py`, `SelectionOverviewScreen.py`, `GenericDataViewScreen.py`, `CreateSubscriptionRequestScreen.py`, `SearchForTermScreen.py` | Shop for Data screens |
 | `ViewSubscriptionsScreen.py` | Subscriptions menu entry |
 | `tech_types_handler.py`, `TechnologyTypeScreens.py` | `TechTypesMixin` and the technology type screens |
-| `team_handler.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles, a team's details, members and roles) and `TeamScreen` |
+| `team_handler.py`, `TeamsScreen.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles; finding, creating, joining and leaving teams), `TeamsScreen` with `CreateTeamScreen` and `ConfirmLeaveTeamScreen`, and `TeamScreen` (one team's details, members and roles, and joining it) |
 | `team_roles_handler.py`, `MyTeamScreen.py` | `TeamRolesMixin` (selecting a role, glossary term callbacks) and the older team roster screen, no longer opened |
 | `bookmarks_handler.py`, `MyBookMarksScreen.py` | `BookmarksMixin` (bookmarks kept in a personal collection) and the bookmarks screen |
 | `network_handler.py`, `MyNetworkScreen.py` | `NetworkMixin` (peers linked by `Peer` relationships), `MyNetworkScreen` and `ConfirmRemovePeerScreen` |
@@ -123,8 +123,12 @@ classDiagram
         get_project_comments() / add_project_comment()
     }
     class TeamsMixin {
+        show_teams(find)
         open_team_row() / open_team_for_role()
+        list_my_teams() / search_teams()
         get_team()
+        create_team()
+        join_team() / leave_team()
         may_delete_team()
     }
     App <|-- MyProfileApp
@@ -252,6 +256,8 @@ It returns `200` on success and `401` on failure.
 | Find Community | `show_communities(find=True)`: the same screen, with focus on the search input |
 | Work with Projects | `show_projects()` |
 | Find Project | `show_projects(find=True)`: the same screen, with focus on the search input |
+| Work with Teams | `show_teams()` |
+| Find Team | `show_teams(find=True)`: the same screen, with focus on the search input |
 | Change User | `ChangeUserScreen()`, callback `change_user_callback` |
 | Leave Feedback | `action_feedback()` |
 | Feedback Log | `action_view_feedback_log()` (owner only) |
@@ -446,20 +452,25 @@ Each note records:
 
 A person belongs to a team through a role: a `PersonRole` they are appointed to (`PersonRoleAppointment`), linked to the team by an `AssignmentScope` relationship whose `assignmentType` says how its holders take part. Egeria also accepts a direct link from a person to a team, but then leaves the team out of their profile, so the app always uses roles.
 
-Each team has one shared leader role (`Leader`) and one shared member role (`Contributor`), however many people hold them. Their qualified names are `TeamLeader::<team qualified name>` and `TeamMembers::<team qualified name>`, as in the Coco Pharmaceuticals sample data. `create_team_role(client, team_guid, team_name, team_qualified_name, assignment_type)` in `team_handler.py` creates one, anchored to the team so that it is deleted with it, and deletes it again if it can't be linked.
+Each team has one shared leader role (`Leader`) and one shared member role (`Contributor`), however many people hold them. Their qualified names are `TeamLeader::<team qualified name>` and `TeamMembers::<team qualified name>`, as in the Coco Pharmaceuticals sample data. `shared_team_role(client, team_guid, team, assignment_type)` in `team_handler.py` finds one by its qualified name, creating it the first time it is needed. `create_team_role` creates it, anchored to the team so that it is deleted with it, and deletes it again if it can't be linked.
 
-`TeamScreen` opens in two ways:
+`TeamScreen` opens from `TeamsScreen`, and from two main-screen tables:
 - **From the Teams table:** `_on_teams_row_selected` → `open_team_row` → `TeamScreen`.
 - **From the Roles table:** `_on_roles_row_selected` → `TeamRolesMixin.handle_roles_table_row_selection` → `open_team_for_role(role_guid, role_name)`, which reads the role and opens the team in its `assignmentScope`. The role's name doesn't matter. A role with no team gets a warning.
 
 | `TeamsMixin` method | What it does |
 | :--- | :--- |
 | `get_team(guid)` | Reads `get_actor_profile_by_guid(guid, JSON, graph_query_depth=1)`, then each role in `assignedActors` with `get_actor_role_by_guid`. Returns the details, `super_team`, `sub_teams`, `roles` (with their holders), `members` (one row per person) and `complete`, which is `False` if a role couldn't be read. A role linked without an `assignmentType` takes the one its type (`TeamLeader`, `TeamMember`) implies |
+| `list_my_teams()` | The user's teams, from `get_my_profile(JSON)`: through the roles they perform, or linked directly |
+| `search_teams(text)` | `find_actor_profiles` for type `Team` (which includes `Organization`), paged with `read_all`. It passes `starts_with=False`, because the default only matches the start of a property |
+| `create_team(name, description, team_type, identifier, lead)` | Refuses a duplicate name (`by_unique_name`), creates the team and, if `lead`, its shared leader role with the user appointed to it |
+| `join_team(guid, role_guid)` | Appoints the user to the given role, or to the shared member role |
+| `leave_team(guid)` | Ends the user's appointments to the team's roles, and any direct link. Refuses if they are the only leader (`leaves_no_leader`). Keeps a role that is also linked to something else (`also_for`), and says so |
 | `may_delete_team(guid)` | `True` if the user leads the team; otherwise says why not. `delete_element` calls it before deleting a `teams_table` row |
 
 Egeria lets any user change or delete a team, so `can_lead_team(members, user_GUID)` in `TeamScreen.py` is the only check: it is `True` when the user's own member row includes `Leader`.
 
-`TeamScreen` shows the details, members and roles. `q` and `Escape` both return `200`. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
+`TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
 
 ---
 
@@ -1072,7 +1083,7 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 - deleting a project (`TestDeleteProject`), confirmed by typing its name;
 - linked projects (`TestProjectLinks`, `TestLinkedProjects`, `TestProjectLinkEditing`): all four directions, a refused read (403) shown as not permitted but a bad token (401) as an error, following chains and loops, opening a linked project on top, and adding and removing links, including a self-link being refused.
 
-**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), and only leaders being allowed to delete a team. Opening teams, Add Team and the delete rule were run against a live server on 2026-12-28.
+**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), only leaders being allowed to delete a team, listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, and keeping roles shared with other work. All of it except leaving with a shared role was also driven through the real screens against a live server on 2026-12-28.
 
 **Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
 

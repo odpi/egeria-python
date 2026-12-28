@@ -12,11 +12,13 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from textual.app import App
-from textual.widgets import DataTable, Static
+from textual.widgets import Button, DataTable, Input, Select, Static
 
 from pyegeria import PyegeriaException
-from team_handler import TEAM_LEADER, TEAM_MEMBER, TeamsMixin, create_team_role
-from TeamScreen import TeamScreen, can_lead_team
+from paging_support import PagedRows
+from team_handler import TEAM_LEADER, TEAM_MEMBER, TeamsMixin, create_team_role, shared_team_role
+from TeamScreen import TeamScreen, can_lead_team, joinable_roles, leaves_no_leader
+from TeamsScreen import ConfirmLeaveTeamScreen, CreateTeamScreen, TeamsScreen
 
 ROLE_SUPERTYPES = ["ActorRole", "Actor", "Referenceable", "OpenMetadataRoot"]
 
@@ -61,13 +63,19 @@ class DummyApp(TeamsMixin):
     user_name, user_password, user_GUID = "garygeeke", "secret", "gary"
 
     def __init__(self):
-        self.notices, self.pushed = [], []
+        self.notices, self.pushed, self.later = [], [], []
 
     def notify(self, message, **kwargs):
         self.notices.append((message, kwargs.get("severity")))
 
     def push_screen(self, screen, callback=None):
         self.pushed.append(screen)
+
+    def call_later(self, callback):
+        self.later.append(callback)
+
+    def action_refresh(self):
+        pass
 
 
 @pytest.fixture
@@ -76,6 +84,8 @@ def client():
         client = egeria.return_value
         client.get_actor_profile_by_guid.return_value = IT_TEAM
         client.get_actor_role_by_guid.side_effect = lambda guid, **kwargs: ROLES[guid]
+        client.__create_qualified_name__ = MagicMock(side_effect=lambda type_name, name: f"{type_name}::{name}")
+        client.get_element_by_unique_name.return_value = "No elements found"
         yield client
 
 
@@ -176,10 +186,194 @@ class TestTeamsMixin:
         client.delete_actor_role.assert_called_once_with("new-role")
 
 
+def _roles(client, *roles):
+    """Make the team consist of these (role, assignment type) links."""
+    client.get_actor_profile_by_guid.return_value = _team(*(_link(role, kind) for role, kind in roles))
+    by_guid = {role["elementHeader"]["guid"]: role for role, _ in roles}
+    client.get_actor_role_by_guid.side_effect = lambda guid, **kwargs: by_guid[guid]
+
+
+def _shared(kind, people=()):
+    """The team's shared leader or member role, linked only to it."""
+    name, type_name = ("TeamLeader",) * 2 if kind == TEAM_LEADER else ("TeamMembers", "TeamMember")
+    role = _role(f"{name}-guid", name, people, type_name, anchor="team", scopes=[_element("team", "Team", "IT")])
+    role["properties"]["qualifiedName"] = f"{name}::Team::team"
+    return role
+
+
+class TestTeamMembership:
+    def test_list_my_teams(self, client):
+        it, ops = _element("it", "Team", "IT", description="Runs IT"), _element("ops", "Organization", "Acme", ["Team"])
+        client.get_my_profile.return_value = {
+            "assignmentScope": [_link(ops, "Observer"), _link(_element("p", "Project", "A project"), "Leader")],
+            "performsRoles": [
+                {"relatedElement": _element("r1", "TeamLeader", "Lead"), "nestedElements": [_link(it, "Leader")]},
+                {"relatedElement": _element("r2", "TeamMember", "Members"), "nestedElements": [_link(it)]},
+                {"relatedElement": _element("r3", "PersonRole", "Tester")}]}
+        assert DummyApp().list_my_teams() == [
+            ("Acme", "Observer", "Your profile", "", "ops"),
+            ("IT", "Leader, Contributor", "Role: Lead; Role: Members", "Runs IT", "it")]
+
+    @pytest.mark.parametrize("profile, expected", [("No elements found", []), (PyegeriaException(context={}), None)])
+    def test_list_my_teams_without_a_profile(self, client, profile, expected):
+        client.get_my_profile.side_effect = [profile]
+        assert DummyApp().list_my_teams() == expected
+
+    def test_search_matches_anywhere_in_the_name(self, client):
+        client.find_actor_profiles.side_effect = lambda **kw: (
+            [_element("s", "Team", "Support", teamType="Dept"), _element("a", "Organization", "Acme")]
+            if kw["start_from"] == 0 else "No elements found")
+        rows = DummyApp().search_teams("finance")
+        assert [(row[0], row[1], row[4]) for row in rows] == [("Acme", "Organization", "a"), ("Support", "Dept", "s")]
+        sent = client.find_actor_profiles.call_args_list[0].kwargs
+        assert (sent["search_string"], sent["starts_with"], sent["metadata_element_type"]) == ("finance", False, "Team")
+
+    def test_search_failure(self, client):
+        client.find_actor_profiles.side_effect = PyegeriaException(context={"reason": "down"})
+        app = DummyApp()
+        assert app.search_teams("x") is None
+        assert app.notices[0][1] == "error"
+
+    def test_create_team_and_lead_it(self, client):
+        client.create_actor_profile.return_value = "new-team"
+        client.create_actor_role.return_value = "lead-role"
+        app = DummyApp()
+        assert app.create_team("Ops", "Runs ops", "Dept", "") == "new-team"
+        properties = client.create_actor_profile.call_args.kwargs["body"]["properties"]
+        assert (properties["qualifiedName"], properties["teamType"]) == ("Team::Ops", "Dept")
+        assert "identifier" not in properties
+        assert client.create_actor_role.call_args.kwargs["body"]["properties"]["typeName"] == "TeamLeader"
+        client.link_person_role_to_profile.assert_called_once_with("lead-role", "gary")
+        assert app.teams_changed is True
+
+    def test_create_team_without_joining(self, client):
+        app = DummyApp()
+        assert app.create_team("Ops", "Runs ops", lead=False)
+        client.create_actor_role.assert_not_called()
+        assert "no leader" in app.notices[0][0]
+
+    def test_created_team_whose_leader_failed_is_still_returned(self, client):
+        client.create_actor_profile.return_value = "new-team"
+        client.link_person_role_to_profile.side_effect = PyegeriaException(context={"reason": "refused"})
+        app = DummyApp()
+        assert app.create_team("Ops", "Runs ops") == "new-team"
+        assert app.notices[0][1] == "warning"
+
+    @pytest.mark.parametrize("answer", [_element("dup", "Team", "Ops"), {"odd": 1}])
+    def test_create_refuses_a_duplicate_or_unclear_name(self, client, answer):
+        client.get_element_by_unique_name.return_value = answer
+        app = DummyApp()
+        assert app.create_team("Ops", "Runs ops") is None
+        client.create_actor_profile.assert_not_called()
+        assert app.notices[0][1] == "warning"
+
+    def test_join_uses_the_shared_member_role(self, client):
+        _roles(client, (_shared(TEAM_MEMBER), "Contributor"))
+        app = DummyApp()
+        assert app.join_team("team") is True
+        client.create_actor_role.assert_not_called()
+        client.link_person_role_to_profile.assert_called_once_with("TeamMembers-guid", "gary")
+        assert app.teams_changed is True
+
+    def test_join_creates_the_member_role_when_the_team_has_none(self, client):
+        _roles(client, (_shared(TEAM_LEADER, [ERIN]), "Leader"))
+        client.create_actor_role.return_value = "new-role"
+        assert DummyApp().join_team("team") is True
+        assert (client.create_actor_role.call_args.kwargs["body"]["properties"]["qualifiedName"]
+                == "TeamMembers::Team::team")
+        client.link_person_role_to_profile.assert_called_once_with("new-role", "gary")
+
+    def test_member_role_that_was_unlinked_is_linked_again(self, client):
+        client.get_element_by_unique_name.return_value = _element("old-role", "TeamMember", "Members")
+        team = {"roles": [], "qualifiedName": "Team::team", "displayName": "IT"}
+        assert shared_team_role(client, "team", team, TEAM_MEMBER) == "old-role"
+        assert client.link_assignment_scope.call_args.args[:2] == ("team", "old-role")
+        client.create_actor_role.assert_not_called()
+
+    def test_join_changes_nothing_when_the_role_lookup_is_unclear(self, client):
+        _roles(client)
+        client.get_element_by_unique_name.return_value = {"odd": 1}
+        app = DummyApp()
+        assert app.join_team("team") is False
+        client.create_actor_role.assert_not_called()
+        client.link_person_role_to_profile.assert_not_called()
+
+    @pytest.mark.parametrize("role_guid, joined", [("tester", True), ("gone", False)])
+    def test_join_in_a_named_role(self, client, role_guid, joined):
+        _roles(client, (_role("tester", "Tester", []), "Contributor"))
+        app = DummyApp()
+        assert app.join_team("team", role_guid) is joined
+        assert client.link_person_role_to_profile.called is joined
+        assert "Tester" in app.notices[0][0] or not joined
+
+    def test_leave_ends_every_role_and_direct_link(self, client):
+        client.get_actor_profile_by_guid.return_value = _team(
+            _link(_shared(TEAM_LEADER), "Leader"), _link(_shared(TEAM_MEMBER)), _link(GARY, "Observer"))
+        by_guid = {"TeamLeader-guid": _shared(TEAM_LEADER, [GARY, ERIN]), "TeamMembers-guid": _shared(TEAM_MEMBER, [GARY])}
+        client.get_actor_role_by_guid.side_effect = lambda guid, **kwargs: by_guid[guid]
+        app = DummyApp()
+        assert app.leave_team("team") is True
+        assert {c.args[0] for c in client.detach_person_role_from_profile.call_args_list} == set(by_guid)
+        assert client.detach_assignment_scope.call_args.args[:2] == ("team", "gary")
+        assert app.notices == [("You have left IT", None)]
+
+    def test_only_leader_cannot_leave(self, client):
+        _roles(client, (_shared(TEAM_LEADER, [GARY]), "Leader"), (_shared(TEAM_MEMBER, [ERIN]), "Contributor"))
+        app = DummyApp()
+        assert app.leave_team("team") is False
+        client.detach_person_role_from_profile.assert_not_called()
+        assert "only leader" in app.notices[0][0]
+
+    def test_role_shared_with_other_work_is_kept(self, client):
+        cio = _role("cio", "CIO", [GARY], scopes=[_element("team", "Team", "IT"), _element("p", "Project", "Cloud move")])
+        _roles(client, (cio, "Contributor"))
+        app = DummyApp()
+        assert app.leave_team("team") is False
+        client.detach_person_role_from_profile.assert_not_called()
+        assert "CIO (also for Cloud move)" in app.notices[0][0]
+
+    def test_leave_failure(self, client):
+        _roles(client, (_shared(TEAM_MEMBER, [GARY]), "Contributor"))
+        client.detach_person_role_from_profile.side_effect = PyegeriaException(context={"reason": "refused"})
+        app = DummyApp()
+        assert app.leave_team("team") is False
+        assert [severity for _, severity in app.notices] == ["error"]
+
+    @pytest.mark.parametrize("members, alone", [
+        ([("G", "Leader", "", "", "gary")], True),
+        ([("G", "Leader", "", "", "gary"), ("E", "Contributor", "", "", "erin")], True),
+        ([("G", "Leader", "", "", "gary"), ("E", "Leader", "", "", "erin")], False)])
+    def test_leaves_no_leader(self, members, alone):
+        assert leaves_no_leader(members, "gary") is alone
+
+    def test_joinable_roles_leave_out_leaders_and_the_shared_member_role(self, client):
+        _roles(client, (_shared(TEAM_LEADER), "Leader"), (_shared(TEAM_MEMBER), "Contributor"),
+               (_role("tester", "Tester", []), "Contributor"))
+        assert joinable_roles(DummyApp().get_team("team")) == [("Member", ""), ("Tester", "tester")]
+
+    def test_show_teams_waits_for_the_profile(self, client):
+        client.get_my_profile.return_value = {}
+        app = DummyApp()
+        app.show_teams(find=True)
+        assert app.pushed[0].focus_search is True
+        app.user_GUID = ""
+        app.show_teams()
+        assert len(app.pushed) == 1
+
+    def test_main_screen_refreshes_only_after_a_change(self):
+        app = DummyApp()
+        app.team_callback(200)
+        assert app.later == []
+        app.teams_changed = True
+        app.team_callback(200)
+        assert app.later == [app.action_refresh] and app.teams_changed is False
+
+
 class TeamHostApp(App):
     def __init__(self, team, user_GUID="gary"):
         super().__init__()
         self.team, self.user_GUID, self.result = team, user_GUID, None
+        self.join_team = MagicMock(return_value=True)
 
     def get_team(self, guid):
         return self.team
@@ -193,8 +387,8 @@ class TestTeamScreen:
     def _text(app, widget_id):
         return str(app.screen.query_one(widget_id, Static).render())
 
-    @pytest.mark.parametrize("key", ["escape", "q"])
-    async def test_shows_the_team(self, client, key):
+    @pytest.mark.parametrize("key, result", [("escape", 200), ("q", 210)])
+    async def test_shows_the_team(self, client, key, result):
         app = TeamHostApp(DummyApp().get_team("team"))
         async with app.run_test(size=(140, 45)) as pilot:
             await pilot.pause()
@@ -207,7 +401,7 @@ class TestTeamScreen:
             assert "Leader, Contributor" in self._text(app, "#team_membership_text")
             await pilot.press(key)
             await pilot.pause()
-            assert app.result == 200
+            assert app.result == result
 
     @pytest.mark.parametrize("complete, expected", [
         (True, "The team has no members. You are not a member of this team"),
@@ -225,3 +419,125 @@ class TestTeamScreen:
             await pilot.pause()
             assert "could not be read" in self._text(app, "#team_details_about")
             assert self._text(app, "#team_title") == "Old name"
+
+    async def test_join_controls_are_for_people_outside_the_team(self, client):
+        _roles(client, (_shared(TEAM_LEADER, [ERIN]), "Leader"), (_role("tester", "Tester", []), "Contributor"))
+        outside = DummyApp().get_team("team")
+        app = TeamHostApp(outside)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            controls = app.screen.query_one("#team_join_controls")
+            assert controls.display is True
+            app.screen.query_one("#team_join_role", Select).value = "tester"
+            _roles(client, (_role("tester", "Tester", [GARY]), "Contributor"))
+            app.team = DummyApp().get_team("team")
+            await pilot.press("ctrl+w")
+            await pilot.pause()
+            app.join_team.assert_called_once_with("team", "tester")
+            assert app.screen.joined is True and controls.display is False
+            await pilot.press("ctrl+w")
+            assert app.join_team.call_count == 1
+
+
+MINE = [("IT", "Leader", "Role: Lead", "Runs IT", "it")]
+FOUND = [("IT", "Dept", "", "Team::it", "it"), ("Sales", "Dept", "", "Team::sales", "sales")]
+
+
+class TeamsHostApp(App):
+    def __init__(self, focus_search=False, mine=MINE, found=FOUND):
+        super().__init__()
+        self.user_GUID, self.result, self.messages = "gary", None, []
+        self.search_teams = MagicMock(return_value=found)
+        self.list_my_teams = MagicMock(return_value=mine)
+        self.get_team = MagicMock(return_value=None)
+        self.join_team = MagicMock(return_value=True)
+        self.leave_team = MagicMock(return_value=True)
+        self.create_team = MagicMock(return_value="new")
+        self.teams = TeamsScreen(mine, focus_search)
+
+    def on_mount(self):
+        self.push_screen(self.teams, callback=lambda result: setattr(self, "result", result))
+
+    def notify(self, message, **kwargs):
+        self.messages.append(message)
+
+
+class TestTeamsScreen:
+    async def test_lists_and_joins(self):
+        app = TeamsHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            assert app.teams.query_one("#my_teams_table", DataTable).row_count == 1
+            found = app.teams.query_one("#teams_found_table", DataTable)
+            assert [found.get_row_at(i)[4] for i in range(found.row_count)] == ["sales"]   # not the user's own
+            await pilot.press("ctrl+n")
+            app.join_team.assert_called_once_with("sales")
+            app.list_my_teams.assert_called_once()
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.result == 200
+
+    async def test_find_team_starts_in_the_search(self):
+        app = TeamsHostApp(focus_search=True)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            assert app.focused.id == "team_search_input"
+            await pilot.press(*"fin", "enter")
+            app.search_teams.assert_called_with("fin")
+            await pilot.press("ctrl+o")   # opens from the found list
+            await pilot.pause()
+            assert (app.screen.team_guid, app.screen.team_name) == ("sales", "Sales")
+
+    @pytest.mark.parametrize("complete, words", [(True, "No other teams found matching *"), (False, "in what Egeria returned")])
+    async def test_empty_search(self, complete, words):
+        app = TeamsHostApp(mine=[], found=PagedRows([], complete=complete))
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            assert any(words in message for message in app.messages)
+            for key in ("ctrl+n", "ctrl+d", "ctrl+o"):
+                await pilot.press(key)
+            assert isinstance(app.screen, TeamsScreen)
+            app.join_team.assert_not_called()
+
+    @pytest.mark.parametrize("key, reloads, closed", [("escape", 1, None), ("q", 0, 200)])
+    async def test_opening_a_team(self, key, reloads, closed):
+        app = TeamsHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, TeamScreen) and app.screen.team_guid == "it"
+            app.screen.joined = True
+            await pilot.press(key)
+            await pilot.pause()
+            assert (app.list_my_teams.call_count, app.result) == (reloads, closed)
+
+    async def test_create(self):
+        app = TeamsHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            await pilot.press("ctrl+t")
+            await pilot.pause()
+            await pilot.press("ctrl+s")   # nothing entered
+            assert isinstance(app.screen, CreateTeamScreen)
+            for field, text in (("name", "Ops"), ("description", "Runs ops"), ("type", "Dept")):
+                app.screen.query_one(f"#team_{field}_input", Input).value = text
+            app.screen.query_one("#team_creator_leads", Select).value = False
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.create_team.assert_called_once_with(name="Ops", description="Runs ops", team_type="Dept",
+                                                    identifier="", lead=False)
+            app.list_my_teams.assert_called_once()
+
+    @pytest.mark.parametrize("button, leaves", [("#submit_leave_team_btn", True), ("#cancel_leave_team_btn", False)])
+    async def test_leave_asks_first(self, button, leaves):
+        app = TeamsHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            assert isinstance(app.screen, ConfirmLeaveTeamScreen)
+            assert app.focused.id == "cancel_leave_team_btn"
+            app.screen.query_one(button, Button).press()
+            await pilot.pause()
+            assert app.leave_team.called is leaves

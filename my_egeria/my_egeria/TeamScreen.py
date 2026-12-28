@@ -6,16 +6,21 @@
 
    Author: Peter Coldicott
 """
+from textual import on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.markup import escape
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Footer, Header, Static
+from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
 from profile_utils import set_screen_heading
 
 # The assignment type that lets a member manage the team
 LEADER_ASSIGNMENT_TYPE = "Leader"
+# The "Join as" choice for a member with no role of their own: the team's shared member role
+PLAIN_MEMBER = ""
+# The qualified name of a team's shared member role
+MEMBER_ROLE_QN = "TeamMembers::{team_qualified_name}"
 
 
 def can_lead_team(members: list | None, user_guid: str) -> bool:
@@ -25,6 +30,21 @@ def can_lead_team(members: list | None, user_guid: str) -> bool:
     returns, where assignment types is a ", "-separated list.
     """
     return any(row[4] == user_guid and LEADER_ASSIGNMENT_TYPE in str(row[1]).split(", ") for row in members or [])
+
+
+def leaves_no_leader(members: list, person_guid: str) -> bool:
+    """True if the team would have no leader without this person."""
+    return not any(can_lead_team([row], row[4]) for row in members if row[4] != person_guid)
+
+
+def joinable_roles(team: dict) -> list[tuple[str, str]]:
+    """The "Join as" choices as (label, role GUID): a plain member, then each of the team's other roles. Leading
+    roles are left out, because a team's leaders choose its leaders; so is the shared member role, which is what
+    a plain member gets."""
+    shared = MEMBER_ROLE_QN.format(team_qualified_name=team["qualifiedName"])
+    return [("Member", PLAIN_MEMBER)] + [
+        (role["name"], role["guid"]) for role in team["roles"]
+        if role["assignment_type"] != LEADER_ASSIGNMENT_TYPE and role["qualified_name"] != shared]
 
 
 def team_columns(team: dict) -> tuple[str, str]:
@@ -42,15 +62,17 @@ def team_columns(team: dict) -> tuple[str, str]:
 
 
 class TeamScreen(ModalScreen):
-    """One team: its details, its members, and its roles.
+    """One team: its details, its members and its roles, and joining it.
 
-    The Egeria work is done by the app's TeamsMixin (get_team); this screen only shows the result.
-    Dismisses with 200.
+    The Egeria work is done by the app's TeamsMixin (get_team, join_team); this screen only drives it.
+    Dismisses with 200 to go back to the teams list, or 210 to go on to the main screen. joined is True once the
+    user has joined the team from this screen.
     """
 
     BINDINGS = [
         ("escape", "back", "Back"),
-        ("q", "back", "Main Menu"),
+        ("q", "quit", "Main Menu"),
+        ("ctrl+w", "join", "Join Team"),
     ]
 
     CSS_PATH = "my_profile.tcss"
@@ -63,6 +85,7 @@ class TeamScreen(ModalScreen):
         self.team_name = team_name
         # The team as get_team returned it; None until read, or if it couldn't be
         self.team: dict | None = None
+        self.joined = False
 
     def compose(self) -> ComposeResult:
         """Build the details, members and roles sections."""
@@ -81,6 +104,11 @@ class TeamScreen(ModalScreen):
             Static("[b]Members[/b]  [dim](everyone who holds one of the team's roles)[/dim]"),
             DataTable(id="team_members_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="team_membership_text"),
+            Horizontal(
+                Select([("Member", PLAIN_MEMBER)], value=PLAIN_MEMBER, allow_blank=False, id="team_join_role"),
+                Button("Join Team", id="team_join_btn", variant="primary"),
+                id="team_join_controls",
+            ),
             id="team_members_container",
         )
         yield ScrollableContainer(
@@ -105,6 +133,7 @@ class TeamScreen(ModalScreen):
         self.team = self.app.get_team(self.team_guid)
         if self.team is None:
             self.query_one("#team_details_about", Static).update("[dim]The team could not be read[/dim]")
+            self.query_one("#team_join_controls", Horizontal).display = False
             return
         if self.team["displayName"] and self.team["displayName"] != self.team_name:
             self.team_name = self.team["displayName"]
@@ -125,10 +154,16 @@ class TeamScreen(ModalScreen):
             roles_table.add_row(role["name"], role["assignment_type"], f"{held_by} {'person' if held_by == 1 else 'people'}",
                                 role["type"], role["guid"], key=role["guid"])
         self.query_one("#team_membership_text", Static).update(self._membership_text())
+        self.query_one("#team_join_controls", Horizontal).display = self._my_row() is None
+        self.query_one("#team_join_role", Select).set_options(joinable_roles(self.team))
+
+    def _my_row(self) -> tuple | None:
+        """The user's own members row, or None if they aren't a member."""
+        return next((row for row in self.team["members"] if row[4] == self.app.user_GUID), None)
 
     def _membership_text(self) -> str:
         """How the user takes part in the team, allowing for members that couldn't be read."""
-        mine = next((row for row in self.team["members"] if row[4] == self.app.user_GUID), None)
+        mine = self._my_row()
         if mine:
             text = f"You are a member with assignment type: {mine[1] or 'not set'}"
         elif self.team["complete"]:
@@ -138,5 +173,24 @@ class TeamScreen(ModalScreen):
         return text if self.team["members"] or not self.team["complete"] else f"The team has no members. {text}"
 
     def action_back(self) -> None:
-        """Escape or q closes the screen, dismissing with 200."""
+        """Escape goes back, dismissing with 200."""
         self.dismiss(200)
+
+    def action_quit(self) -> None:
+        """q goes straight back to the main screen, dismissing with 210."""
+        self.dismiss(210)
+
+    def action_join(self) -> None:
+        """Join the team in the chosen role (Ctrl+W or the Join Team button), then show its new members."""
+        if self.team is None:
+            self.notify("The team could not be read, so you can't join it from here", timeout=5, severity="warning")
+        elif self._my_row():
+            self.notify("You are already a member of this team", timeout=5, severity="warning")
+        elif self.app.join_team(self.team_guid, self.query_one("#team_join_role", Select).value):
+            self.joined = True
+            self._load_team()
+
+    @on(Button.Pressed, "#team_join_btn")
+    def handle_join_button(self, event: Button.Pressed) -> None:
+        """Join the team when the Join Team button is pressed."""
+        self.action_join()
