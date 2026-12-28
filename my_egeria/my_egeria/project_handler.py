@@ -386,7 +386,7 @@ class ProjectsMixin:
     # --- finding, members, resources, blog, comments --------------------------
 
     def search_projects(self, search_string: str) -> list[tuple[str, str, str, str]] | None:
-        """Find projects matching search_string, as (name, description, qualified name, GUID) rows,
+        """Find projects with search_string anywhere in them, as (name, description, qualified name, GUID) rows,
            or None if the search could not be run."""
         client = None
         try:
@@ -395,7 +395,8 @@ class ProjectsMixin:
 
             def fetch(start: int, size: int):
                 """Read one page of projects matching the search."""
-                return client.find_projects(search_string=search, ignore_case=True, output_format="JSON",
+                return client.find_projects(search_string=search, starts_with=False, ignore_case=True,
+                                            output_format="JSON",
                                             graph_query_depth=0, start_from=start, page_size=size)
 
             read = read_all(fetch, method="find_projects", client=client)
@@ -961,7 +962,7 @@ class ProjectsMixin:
 
             def fetch(start: int, size: int):
                 """Read one page of Person profiles matching the search."""
-                return client.find_actor_profiles(search_string=search, ignore_case=True,
+                return client.find_actor_profiles(search_string=search, starts_with=False, ignore_case=True,
                                                   metadata_element_type=PERSON_TYPE, output_format="JSON",
                                                   graph_query_depth=0, start_from=start, page_size=size)
 

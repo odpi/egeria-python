@@ -152,6 +152,8 @@ class TestProjectsMixin:
             _element("proj-2", "Project", "Beta Project", "Beta description"),
         ]
         results = app.search_projects("Project")
+        # Anywhere in the name, not only at the start (Egeria's default)
+        assert client.find_projects.call_args.kwargs["starts_with"] is False
         assert len(results) == 2
         assert results[0][0] == "Alpha Project"
         assert results[0][1] == "Alpha description"

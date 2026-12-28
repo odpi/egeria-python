@@ -216,8 +216,8 @@ class CommunitiesMixin:
             # Depth 0: only the communities' own properties are listed; members are fetched on request
             def fetch(start: int, size: int):
                 """Read one page of communities matching search_string."""
-                return client.find_communities(search_string=search_string or "*", ignore_case=True,
-                                               output_format="JSON", graph_query_depth=0,
+                return client.find_communities(search_string=search_string or "*", starts_with=False,
+                                               ignore_case=True, output_format="JSON", graph_query_depth=0,
                                                start_from=start, page_size=size)
 
             read = read_all(fetch, method="find_communities", client=client)

@@ -249,7 +249,7 @@ Opens a screen with five tables, each loading in the background: **Glossaries**,
 - **Enter** (or click) on a row opens an **overview** screen: a tree on the left and details on the right. Selecting a tree node shows its details – glossary terms, digital products (including sample data), dictionaries, business capabilities or collections.
 - `ctrl+l` – show sample data for the highlighted row.
 - `ctrl+u` – subscribe to the highlighted item.
-- `ctrl+g` – search glossary terms. `Escape` from the search returns to Shop for Data.
+- `ctrl+g` – search glossary terms. Terms that start with what you typed are shown in full, followed by a list of the others that mention it. `Escape` from the search returns to Shop for Data.
 - `ctrl+k` – bookmark the highlighted item; `ctrl+b` – open bookmarks with its GUID ready to add.
 - `Escape` or `q` – back to the main screen.
 

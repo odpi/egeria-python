@@ -122,7 +122,7 @@ class NetworkMixin:
 
             def fetch(start: int, size: int):
                 """Read one page of actor profiles matching search_string, always returned as a list."""
-                page = client.find_actor_profiles(search_string=search_string, ignore_case=True,
+                page = client.find_actor_profiles(search_string=search_string, starts_with=False, ignore_case=True,
                                                   output_format="DICT", report_spec="User-Identities",
                                                   query_depth=0, start_from=start, page_size=size)
                 return [page] if isinstance(page, dict) else page   # one match comes back as a dict

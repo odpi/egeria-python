@@ -529,16 +529,58 @@ class TestDataSetLookup:
 
 def test_search_for_term_reads_the_executors_mime_key():
     import SearchForTermScreen as screen_module
-    fake = SimpleNamespace(view_server="v", platform_url="u", user="x", password="y")
+    screen = screen_module.SearchForTermScreen("x", "y", "v", "u")
     with patch.object(screen_module, "exec_report_spec",
                       return_value={"kind": "text", "mime": "text/markdown", "content": "# Sales"}):
-        assert screen_module.SearchForTermScreen.search_for_the_term(fake, "Sales") == "# Sales"
+        assert screen.search_for_the_term("Sales") == "# Sales"
     with patch.object(screen_module, "exec_report_spec", return_value={"kind": "empty", "end": "not_confirmed"}):
-        words = screen_module.SearchForTermScreen.search_for_the_term(fake, "Sales")
+        words = screen.search_for_the_term("Sales")
         assert "in what Egeria returned" in words
     with patch.object(screen_module, "exec_report_spec", return_value={"kind": "empty", "end": "confirmed"}):
-        assert screen_module.SearchForTermScreen.search_for_the_term(fake, "Sales") == \
-            "# No glossary terms found matching Sales"
+        assert screen.search_for_the_term("Sales") == "# No glossary terms found matching Sales"
+
+
+def _search_terms(starting, elsewhere_full=None, elsewhere=None):
+    """search_for_the_term("Sales") with fake reports: (the markdown, the (format, starts_with) of each search)."""
+    import SearchForTermScreen as screen_module
+    reports = {("MD", True): starting, ("MD", False): elsewhere_full, ("DICT", False): elsewhere}
+    searches = []
+
+    def report(output_format, params, **_):
+        searches.append((output_format, params["starts_with"]))
+        found = reports[searches[-1]]
+        if isinstance(found, Exception):
+            raise found
+        return found
+
+    with patch.object(screen_module, "exec_report_spec", side_effect=report):
+        return screen_module.SearchForTermScreen("x", "y", "v", "u").search_for_the_term("Sales"), searches
+
+
+SALES = {"kind": "text", "mime": "text/markdown", "content": "# Sales\n### GUID\ng-1"}
+
+
+def test_search_for_term_lists_the_terms_that_mention_it_after_those_that_start_with_it():
+    words, _ = _search_terms(SALES, elsewhere={"kind": "json", "notes": ["Showing the first 100"], "data": [
+        {"GUID": "g-1", "Display Name": "Sales"},
+        {"GUID": "g-2", "Display Name": "Net|Gross", "Summary": "Total\nsales"},
+        {"GUID": "g-3", "Display Name": "Lead", "Description": "A possible sale"}]})
+    full, others = words.split("# Other terms that mention Sales")
+    assert full.strip() == SALES["content"]
+    assert "| Net\\|Gross | Total sales |" in others and "| Lead | A possible sale |" in others
+    assert "| Sales |" not in others          # already shown in full
+    assert "_Showing the first 100_" in others
+
+
+def test_search_for_term_shows_the_terms_that_mention_it_in_full_when_none_start_with_it():
+    words, searches = _search_terms({"kind": "empty"}, elsewhere_full=SALES)
+    assert words == SALES["content"]
+    assert searches == [("MD", True), ("MD", False)]
+
+
+def test_search_for_term_keeps_what_it_found_when_the_second_search_fails():
+    words, _ = _search_terms(SALES, elsewhere=PyegeriaException("boom"))
+    assert words.startswith(SALES["content"]) and "Could not search for other terms" in words
 
 
 def test_display_max_pages_bounds_a_read():

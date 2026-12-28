@@ -98,6 +98,7 @@ class TestNetworkMixin:
             {"Display Name": "Gary", "GUID": "profile-guid", "Qualified Name": "Person::gary"},
         ]
         assert DummyApp().search_people("a") == [("Tanya", "tanya-guid", "Person::tanya")]
+        assert client.find_actor_profiles.call_args.kwargs["starts_with"] is False  # matches anywhere in the text
 
     def test_search_single_result_dict(self, client):
         client.find_actor_profiles.return_value = {"Display Name": "Tanya", "GUID": "tanya-guid",
