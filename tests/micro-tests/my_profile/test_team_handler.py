@@ -12,7 +12,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from textual.app import App
-from textual.widgets import Button, DataTable, Input, Select, Static
+from textual.widgets import Button, DataTable, Input, Select, Static, Tree
 
 from pyegeria import PyegeriaException
 from paging_support import PagedRows
@@ -20,6 +20,7 @@ from team_handler import TEAM_LEADER, TEAM_MEMBER, TeamsMixin, create_team_role,
 from TeamScreen import TeamScreen, can_lead_team, joinable_roles, leaves_no_leader
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
 from ProjectRolesScreen import ConfirmRoleActionScreen, ProjectRoleFormScreen
+from TeamHierarchyScreen import FindTeamScreen, TeamHierarchyScreen
 from TeamManageScreens import ConfirmDeleteTeamScreen, CreateTeamScreen, EditTeamScreen
 from TeamRolesScreen import TeamRolesScreen
 from TeamsScreen import ConfirmLeaveTeamScreen, TeamsScreen
@@ -624,6 +625,112 @@ class TestDeletingATeam:
         assert app.notices[0][1] == "error" and not getattr(app, "teams_changed", False)
 
 
+def _teams(client, **parents):
+    """Make Egeria hold these teams, all led by Gary: name -> the name of the team it is part of, or None."""
+    leader = _shared(TEAM_LEADER, [GARY])
+    client.get_actor_role_by_guid.side_effect = lambda guid, **kwargs: leader
+
+    def read(guid, **kwargs):
+        if guid not in parents:
+            raise PyegeriaException(context={"reason": "refused"})
+        team = {**_element(guid, "Team", guid, description=f"Does {guid}"), "assignedActors": [_link(leader, "Leader")],
+                "subTeams": [_link(_element(sub, "Team", sub)) for sub, parent in parents.items() if parent == guid]}
+        if parents[guid]:
+            team["superTeam"] = _link(_element(parents[guid], "Team", parents[guid]))
+        return team
+
+    client.get_actor_profile_by_guid.side_effect = read
+
+
+class TestTeamHierarchy:
+    def test_chain_runs_from_the_team_to_the_top(self, client):
+        _teams(client, board=None, it="board", network="it", support="it")
+        chain, complete = DummyApp().get_team_chain("network")
+        assert complete is True and [team["name"] for team in chain] == ["network", "it", "board"]
+        assert [sub["name"] for sub in chain[1]["subs"]] == ["network", "support"]
+        assert (chain[1]["parent"]["guid"], chain[2]["parent"]) == ("board", None)
+        client.close_session.assert_called_once()
+
+    def test_chain_stops_at_a_loop(self, client):
+        _teams(client, a="b", b="c", c="a")
+        chain, complete = DummyApp().get_team_chain("a")
+        assert complete is True and [team["name"] for team in chain] == ["a", "b", "c"]
+
+    def test_unreadable_teams_are_reported(self, client):
+        _teams(client, it="secret")
+        app = DummyApp()
+        chain, complete = app.get_team_chain("it")
+        assert complete is False and len(chain) == 1
+        assert "the team it is part of" in app.notices[0][0]
+        assert app.get_team_chain("secret") is None and app.get_team_links("secret") is None
+
+    @pytest.mark.parametrize("parent, sub, answer, words", [
+        ("sales", "it", (True, "board"), None),
+        ("it", "sales", (True, None), None),
+        ("network", "board", (False, None), "already below"),
+        ("it", "it", (False, None), "part of itself"),
+        ("board", "it", (False, None), "already part of"),
+        ("lost", "it", (False, None), "Couldn't check every team above"),
+        ("sales", "gone", (False, None), "Could not retrieve")])
+    def test_check_sub_team(self, client, parent, sub, answer, words):
+        _teams(client, board=None, it="board", network="it", sales=None, lost="secret")
+        app = DummyApp()
+        allowed, old_parent = app.check_sub_team(parent, parent, sub, sub)
+        assert (allowed, old_parent and old_parent["guid"]) == answer
+        assert any(words in message for message, _ in app.notices) if words else app.notices == []
+
+    def test_moving_a_team_removes_its_old_link(self, client):
+        """Egeria would keep it, hidden behind the new one."""
+        _teams(client, board=None, it="board", sales=None)
+        app = DummyApp()
+        assert app.link_sub_team("it", "sales", "Sales", "it", "IT") is True
+        changes = [call for call in client.method_calls if "team_structure" in call[0]]
+        assert [(call[0], call.args[:2]) for call in changes] == [
+            ("link_team_structure", ("sales", "it")), ("detach_team_structure", ("board", "it"))]
+        assert changes[0].args[2]["properties"] == {"class": "TeamStructureProperties"}
+        assert [message for message, _ in app.notices] == ["IT is now part of Sales", "IT is no longer part of board"]
+
+    def test_old_link_that_stays_is_reported(self, client):
+        _teams(client, board=None, it="board", sales=None)
+        client.detach_team_structure.side_effect = PyegeriaException(context={"reason": "refused"})
+        app = DummyApp()
+        assert app.link_sub_team("it", "sales", "Sales", "it", "IT") is True
+        assert "still linked to board" in app.notices[1][0] and app.notices[1][1] == "error"
+
+    def test_failed_link_keeps_the_old_one(self, client):
+        _teams(client, board=None, it="board", sales=None)
+        client.link_team_structure.side_effect = PyegeriaException(context={"reason": "refused"})
+        assert DummyApp().link_sub_team("it", "sales", "Sales", "it", "IT") is False
+        client.detach_team_structure.assert_not_called()
+
+    def test_unlink(self, client):
+        _teams(client, board=None, it="board")
+        app = DummyApp()
+        assert app.unlink_sub_team("it", "board", "Board", "it", "IT") is True
+        assert client.detach_team_structure.call_args.args[:2] == ("board", "it")
+        assert app.notices == [("IT is no longer part of Board", None)]
+
+    def test_loop_is_refused_when_linking(self, client):
+        _teams(client, board=None, it="board")
+        assert DummyApp().link_sub_team("board", "it", "IT", "board", "Board") is False
+        client.link_team_structure.assert_not_called()
+
+    def test_only_leaders_change_links(self, client):
+        _teams(client, board=None, it="board", sales=None)
+        app = DummyApp()
+        app.user_GUID = "erin"
+        assert app.link_sub_team("it", "sales", "Sales", "it", "IT") is False
+        assert app.unlink_sub_team("it", "board", "Board", "it", "IT") is False
+        assert not (client.link_team_structure.called or client.detach_team_structure.called)
+
+    def test_failure_is_reported(self, client):
+        _teams(client, board=None, it="board")
+        client.detach_team_structure.side_effect = PyegeriaException(context={"reason": "refused"})
+        app = DummyApp()
+        assert app.unlink_sub_team("it", "board", "Board", "it", "IT") is False
+        assert app.notices[0][1] == "error"
+
+
 class TeamHostApp(App):
     def __init__(self, team, user_GUID="gary"):
         super().__init__()
@@ -1065,3 +1172,182 @@ class TestDeletingATeamOnScreen:
         role = _role("lead", "Lead", [GARY], anchor="team", scopes=[_element("p", "Project", "Audit")])
         _roles(client, (role, "Leader"))
         assert "Lead (also for Audit)" in ConfirmDeleteTeamScreen(DummyApp().get_team("team"))._what_goes()
+
+
+class HierarchyHostApp(DummyApp, App):
+    """The real TeamsMixin with a fake client, showing IT's Team screen."""
+
+    def __init__(self, user_GUID="gary"):
+        App.__init__(self)
+        self.notices, self.user_GUID, self.result = [], user_GUID, None
+        self.search_teams = MagicMock(return_value=[(n, "Team", "", f"Team::{n}", n)
+                                                    for n in ("board", "it", "network", "sales", "support")])
+
+    push_screen, call_later = App.push_screen, App.call_later
+
+    def on_mount(self):
+        self.push_screen(TeamScreen("it", "it"), callback=lambda result: setattr(self, "result", result))
+
+
+class TestTeamHierarchyScreen:
+    TEAMS = {"board": None, "it": "board", "network": "it", "routers": "network", "sales": "board", "support": "it"}
+
+    @staticmethod
+    async def _open(app, pilot):
+        await pilot.pause()
+        app.team_screen = app.screen
+        await pilot.press("ctrl+l")
+        await pilot.pause()
+        await pilot.pause()
+        assert isinstance(app.screen, TeamHierarchyScreen)
+        return app.screen.query_one("#team_hierarchy_tree", Tree)
+
+    @staticmethod
+    def _names(node):
+        return [child.data["team"]["name"] for child in node.children]
+
+    @staticmethod
+    async def _highlight(pilot, tree, name):
+        def find(node):
+            return node if node.data["team"]["name"] == name else next(filter(None, map(find, node.children)), None)
+        tree.move_cursor(find(tree.root))
+        await pilot.pause()
+
+    @staticmethod
+    async def _choose(app, pilot, key, name):
+        """Open the Find Team form with key, and choose the named team. Returns the teams it offered."""
+        await pilot.press(key)
+        await pilot.pause()
+        assert isinstance(app.screen, FindTeamScreen)
+        await pilot.press("*", "enter")
+        table = app.screen.query_one("#find_team_table", DataTable)
+        offered = [table.get_row_at(i)[0] for i in range(table.row_count)]
+        table.move_cursor(row=table.get_row_index(name))
+        await pilot.press("ctrl+s")
+        await pilot.pause()
+        return offered
+
+    @staticmethod
+    async def _answer(app, pilot, button="#submit_role_action_btn"):
+        assert isinstance(app.screen, ConfirmRoleActionScreen)
+        app.screen.query_one(button, Button).press()
+        await pilot.pause()
+        await pilot.pause()
+
+    async def test_tree_shows_the_team_in_its_place(self, client):
+        _teams(client, **self.TEAMS)
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            tree = await self._open(app, pilot)
+            assert tree.root.data["team"]["name"] == "board" and self._names(tree.root) == ["it", "sales"]
+            it = tree.root.children[0]
+            assert tree.cursor_node is it and "this team" in str(it.label)
+            assert self._names(it) == ["network", "support"]
+            await self._highlight(pilot, tree, "network")
+            assert "Does" not in str(app.screen.query_one("#team_hierarchy_text", Static).render())
+            await pilot.press("space")
+            await pilot.pause()
+            assert self._names(it.children[0]) == ["routers"]
+            await self._highlight(pilot, tree, "support")
+            await pilot.press("space")
+            await pilot.pause()
+            assert "no sub-teams" in str(it.children[1].label)
+
+    async def test_loop_already_in_egeria_is_marked(self, client):
+        _teams(client, it="top", top="it")
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            tree = await self._open(app, pilot)
+            assert "already above" in str(tree.root.children[0].children[0].label)
+
+    async def test_opening_teams_stacks_them(self, client):
+        _teams(client, **self.TEAMS)
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            tree = await self._open(app, pilot)
+            await pilot.press("enter")                    # the current team: nothing to open
+            await pilot.pause()
+            assert app.screen.query_one("#team_hierarchy_tree") is tree
+            await self._highlight(pilot, tree, "board")
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.screen, TeamScreen) and app.screen.team_guid == "board"
+            app.screen.edited = True
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is app.team_screen and app.screen.edited is True
+            await self._highlight(pilot, await self._open(app, pilot), "sales")
+            await pilot.press("enter")
+            await pilot.pause()
+            await pilot.press("q")
+            await pilot.pause()
+            assert app.result == 210
+
+    async def test_new_parent_is_confirmed_when_it_replaces_one(self, client):
+        _teams(client, **self.TEAMS)
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._open(app, pilot)
+            assert await self._choose(app, pilot, "ctrl+t", "sales") == ["sales"]   # not itself, its parent or subs
+            await self._answer(app, pilot, "#cancel_role_action_btn")
+            client.link_team_structure.assert_not_called()
+            await self._choose(app, pilot, "ctrl+t", "sales")
+            await self._answer(app, pilot)
+            assert client.link_team_structure.call_args.args[:2] == ("sales", "it")
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.team_screen.edited is True
+
+    async def test_add_sub_team(self, client):
+        _teams(client, **{**self.TEAMS, "sales": None})
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._open(app, pilot)
+            assert await self._choose(app, pilot, "ctrl+n", "sales") == ["sales"]   # not the teams above it
+            await pilot.pause()
+            assert client.link_team_structure.call_args.args[:2] == ("it", "sales")
+
+    @pytest.mark.parametrize("highlight, link", [
+        ("it", ("board", "it")), ("board", ("board", "it")), ("support", ("it", "support")), ("sales", None)])
+    async def test_remove_link(self, client, highlight, link):
+        _teams(client, **self.TEAMS)
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._highlight(pilot, await self._open(app, pilot), highlight)
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            if link:
+                await self._answer(app, pilot)
+                assert client.detach_team_structure.call_args.args[:2] == link
+            else:
+                assert "isn't linked to it directly" in app.notices[-1][0]
+
+    async def test_removing_with_no_parent(self, client):
+        _teams(client, it=None)
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._open(app, pilot)
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            assert "isn't part of another team" in app.notices[-1][0]
+
+    async def test_only_leaders_change_it(self, client):
+        _teams(client, **self.TEAMS)
+        app = HierarchyHostApp("erin")
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._open(app, pilot)
+            hierarchy = app.screen
+            assert hierarchy.query_one("#team_hierarchy_buttons").display is False
+            for key in ("ctrl+t", "ctrl+n", "ctrl+d"):
+                await pilot.press(key)
+            assert app.screen is hierarchy
+
+    async def test_unreadable_team(self, client):
+        _teams(client)
+        app = HierarchyHostApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            tree = await self._open(app, pilot)
+            assert "could not be read" in str(tree.root.label)
+            await pilot.press("enter", "space", "escape")
+            await pilot.pause()
+            assert app.screen is app.team_screen

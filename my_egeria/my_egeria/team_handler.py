@@ -38,6 +38,13 @@
    holders' profiles, and a new team with the same name couldn't have its own (both
    confirmed against a live server).
 
+   Teams form a hierarchy through TeamStructure relationships. A team is meant to be
+   part of only one other. Egeria accepts a second parent, though, and then shows only
+   the newer one: the old link stays, and reappears if the newer one is removed. So
+   link_sub_team removes the old link itself.
+   Egeria also accepts a loop, such as a team being part of its own sub-team, so
+   check_sub_team refuses those (all confirmed against a live server).
+
    Egeria lets any user change a team, so each leaders-only action reads the team
    again and checks that the user leads it (_team_to_manage).
 
@@ -702,19 +709,10 @@ class TeamsMixin:
     def _role_change(self, change, role: dict, done: str, failed: str, person_guid: str = "") -> bool:
         """Run change(client), then notify done, or failed with the error. The user's own teams are marked as changed
         if they are person_guid or, without one, if they hold the role. Returns True on success."""
-        client = None
-        try:
-            client = self._team_client()
-            change(client)
-        except PyegeriaException as e:
-            self.notify(f"{failed}: {e}", timeout=10, severity="error")
+        if not self._team_change(change, done, failed):
             return False
-        finally:
-            if client:
-                client.close_session()
         if self.user_GUID in ([person_guid] if person_guid else [holder[2] for holder in role["holders"]]):
             self.teams_changed = True
-        self.notify(done, timeout=10)
         return True
 
     def create_named_role(self, team_guid: str, name: str, description: str, assignment_type: str) -> str | None:
@@ -821,6 +819,130 @@ class TeamsMixin:
             lambda client: client.detach_person_role_from_profile(role_guid, person_guid, END_LINK), role,
             f"{person_name} no longer holds the role {role['name']}",
             f"Ending {person_name}'s appointment to {role['name']} failed", person_guid)
+
+    # --- the team hierarchy ----------------------------------------------------------
+
+    @staticmethod
+    def _team_summary(team: dict) -> dict:
+        """A team's {"guid", "name", "type": its team type or Egeria type, "description"}."""
+        properties = team.get("properties") or {}
+        return {"guid": _guid(team), "name": _name(team), "type": properties.get("teamType") or _type_name(team),
+                "description": properties.get("description") or ""}
+
+    def _read_team_links(self, client: Egeria, team_guid: str) -> dict | None:
+        """The team's _team_summary, with "parent" (the _team_summary of the team it is part of, or None) and
+        "subs" (its sub-teams', in name order). None if Egeria didn't return the team."""
+        team = client.get_actor_profile_by_guid(team_guid, output_format="JSON", graph_query_depth=1)
+        if not isinstance(team, dict):
+            return None
+        parent = (team.get("superTeam") or {}).get("relatedElement") or {}
+        subs = [self._team_summary(link.get("relatedElement") or {}) for link in team.get("subTeams") or []]
+        return {**self._team_summary(team), "parent": self._team_summary(parent) if _guid(parent) else None,
+                "subs": sorted((sub for sub in subs if sub["guid"]), key=lambda sub: sub["name"].lower())}
+
+    def get_team_links(self, team_guid: str) -> dict | None:
+        """The team with its parent and sub-teams (see _read_team_links), or None, having told the user, if it could
+        not be read."""
+        chain = self._read_chain(team_guid, only_first=True)
+        return chain[0][0] if chain else None
+
+    def get_team_chain(self, team_guid: str) -> tuple[list[dict], bool] | None:
+        """(the team and those above it, nearest first and each as get_team_links returns it, whether the top was
+        reached), or None if the team itself could not be read. Tells the user about any team it couldn't read."""
+        return self._read_chain(team_guid)
+
+    def _read_chain(self, team_guid: str, only_first: bool = False) -> tuple[list[dict], bool] | None:
+        """The work of get_team_chain; only_first stops after the team itself."""
+        chain: list[dict] = []
+        client, problem = None, ""
+        next_guid = team_guid
+        try:
+            client = self._team_client()
+            # A loop already in Egeria ends the chain
+            while next_guid and next_guid not in [team["guid"] for team in chain]:
+                links = self._read_team_links(client, next_guid)
+                if links is None:
+                    problem = "Egeria didn't return it"
+                    break
+                chain.append(links)
+                next_guid = links["parent"]["guid"] if links["parent"] and not only_first else ""
+        except PyegeriaException as e:
+            problem = str(e)
+        finally:
+            if client:
+                client.close_session()
+        if problem:
+            what = f"the team {chain[-1]['name']} is part of" if chain else "the team"
+            self.notify(f"Could not retrieve {what}: {problem}", timeout=10, severity="error")
+        return (chain, not problem) if chain else None
+
+    def check_sub_team(self, parent_guid: str, parent_name: str, sub_guid: str, sub_name: str) -> tuple[bool, dict | None]:
+        """(whether sub can become part of parent, the team it is part of now or None). When it can't, the user is told
+        why: it would be above itself, it is part of parent already, or Egeria couldn't say."""
+        above = self.get_team_chain(parent_guid)
+        if above is None:
+            return False, None
+        chain, complete = above
+        if any(team["guid"] == sub_guid for team in chain):
+            reason = ("A team can't be part of itself" if sub_guid == parent_guid else
+                      f"{parent_name} is already below {sub_name}, so {sub_name} can't be part of it")
+        elif not complete:
+            reason = f"Couldn't check every team above {parent_name}, so nothing was changed"
+        else:
+            sub = self.get_team_links(sub_guid)
+            if sub is None:
+                return False, None
+            if not sub["parent"] or sub["parent"]["guid"] != parent_guid:
+                return True, sub["parent"]
+            reason = f"{sub_name} is already part of {parent_name}"
+        self.notify(reason, timeout=10, severity="warning")
+        return False, None
+
+    def link_sub_team(self, team_guid: str, parent_guid: str, parent_name: str, sub_guid: str, sub_name: str) -> bool:
+        """Make sub part of parent, instead of the team it is part of now. team_guid is whichever of the two the
+        user is changing, which they must lead. Returns True on success.
+
+        The new link is made before the old one is removed, so a failure never leaves the team without a parent.
+        """
+        if self._team_to_manage(team_guid, "change its place in the hierarchy") is None:
+            return False
+        allowed, old_parent = self.check_sub_team(parent_guid, parent_name, sub_guid, sub_name)
+        if not allowed:
+            return False
+        body = {"class": "NewRelationshipRequestBody", "properties": {"class": "TeamStructureProperties"}}
+        if not self._team_change(lambda client: client.link_team_structure(parent_guid, sub_guid, body),
+                                 f"{sub_name} is now part of {parent_name}",
+                                 f"Making {sub_name} part of {parent_name} failed"):
+            return False
+        if old_parent:
+            self._team_change(lambda client: client.detach_team_structure(old_parent["guid"], sub_guid, END_LINK),
+                              f"{sub_name} is no longer part of {old_parent['name']}",
+                              f"{sub_name} is still linked to {old_parent['name']} too, because removing that failed")
+        return True
+
+    def unlink_sub_team(self, team_guid: str, parent_guid: str, parent_name: str, sub_guid: str,
+                        sub_name: str) -> bool:
+        """Take sub out of parent; both teams stay. team_guid is as for link_sub_team. Returns True on success."""
+        if self._team_to_manage(team_guid, "change its place in the hierarchy") is None:
+            return False
+        return self._team_change(lambda client: client.detach_team_structure(parent_guid, sub_guid, END_LINK),
+                                 f"{sub_name} is no longer part of {parent_name}",
+                                 f"Taking {sub_name} out of {parent_name} failed")
+
+    def _team_change(self, change, done: str, failed: str) -> bool:
+        """Run change(client), then notify done, or failed with the error. Returns True on success."""
+        client = None
+        try:
+            client = self._team_client()
+            change(client)
+        except PyegeriaException as e:
+            self.notify(f"{failed}: {e}", timeout=10, severity="error")
+            return False
+        finally:
+            if client:
+                client.close_session()
+        self.notify(done, timeout=10)
+        return True
 
     # --- opening a team ----------------------------------------------------------
 

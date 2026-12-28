@@ -447,13 +447,13 @@ ProjectLinksScreen {
     background: $background;
 }
 
-#project_links_container {
+#project_links_container, #team_hierarchy_container {
     column-span: 2;
     width: 100%;
     height: 100%;
 }
 
-#project_link_detail_container {
+#project_link_detail_container, #team_hierarchy_detail_container {
     width: 100%;
     height: 100%;
 }
@@ -467,7 +467,7 @@ ProjectLinksScreen {
     padding: 1 1 0 2;
 }
 
-#project_links_tree {
+#project_links_tree, #team_hierarchy_tree {
     height: auto;
     min-height: 8;
 }
@@ -476,31 +476,31 @@ ProjectLinksScreen {
     padding: 1 0 0 0;
 }
 
-#project_link_text {
+#project_link_text, #team_hierarchy_text {
     padding: 1 0;
 }
 
-#open_linked_project_btn {
+#open_linked_project_btn, #open_hierarchy_team_btn {
     width: 100%;
 }
 
-#project_link_buttons {
+#project_link_buttons, #team_hierarchy_buttons {
     height: auto;
     margin-top: 1;
     width: 100%;
 }
 
-#project_link_buttons Button {
+#project_link_buttons Button, #team_hierarchy_buttons Button {
     width: 1fr;
     min-width: 8;
     margin: 0;
 }
 
-#project_link_edit_text, #link_direction_note {
+#project_link_edit_text, #team_hierarchy_edit_text, #link_direction_note {
     padding: 1 0;
 }
 
-#link_projects_table {
+#link_projects_table, #find_team_table {
     height: auto;
     max-height: 12;
     margin-bottom: 1;
@@ -558,7 +558,7 @@ ProjectRoleFormScreen, ConfirmRoleActionScreen, AddProjectLinkScreen {
 #new_project_blog_post_container, #add_project_comment_container, #create_project_container, #confirm_leave_project_container, #edit_project_container, #project_progress_container,
 #add_project_member_container, #change_assignment_container, #confirm_remove_member_container,
 #confirm_delete_project_container, #project_role_form_container, #confirm_role_action_container,
-#add_project_link_container, #create_team_container, #confirm_leave_team_container {
+#add_project_link_container, #find_team_container, #create_team_container, #confirm_leave_team_container {
     column-span: 3;
 }
 
@@ -566,7 +566,7 @@ ProjectRoleFormScreen, ConfirmRoleActionScreen, AddProjectLinkScreen {
 #new_project_blog_post_container Horizontal, #add_project_comment_container Horizontal, #create_project_container Horizontal, #confirm_leave_project_container Horizontal, #edit_project_container Horizontal, #project_progress_container Horizontal,
 #add_project_member_container Horizontal, #change_assignment_container Horizontal, #confirm_remove_member_container Horizontal,
 #confirm_delete_project_container Horizontal, #project_role_form_container Horizontal, #confirm_role_action_container Horizontal,
-#add_project_link_container Horizontal, #create_team_container Horizontal, #confirm_leave_team_container Horizontal {
+#add_project_link_container Horizontal, #find_team_container Horizontal, #create_team_container Horizontal, #confirm_leave_team_container Horizontal {
     height: auto;
 }
 
@@ -640,7 +640,7 @@ ModalScreen > Header, ModalScreen > Footer {
     column-span: 3;
 }
 
-#communities_title, #community_title, #projects_title, #project_title, #teams_title, #team_title, #create_team_title, #confirm_leave_team_title, #element_feedback_title, #rate_element_title, #new_blog_post_title, #new_project_blog_post_title, #add_community_comment_title, #add_project_comment_title, #create_community_title, #create_project_title, #edit_project_title, #project_progress_title, #add_project_member_title, #change_assignment_title, #confirm_remove_member_title, #confirm_delete_project_title, #project_role_form_title, #confirm_role_action_title, #project_roles_title, #project_links_title, #add_project_link_title, #confirm_leave_community_title, #confirm_leave_project_title, #my_network_title, #confirm_remove_peer_title, #edit_profile_title, #create_profile_title, #edit_teams_title, #edit_roles_title, #edit_communities_title, #edit_identities_title, #status_title, #generic_data_view_title, #feedback_title, #feedback_log_title, .span-3 {
+#communities_title, #community_title, #projects_title, #project_title, #teams_title, #team_title, #create_team_title, #confirm_leave_team_title, #element_feedback_title, #rate_element_title, #new_blog_post_title, #new_project_blog_post_title, #add_community_comment_title, #add_project_comment_title, #create_community_title, #create_project_title, #edit_project_title, #project_progress_title, #add_project_member_title, #change_assignment_title, #confirm_remove_member_title, #confirm_delete_project_title, #project_role_form_title, #confirm_role_action_title, #project_roles_title, #project_links_title, #team_hierarchy_title, #find_team_title, #add_project_link_title, #confirm_leave_community_title, #confirm_leave_project_title, #my_network_title, #confirm_remove_peer_title, #edit_profile_title, #create_profile_title, #edit_teams_title, #edit_roles_title, #edit_communities_title, #edit_identities_title, #status_title, #generic_data_view_title, #feedback_title, #feedback_log_title, .span-3 {
     column-span: 3;
     text-align: center;
     background: #89b4fa;

@@ -166,7 +166,7 @@ Click or move into a table to select it; the highlighted row is the "selected ro
 
 <a id="a-team"></a>**Seeing a team.** Press `Enter` on a team in the Teams table, or on a role in the Roles table that is linked to a team (for example `TeamLeader::Department::0010`), to open the **Team** screen. It shows:
 
-- **Details:** the team's kind, type, identifier and description, the team it is part of, and its sub-teams.
+- **Details:** the team's kind, type, identifier and description, the team it is part of, and its sub-teams. Press `ctrl+l` (or **Hierarchy**) to see the teams above and below it.
 - **Members:** everyone who holds one of the team's roles, with their assignment type (`Leader` or `Contributor`) and the role they hold. Below the list it says how you take part.
 - **Roles:** the roles linked to the team, and how many people hold each. Press `Enter` on one, or `ctrl+a` (or **Team Roles**), to see who holds it.
 
@@ -402,6 +402,13 @@ The screen lists the teams you belong to (name, assignment type, the role you be
   - With the holders list selected: `ctrl+n` appoints someone to the highlighted role, and `ctrl+d` ends the highlighted person's appointment.
   - The team's two shared roles, for its leaders and its members, can be renamed but not deleted.
   - A role whose **Managed** column says **Elsewhere** belongs to other work, so you can only remove it from the team.
+- **See where a team sits:** open it and press `ctrl+l` (or **Hierarchy**). The tree runs from the top team down to this one and its sub-teams. `Space` expands a team, and `Enter` opens it; `Escape` then brings you back.
+- **Change where a team sits:** if you lead it, these keys work in the Hierarchy screen:
+  - `ctrl+t` (**Set Parent**): find the team this one is part of. A team can be part of only one other, so you are asked before it moves.
+  - `ctrl+n` (**Add Sub-team**): find a team to be part of this one. You are asked first if that takes it out of another team.
+  - `ctrl+d` (**Remove Link**): take out the highlighted sub-team or, with this team or its parent highlighted, take this team out of its parent. Both teams stay.
+
+  A team can't be part of a team that is below it.
 - **Delete a team:** if you lead it, open it, press **Delete Team** and type its name to confirm. Its own roles are deleted with it. Its members keep their profiles, and its sub-teams stay. You can't undo this.
 
 ### Find Team
@@ -429,16 +436,16 @@ Every screen follows the same rules:
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status and splash screens |
 | `Space` | Expand or collapse the highlighted project; continue | Linked Projects; splash screen |
 | `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Rate, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
-| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles and Team Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
-| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles and Team Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
+| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles and Team Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), Team Hierarchy (sub-team, for a team you lead), feedback on a post or resource (comment) |
+| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles and Team Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead), Team Hierarchy (remove the highlighted link, for a team you lead) |
 | `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects/Teams (open), a community/project (feedback on the highlighted post or resource) |
 | `ctrl+w` | Join the community / project / team | A community, project or team you are not a member of |
-| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles, Team Roles |
+| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles, Team Roles, Team Hierarchy (set the parent) |
 | `ctrl+a` | Show the project's or team's roles | A project, a team |
 | `ctrl+k` | Bookmark the highlighted row / dependencies on or off | Main screen, Shop for Data / Linked Projects |
 | `ctrl+b` | Bookmarks, with the highlighted row's GUID ready to add | Main screen, Shop for Data |
 | `ctrl+u` | Subscribe | Shop for Data, Overview, sample-data view |
-| `ctrl+l` | Show sample data / like or unlike / linked projects | Shop for Data / feedback on a post or resource / a project |
+| `ctrl+l` | Show sample data / like or unlike / linked projects / team hierarchy | Shop for Data / feedback on a post or resource / a project / a team |
 | `ctrl+g` | Search glossary terms / hierarchy on or off | Shop for Data / Linked Projects |
 | `ctrl+e` | Expand / collapse the whole tree / record progress | Technology Types / a project you lead |
 | `ctrl+y` | Copy the GUID shown | Status screen |

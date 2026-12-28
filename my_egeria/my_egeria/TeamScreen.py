@@ -15,6 +15,7 @@ from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
 from profile_utils import set_screen_heading
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
+from TeamHierarchyScreen import TeamHierarchyScreen
 from TeamManageScreens import ConfirmDeleteTeamScreen, EditTeamScreen
 from TeamRolesScreen import TeamRolesScreen
 
@@ -69,12 +70,12 @@ def team_columns(team: dict) -> tuple[str, str]:
 class TeamScreen(ModalScreen):
     """One team: its details, its members and its roles; joining it; and, for its leaders, editing its details,
     adding, changing and removing members, and deleting it. Team Roles opens a TeamRolesScreen, where they manage
-    its named roles.
+    its named roles, and Hierarchy a TeamHierarchyScreen, where they manage the teams it is linked to.
 
     The Egeria work is done by the app's TeamsMixin (get_team, join_team, update_team, set_team_member,
     remove_team_member, delete_team); this screen only drives it. Dismisses with 200 to go back to the teams list,
     or 210 to go on to the main screen. joined is True once the user has joined the team from this screen, edited
-    once they have changed its details, members or roles, and deleted once they have deleted it.
+    once they have changed its details, members, roles or links to other teams, and deleted once they have deleted it.
     """
 
     BINDINGS = [
@@ -85,6 +86,7 @@ class TeamScreen(ModalScreen):
         ("ctrl+n", "add_member", "Add Member"),
         ("ctrl+d", "remove_member", "Remove Member"),
         ("ctrl+a", "roles", "Team Roles"),
+        ("ctrl+l", "hierarchy", "Hierarchy"),
     ]
 
     CSS_PATH = "my_profile.tcss"
@@ -106,13 +108,15 @@ class TeamScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(self.team_name, classes="span-3", id="team_title", markup=False)
         yield Vertical(
-            Static("[b]Details[/b]  [dim]ctrl+t edits them (team leaders only)[/dim]"),
+            Static("[b]Details[/b]  [dim]ctrl+t edits them (team leaders only); ctrl+l shows the teams above and "
+                   "below it[/dim]"),
             Horizontal(
                 Static("", id="team_details_about", classes="team_details_column"),
                 Static("", id="team_details_place", classes="team_details_column"),
                 id="team_details_columns",
             ),
             Horizontal(
+                Button("Hierarchy", id="team_hierarchy_btn", variant="primary"),
                 Button("Edit Team", id="edit_team_btn", variant="primary", disabled=True),
                 Button("Delete Team", id="delete_team_btn", variant="error", disabled=True),
                 Static("", id="team_edit_text"),
@@ -332,7 +336,7 @@ class TeamScreen(ModalScreen):
         """Remove the highlighted member when the Remove button is pressed."""
         self.action_remove_member()
 
-    # --- its roles, and deleting it -----------------------------------------------
+    # --- its roles, its hierarchy, and deleting it ----------------------------------
 
     def _open_roles(self, role_guid: str = "") -> None:
         """Open the Team Roles screen, on the given role if there is one, and reload the team if any changed."""
@@ -364,6 +368,38 @@ class TeamScreen(ModalScreen):
     def handle_role_selected(self, event: DataTable.RowSelected) -> None:
         """Open the Team Roles screen on the selected role."""
         self._open_roles(event.row_key.value)
+
+    def action_hierarchy(self) -> None:
+        """Open the Team Hierarchy screen (Ctrl+L or the Hierarchy button), and reload the team if its links changed.
+        A team chosen there opens on top of this one, so escape comes back here; q goes on to the main screen."""
+        leads = self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID)
+        hierarchy = TeamHierarchyScreen(self.team_guid, self.team_name, leads)
+
+        def on_close(result: int | dict | None) -> None:
+            """Reload the team if its links changed, then open the chosen team or go on to the main screen."""
+            if hierarchy.changed:
+                self._changed()
+            if result == 210:
+                self.dismiss(210)
+            elif isinstance(result, dict):
+                # Screens open at the same time need different ids
+                depth = sum(isinstance(screen, TeamScreen) for screen in self.app.screen_stack)
+                other = TeamScreen(result["guid"], result["name"], id=f"team_screen_{depth}")
+                self.app.push_screen(other, callback=lambda closed: self._other_team_closed(other, closed))
+
+        self.app.push_screen(hierarchy, callback=on_close)
+
+    def _other_team_closed(self, other: "TeamScreen", result: int | None) -> None:
+        """Reload this team if the one opened from the hierarchy was changed; q there goes on to the main screen."""
+        if other.joined or other.edited or other.deleted:
+            self._changed()
+        if result == 210:
+            self.dismiss(210)
+
+    @on(Button.Pressed, "#team_hierarchy_btn")
+    def handle_hierarchy_button(self, event: Button.Pressed) -> None:
+        """Open the Team Hierarchy screen when the Hierarchy button is pressed."""
+        self.action_hierarchy()
 
     @on(Button.Pressed, "#delete_team_btn")
     def handle_delete_button(self, event: Button.Pressed) -> None:

@@ -43,6 +43,7 @@ import ShopForDataScreen
 import ShowCommentsScreen
 import SplashScreen
 import StatusScreen
+import TeamHierarchyScreen
 import TeamManageScreens
 import TeamRolesScreen
 import TeamScreen
@@ -58,7 +59,7 @@ MODULES = [
     MyNetworkScreen, MyTeamScreen, ProjectLinksScreen, ProjectManageScreens, ProjectRolesScreen, ProjectScreen,
     ProjectsScreen,
     SearchForTermScreen, SelectionOverviewScreen, ShopForDataScreen,
-    ShowCommentsScreen, SplashScreen, StatusScreen, TeamManageScreens, TeamRolesScreen, TeamScreen, TeamsScreen, TechnologyTypeScreens, UserIdentitiesScreen,
+    ShowCommentsScreen, SplashScreen, StatusScreen, TeamHierarchyScreen, TeamManageScreens, TeamRolesScreen, TeamScreen, TeamsScreen, TechnologyTypeScreens, UserIdentitiesScreen,
     ViewSubscriptionsScreen,
 ]
 
