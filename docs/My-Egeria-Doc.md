@@ -28,7 +28,11 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `ShopForDataScreen.py`, `SelectionOverviewScreen.py`, `GenericDataViewScreen.py`, `CreateSubscriptionRequestScreen.py`, `SearchForTermScreen.py` | Shop for Data screens |
 | `ViewSubscriptionsScreen.py` | Subscriptions menu entry |
 | `tech_types_handler.py`, `TechnologyTypeScreens.py` | `TechTypesMixin` and the technology type screens |
-| `team_roles_handler.py`, `MyTeamScreen.py` | `TeamRolesMixin` and the team roster screen |
+| `team_handler.py`, `TeamsScreen.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles; finding, creating, joining and leaving teams), `TeamsScreen` with `ConfirmLeaveTeamScreen`, and `TeamScreen` (one team's details, members and roles; joining it; and, for its leaders, editing it, managing its members and deleting it) |
+| `TeamManageScreens.py` | `CreateTeamScreen`, `EditTeamScreen`, the same form filled with a team's details, and `ConfirmDeleteTeamScreen` |
+| `TeamRolesScreen.py` | `TeamRolesScreen` (a team's roles and who holds them), built on `ProjectRolesScreen` |
+| `TeamHierarchyScreen.py` | `TeamHierarchyScreen` (a tree of the teams above and below a team), `TeamTree` and `FindTeamScreen` |
+| `team_roles_handler.py`, `MyTeamScreen.py` | `TeamRolesMixin` (selecting a role, glossary term callbacks) and the older team roster screen, no longer opened |
 | `bookmarks_handler.py`, `MyBookMarksScreen.py` | `BookmarksMixin` (bookmarks kept in a personal collection) and the bookmarks screen |
 | `network_handler.py`, `MyNetworkScreen.py` | `NetworkMixin` (peers linked by `Peer` relationships), `MyNetworkScreen` and `ConfirmRemovePeerScreen` |
 | `community_handler.py`, `CommunitiesScreen.py` | `CommunitiesMixin` (community membership through `AssignmentScope` relationships, resources, feedback on posts and resources), `CommunitiesScreen`, `CreateCommunityScreen` and `ConfirmLeaveCommunityScreen` |
@@ -121,6 +125,21 @@ classDiagram
         get_project_blog_posts() / add_project_blog_post()
         get_project_comments() / add_project_comment()
     }
+    class TeamsMixin {
+        show_teams(find)
+        open_team_row() / open_team_for_role()
+        list_my_teams() / search_teams()
+        get_team()
+        create_team()
+        join_team() / leave_team()
+        update_team()
+        set_team_member() / remove_team_member()
+        create_named_role() / update_named_role() / remove_named_role()
+        appoint_to_team_role() / end_team_appointment()
+        delete_team()
+        get_team_chain() / get_team_links()
+        check_sub_team() / link_sub_team() / unlink_sub_team()
+    }
     App <|-- MyProfileApp
     TechTypesMixin <|-- MyProfileApp
     ShopForDataMixin <|-- MyProfileApp
@@ -131,6 +150,7 @@ classDiagram
     NetworkMixin <|-- MyProfileApp
     CommunitiesMixin <|-- MyProfileApp
     ProjectsMixin <|-- MyProfileApp
+    TeamsMixin <|-- MyProfileApp
 ```
 
 - **App bindings:**
@@ -220,8 +240,8 @@ It returns `200` on success and `401` on failure.
 | :--- | :--- | :--- |
 | `associations_table` | Communities from `My-User-MD` | `Enter` on a row opens that community: `_on_associations_row_selected` → `open_community_row` → `CommunityScreen` |
 | `my_collections_table` | `Egeria.find_collections("*", JSON)`, paged with `read_all`, keeping those whose `elementHeader.versions.createdBy` is the current user, minus the bookmarks collection (`_load_my_collections`) | |
-| `roles_table` | Roles from `My-User-MD` | |
-| `teams_table` | Teams from `My-User-MD` | |
+| `roles_table` | Roles from `My-User-MD` | `Enter` on a role linked to a team opens [that team](#team-and-role-exploration) |
+| `teams_table` | Teams from `My-User-MD` (the team's name is in its `Name` column) | `Enter` on a row opens that team: `_on_teams_row_selected` → `open_team_row` → `TeamScreen` |
 | `blogs_table`, `journal_table` | Note Logs from `My-User-MD` | |
 | `todos_table` | `MyProfile.get_my_to_dos(report_spec="My-User-ToDos")` | |
 | `user_identity_table` | `User-Identities`, formatted from the profile JSON already read | |
@@ -245,6 +265,8 @@ It returns `200` on success and `401` on failure.
 | Find Community | `show_communities(find=True)`: the same screen, with focus on the search input |
 | Work with Projects | `show_projects()` |
 | Find Project | `show_projects(find=True)`: the same screen, with focus on the search input |
+| Work with Teams | `show_teams()` |
+| Find Team | `show_teams(find=True)`: the same screen, with focus on the search input |
 | Change User | `ChangeUserScreen()`, callback `change_user_callback` |
 | Leave Feedback | `action_feedback()` |
 | Feedback Log | `action_view_feedback_log()` (owner only) |
@@ -264,7 +286,7 @@ Three routing tables in `elements_crud_handler.py` drive everything, all keyed b
 | `my_collections_table` | `EditCollectionsScreen` | `AddCollectionScreen` | `delete_collection` |
 | `projects_table` | `EditProjectsScreen` | `AddProjectScreen` | `delete_project` |
 | `roles_table` | `EditRolesScreen` | `AddRoleScreen` | `delete_actor_role` |
-| `teams_table` | `EditTeamsScreen` | `AddTeamScreen` | `delete_actor_profile` |
+| `teams_table` | `EditTeamsScreen` | `AddTeamScreen` | `TeamsMixin.delete_team`, for the team's leaders only |
 | `todos_table` | `EditTodosScreen` | `AddTodoScreen` | `delete_metadata_element` |
 | `user_identity_table` | `EditIdentitiesScreen` | `AddUserIdentityScreen` | `delete_user_identity` |
 
@@ -274,7 +296,7 @@ These are `EDIT_TABLE_ROUTES`, `ADD_TABLE_ROUTES` and `DELETE_METHODS`. Blogs, j
 
 - **On mount:** each subclass names its `SOURCE_TABLE`, and the screen copies that table's columns and rows from the main screen.
 - **`ctrl+n` (add row):** calls `app.add_to_tables(SOURCE_TABLE, row)`, which pushes the Add screen from `ADD_TABLE_ROUTES`.
-- **`ctrl+d` (delete row):** takes the GUID from the row's last column and pushes `ConfirmDeleteScreen`. If the user confirms, it calls `app.delete_element(SOURCE_TABLE, guid)`, which looks up `DELETE_METHODS` and calls Egeria. The row is removed only if that returns `True`.
+- **`ctrl+d` (delete row):** takes the GUID from the row's last column and pushes `ConfirmDeleteScreen`. If the user confirms, it calls `app.delete_element(SOURCE_TABLE, guid)`, which looks up `DELETE_METHODS` and calls Egeria (for a team, it calls `delete_team` instead). The row is removed only if that returns `True`.
 - **`Escape`:** dismisses with `[(row_key, row_values), ...]`. The table's edit callback then writes those rows back to the main table through `_write_back_rows()`.
 
 ### Add screens
@@ -313,12 +335,12 @@ The screen stays open for repeated adds and dismisses with `200`.
 | `AddProjectScreen` | `BaseAddScreen` | `create_project(...)`; link: `add_to_project_team(project_guid, actor_guid=profile GUID)` |
 | `AddCommunityScreen` | `BaseAddScreen` | `create_community(body)` with `CommunityProperties` |
 | `AddRoleScreen` | `BaseAddScreen` | `create_actor_role(body)` with `PersonRoleProperties`; link: `link_person_role_to_profile(role_guid, profile_guid)` |
-| `AddTeamScreen` | `BaseAddScreen` | `create_actor_profile(body)` with `TeamProperties`; join: `create_actor_role` (a `TeamMember` role), `link_person_role_to_profile(role, profile)`, `link_assignment_scope(team, role)` |
+| `AddTeamScreen` | `BaseAddScreen` | `create_actor_profile(body)` with `TeamProperties`; join as leader: `create_team_role` (`create_actor_role` and `link_assignment_scope`), then `link_person_role_to_profile(role, profile)` |
 | `AddAssociationScreen` | `ModalScreen` | None: a chooser that dismisses with `"project"` or `"community"`. `add_association_callback` then pushes `AddProjectScreen` or `AddCommunityScreen`. |
 
 `BaseAddScreen.validate(values)` lets a subclass reject values before any Egeria call. To-Do checks that its priority is a whole number; Project checks its kind and its `YYYY-MM-DD` dates.
 
-Team membership in Egeria is a `TeamMember` role (a PersonRole subtype) appointed to the person and scoped to the team by an `AssignmentScope` relationship. This is the same model Dr.Egeria's `Link Team Membership` uses. `link_element()` can read the form values through `self.last_values`. Communities have no "link to me" step; the user joins a community separately from [Work with Communities](#work-with-communities).
+A person who creates a team becomes its leader, by being appointed to its shared leader role: see [Team and Role Exploration](#team-and-role-exploration). `link_element()` can read the form values through `self.last_values`. Communities have no "link to me" step; the user joins a community separately from [Work with Communities](#work-with-communities).
 
 When any Add screen closes, its `add_*_callback` calls `_after_add()`. That pops back to the main screen, which drops the edit screen's stale rows, and schedules `action_refresh()` so the new element appears.
 
@@ -437,12 +459,43 @@ Each note records:
 
 ## Team and Role Exploration
 
-When a row in the Roles table is selected, `MyProfileApp._on_roles_row_selected` calls `TeamRolesMixin.handle_roles_table_row_selection`:
-1. For a role whose name or type contains `TeamLeader` or `TeamMember`, it calls `find_team_members()`.
-2. `find_team_members()` takes the text after the first `::` in the role name and runs `exec_report_spec("Team-Members")`.
-3. The handler then pushes `MyTeam(members, properties)`.
+A person belongs to a team through a role: a `PersonRole` they are appointed to (`PersonRoleAppointment`), linked to the team by an `AssignmentScope` relationship whose `assignmentType` says how its holders take part. Egeria also accepts a direct link from a person to a team, but then leaves the team out of their profile, so the app always uses roles.
 
-`MyTeam` shows the team name, qualified name, category and description, and a Name / Role / GUID table. `q` returns `"200"` and `Escape` returns `"201"`.
+Each team has one shared leader role (`Leader`) and one shared member role (`Contributor`), however many people hold them. Their qualified names are `TeamLeader::<team qualified name>` and `TeamMembers::<team qualified name>`, as in the Coco Pharmaceuticals sample data. `shared_team_role(client, team_guid, team, assignment_type)` in `team_handler.py` finds one by its qualified name, creating it the first time it is needed. `create_team_role` creates it, anchored to the team so that it is deleted with it, and deletes it again if it can't be linked.
+
+`TeamScreen` opens from `TeamsScreen`, and from two main-screen tables:
+- **From the Teams table:** `_on_teams_row_selected` → `open_team_row` → `TeamScreen`.
+- **From the Roles table:** `_on_roles_row_selected` → `TeamRolesMixin.handle_roles_table_row_selection` → `open_team_for_role(role_guid, role_name)`, which reads the role and opens the team in its `assignmentScope`. The role's name doesn't matter. A role with no team gets a warning.
+
+| `TeamsMixin` method | What it does |
+| :--- | :--- |
+| `get_team(guid)` | Reads `get_actor_profile_by_guid(guid, JSON, graph_query_depth=1)`, then each role in `assignedActors` with `get_actor_role_by_guid`. Returns the details, `super_team`, `sub_teams`, `roles` (with their holders), `members` (one row per person) and `complete`, which is `False` if a role couldn't be read. A role linked without an `assignmentType` takes the one its type (`TeamLeader`, `TeamMember`) implies |
+| `list_my_teams()` | The user's teams, from `get_my_profile(JSON)`: through the roles they perform, or linked directly |
+| `search_teams(text)` | `find_actor_profiles` for type `Team` (which includes `Organization`), paged with `read_all`. It passes `starts_with=False`, because the default only matches the start of a property |
+| `create_team(name, description, team_type, identifier, lead)` | Refuses a duplicate name (`by_unique_name`), creates the team and, if `lead`, its shared leader role with the user appointed to it |
+| `join_team(guid, role_guid)` | Appoints the user to the given role, or to the shared member role |
+| `leave_team(guid)` | Ends the user's appointments to the team's roles, and any direct link. Refuses if they are the only leader (`leaves_no_leader`). Keeps a role that is also linked to something else (`also_for`), and says so |
+| `update_team(guid, changes)` | Leaders only. Sends only the changes, as a merge update; clearing a property needs a full replace that resends the rest. A rename also renames the shared roles that still have the names the app gave them; the qualified names don't change |
+| `set_team_member(guid, person, name, type)` | Leaders only. Adds a person, or changes their part, by appointing them to the shared role for `Leader` or `Contributor` and then ending their appointment to the other one. It replaces a direct link too. Refuses to demote the only leader |
+| `remove_team_member(guid, person, name)` | Leaders only. The same as leaving, for someone else |
+| `create_named_role(guid, name, description, type)` | Leaders only. Creates a `PersonRole` anchored to the team (qualified name `PersonRole::<team GUID>::<name>`) and links it with the assignment type. Refuses a name already used in the team. If the link fails the role is deleted again |
+| `update_named_role(guid, role, name, description, type)` | Leaders only. Sends only what changed. A shared role keeps its assignment type |
+| `remove_named_role(guid, role)` | Leaders only. Deletes a role anchored to the team; only unlinks one that belongs to other work. Refuses a shared role |
+| `appoint_to_team_role(...)` / `end_team_appointment(...)` | Leaders only. `link_person_role_to_profile` / `detach_person_role_from_profile` |
+| `delete_team(guid)` | Leaders only. Deletes the team, and Egeria deletes the roles anchored to it. The sample teams' shared roles aren't anchored, so they are deleted here, unless they are linked to something else too. Left behind, they would stay in their holders' profiles, and a new team with the same name couldn't have its own. `delete_element` calls this for a `teams_table` row |
+| `get_team_links(guid)` / `get_team_chain(guid)` | A team with its parent and sub-teams / the same for the team and every team above it, and whether the top was reached. Both read `get_actor_profile_by_guid` at depth 1, once per team |
+| `check_sub_team(parent, parent_name, sub, sub_name)` | Whether one team can become part of another, and the team it would leave. Refuses a loop, a link that exists, and a parent whose own parents can't all be read |
+| `link_sub_team(...)` / `unlink_sub_team(...)` | Leaders of either team, whichever is being changed. `link_team_structure`, after `check_sub_team`, then `detach_team_structure` for the team it leaves / `detach_team_structure` |
+
+Egeria lets any user change or delete a team, so the app has the only check. `can_lead_team(members, user_GUID)` in `TeamScreen.py` is `True` when the user's own member row includes `Leader`. The screen uses it to show or hide the leaders' controls, and `_team_to_manage` reads the team again and repeats it before every change.
+
+`TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). Its leaders also get **Edit Team** (`ctrl+t`), **Add Member** (`ctrl+n`), **Change Type** (`Enter`) and **Remove** (`ctrl+d`). The last three reuse the project forms `AddProjectMemberScreen`, `ChangeAssignmentScreen` and `ConfirmRemoveMemberScreen`, with `area="Teams"` and their own assignment types. `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
+
+**Team Roles** (`ctrl+a`, or `Enter` on a role) opens `TeamRolesScreen(guid, team, can_edit, role_guid)`. It is [`ProjectRolesScreen`](#project-roles) with the same keys: it replaces the wording (`OWNER`, `AREA`, `LEADER_TYPES`, `ROLE_TYPES`) and the methods that call the app. It manages the roles anchored to the team, and its shared roles even when they aren't. `team_loses_lead` refuses a change that would leave the team with no leader. A leader who gives up their own lead there loses the leaders' buttons straight away.
+
+**Hierarchy** (`ctrl+l`) opens `TeamHierarchyScreen(guid, name, can_edit)`: a tree from the top team down to this one, with the other sub-teams at each level. Other teams are read when they are expanded. Selecting a team dismisses with `{"guid", "name"}`, and `TeamScreen` opens it on top of itself, with its own screen id. Leaders get **Set Parent** (`ctrl+t`), **Add Sub-team** (`ctrl+n`) and **Remove Link** (`ctrl+d`). A team is part of only one other, so the screen asks before moving it. Egeria accepts a second parent and shows only the newer one: the old link stays, and reappears if the newer one is removed. So `link_sub_team` removes the old link itself. Egeria also accepts loops, so `check_sub_team` refuses them.
+
+**Delete Team** is a button with no key. `ConfirmDeleteTeamScreen` is the project prompt, where the name must be typed, with a team's wording.
 
 ---
 
@@ -508,7 +561,7 @@ Only digital products have real sample data. For other rows the sample view show
 
 ### Glossary term search
 
-`SearchForTermScreen` runs `exec_report_spec("Glossary-Terms", output_format="MD", search_string=term)` and renders the Markdown. `ctrl+g` on `ShopForDataScreen` returns `[201]`, which opens it. Going back from it (`Escape`, result `201`) re-runs `handle_shop_for_data_option()`, so the catalog tables are reloaded rather than shown empty.
+`SearchForTermScreen` runs `exec_report_spec("Glossary-Terms", output_format="MD")` with `starts_with=True` and renders the Markdown, so the terms that start with the search are shown in full. A second search with `starts_with=False` (DICT) adds a table of the other terms that mention it; in full they would crowd out the terms named after a common word, because the report stops at 100. If nothing starts with the search, the terms that mention it are shown in full instead. `ctrl+g` on `ShopForDataScreen` returns `[201]`, which opens it. Going back from it (`Escape`, result `201`) re-runs `handle_shop_for_data_option()`, so the catalog tables are reloaded rather than shown empty.
 
 ---
 
@@ -619,7 +672,7 @@ sequenceDiagram
 | :--- | :--- |
 | `show_my_network()` | Refuses (with a notice) if `user_GUID` isn't set yet, i.e. the profile hasn't loaded; otherwise pushes `MyNetworkScreen(list_my_peers())` |
 | `list_my_peers()` | `get_related_elements(user_GUID, "Peer")`, paged with `read_all` (confirmable on Egeria 6.3.0 or later), keeping only elements whose properties are `PersonProperties`. Returns `(qualified name, display name, full name, pronouns, GUID, description)` rows; the GUID comes from the peer's `elementHeader` and the description from `relationshipProperties`. `[]` when Egeria finds none, `None` if Egeria can't be reached |
-| `search_people(search_string)` | `find_actor_profiles(..., ignore_case=True, report_spec="User-Identities", query_depth=0)`, paged `PEOPLE_PAGE` (25) at a time with `read_all` → `(display name, GUID, qualified name)` rows, excluding the current user. The screen also drops anyone already in the network |
+| `search_people(search_string)` | `find_actor_profiles(..., starts_with=False, ignore_case=True, report_spec="User-Identities", query_depth=0)`, paged `PEOPLE_PAGE` (25) at a time with `read_all` → `(display name, GUID, qualified name)` rows, excluding the current user. The screen also drops anyone already in the network |
 | `link_peer(guid, nickname, description)` | First checks with `lookup` over the user's `Peer` links that the person isn't already a peer, because the search only hides peers as far as the network list was read. Found is a warning and unknown is refused; only absent goes on to `link_peer_person(user_GUID, guid, NewRelationshipRequestBody)` with `PeerProperties` (`peer_relationship_name` = nickname, `description`) |
 | `unlink_peer(guid)` | `unlink_peer_person(user_GUID, guid, DeleteRelationshipRequestBody)`, using the same GUID order as `link_peer_person` |
 | `get_peer_details(guid)` | `get_actor_profile_by_guid(guid, JSON)`, then `_generate_my_profile_output(..., report_spec="My-User")`. Returns the `Contact Methods` and `Communities` lists, or `None` with a notice if there are no details |
@@ -687,7 +740,7 @@ sequenceDiagram
 | `show_communities(find=False)` | Refuses (with a notice) if `user_GUID` isn't set yet; otherwise pushes `CommunitiesScreen(list_my_communities(), focus_search=find)` |
 | `open_community_row(table, row_key)` | Opens the community in a main-screen User Associations row `(type, name, description, GUID)`; warns and does nothing if the row has no GUID |
 | `list_my_communities()` | `get_my_profile(JSON)`, then reads the profile's own `assignmentScope` links and each `performsRoles` appointment's `nestedElements`, keeping only `Community` elements. Returns one `(name, assignment types, linked through, description, GUID)` row per community; "linked through" is `Your profile` and/or `Role: <name>`. `None` if Egeria can't be reached |
-| `search_communities(search_string)` | Pages `find_communities(..., ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops communities the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
+| `search_communities(search_string)` | Pages `find_communities(..., starts_with=False, ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops communities the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
 | `join_community(guid, assignment_type)` | `link_assignment_scope(guid, user_GUID, NewRelationshipRequestBody)` with `AssignmentScopeProperties`. Both screens offer only `Contributor` and `Observer` (`JOIN_ASSIGNMENT_TYPES`) |
 | `create_community(name, description, mission, assignment_type)` | Builds the qualified name with `__create_qualified_name__("Community", name)` and asks Egeria's unique-name read (`by_unique_name`) whether it exists, because Egeria answers a duplicate qualified name only with a server error. Found is a "find it below to join it" warning; an unclear answer is refused with the "Couldn't confirm ..." words. Both return `None` and create nothing. On not-found it calls `create_community(NewElementRequestBody)` with `CommunityProperties` (`mission` only when given), then, unless `assignment_type` is empty, links the user's profile exactly as `join_community` does. Returns the new GUID; a failed link is a warning and still returns the GUID, because the community exists. The form offers `Leader` (the default), `Contributor`, `Observer` and "Don't join" (`NOT_JOINING`, an empty string) |
 | `leave_community(guid)` | `detach_assignment_scope(guid, user_GUID, DeleteRelationshipRequestBody)`, using the same GUID order as `link_assignment_scope` (scope first, actor second) |
@@ -828,7 +881,7 @@ sequenceDiagram
 | `show_projects(find=False)` | Refuses (with a notice) if `user_GUID` isn't set yet; otherwise pushes `ProjectsScreen(list_my_projects(), focus_search=find)` |
 | `open_project_row(table, row_key)` | Opens the project in a main-screen Projects row `(type, name, description, GUID)`; warns and does nothing if the row has no GUID |
 | `list_my_projects()` | `get_my_profile(JSON)`, then reads the profile's own `assignmentScope` links and each `performsRoles` appointment's `nestedElements`, keeping only `Project` and subtype elements. Returns one `(name, assignment types, linked through, description, GUID)` row per project; "linked through" is `Your profile` and/or `Role: <name>`. `None` if Egeria can't be reached |
-| `search_projects(search_string)` | Pages `find_projects(..., ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops projects the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
+| `search_projects(search_string)` | Pages `find_projects(..., starts_with=False, ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops projects the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
 | `join_project(guid, assignment_type)` | `link_assignment_scope(guid, user_GUID, NewRelationshipRequestBody)` with `AssignmentScopeProperties`. Offers `Contributor`, `Observer` and `ProjectManagement` (`JOIN_ASSIGNMENT_TYPES`): a user can't make themselves a leader of someone else's project |
 | `create_project(name, description, mission, project_type, assignment_type)` | Builds the qualified name with `__create_qualified_name__(project_type, name)` and asks Egeria's unique-name read (`by_unique_name`) whether it exists. Found is a "find it below to join it" warning; an unclear answer is refused with the "Couldn't confirm ..." words. Both return `None` and create nothing. On not-found it calls `create_project(NewElementRequestBody)` with `ProjectProperties` (`mission` only when given), then, unless `assignment_type` is empty, links the user's profile. Returns the new GUID. The form offers the `Project`, `Campaign`, `Task`, `PersonalProject`, `StudyProject`, `Experiment` and `Investigation` types, and `Leader` (the default), `ProjectManager`, `Contributor`, `Observer`, `ProjectManagement` and "Don't join" (`CREATOR_ASSIGNMENT_TYPES`) |
 | `leave_project(guid)` | `detach_assignment_scope(guid, user_GUID, DeleteRelationshipRequestBody)`, using the same GUID order as `link_assignment_scope` (scope first, actor second) |
@@ -952,7 +1005,7 @@ Each confirmation uses `ConfirmRoleActionScreen`. When a change affects the user
 - **Refused access.** If Egeria refuses to let the user read a project (HTTP 403; `_not_permitted` ignores a 401, which is a sign-in failure), `get_project_links` returns `{"permitted": False, "reason": ...}` and the tree shows `🔒 Not permitted` with Egeria's message. Egeria silently leaves out linked projects the user may not read, and everything behind them, so the lock can only appear on a project read directly. The screen says so in a note.
 - **Opening a project.** `Enter` on a linked project dismisses with `{"guid", "name"}`. `ProjectScreen._open_linked_project` pushes that project's own `ProjectScreen` on top (with the id `project_screen_<depth>`, since Textual won't stack two screens with one id), so `Escape` comes back. Changes made there set `others_changed`, so the projects list reloads on return.
 - **Changing links (leaders).** `ctrl+n` opens `AddProjectLinkScreen`, which searches projects with `search_projects` (leaving out the current one), offers the direction of the highlighted branch first, and takes an optional label and description; it refuses a link that already exists. `ctrl+d` removes the highlighted link, but only the current project's own links, listed straight under a branch. Both are confirmed with `ConfirmRoleActionScreen`, worded by `link_sentence`. `add_project_link` calls `set_project_hierarchy(child, parent)` or `set_project_dependency(dependent, upstream)`, and `remove_project_link` the matching `clear_project_*`.
-- **Egeria's rules.** A project has at most one parent: linking it under a new one silently replaces the old, so the app asks first, both for a new parent and for a new sub-project that is already part of another project. Egeria accepts a link from a project to itself, so the app refuses that. Linking twice leaves one link, and removing a link that's gone does nothing.
+- **Egeria's rules.** A project is meant to have one parent. Egeria accepts a second and shows only the newer one: the old link stays, and reappears if the newer one is removed. So `add_project_link` reads the parent the project has, makes the new link, then removes the old one. The app asks first, both for a new parent and for a new sub-project that is already part of another project. Egeria accepts a link from a project to itself, so the app refuses that. Linking twice leaves one link, and removing a link that's gone does nothing.
 - **Keys.** `Escape` (`200`, back to the project), `q` (`210`, to the main screen), `Enter` Open Project, `space` Expand/Collapse, `ctrl+g` Hierarchy On/Off, `ctrl+k` Dependencies On/Off, `ctrl+n` Add Link, `ctrl+d` Remove Link.
 
 ---
@@ -1055,6 +1108,8 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 - deleting a project (`TestDeleteProject`), confirmed by typing its name;
 - linked projects (`TestProjectLinks`, `TestLinkedProjects`, `TestProjectLinkEditing`): all four directions, a refused read (403) shown as not permitted but a bad token (401) as an error, following chains and loops, opening a linked project on top, and adding and removing links, including a self-link being refused.
 
+**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, keeping roles shared with other work, and leaders editing the team and adding, changing and removing members. `TestNamedRoles`, `TestTeamRolesScreen` and the two `TestDeletingATeam` classes cover named roles and deleting a team, and `TestTeamHierarchy` and `TestTeamHierarchyScreen` the hierarchy. All of it except leaving with a role shared with other work was also run against a live server on 2026-12-28.
+
 **Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
 
 **Strict bodies.** `test_my_profile_strict_bodies.py` builds the project, network and bookmarks create bodies with the real handlers and checks that they send only properties their class declares, because strict Egeria refuses any other (`OPEN-METADATA-400-028`).
@@ -1076,7 +1131,8 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 The user-visible limitations are listed in the [user manual](my_egeria_manual.md#known-limitations). Other internal gaps:
 
 - `get_data_product_catalog_table`, `get_guid_for_qualified_name`, `display_glossary_term_details`, `tech_type_processes_details`, `unpack_egeria_data` and `display_selected_data_specification` are defined but never called.
-- Bookmarks, My Collections, team joining, subscription links and starting processes have only been tested against fakes; they haven't yet been run against a live Egeria server.
+- `MyTeamScreen.py`, `find_team_members` and `my_team_callback` are no longer used.
+- Bookmarks, My Collections, subscription links and starting processes have only been tested against fakes; they haven't yet been run against a live Egeria server.
 - Work with Communities: every handler function has been run against a live server; the screens have been rendered against live data but only driven end to end against fakes.
 - Two Add paths create communities: `AddCommunityScreen` on the User Associations edit screen, and `CreateCommunityScreen` in Work with Communities. Only the second checks for a duplicate name and links the user.
 

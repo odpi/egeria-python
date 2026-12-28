@@ -14,7 +14,6 @@ from unittest.mock import MagicMock
 import pytest
 
 from team_roles_handler import TeamRolesMixin
-from MyTeamScreen import MyTeam
 from ShopForDataScreen import ShopForDataScreen
 from StatusScreen import StatusScreen
 from egeria_backend import at_least, nonempty_str
@@ -71,68 +70,16 @@ class DummyTeamRolesApp(TeamRolesMixin):
 class TestTeamRolesMixin:
     """Tests for TeamRolesMixin methods."""
 
-    def test_handle_roles_table_row_selection_non_team(self):
+    @pytest.mark.parametrize("guid, opened", [("g1", [("g1", "Release Manager")]), ("", [])])
+    def test_selected_role_opens_its_team_by_guid(self, guid, opened):
+        # The team is found from the role's GUID, whatever the role is called
         app = DummyTeamRolesApp()
-        mock_event = MagicMock()
-        mock_table = MagicMock()
-        mock_table.get_row.return_value = ["DataSteward", "DataSteward", "Desc", "guid1"]
-        mock_event.data_table = mock_table
-        mock_event.row_key = "k1"
-
-        res = app.handle_roles_table_row_selection(mock_event)
-        assert res == 201
-        assert len(app.pushed_screens) == 0
-        # The user is told why nothing opened
-        assert len(app.notifications) == 1
-        message, severity = app.notifications[0]
-        assert "DataSteward" in message and "not a team role" in message
-        assert severity == "warning"
-
-    def test_handle_roles_table_row_selection_failed_lookup_opens_no_team_screen(self, backend):
-        # Always faked: an 'empty' result. Only the StatusScreen explaining it is shown, not MyTeam too.
-        app = DummyTeamRolesApp(backend)
-        backend.always_fake("team_roles_handler.exec_report_spec", returns={"kind": "empty"})
-        mock_event = MagicMock()
-        mock_event.data_table.get_row.return_value = ["TeamLeader::Department::101", "PersonRole", "Desc", "g1"]
-
-        app.handle_roles_table_row_selection(mock_event)
-
-        assert [type(screen) for screen, _ in app.pushed_screens] == [StatusScreen]
-
-    @pytest.mark.live_capable
-    def test_handle_roles_table_row_selection_team_leader(
-        self, backend, sample_team_members_response, request
-    ):
-        app = DummyTeamRolesApp(backend)
-        backend.patch("team_roles_handler.exec_report_spec", returns=sample_team_members_response)
-
-        # Live mode needs a role name the server actually knows: find_team_members
-        # searches on everything after the first '::' segment.
-        role_name = (
-            request.getfixturevalue("live_team_role_name")
-            if backend.live
-            else "Department::101::TeamLeader"
-        )
-
-        mock_event = MagicMock()
-        mock_table = MagicMock()
-        mock_table.get_row.return_value = [role_name, "TeamLeader", "Desc", "guid1"]
-        mock_event.data_table = mock_table
-        mock_event.row_key = "k1"
-
-        app.handle_roles_table_row_selection(mock_event)
-
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, MyTeam)
-        assert cb == app.my_team_callback
-        backend.expect(len(app.team_members), fake=2, live=at_least(1), label="team_members")
-        backend.expect(
-            app.team_members[0],
-            fake=["Gary Geeke", "TeamLeader", "profile-guid-12345"],
-            live=lambda row: isinstance(row, list) and len(row) == 3,
-            label="first team member",
-        )
+        calls = []
+        app.open_team_for_role = lambda role_guid, name: calls.append((role_guid, name))
+        event = MagicMock()
+        event.data_table.get_row.return_value = ["Release Manager", "PersonRole", "Desc", guid]
+        app.handle_roles_table_row_selection(event)
+        assert calls == opened
 
     @pytest.mark.live_capable
     def test_find_team_members_success(self, backend, sample_team_members_response, request):

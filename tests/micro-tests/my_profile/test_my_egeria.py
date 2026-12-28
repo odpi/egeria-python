@@ -130,6 +130,10 @@ class TestMyProfileAppLifecycle:
                 backend.expect(
                     table.row_count, fake=fake_rows, live=at_least(0), label=table_id
                 )
+            # The names come from the profile report's "Name" column, so a wrong column name leaves them blank
+            for table_id, name_column in (("#teams_table", 1), ("#roles_table", 0)):
+                table = main_screen.query_one(table_id, DataTable)
+                assert all(table.get_row(key)[name_column] for key in table.rows), f"{table_id} has a blank name"
 
     @pytest.mark.asyncio
     async def test_app_on_mount_prompt_create_profile(self, backend):
@@ -300,6 +304,16 @@ class TestMyProfileAppActionsAndOptions:
         event.option.prompt = "[] Find Community"
         await app.handle_option_selected(event)
         app.show_communities.assert_called_once_with(find=True)
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("option, kwargs", [("Work with Teams", {}), ("Find Team", {"find": True})])
+    async def test_teams_menu_options(self, option, kwargs):
+        app = MyProfileApp()
+        app.show_teams = MagicMock()
+        event = MagicMock()
+        event.option.prompt = f"[] {option}"
+        await app.handle_option_selected(event)
+        app.show_teams.assert_called_once_with(**kwargs)
 
     def test_status_callback(self):
         """Closing a status screen returns to the main screen; it must not end the app."""

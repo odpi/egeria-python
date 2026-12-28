@@ -104,7 +104,8 @@ These run on app mount, before the catalog screen is reached.
 |---|---|---|---|---|---|
 | Load user profile | `MyProfile._async_get_my_profile()` | _(read once as JSON)_ | `output_format="JSON"` | | Formatted locally with `_generate_my_profile_output(..., "DICT", "My-User-MD")` |
 | Load user identities | _(no extra call)_ | `report_spec="User-Identities"` | | | Formatted locally from the same JSON profile with `_generate_my_profile_output` |
-| Load team members (on role row select) | `exec_report_spec()` | `format_set_name="Team-Members"` | `search_string=<role_search_key>` | | |
+| Open a role's team (on role row select) | `get_actor_role_by_guid()` | `output_format="JSON"` | `guid=<role GUID>` | `graph_query_depth=1` | |
+| Open a team (details, members and roles) | `get_actor_profile_by_guid()`, then `get_actor_role_by_guid()` per role | `output_format="JSON"` | `guid=<team GUID>` | `graph_query_depth=1` | |
 
 ---
 

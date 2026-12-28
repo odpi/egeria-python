@@ -92,7 +92,6 @@ DELETE_METHODS: dict[str, tuple[str, dict[str, Any]]] = {
     "my_collections_table": ("delete_collection", {"cascade": False}),
     "projects_table": ("delete_project", {"cascade": False}),
     "roles_table": ("delete_actor_role", {"cascade": False}),
-    "teams_table": ("delete_actor_profile", {"cascade": False}),
     "todos_table": ("delete_metadata_element", {"cascade_delete": False}),
     "user_identity_table": ("delete_user_identity", {"cascade": False}),
 }
@@ -219,6 +218,9 @@ class ElementsCrudMixin:
         # self.log(f"Deleting element {guid} on behalf of table {source_table}")
         if not guid:
             return False
+        if source_table == "teams_table":
+            # For the team's leaders only, and its shared roles go too
+            return self.delete_team(guid)
 
         route = DELETE_METHODS.get(source_table)
         if route is None:

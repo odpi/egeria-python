@@ -114,34 +114,60 @@ class SearchForTermScreen(ModalScreen):
             markdown.code_indent_guides = False
             await self.query_one("#search_term_result_container", ScrollableContainer).mount(markdown)
 
-    def search_for_the_term(self, search_term):
-        """ Invoke egeria function to search Egeria for the term """
-        try:
-            self.search_result = exec_report_spec(format_set_name="Glossary-Terms",
-                                             output_format="MD",
-                                              params={"search_string": search_term, "filter_string": search_term,
-                                                      "graph_query_depth": 0},  # term properties only
-                                              view_server=self.view_server,
-                                              view_url=self.platform_url,
-                                              user=self.user,
-                                              user_pass=self.password, )
-            if isinstance(self.search_result, dict):
-                if self.search_result.get("kind") == "text":
-                    # the executor's key is "mime" ("mimeType" was never sent, so every found term read as none)
-                    if (self.search_result.get("mime") or self.search_result.get("mimeType")) == "text/markdown":
-                        self.search_result = self.search_result.get("content")
-                    else:
-                        self.search_result = "# No Markdown content found for this glossary term"
-                elif self.search_result.get("kind") == "empty":
-                    # "none" only when Egeria confirmed the end; otherwise the search may have stopped short
-                    self.search_result = f"# {report_empty_words('glossary terms', self.search_result, search_term)}"
-                else:
-                    self.search_result = "# No Markdown content found for this glossary term"
-            else:
-                self.search_result = "# No Markdown content found for this glossary term"
+    def _term_report(self, search_term: str, output_format: str, starts_with: bool) -> dict:
+        """The glossary terms report for search_term: terms with a property that starts with it or, without
+        starts_with, that has it anywhere. {} if the executor returned something other than a report."""
+        report = exec_report_spec(format_set_name="Glossary-Terms", output_format=output_format,
+                                  params={"search_string": search_term, "filter_string": search_term,
+                                          "starts_with": starts_with, "graph_query_depth": 0},  # term properties only
+                                  view_server=self.view_server, view_url=self.platform_url,
+                                  user=self.user, user_pass=self.password)
+        return report if isinstance(report, dict) else {}
 
-            return self.search_result
+    def search_for_the_term(self, search_term: str) -> str:
+        """Search Egeria's glossaries for search_term and return the matches as markdown.
+
+        The terms that start with it are shown in full, followed by a table of the others that mention it: a common
+        word can match hundreds, which in full would crowd out the terms named after it. If none start with it, the
+        terms that mention it are shown in full.
+        """
+        try:
+            report = self._term_report(search_term, "MD", starts_with=True)
+            starting = report.get("kind") != "empty"
+            if not starting:
+                report = self._term_report(search_term, "MD", starts_with=False)
         except PyegeriaException as e:
             # self.log(f"Error searching for term: {e}")
-            self.search_result = f"# Error searching for term: {e}"
-            return self.search_result
+            return f"# Error searching for term: {e}"
+
+        if report.get("kind") == "empty":
+            # "none" only when Egeria confirmed the end; otherwise the search may have stopped short
+            return f"# {report_empty_words('glossary terms', report, search_term)}"
+        # the executor's key is "mime" ("mimeType" was never sent, so every found term read as none)
+        if report.get("kind") != "text" or (report.get("mime") or report.get("mimeType")) != "text/markdown":
+            return "# No Markdown content found for this glossary term"
+        content = report.get("content") or ""
+        return content + self._other_terms(search_term, content) if starting else content
+
+    def _other_terms(self, search_term: str, shown: str) -> str:
+        """A markdown table of the terms that mention search_term and aren't in shown, or "" if there are none."""
+        try:
+            report = self._term_report(search_term, "DICT", starts_with=False)
+        except PyegeriaException as e:
+            return f"\n\n_Could not search for other terms that mention {search_term}: {e}_"
+
+        def cell(value) -> str:
+            """A value on one line, with any | escaped so it stays in its column."""
+            return " ".join(str(value or "").split()).replace("|", "\\|")
+
+        terms = report.get("data")
+        others = [term for term in terms if isinstance(term, dict) and term.get("GUID")
+                  and term["GUID"] not in shown] if isinstance(terms, list) else []
+        if not others:
+            return ""
+        rows = [f"| {cell(term.get('Display Name'))} | {cell(term.get('Summary') or term.get('Description'))} |"
+                for term in others]
+        notes = [f"_{note}_" for note in report.get("notes") or []]
+        return "\n".join(["", "", f"# Other terms that mention {search_term}", "",
+                          "Search for one by name to see it in full.", "",
+                          "| Term | Summary |", "| :--- | :--- |", *rows, "", *notes])

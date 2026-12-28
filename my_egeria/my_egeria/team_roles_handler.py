@@ -23,7 +23,6 @@ if str(current_dir) not in sys.path:
 from textual.widgets import DataTable, Static
 from textual.containers import ScrollableContainer
 from pyegeria import exec_report_spec, PyegeriaException, print_basic_exception, load_app_config, settings
-from MyTeamScreen import MyTeam
 from StatusScreen import StatusScreen
 from paging_support import report_empty_words
 
@@ -46,78 +45,15 @@ class TeamRolesMixin:
             self.view_server = app_config.egeria_view_server or "qs-view-server"
             self.platform_url = app_config.egeria_platform_url or "https://127.0.0.1:9443"
 
-    def handle_roles_table_row_selection(self, event: DataTable.RowSelected) -> Any:
-        """Show the team roster for a selected TeamLeader/TeamMember role.
+    def handle_roles_table_row_selection(self, event: DataTable.RowSelected) -> None:
+        """Open the team that the selected role is linked to.
 
-        Called from MyProfileApp's roles_table RowSelected handler.
+        Called from MyProfileApp's roles_table RowSelected handler. The team is found from the role's
+        AssignmentScope link rather than its name, so it works whatever the role is called.
         """
-        role_table = event.data_table
-        selected_row_key = event.row_key
-        selected_row_data = role_table.get_row(selected_row_key)
-        selected_role_description = selected_row_data[2]
-        selected_role_name = selected_row_data[0]
-        selected_role_type = selected_row_data[1]
-        selected_role_guid = selected_row_data[3]
-        # self.log(f"Selected role: {selected_row_data}")
-        team_members_list: list = []
-        self.team_members = []
-
-        # provide list of team members for team leader or team member
-        if (
-            "TeamLeader" in selected_role_name
-            or "TeamLeader" in selected_role_type
-            or "TeamMember" in selected_role_name
-            or "TeamMember" in selected_role_type
-        ):
-            # self.log(f"Selected role is a TeamLeader or TeamMember: {selected_role_name}")
-            result = self.find_team_members(selected_role_name)
-            if not isinstance(result, (tuple, list)) or len(result) != 5:
-                return
-            team_members_list, team_display_name, team_qualified_name, team_category, team_description = result
-            if team_display_name is None:
-                # find_team_members has already told the user why there is no team to show
-                return
-        else:
-            # self.log(f"Selected role is not a TeamLeader or TeamMember: {selected_role_name}")
-            self.notify(
-                f"'{selected_role_name}' is not a team role, so there are no team members to show. "
-                "Select a TeamLeader or TeamMember role.",
-                timeout=5,
-                severity="warning",
-            )
-            return 201
-
-        # self.log(f"team_members_list: {team_members_list}")
-        # Process team data for display on screen
-        team_properties: list = []
-        team_properties.append(team_display_name)
-        team_properties.append(team_qualified_name)
-        team_properties.append(team_category)
-        team_properties.append(team_description)
-        # self.log(f"team_properties: {team_properties}")
-        # Process team member data for display on screen
-        for team_member in team_members_list:
-            if isinstance(team_member, list) and len(team_member) > 0 and "Selection Error" in str(team_member[0]):
-                # self.log(f"Team member details contain 'Selection Error': {team_member}")
-                self.team_members.append(team_member)
-                break
-            elif isinstance(team_member, dict):
-                # self.log(f"Processing team member properties: {team_member}")
-                team_member_properties = []
-                team_member_properties.append(team_member.get("Individual"))
-                team_member_properties.append(team_member.get("Assignment Type"))
-                team_member_properties.append(team_member.get("Individual GUID"))
-                # self.log(f"team_member_properties: {team_member_properties}")
-                self.team_members.append(team_member_properties)
-                # self.log(f"team_members: {self.team_members}")
-
-        # self.log(f"team_members: {self.team_members}")
-        # self.log(f"team_properties: {team_properties}")
-        # self.log(f"User name: {self.user_name}")
-        self.push_screen(
-            MyTeam(my_team=self.team_members, my_team_properties=team_properties, leader_name=self.user_name),
-            callback=self.my_team_callback,
-        )
+        role_name, _, _, role_guid = event.data_table.get_row(event.row_key)
+        if role_guid:
+            self.open_team_for_role(role_guid, role_name)
 
     def find_team_members(self, role_name: str) -> list[Any]:
         """Common routine for finding team members given a role name.

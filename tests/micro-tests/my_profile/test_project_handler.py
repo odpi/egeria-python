@@ -152,6 +152,8 @@ class TestProjectsMixin:
             _element("proj-2", "Project", "Beta Project", "Beta description"),
         ]
         results = app.search_projects("Project")
+        # Anywhere in the name, not only at the start (Egeria's default)
+        assert client.find_projects.call_args.kwargs["starts_with"] is False
         assert len(results) == 2
         assert results[0][0] == "Alpha Project"
         assert results[0][1] == "Alpha description"
@@ -1797,6 +1799,7 @@ class TestProjectLinkEditing:
         ("needed_by", "set_project_dependency", ("other", "proj-1"), "Other now depends on Alpha"),
     ])
     def test_add_link_ends_and_message(self, client, direction, method, ends, sentence):
+        client.get_project_by_guid.return_value = _element("child", "Project", "No parent yet")
         app = DummyApp()
         assert app.add_project_link("proj-1", "Alpha", direction, "other", "Other") is True
         call = getattr(client, method).call_args
@@ -1809,9 +1812,53 @@ class TestProjectLinkEditing:
         assert client.set_project_dependency.call_args.kwargs["body"] == {
             "class": "NewRelationshipRequestBody",
             "properties": {"class": "ProjectDependencyProperties", "label": "feed", "description": "Needs its data"}}
+        client.get_project_by_guid.return_value = _element("proj-1", "Project", "Alpha")
         DummyApp().add_project_link("proj-1", "Alpha", "parents", "other", "Other", description="Programme")
         assert client.set_project_hierarchy.call_args.kwargs["body"]["properties"] == {
             "class": "ProjectHierarchyProperties", "description": "Programme"}
+
+    @staticmethod
+    def _part_of(client, guid, name):
+        """Make Egeria say the project being moved is part of this one."""
+        client.get_project_by_guid.return_value = {**_element("child", "Project", "Child"),
+                                                   "managingProjects": [_project_link(guid, name)]}
+
+    @pytest.mark.parametrize("direction,child,new_parent,messages", [
+        ("parents", "proj-1", "other", ["Alpha is now part of Other", "Alpha is no longer part of Old"]),
+        ("children", "other", "proj-1", ["Other is now part of Alpha", "Other is no longer part of Old"])])
+    def test_moving_a_project_removes_its_old_link(self, client, direction, child, new_parent, messages):
+        """Egeria would keep it, hidden behind the new one."""
+        self._part_of(client, "old", "Old")
+        app = DummyApp()
+        assert app.add_project_link("proj-1", "Alpha", direction, "other", "Other") is True
+        assert client.get_project_by_guid.call_args.args[0] == child
+        changes = [call for call in client.method_calls if "project_hierarchy" in call[0]]
+        assert [(call[0], call.args) for call in changes] == [("set_project_hierarchy", (child, new_parent)),
+                                                              ("clear_project_hierarchy", (child, "old"))]
+        assert [message for message, _ in app.notices] == messages
+
+    def test_linking_to_the_same_parent_keeps_the_link(self, client):
+        self._part_of(client, "other", "Other")
+        assert DummyApp().add_project_link("proj-1", "Alpha", "parents", "other", "Other") is True
+        client.clear_project_hierarchy.assert_not_called()
+
+    def test_nothing_changes_when_the_parent_cannot_be_read(self, client):
+        client.get_project_by_guid.side_effect = PyegeriaException("boom")
+        assert DummyApp().add_project_link("proj-1", "Alpha", "parents", "other", "Other") is False
+        client.set_project_hierarchy.assert_not_called()
+
+    def test_failed_move_keeps_the_old_link(self, client):
+        self._part_of(client, "old", "Old")
+        client.set_project_hierarchy.side_effect = PyegeriaException("boom")
+        assert DummyApp().add_project_link("proj-1", "Alpha", "parents", "other", "Other") is False
+        client.clear_project_hierarchy.assert_not_called()
+
+    def test_old_link_that_stays_is_reported(self, client):
+        self._part_of(client, "old", "Old")
+        client.clear_project_hierarchy.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.add_project_link("proj-1", "Alpha", "parents", "other", "Other") is True   # the new link was made
+        assert app.notices[-1][0].startswith("Could not remove the link") and app.notices[-1][1] == "error"
 
     def test_add_link_to_itself_is_refused(self, client):
         app = DummyApp()

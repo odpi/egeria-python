@@ -154,8 +154,8 @@ The header reads **Egeria — User: _your user ID_, Karma Points: _n_**. Karma P
 | **User Associations** | Status or Type, Name, Description, GUID | The communities you belong to. Press `Enter` on one (or click it a second time) to [open it](#a-community) |
 | **My Collections** | Collection Name, Collection Description, Collection GUID | Collections you created (your bookmarks collection is not listed here) |
 | **Other Functions** | – | A menu of further features ([below](#other-functions-menu)) |
-| **Roles** | Role Name, Role Type, Description, GUID | Roles you have been appointed to. Press `Enter` on a TeamLeader or TeamMember role (or click it a second time) to see the other people in that team |
-| **Teams** | Assignment Type, Team Name, Description, GUID | Teams you are a member of |
+| **Roles** | Role Name, Role Type, Description, GUID | Roles you have been appointed to. Press `Enter` on a role that is linked to a team (or click it a second time) to [open the team](#a-team) |
+| **Teams** | Assignment Type, Team Name, Description, GUID | Teams you are a member of. Press `Enter` on one (or click it a second time) to [open it](#a-team) |
 | **Blogs** | Blog Title, Date, Text, GUID | Your blog entries |
 | **Journal** | Journal Entry, Date, Text, GUID | Your journal entries |
 | **To-Dos** | To-Do Name, Activity Status, Description, GUID | Your to-dos |
@@ -164,7 +164,13 @@ The header reads **Egeria — User: _your user ID_, Karma Points: _n_**. Karma P
 
 Click or move into a table to select it; the highlighted row is the "selected row" used by the shortcuts below. Press `ctrl+r` to reload everything from Egeria. The app also reloads automatically when you close an Add screen.
 
-**Seeing your team.** Selecting a TeamLeader or TeamMember role in the Roles table (for example `TeamLeader::Department::0010`) opens the **My Team** screen, which lists the team's members and their assignment types; press `Escape` to return. Selecting any other role shows a warning that it is not a team role. If Egeria returns no members for the team, or the lookup fails, a message says so.
+<a id="a-team"></a>**Seeing a team.** Press `Enter` on a team in the Teams table, or on a role in the Roles table that is linked to a team (for example `TeamLeader::Department::0010`), to open the **Team** screen. It shows:
+
+- **Details:** the team's kind, type, identifier and description, the team it is part of, and its sub-teams. Press `ctrl+l` (or **Hierarchy**) to see the teams above and below it.
+- **Members:** everyone who holds one of the team's roles, with their assignment type (`Leader` or `Contributor`) and the role they hold. Below the list it says how you take part.
+- **Roles:** the roles linked to the team, and how many people hold each. Press `Enter` on one, or `ctrl+a` (or **Team Roles**), to see who holds it.
+
+If you aren't a member, you can [join it](#work-with-teams) from here. Press `Escape` to go back, or `q` for the main screen. Selecting a role that isn't linked to a team shows a warning instead.
 
 Main screen shortcuts:
 
@@ -186,7 +192,7 @@ Adding and deleting both go through the table's **edit screen**:
 1. On the main screen, select a table and press `ctrl+t`.
 2. The edit screen shows a copy of that table. Then:
    - `ctrl+n` – **Add Row**: opens the Add screen for that kind of element.
-   - `ctrl+d` – **Delete Row**: asks you to confirm, then deletes the highlighted element from Egeria. The row is removed only if Egeria accepts the delete. You can delete one row at a time.
+   - `ctrl+d` – **Delete Row**: asks you to confirm, then deletes the highlighted element from Egeria. The row is removed only if Egeria accepts the delete. You can delete one row at a time. Only a leader of a team can delete it.
    - `Escape` – back to the main screen.
 
 Edit screens add and delete; they do not edit a row's values in place. To change your own details use **Edit Profile** from the Other Functions menu.
@@ -209,7 +215,7 @@ If a required field is missing or a value is invalid, the screen tells you which
 | Projects | Name\*, Description\*, Kind (`Project`, `Campaign`, `StudyProject`, `Task`, `PersonalProject`; default `Project`), Identifier, Start Date and Planned End Date (`YYYY-MM-DD`) | Add yourself to the project team | A project |
 | Communities | Name\*, Description\* | – | A community. You are not made a member; to create a community and join it in one step, use **Create Community** in [Work with Communities](#work-with-communities) |
 | Roles | Name\*, Description\* | Appoint yourself to this role | A person role |
-| Teams | Name\*, Description\* | Join this team as a member | A team; joining creates a TeamMember role for you, scoped to the team |
+| Teams | Name\*, Description\* | Join this team as its leader | A team. Joining creates the team's leader role and appoints you to it. If you don't join, the team has no leader, so nobody can delete it from this app |
 | My Collections | Name\*, Description\*, Category | – | A standalone collection |
 | User Identity | User ID\*, Display Name, Distinguished Name | Link to your profile | A user identity |
 
@@ -243,7 +249,7 @@ Opens a screen with five tables, each loading in the background: **Glossaries**,
 - **Enter** (or click) on a row opens an **overview** screen: a tree on the left and details on the right. Selecting a tree node shows its details – glossary terms, digital products (including sample data), dictionaries, business capabilities or collections.
 - `ctrl+l` – show sample data for the highlighted row.
 - `ctrl+u` – subscribe to the highlighted item.
-- `ctrl+g` – search glossary terms. `Escape` from the search returns to Shop for Data.
+- `ctrl+g` – search glossary terms. Terms that start with what you typed are shown in full, followed by a list of the others that mention it. `Escape` from the search returns to Shop for Data.
 - `ctrl+k` – bookmark the highlighted item; `ctrl+b` – open bookmarks with its GUID ready to add.
 - `Escape` or `q` – back to the main screen.
 
@@ -367,13 +373,46 @@ The resources list shows the elements the project lists as its resources (**Link
   - `Escape` returns to the project; `q` returns to the main screen.
 - **Delete the project:** if you lead it, press **Delete Project**. There is no key for this, so a stray key press can't delete a project. The confirmation says what goes: the project's blog, blog posts and comments are deleted with it, while its members keep their profiles and its resources and sub-projects stay (only their links to the project are removed). Type the project's name exactly to enable **Delete**, then press it (or `Enter` in the name field). **Cancel** or `Escape` keeps the project. Once it's deleted, the project screen closes and the projects list and main screen reload.
 - **Linked projects:** press `ctrl+l` (or **Linked Projects**) to see the projects this one is linked to, as a tree with up to four branches: **⬆ Part of** (the projects it belongs to in the project hierarchy), **⬇ Sub-projects**, **➡ Depends on** and **⬅ Needed by** (the projects that depend on it). Each project shows its kind, status and health; the panel on the right shows the highlighted one's details, including what a dependency is for. The **Hierarchy** and **Dependencies** switches (`ctrl+g` / `ctrl+k`) choose which branches are shown. Press `Space` on a project (or click its ▶) to follow the chain further in the same direction, up or down the hierarchy or along the dependencies, one level at a time; **nothing further** means the chain ends there, and ↻ marks a project already in that chain, which isn't expanded again. Press `Enter` (or **Open Project**, or click the project's name) to make the highlighted project the current one: it opens on top of this one, so `Escape` steps back through the projects you visited. Egeria decides what you may see. It leaves out any project you are not permitted to see, and anything linked beyond it, without saying so; when it refuses to show a project the screen asks for, that project is marked **🔒 Not permitted** and the panel shows Egeria's reason.
-- **Change the linked projects:** if you lead the project, the Linked Projects screen also offers **Add Link** (`ctrl+n`) and **Remove Link** (`ctrl+d`). To add one, choose how this project links to the other (**Part of**, **Sub-project**, **Depends on** or **Needed by**; the branch you had highlighted is offered first), find the project (part of its name, or `*`, then `Enter`; the current project isn't listed), optionally give the link a **label** and **description**, and press `ctrl+s` (or **Add Link**). A link that already exists is refused. Egeria allows a project only one parent, so making this project part of another replaces the parent it had, and adding a sub-project that is part of another project moves it here: in either case you are asked first. To remove a link, highlight one of this project's own links (listed straight under a branch) and press `ctrl+d`, then **Remove Link**; only the link goes, and both projects stay. Links further along a chain belong to other projects: open that project to change them. Anyone else sees the tree without these buttons.
+- **Change the linked projects:** if you lead the project, the Linked Projects screen also offers **Add Link** (`ctrl+n`) and **Remove Link** (`ctrl+d`). To add one, choose how this project links to the other (**Part of**, **Sub-project**, **Depends on** or **Needed by**; the branch you had highlighted is offered first), find the project (part of its name, or `*`, then `Enter`; the current project isn't listed), optionally give the link a **label** and **description**, and press `ctrl+s` (or **Add Link**). A link that already exists is refused. A project has only one parent, so making this project part of another replaces the parent it had, and adding a sub-project that is part of another project moves it here: in either case you are asked first. To remove a link, highlight one of this project's own links (listed straight under a branch) and press `ctrl+d`, then **Remove Link**; only the link goes, and both projects stay. Links further along a chain belong to other projects: open that project to change them. Anyone else sees the tree without these buttons.
 - `Escape` returns to the projects list (or the main screen, if you opened the project from there, or the project you came from, if you opened it from linked projects); `q` returns to the main screen.
 
 The project's blog is a note log attached to the project, created when the first post is made (if Egeria can't say whether the blog already exists, nothing is posted and you are asked to try again); each post is a `BlogEntry` in it. Comments are attached to the project itself. Resources are the project's `ResourceList` and `ScopedBy` relationships. Linked projects are its `ProjectHierarchy` and `ProjectDependency` relationships.
 
 ### Find Project
-Opens [Work with Projects](#work-with-projects) with the cursor in the search field: type a search term (`*` for all) and press `Enter`, then join or open a project from the found list.
+Opens [Work with Projects](#work-with-projects) with the cursor in the search field: type a search term (`*` for all) and press `Enter`. It finds projects with the term anywhere in their name, description or other details. Then join or open a project from the found list.
+
+### Work with Teams
+The screen lists the teams you belong to (name, assignment type, the role you belong through, description and GUID), and lets you find others to join.
+
+- **Open a team:** press `Enter` (or `ctrl+o`) on it in either list, to see [its details, members and roles](#a-team).
+- **Find teams:** type a search term (`*` for all) and press `Enter`. It finds teams with the term anywhere in their name, description or other details. Teams you already belong to are left out.
+- **Join a team:** highlight it in the found list and press `ctrl+n` (or **Join Team**) to join as a member. To join in one of the team's other roles, open the team, choose the role and press `ctrl+w` (or **Join Team**). You can't make yourself a leader.
+- **Create a team:** press `ctrl+t` (or **Create Team**). Enter a name and description and, if you like, a team type and identifier, then press `ctrl+s`. You lead the new team unless you choose **Don't join**, in which case it has no leader and nobody can manage it from this app.
+- **Leave a team:** highlight it in your list and press `ctrl+d` (or **Leave Team**), then confirm. This ends every role you hold in the team. You can't leave a team if you are its only leader, and a role that is also linked to something else is kept, because ending it would take away more than the team.
+
+- **Edit a team:** if you lead it, open it and press `ctrl+t` (or **Edit Team**) to change its name, description, type or identifier, then press `ctrl+s`.
+- **Manage its members:** if you lead a team, open it. The buttons below its members list, and these keys, are for leaders only:
+  - `ctrl+n` (**Add Member**): search for the person, highlight them, choose `Contributor` or `Leader`, then press `ctrl+s`.
+  - `Enter` (**Change Type**): make the highlighted member a leader, or a leader a contributor.
+  - `ctrl+d` (**Remove**): remove the highlighted member, after confirming.
+
+  A team must keep at least one leader, so its only leader can't be removed or made a contributor until someone else leads it too.
+- **Use named roles:** a team can have roles of its own, such as "Release Manager". Open the team and press `ctrl+a` (or **Team Roles**). Anyone can look; these are for leaders only:
+  - With the roles list selected: `ctrl+n` creates a role, `ctrl+t` edits the highlighted one and `ctrl+d` deletes it. A role's holders take part in the team as `Contributor` or `Leader`, whichever you choose for the role.
+  - With the holders list selected: `ctrl+n` appoints someone to the highlighted role, and `ctrl+d` ends the highlighted person's appointment.
+  - The team's two shared roles, for its leaders and its members, can be renamed but not deleted.
+  - A role whose **Managed** column says **Elsewhere** belongs to other work, so you can only remove it from the team.
+- **See where a team sits:** open it and press `ctrl+l` (or **Hierarchy**). The tree runs from the top team down to this one and its sub-teams. `Space` expands a team, and `Enter` opens it; `Escape` then brings you back.
+- **Change where a team sits:** if you lead it, these keys work in the Hierarchy screen:
+  - `ctrl+t` (**Set Parent**): find the team this one is part of. A team can be part of only one other, so you are asked before it moves.
+  - `ctrl+n` (**Add Sub-team**): find a team to be part of this one. You are asked first if that takes it out of another team.
+  - `ctrl+d` (**Remove Link**): take out the highlighted sub-team or, with this team or its parent highlighted, take this team out of its parent. Both teams stay.
+
+  A team can't be part of a team that is below it.
+- **Delete a team:** if you lead it, open it, press **Delete Team** and type its name to confirm. Its own roles are deleted with it. Its members keep their profiles, and its sub-teams stay. You can't undo this.
+
+### Find Team
+Opens [Work with Teams](#work-with-teams) with the cursor in the search field.
 
 ### Change User
 Log in as a different Egeria user and reload the app for them. See [The Change User screen](#the-change-user-screen).
@@ -397,16 +436,16 @@ Every screen follows the same rules:
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status and splash screens |
 | `Space` | Expand or collapse the highlighted project; continue | Linked Projects; splash screen |
 | `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Rate, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
-| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), Project Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
-| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects (leave), a project you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
-| `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects (open), a community/project (feedback on the highlighted post or resource) |
-| `ctrl+w` | Join the community / project | A community or project you are not a member of |
-| `ctrl+t` | Edit the selected table / create a community or project / edit the project or role | Main screen / Communities / Projects / a project you lead, Project Roles |
-| `ctrl+a` | Show the project's roles | A project |
+| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles and Team Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), Team Hierarchy (sub-team, for a team you lead), feedback on a post or resource (comment) |
+| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles and Team Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead), Team Hierarchy (remove the highlighted link, for a team you lead) |
+| `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects/Teams (open), a community/project (feedback on the highlighted post or resource) |
+| `ctrl+w` | Join the community / project / team | A community, project or team you are not a member of |
+| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles, Team Roles, Team Hierarchy (set the parent) |
+| `ctrl+a` | Show the project's or team's roles | A project, a team |
 | `ctrl+k` | Bookmark the highlighted row / dependencies on or off | Main screen, Shop for Data / Linked Projects |
 | `ctrl+b` | Bookmarks, with the highlighted row's GUID ready to add | Main screen, Shop for Data |
 | `ctrl+u` | Subscribe | Shop for Data, Overview, sample-data view |
-| `ctrl+l` | Show sample data / like or unlike / linked projects | Shop for Data / feedback on a post or resource / a project |
+| `ctrl+l` | Show sample data / like or unlike / linked projects / team hierarchy | Shop for Data / feedback on a post or resource / a project / a team |
 | `ctrl+g` | Search glossary terms / hierarchy on or off | Shop for Data / Linked Projects |
 | `ctrl+e` | Expand / collapse the whole tree / record progress | Technology Types / a project you lead |
 | `ctrl+y` | Copy the GUID shown | Status screen |
@@ -462,7 +501,7 @@ The full list is in `RETURN_CODES.md` in the app folder.
 As of 2026-11-17, these features are incomplete or don't work as described elsewhere:
 
 - **Communities added from the User Associations edit screen** are not linked to you. The community is created but won't appear in User Associations until you join it from **Work with Communities**. **Create Community** in Work with Communities does link you.
-- **Not yet verified against a live Egeria server:** bookmarks, My Collections, joining a team, subscription links and starting processes. The test server was unavailable when they were added, so they have only been tested against fakes.
+- **Not yet verified against a live Egeria server:** bookmarks, My Collections, subscription links and starting processes. The test server was unavailable when they were added, so they have only been tested against fakes.
 - **Work with Communities** has been tried against a live server: listing your communities, finding communities, creating a community (and joining it as part of that), joining and leaving, the members and resources lists, reading and adding blog posts and comments, and liking, rating and commenting on blog posts and resources all work there (as of 2026-11-17). The screens themselves have been rendered against live data, but driven end-to-end only against fakes.
 - **Most lists can't be confirmed complete.** Egeria doesn't yet confirm the last page for most of the lists the app reads, so they show "at least" counts and warnings (see [Troubleshooting](#troubleshooting)). This should improve as Egeria's paging fixes reach more of its APIs.
 - **A community's members** are the people linked to it or appointed to its roles. A community whose roles have nobody appointed (several of the sample special interest groups) shows no members. If the people in one of its roles can't be read, you may be offered **Join** for a community you already belong to through that role.

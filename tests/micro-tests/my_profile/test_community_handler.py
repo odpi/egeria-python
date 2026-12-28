@@ -149,6 +149,7 @@ class TestCommunitiesMixin:
     def test_search(self, client):
         client.find_communities.return_value = [DATA_SCI, SUSTAIN]
         rows = DummyApp().search_communities("*")
+        assert client.find_communities.call_args.kwargs["starts_with"] is False  # matches anywhere in the text
         assert client.find_communities.call_args.kwargs["search_string"] == "*"
         assert rows == [("Data Science SIG", "Data science", "Community::ds-guid", "ds-guid"),
                         ("Sustainability Community", "Green IT", "Community::sus-guid", "sus-guid")]

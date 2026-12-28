@@ -253,7 +253,7 @@ def sample_profile_data():
             "Teams": [
                 {
                     "Assignment Type": "MEMBER",
-                    "Team Name": "DevOps Core",
+                    "Name": "DevOps Core",
                     "Description": "Core DevOps and Infrastructure Team",
                     "GUID": "team-guid-222",
                 }
@@ -268,8 +268,8 @@ def sample_profile_data():
             ],
             "Roles": [
                 {
-                    "Role Name": "Department::101::TeamLeader",
-                    "Role Type": "TeamLeader",
+                    "Name": "Department::101::TeamLeader",
+                    "Type": "TeamLeader",
                     "Description": "Lead for IT Infrastructure",
                     "GUID": "role-guid-444",
                 }

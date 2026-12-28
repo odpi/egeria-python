@@ -17,6 +17,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static, Footer, Input, Button, Switch
 
 from pyegeria import Egeria, PyegeriaException, load_app_config, settings, print_basic_exception
+from team_handler import TEAM_LEADER, create_team_role
 
 
 class BaseAddScreen(ModalScreen):
@@ -435,7 +436,7 @@ class AddRoleScreen(BaseAddScreen):
 
 
 class AddTeamScreen(BaseAddScreen):
-    """Add a new Team to Egeria, optionally making the user a member of it."""
+    """Add a new Team to Egeria, optionally making the user its leader."""
 
     SCREEN_ID = "add_team_screen"
     ELEMENT_NAME = "Team"
@@ -444,11 +445,12 @@ class AddTeamScreen(BaseAddScreen):
         ("team_name", "Name of Team", True),
         ("team_description", "Description of Team", True),
         ]
-    LINK_LABEL = "to not join this team click on the switch to turn it off"
+    LINK_LABEL = "To not join this team as its leader click on the switch to turn it off"
 
     def create_element(self, client: Egeria, values: dict[str, str]) -> str:
         """Create the Team as a self-anchored actor profile and return its GUID."""
         name = values["team_name"]
+        self.team_qualified_name = client.__create_qualified_name__("Team", name)
         # A Team is an actor profile in Egeria
         body = {
             "class": "NewElementRequestBody",
@@ -456,7 +458,7 @@ class AddTeamScreen(BaseAddScreen):
             "properties": {
                 "class": "TeamProperties",
                 "typeName": "Team",
-                "qualifiedName": client.__create_qualified_name__("Team", name),
+                "qualifiedName": self.team_qualified_name,
                 "displayName": name,
                 "description": values["team_description"],
                 }
@@ -464,28 +466,11 @@ class AddTeamScreen(BaseAddScreen):
         return client.create_actor_profile(body=body)
 
     def link_element(self, client: Egeria, guid: str) -> None:
-        """Make the user a member of the new team.
-
-        Creates a TeamMember role, appoints the user's profile to it and scopes it to the
-        team with an AssignmentScope relationship.
-        """
-        # Team membership in Egeria: a TeamMember role (a PersonRole subtype), appointed
-        # to the person and scoped to the team by an AssignmentScope relationship
-        team_name = self.last_values["team_name"]
-        role_body = {
-            "class": "NewElementRequestBody",
-            "isOwnAnchor": True,
-            "properties": {
-                "class": "PersonRoleProperties",
-                "typeName": "TeamMember",
-                "qualifiedName": client.__create_qualified_name__("TeamMember", f"{team_name}-{self.user_name}"),
-                "displayName": f"Member of {team_name}",
-                "description": f"{self.user_name}'s membership of team {team_name}",
-                }
-            }
-        role_guid = client.create_actor_role(body=role_body)
+        """Make the user the new team's leader: create its shared leader role and appoint them to it."""
+        role_guid = create_team_role(client, guid, self.last_values["team_name"], self.team_qualified_name,
+                                     TEAM_LEADER)
         client.link_person_role_to_profile(person_role_guid=role_guid, person_profile_guid=self.user_guid)
-        client.link_assignment_scope(scope_element_guid=guid, actor_guid=role_guid)
+
 
 class AddCollectionScreen(BaseAddScreen):
     """ Add a new Collection to Egeria"""
