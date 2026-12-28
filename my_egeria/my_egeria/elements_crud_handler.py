@@ -227,6 +227,8 @@ class ElementsCrudMixin:
                         timeout=6, severity="warning")
             return False
         method_name, kwargs = route
+        if source_table == "teams_table" and not self.may_delete_team(guid):
+            return False
 
         client = Egeria(view_server=self.view_server, platform_url=self.platform_url,
                         user_id=self.user_name, user_pwd=self.user_password)

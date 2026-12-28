@@ -130,6 +130,10 @@ class TestMyProfileAppLifecycle:
                 backend.expect(
                     table.row_count, fake=fake_rows, live=at_least(0), label=table_id
                 )
+            # The names come from the profile report's "Name" column, so a wrong column name leaves them blank
+            for table_id, name_column in (("#teams_table", 1), ("#roles_table", 0)):
+                table = main_screen.query_one(table_id, DataTable)
+                assert all(table.get_row(key)[name_column] for key in table.rows), f"{table_id} has a blank name"
 
     @pytest.mark.asyncio
     async def test_app_on_mount_prompt_create_profile(self, backend):

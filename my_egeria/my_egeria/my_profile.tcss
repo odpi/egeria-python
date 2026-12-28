@@ -219,6 +219,37 @@ ProjectScreen {
     background: $background;
 }
 
+/* Title row, the details, then the members, then the roles */
+TeamScreen {
+    grid-rows: auto auto 2fr 1fr;
+    background: $background;
+}
+
+#team_details_container {
+    column-span: 3;
+    width: 100%;
+    height: auto;
+}
+
+/* Fixed heights, for the same reason as the project details below */
+#team_details_columns, .team_details_column {
+    height: 4;
+}
+
+.team_details_column {
+    width: 1fr;
+}
+
+#team_members_container, #team_roles_container {
+    column-span: 3;
+    width: 100%;
+    height: 100%;
+}
+
+#team_members_table, #team_roles_table {
+    height: auto;
+}
+
 #project_details_container {
     column-span: 3;
     width: 100%;

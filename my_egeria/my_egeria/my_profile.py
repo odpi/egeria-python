@@ -110,10 +110,11 @@ from MyBookMarksScreen import MyBookMarksScreen
 from network_handler import NetworkMixin
 from community_handler import CommunitiesMixin
 from project_handler import ProjectsMixin
+from team_handler import TeamsMixin
 
 
 class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, ElementsCrudMixin, FeedbackMixin,
-                   BookmarksMixin, NetworkMixin, CommunitiesMixin, ProjectsMixin):
+                   BookmarksMixin, NetworkMixin, CommunitiesMixin, ProjectsMixin, TeamsMixin):
     """My Profile / My Egeria App.
 
     Retrieves a user's profile from Egeria and displays current work items.
@@ -666,7 +667,7 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         for t in self.teams if isinstance(self.teams, list) else []:
             self.teams_table.add_row(
                 str(t.get("Assignment Type", "")),
-                str(t.get("Team Name", "")),
+                str(t.get("Name", "")),
                 str(t.get("Description", "")),
                 str(t.get("GUID", t.get("guid", ""))),
             )
@@ -783,7 +784,7 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
 
     @on(DataTable.RowSelected, "#roles_table")
     def _on_roles_row_selected(self, event: DataTable.RowSelected) -> None:
-        """Open the team roster for a TeamLeader/TeamMember role.
+        """Open the team that a role is linked to.
         Registered here rather than on TeamRolesMixin: Textual only collects @on
         handlers from its own classes, so a decorator on the plain mixin never fires.
         """
@@ -802,6 +803,13 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         Registered here rather than on ProjectsMixin, for the same reason as the roles and associations handlers.
         """
         self.open_project_row(event.data_table, event.row_key)
+
+    @on(DataTable.RowSelected, "#teams_table")
+    def _on_teams_row_selected(self, event: DataTable.RowSelected) -> None:
+        """Open the team in a Teams row: its details, members and roles.
+        Registered here rather than on TeamsMixin, for the same reason as the handlers above.
+        """
+        self.open_team_row(event.data_table, event.row_key)
 
     def show_main_screen(self) -> None:
         """Show or switch back to the main screen by unwinding the screen stack."""

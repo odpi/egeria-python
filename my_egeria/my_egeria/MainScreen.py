@@ -91,12 +91,12 @@ class MainScreen(Screen):
             id="other_function_container"
         )
         yield Vertical(
-            Static("Roles  [dim](Enter on a TeamLeader/TeamMember role: show team)[/dim]"),
+            Static("Roles  [dim](Enter on a team role: open its team)[/dim]"),
             DataTable(id="roles_table"),
             id="main_roles_container"
         )
         yield Vertical(
-            Static("Teams"),
+            Static("Teams  [dim](Enter on a team: open it)[/dim]"),
             DataTable(id="teams_table"),
             id="main_teams_container"
         )

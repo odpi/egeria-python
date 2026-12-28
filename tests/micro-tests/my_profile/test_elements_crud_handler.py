@@ -308,3 +308,16 @@ class TestElementsCrudMixinAddAndComments:
         app.shown_main_screen = False
         app.show_comments_callback("custom_return")
         assert app.shown_main_screen is True
+
+
+class TestDeleteTeam:
+    """Deleting a Teams row deletes the team itself, so only its leaders may."""
+
+    @pytest.mark.parametrize("leads", [True, False])
+    async def test_only_a_leader_deletes_a_team(self, leads):
+        app = DummyApp()
+        app.may_delete_team = MagicMock(return_value=leads)
+        with patch("elements_crud_handler.Egeria") as egeria:
+            assert await app.delete_element("teams_table", "team-guid") is leads
+        app.may_delete_team.assert_called_once_with("team-guid")
+        assert egeria.return_value.delete_actor_profile.called is leads

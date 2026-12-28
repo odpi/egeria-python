@@ -154,8 +154,8 @@ The header reads **Egeria — User: _your user ID_, Karma Points: _n_**. Karma P
 | **User Associations** | Status or Type, Name, Description, GUID | The communities you belong to. Press `Enter` on one (or click it a second time) to [open it](#a-community) |
 | **My Collections** | Collection Name, Collection Description, Collection GUID | Collections you created (your bookmarks collection is not listed here) |
 | **Other Functions** | – | A menu of further features ([below](#other-functions-menu)) |
-| **Roles** | Role Name, Role Type, Description, GUID | Roles you have been appointed to. Press `Enter` on a TeamLeader or TeamMember role (or click it a second time) to see the other people in that team |
-| **Teams** | Assignment Type, Team Name, Description, GUID | Teams you are a member of |
+| **Roles** | Role Name, Role Type, Description, GUID | Roles you have been appointed to. Press `Enter` on a role that is linked to a team (or click it a second time) to [open the team](#a-team) |
+| **Teams** | Assignment Type, Team Name, Description, GUID | Teams you are a member of. Press `Enter` on one (or click it a second time) to [open it](#a-team) |
 | **Blogs** | Blog Title, Date, Text, GUID | Your blog entries |
 | **Journal** | Journal Entry, Date, Text, GUID | Your journal entries |
 | **To-Dos** | To-Do Name, Activity Status, Description, GUID | Your to-dos |
@@ -164,7 +164,13 @@ The header reads **Egeria — User: _your user ID_, Karma Points: _n_**. Karma P
 
 Click or move into a table to select it; the highlighted row is the "selected row" used by the shortcuts below. Press `ctrl+r` to reload everything from Egeria. The app also reloads automatically when you close an Add screen.
 
-**Seeing your team.** Selecting a TeamLeader or TeamMember role in the Roles table (for example `TeamLeader::Department::0010`) opens the **My Team** screen, which lists the team's members and their assignment types; press `Escape` to return. Selecting any other role shows a warning that it is not a team role. If Egeria returns no members for the team, or the lookup fails, a message says so.
+<a id="a-team"></a>**Seeing a team.** Press `Enter` on a team in the Teams table, or on a role in the Roles table that is linked to a team (for example `TeamLeader::Department::0010`), to open the **Team** screen. It shows:
+
+- **Details:** the team's kind, type, identifier and description, the team it is part of, and its sub-teams.
+- **Members:** everyone who holds one of the team's roles, with their assignment type (`Leader` or `Contributor`) and the role they hold. Below the list it says how you take part.
+- **Roles:** the roles linked to the team, and how many people hold each.
+
+Press `Escape` or `q` to return. Selecting a role that isn't linked to a team shows a warning instead.
 
 Main screen shortcuts:
 
@@ -186,7 +192,7 @@ Adding and deleting both go through the table's **edit screen**:
 1. On the main screen, select a table and press `ctrl+t`.
 2. The edit screen shows a copy of that table. Then:
    - `ctrl+n` – **Add Row**: opens the Add screen for that kind of element.
-   - `ctrl+d` – **Delete Row**: asks you to confirm, then deletes the highlighted element from Egeria. The row is removed only if Egeria accepts the delete. You can delete one row at a time.
+   - `ctrl+d` – **Delete Row**: asks you to confirm, then deletes the highlighted element from Egeria. The row is removed only if Egeria accepts the delete. You can delete one row at a time. Only a leader of a team can delete it.
    - `Escape` – back to the main screen.
 
 Edit screens add and delete; they do not edit a row's values in place. To change your own details use **Edit Profile** from the Other Functions menu.
@@ -209,7 +215,7 @@ If a required field is missing or a value is invalid, the screen tells you which
 | Projects | Name\*, Description\*, Kind (`Project`, `Campaign`, `StudyProject`, `Task`, `PersonalProject`; default `Project`), Identifier, Start Date and Planned End Date (`YYYY-MM-DD`) | Add yourself to the project team | A project |
 | Communities | Name\*, Description\* | – | A community. You are not made a member; to create a community and join it in one step, use **Create Community** in [Work with Communities](#work-with-communities) |
 | Roles | Name\*, Description\* | Appoint yourself to this role | A person role |
-| Teams | Name\*, Description\* | Join this team as a member | A team; joining creates a TeamMember role for you, scoped to the team |
+| Teams | Name\*, Description\* | Join this team as its leader | A team. Joining creates the team's leader role and appoints you to it. If you don't join, the team has no leader, so nobody can delete it from this app |
 | My Collections | Name\*, Description\*, Category | – | A standalone collection |
 | User Identity | User ID\*, Display Name, Distinguished Name | Link to your profile | A user identity |
 
@@ -462,7 +468,7 @@ The full list is in `RETURN_CODES.md` in the app folder.
 As of 2026-11-17, these features are incomplete or don't work as described elsewhere:
 
 - **Communities added from the User Associations edit screen** are not linked to you. The community is created but won't appear in User Associations until you join it from **Work with Communities**. **Create Community** in Work with Communities does link you.
-- **Not yet verified against a live Egeria server:** bookmarks, My Collections, joining a team, subscription links and starting processes. The test server was unavailable when they were added, so they have only been tested against fakes.
+- **Not yet verified against a live Egeria server:** bookmarks, My Collections, subscription links and starting processes. The test server was unavailable when they were added, so they have only been tested against fakes.
 - **Work with Communities** has been tried against a live server: listing your communities, finding communities, creating a community (and joining it as part of that), joining and leaving, the members and resources lists, reading and adding blog posts and comments, and liking, rating and commenting on blog posts and resources all work there (as of 2026-11-17). The screens themselves have been rendered against live data, but driven end-to-end only against fakes.
 - **Most lists can't be confirmed complete.** Egeria doesn't yet confirm the last page for most of the lists the app reads, so they show "at least" counts and warnings (see [Troubleshooting](#troubleshooting)). This should improve as Egeria's paging fixes reach more of its APIs.
 - **A community's members** are the people linked to it or appointed to its roles. A community whose roles have nobody appointed (several of the sample special interest groups) shows no members. If the people in one of its roles can't be read, you may be offered **Join** for a community you already belong to through that role.

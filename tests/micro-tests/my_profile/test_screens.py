@@ -535,21 +535,26 @@ class TestMigratedAddScreens:
         client.link_person_role_to_profile.assert_not_called()
 
     @pytest.mark.asyncio
-    async def test_add_team_and_join(self, mock_egeria):
+    async def test_add_team_and_lead_it(self, mock_egeria):
         client = mock_egeria.return_value
         client.create_actor_profile.return_value = "team-guid-1"
-        client.create_actor_role.return_value = "member-role-guid-1"
+        client.create_actor_role.return_value = "leader-role-guid-1"
+        client.__create_qualified_name__ = MagicMock(return_value="Team::Platform")
         await self._add(AddTeamScreen, "teams_table",
                         {"team_name": "Platform", "team_description": "Runs Egeria"})
         body = client.create_actor_profile.call_args.kwargs["body"]
         assert body["properties"]["class"] == "TeamProperties"
         assert body["properties"]["typeName"] == "Team"
+        # One shared leader role, anchored to the team so it is deleted with it
         role_body = client.create_actor_role.call_args.kwargs["body"]
-        assert role_body["properties"]["typeName"] == "TeamMember"
+        assert role_body["anchorGUID"] == "team-guid-1"
+        assert role_body["properties"]["typeName"] == "TeamLeader"
+        assert role_body["properties"]["qualifiedName"] == "TeamLeader::Team::Platform"
+        team_guid, role_guid, scope_body = client.link_assignment_scope.call_args.args
+        assert (team_guid, role_guid) == ("team-guid-1", "leader-role-guid-1")
+        assert scope_body["properties"]["assignmentType"] == "Leader"
         client.link_person_role_to_profile.assert_called_once_with(
-            person_role_guid="member-role-guid-1", person_profile_guid="user-guid-123")
-        client.link_assignment_scope.assert_called_once_with(
-            scope_element_guid="team-guid-1", actor_guid="member-role-guid-1")
+            person_role_guid="leader-role-guid-1", person_profile_guid="user-guid-123")
 
     @pytest.mark.asyncio
     async def test_add_team_without_joining(self, mock_egeria):
