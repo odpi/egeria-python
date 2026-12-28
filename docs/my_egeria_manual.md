@@ -168,7 +168,7 @@ Click or move into a table to select it; the highlighted row is the "selected ro
 
 - **Details:** the team's kind, type, identifier and description, the team it is part of, and its sub-teams.
 - **Members:** everyone who holds one of the team's roles, with their assignment type (`Leader` or `Contributor`) and the role they hold. Below the list it says how you take part.
-- **Roles:** the roles linked to the team, and how many people hold each.
+- **Roles:** the roles linked to the team, and how many people hold each. Press `Enter` on one, or `ctrl+a` (or **Team Roles**), to see who holds it.
 
 If you aren't a member, you can [join it](#work-with-teams) from here. Press `Escape` to go back, or `q` for the main screen. Selecting a role that isn't linked to a team shows a warning instead.
 
@@ -397,6 +397,12 @@ The screen lists the teams you belong to (name, assignment type, the role you be
   - `ctrl+d` (**Remove**): remove the highlighted member, after confirming.
 
   A team must keep at least one leader, so its only leader can't be removed or made a contributor until someone else leads it too.
+- **Use named roles:** a team can have roles of its own, such as "Release Manager". Open the team and press `ctrl+a` (or **Team Roles**). Anyone can look; these are for leaders only:
+  - With the roles list selected: `ctrl+n` creates a role, `ctrl+t` edits the highlighted one and `ctrl+d` deletes it. A role's holders take part in the team as `Contributor` or `Leader`, whichever you choose for the role.
+  - With the holders list selected: `ctrl+n` appoints someone to the highlighted role, and `ctrl+d` ends the highlighted person's appointment.
+  - The team's two shared roles, for its leaders and its members, can be renamed but not deleted.
+  - A role whose **Managed** column says **Elsewhere** belongs to other work, so you can only remove it from the team.
+- **Delete a team:** if you lead it, open it, press **Delete Team** and type its name to confirm. Its own roles are deleted with it. Its members keep their profiles, and its sub-teams stay. You can't undo this.
 
 ### Find Team
 Opens [Work with Teams](#work-with-teams) with the cursor in the search field.
@@ -423,12 +429,12 @@ Every screen follows the same rules:
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status and splash screens |
 | `Space` | Expand or collapse the highlighted project; continue | Linked Projects; splash screen |
 | `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Rate, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
-| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
-| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
+| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles and Team Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
+| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles and Team Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
 | `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects/Teams (open), a community/project (feedback on the highlighted post or resource) |
 | `ctrl+w` | Join the community / project / team | A community, project or team you are not a member of |
-| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles |
-| `ctrl+a` | Show the project's roles | A project |
+| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles, Team Roles |
+| `ctrl+a` | Show the project's or team's roles | A project, a team |
 | `ctrl+k` | Bookmark the highlighted row / dependencies on or off | Main screen, Shop for Data / Linked Projects |
 | `ctrl+b` | Bookmarks, with the highlighted row's GUID ready to add | Main screen, Shop for Data |
 | `ctrl+u` | Subscribe | Shop for Data, Overview, sample-data view |

@@ -586,10 +586,12 @@ class ConfirmRemoveMemberScreen(ModalScreen[bool]):
 
 class ConfirmDeleteProjectScreen(ModalScreen[bool]):
     """Confirmation shown before a leader deletes a project: Delete stays disabled until the project's name is
-    typed exactly.
+    typed exactly. ConfirmDeleteTeamScreen is this prompt for a team.
 
     Dismisses with True to delete it, False to cancel.
     """
+
+    KIND = "Project"
 
     BINDINGS = [("escape", "cancel", "Cancel")]
 
@@ -604,20 +606,12 @@ class ConfirmDeleteProjectScreen(ModalScreen[bool]):
 
     def compose(self) -> ComposeResult:
         """Build the warning, the name input and Delete/Cancel buttons."""
-        def plural(n: int, word: str) -> str:
-            """'1 member', '3 members'"""
-            return f"{n} {word}{'' if n == 1 else 's'}"
-
         yield Header(show_clock=True)
-        yield Static("Delete Project", classes="span-3", id="confirm_delete_project_title")
+        yield Static(f"Delete {self.KIND}", classes="span-3", id="confirm_delete_project_title")
         yield ScrollableContainer(
             Static(f"[b]Delete {self.project_name}?[/b]  This can't be undone from My Profile."),
-            Static(f"Its blog, blog posts and comments are deleted with it. Its "
-                   f"{plural(self.member_count, 'member')} keep their profiles, and its resources and "
-                   f"sub-projects are not deleted: only their links to the project are removed."
-                   + (f" The blog has {'at least ' if self.post_count >= LATEST_POSTS else ''}"
-                      f"{plural(self.post_count, 'post')} that will be lost." if self.post_count else "")),
-            _field("Type the project's name to confirm", Input(placeholder=self.project_name,
+            Static(self._what_goes()),
+            _field(f"Type the {self.KIND.lower()}'s name to confirm", Input(placeholder=self.project_name,
                                                                id="confirm_delete_project_name"),
                    classes="project_edit_field_wide"),
             Horizontal(
@@ -630,8 +624,21 @@ class ConfirmDeleteProjectScreen(ModalScreen[bool]):
 
     def on_mount(self) -> None:
         """Set the heading and focus the name input."""
-        set_screen_heading(self, f"Projects - Delete {self.project_name}")
+        set_screen_heading(self, f"{self.KIND}s - Delete {self.project_name}")
         self.query_one("#confirm_delete_project_name", Input).focus()
+
+    @staticmethod
+    def _plural(n: int, word: str) -> str:
+        """'1 member', '3 members'"""
+        return f"{n} {word}{'' if n == 1 else 's'}"
+
+    def _what_goes(self) -> str:
+        """What is deleted with the project, and what isn't."""
+        lost = (f" The blog has {'at least ' if self.post_count >= LATEST_POSTS else ''}"
+                f"{self._plural(self.post_count, 'post')} that will be lost." if self.post_count else "")
+        return (f"Its blog, blog posts and comments are deleted with it. Its "
+                f"{self._plural(self.member_count, 'member')} keep their profiles, and its resources and "
+                f"sub-projects are not deleted: only their links to the project are removed.{lost}")
 
     def _confirmed(self) -> bool:
         """True once the name input holds the project's name exactly (surrounding spaces ignored)."""

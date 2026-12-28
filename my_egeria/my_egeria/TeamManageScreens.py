@@ -2,7 +2,8 @@
    SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
-   This file provides the forms that create a team and edit its details, for My Profile.
+   This file provides the forms that create a team and edit its details, and the prompt
+   that confirms deleting one, for My Profile.
 
    Author: Peter Coldicott
 """
@@ -13,6 +14,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Header, Input, Select, Static
 
 from profile_utils import set_screen_heading
+from ProjectManageScreens import ConfirmDeleteProjectScreen
 
 
 class CreateTeamScreen(ModalScreen):
@@ -122,3 +124,26 @@ class EditTeamScreen(CreateTeamScreen):
     def _result(self, values: dict[str, str]) -> dict:
         """The team's properties that the form changes, with their new values."""
         return {key: values[field] for field, key in self.FIELDS.items() if values[field] != str(self.team[key])}
+
+
+class ConfirmDeleteTeamScreen(ConfirmDeleteProjectScreen):
+    """Confirmation shown before a leader deletes a team: Delete stays disabled until the team's name is typed
+    exactly.
+
+    Dismisses with True to delete it, False to cancel.
+    """
+
+    KIND = "Team"
+
+    def __init__(self, team: dict, *args, **kwargs):
+        """Store the team, as get_team returned it."""
+        super().__init__(team["displayName"], len(team["members"]), *args, **kwargs)
+        self.team = team
+
+    def _what_goes(self) -> str:
+        """What is deleted with the team, and what isn't."""
+        text = (f"The team's own roles are deleted with it. Its {self._plural(self.member_count, 'member')} keep "
+                f"their profiles, and its sub-teams are not deleted: only their links to the team are removed.")
+        shared = [f"{role['name']} (also for {', '.join(role['also_for'])})" for role in self.team["roles"]
+                  if role["team_role"] and role["also_for"]]
+        return text + (f" That includes roles other work uses: {'; '.join(shared)}." if shared else "")

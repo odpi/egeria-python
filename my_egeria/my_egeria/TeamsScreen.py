@@ -199,11 +199,11 @@ class TeamsScreen(ModalScreen):
         team_screen = TeamScreen(row[4], row[0])
 
         def on_close(result) -> None:
-            """Go on to the main screen if the user pressed q there; reload the lists if they joined or changed
-            the team."""
+            """Go on to the main screen if the user pressed q there; reload the lists if they joined, changed
+            or deleted the team."""
             if result == 210:
                 self.dismiss(200)
-            elif team_screen.joined or team_screen.edited:
+            elif team_screen.joined or team_screen.edited or team_screen.deleted:
                 self._reload()
 
         self.app.push_screen(team_screen, callback=on_close)

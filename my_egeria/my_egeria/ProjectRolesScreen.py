@@ -44,7 +44,7 @@ def role_change_leaves_no_leader(members: list, role: dict, holders_losing: list
 class ProjectRoleFormScreen(ModalScreen):
     """Create a project role, or edit one: its name, description and the assignment type its holders take.
 
-    Dismisses with {"name", "description", "assignment_type"}, or None if cancelled.
+    Dismisses with {"name", "description", "assignment_type"}, or None if cancelled. Teams uses this screen too.
     """
 
     BINDINGS = [
@@ -54,17 +54,22 @@ class ProjectRoleFormScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, role: dict | None = None, *args, **kwargs):
-        """Store the project's name, and the role being edited (None to create one)."""
+    def __init__(self, project_name: str, role: dict | None = None, *args,
+                 assignment_types: list[str] | None = None, area: str = "Projects", **kwargs):
+        """Store the project's name, the role being edited (None to create one), the assignment types to offer (the
+        project ones if not given) and the area named in the heading."""
         super().__init__(*args, **kwargs, id="project_role_form_screen")
+        self.assignment_types = assignment_types or MEMBER_ASSIGNMENT_TYPES
+        self.default_type = assignment_types[0] if assignment_types else JOIN_ASSIGNMENT_TYPES[0]
+        self.area = area
         self.project_name = project_name
         self.role = role or {}
 
     def compose(self) -> ComposeResult:
         """Build the form, filled from the role when editing, with Save/Cancel buttons."""
         verb = "Edit Role" if self.role else "Create Role"
-        current = self.role.get("assignment_type") or JOIN_ASSIGNMENT_TYPES[0]
-        options = MEMBER_ASSIGNMENT_TYPES + ([current] if current not in MEMBER_ASSIGNMENT_TYPES else [])
+        current = self.role.get("assignment_type") or self.default_type
+        options = self.assignment_types + ([current] if current not in self.assignment_types else [])
         yield Header(show_clock=True)
         yield Static(f"{verb} - {self.project_name}", classes="span-3", id="project_role_form_title")
         yield ScrollableContainer(
@@ -72,7 +77,7 @@ class ProjectRoleFormScreen(ModalScreen):
                                         id="project_role_name"), classes="project_edit_field_wide"),
             _field("What the role does", Input(value=self.role.get("description") or "",
                                                id="project_role_description"), classes="project_edit_field_wide"),
-            _field("Its holders take part in the project as",
+            _field(f"Its holders take part in the {self.area.lower().rstrip('s')} as",
                    Select([(t, t) for t in options], value=current, allow_blank=False,
                           id="project_role_assignment_type")),
             Horizontal(
@@ -86,7 +91,7 @@ class ProjectRoleFormScreen(ModalScreen):
     def on_mount(self) -> None:
         """Set the heading and focus the name."""
         verb = "Edit Role" if self.role else "Create Role"
-        set_screen_heading(self, f"Projects - {self.project_name} - {verb}")
+        set_screen_heading(self, f"{self.area} - {self.project_name} - {verb}")
         self.query_one("#project_role_name", Input).focus()
 
     def action_submit(self) -> None:
@@ -124,13 +129,16 @@ class ConfirmRoleActionScreen(ModalScreen[bool]):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, title: str, question: str, explanation: str, button: str, *args, **kwargs):
-        """Store the dialog's title, question, explanation and the go-ahead button's text."""
+    def __init__(self, title: str, question: str, explanation: str, button: str, *args, area: str = "Projects",
+                 **kwargs):
+        """Store the dialog's title, question, explanation, the go-ahead button's text and the area named in the
+        heading."""
         super().__init__(*args, **kwargs, id="confirm_role_action_screen")
         self.title_text = title
         self.question = question
         self.explanation = explanation
         self.button = button
+        self.area = area
 
     def compose(self) -> ComposeResult:
         """Build the prompt with the go-ahead and Cancel buttons."""
@@ -149,7 +157,7 @@ class ConfirmRoleActionScreen(ModalScreen[bool]):
 
     def on_mount(self) -> None:
         """Set the heading and focus Cancel, so going ahead needs a deliberate choice."""
-        set_screen_heading(self, f"Projects - {self.title_text}")
+        set_screen_heading(self, f"{self.area} - {self.title_text}")
         self.query_one("#cancel_role_action_btn", Button).focus()
 
     def action_cancel(self) -> None:
@@ -175,6 +183,8 @@ class ProjectRolesScreen(ModalScreen):
     this screen only drives it. Changes are offered to the project's leaders (can_edit), and only on the
     project's own roles - except removing a shared role's link to the project.
 
+    TeamRolesScreen is this screen for a team: it replaces the class attributes and the methods under "Egeria work".
+
     Dismisses with 200 to go back to the project, or 210 to go on to the main screen. changed is True once
     any role or appointment has been changed.
     """
@@ -189,9 +199,17 @@ class ProjectRolesScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
+    # What the roles belong to, its area of the app, the assignment types that lead it, and those a role can give
+    # (None for the form's own)
+    OWNER = "project"
+    AREA = "Projects"
+    LEADER_TYPES = EDITOR_ASSIGNMENT_TYPES
+    ROLE_TYPES: list[str] | None = None
+
     def __init__(self, project_guid: str, project_name: str, can_edit: bool, members: list, *args, **kwargs):
         """Store the project, whether the user leads it, and its members rows (for the leader guard)."""
-        super().__init__(id="project_roles_screen", *args, **kwargs)
+        kwargs.setdefault("id", "project_roles_screen")
+        super().__init__(*args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
         self.can_edit = can_edit
@@ -205,8 +223,8 @@ class ProjectRolesScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(f"{self.project_name} - Roles", classes="span-3", id="project_roles_title")
         yield ScrollableContainer(
-            Static("[b]Roles[/b]  [dim]the roles linked to the project; leaders: ctrl+n creates one, ctrl+t edits "
-                   "the highlighted one, ctrl+d deletes it (or removes a shared role from the project)[/dim]"),
+            Static(f"[b]Roles[/b]  [dim]the roles linked to the {self.OWNER}; leaders: ctrl+n creates one, ctrl+t edits "
+                   f"the highlighted one, ctrl+d deletes it (or removes a shared role from the {self.OWNER})[/dim]"),
             DataTable(id="project_roles_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="project_role_text"),
             Horizontal(
@@ -232,7 +250,7 @@ class ProjectRolesScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading, add the tables' columns, load the roles and show what the user may do."""
-        set_screen_heading(self, f"Project - {self.project_name} - Roles")
+        set_screen_heading(self, f"{self.OWNER.capitalize()} - {self.project_name} - Roles")
         self.query_one("#project_roles_table", DataTable).add_columns(
             "Role", "Holders Take Part As", "Holders", "Managed", "Description", "GUID")
         self.query_one("#role_holders_table", DataTable).add_columns("Name", "Qualified Name", "GUID")
@@ -242,7 +260,7 @@ class ProjectRolesScreen(ModalScreen):
 
     def _load_roles(self, keep: str | None = None) -> None:
         """Fill the roles table, keeping the cursor on the role with GUID keep if it's still there."""
-        roles = self.app.get_project_roles(self.project_guid)
+        roles = self._read_roles()
         if roles is None:
             return
         self.roles = roles
@@ -250,14 +268,14 @@ class ProjectRolesScreen(ModalScreen):
         table.clear()
         for role in roles:
             table.add_row(role["name"], role["assignment_type"], str(len(role["holders"])),
-                          "Here" if role["project_role"] else "Elsewhere", role["description"], role["guid"],
+                          "Here" if self._is_own(role) else "Elsewhere", role["description"], role["guid"],
                           key=role["guid"])
         if keep and any(r["guid"] == keep for r in roles):
             table.move_cursor(row=table.get_row_index(keep))
         self._show_holders()
         if not roles:
             self.query_one("#project_role_text", Static).update(
-                "This project has no roles yet" + (" - ctrl+n creates one" if self.can_edit else ""))
+                f"This {self.OWNER} has no roles yet" + (" - ctrl+n creates one" if self.can_edit else ""))
 
     def _selected_role(self) -> dict | None:
         """The role under the roles table's cursor, or None if there are none."""
@@ -279,9 +297,9 @@ class ProjectRolesScreen(ModalScreen):
         self.query_one("#project_role_text", Static).update(
             f"[b]{role['name']}[/b]: {len(role['holders'])} holder(s), taking part as "
             f"{role['assignment_type'] or 'no assignment type'}." +
-            ("" if role["project_role"] else "  [dim]This role belongs to other work, so its holders and details "
-                                             "are managed there; it can only be removed from this project.[/dim]"))
-        self.query_one("#delete_role_btn", Button).label = "Delete Role" if role["project_role"] else "Remove Role"
+            ("" if self._is_own(role) else "  [dim]This role belongs to other work, so its holders and details are "
+                                           f"managed there; it can only be removed from this {self.OWNER}.[/dim]"))
+        self.query_one("#delete_role_btn", Button).label = "Delete Role" if self._is_own(role) else "Remove Role"
 
     def on_descendant_focus(self, event: events.DescendantFocus) -> None:
         """Track which DataTable was last focused."""
@@ -304,38 +322,90 @@ class ProjectRolesScreen(ModalScreen):
         """The highlighted role if the user may change it, otherwise None after warning why not.
         doing completes 'can ...'; shared_ok allows a role managed elsewhere."""
         if not self.can_edit:
-            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can {doing}",
+            self.notify(f"Only the {self.OWNER}'s leaders ({', '.join(self.LEADER_TYPES)}) can {doing}",
                         timeout=5, severity="warning")
             return None
         role = self._selected_role()
         if role is None:
-            self.notify("This project has no roles to select", timeout=5, severity="warning")
+            self.notify(f"This {self.OWNER} has no roles to select", timeout=5, severity="warning")
             return None
-        if not role["project_role"] and not shared_ok:
+        if not self._is_own(role) and not shared_ok:
             self.notify(f"{role['name']} belongs to other work, so it is managed there, not here", timeout=10,
                         severity="warning")
             return None
         return role
 
     def _no_leader_warning(self, role: dict) -> None:
-        """Warn that the change would leave the project without a leader."""
-        self.notify(f"That would leave the project with no leader: make someone else a "
-                    f"{' or '.join(EDITOR_ASSIGNMENT_TYPES)} first", timeout=10, severity="warning")
+        """Warn that the change would leave no leader."""
+        self.notify(f"That would leave the {self.OWNER} with no leader: make someone else a "
+                    f"{' or '.join(self.LEADER_TYPES)} first", timeout=10, severity="warning")
 
     def _done(self, keep: str | None = None) -> None:
-        """Note the change, and reload the roles and the members (which the leader guard reads)."""
+        """Note the change, and reload the members (which the leader guard reads) and the roles."""
         self.changed = True
+        self._read_members()
+        self._load_roles(keep)
+
+    # --- Egeria work, through the app ---------------------------------------------
+
+    def _read_members(self) -> None:
+        """Read the members again, keeping the old ones if they can't be."""
         members = self.app.get_project_members(self.project_guid)
         if members is not None:
             self.members = list(members)
-        self._load_roles(keep)
+
+    def _read_roles(self) -> list[dict] | None:
+        """The roles with their holders, or None if they couldn't be read."""
+        return self.app.get_project_roles(self.project_guid)
+
+    def _is_own(self, role: dict) -> bool:
+        """True if the role is managed here, rather than belonging to other work."""
+        return role["project_role"]
+
+    def _leaves_no_leader(self, role: dict, holders_losing: list[str] | None = None) -> bool:
+        """True if the holders losing the role (all of them when None) would leave no leader."""
+        return role_change_leaves_no_leader(self.members, role, holders_losing)
+
+    def _create(self, name: str, description: str, assignment_type: str) -> str | None:
+        """Create a role and return its GUID, or None if it wasn't created."""
+        return self.app.create_project_role(self.project_guid, name, description, assignment_type)
+
+    def _update(self, role: dict, name: str, description: str, assignment_type: str) -> bool:
+        """Change a role; True on success."""
+        return self.app.update_project_role(self.project_guid, role, name, description, assignment_type)
+
+    def _delete(self, role: dict) -> bool:
+        """Delete a role that is managed here, or unlink one that isn't; True on success."""
+        return (self.app.delete_project_role(role) if self._is_own(role)
+                else self.app.unlink_project_role(self.project_guid, role))
+
+    def _appoint(self, role: dict, person_guid: str, person_name: str) -> bool:
+        """Appoint a person to a role; True on success."""
+        return self.app.appoint_to_role(role, person_guid, person_name)
+
+    def _end(self, role: dict, person_guid: str, person_name: str) -> bool:
+        """End a person's appointment to a role; True on success."""
+        return self.app.end_role_appointment(role, person_guid, person_name)
+
+    def _also_for(self, role: dict) -> str:
+        """A sentence, after a space, naming what else a role is linked to, or "" if it isn't or that isn't known."""
+        also_for = role.get("also_for")
+        return f" The role is also linked to {', '.join(also_for)}, which that affects too." if also_for else ""
+
+    def _role_form(self, role: dict | None = None) -> ProjectRoleFormScreen:
+        """The form that creates a role, or edits the given one."""
+        return ProjectRoleFormScreen(self.project_name, role, assignment_types=self.ROLE_TYPES, area=self.AREA)
+
+    def _confirm(self, *text: str) -> ConfirmRoleActionScreen:
+        """The confirmation prompt with this title, question, explanation and button."""
+        return ConfirmRoleActionScreen(*text, area=self.AREA)
 
     # --- roles ------------------------------------------------------------------
 
     def action_create_role(self) -> None:
         """Open the role form and create the role it returns (ctrl+n on the roles list, or Create Role)."""
         if not self.can_edit:
-            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can create roles",
+            self.notify(f"Only the {self.OWNER}'s leaders ({', '.join(self.LEADER_TYPES)}) can create roles",
                         timeout=5, severity="warning")
             return
 
@@ -343,12 +413,11 @@ class ProjectRolesScreen(ModalScreen):
             """Create the role via the app and reload the roles, with the new one highlighted."""
             if not result:
                 return
-            guid = self.app.create_project_role(self.project_guid, result["name"], result["description"],
-                                                result["assignment_type"])
+            guid = self._create(result["name"], result["description"], result["assignment_type"])
             if guid:
                 self._done(guid)
 
-        self.app.push_screen(ProjectRoleFormScreen(self.project_name), callback=on_form)
+        self.app.push_screen(self._role_form(), callback=on_form)
 
     def action_edit_role(self) -> None:
         """Open the role form for the highlighted project role and apply its changes (ctrl+t or Edit Role)."""
@@ -360,15 +429,13 @@ class ProjectRolesScreen(ModalScreen):
             """Apply the changes via the app, unless they would leave the project with no leader."""
             if not result:
                 return
-            if (result["assignment_type"] not in EDITOR_ASSIGNMENT_TYPES
-                    and role_change_leaves_no_leader(self.members, role)):
+            if result["assignment_type"] not in self.LEADER_TYPES and self._leaves_no_leader(role):
                 self._no_leader_warning(role)
                 return
-            if self.app.update_project_role(self.project_guid, role, result["name"], result["description"],
-                                            result["assignment_type"]):
+            if self._update(role, result["name"], result["description"], result["assignment_type"]):
                 self._done(role["guid"])
 
-        self.app.push_screen(ProjectRoleFormScreen(self.project_name, role), callback=on_form)
+        self.app.push_screen(self._role_form(role), callback=on_form)
 
     def action_delete_role(self) -> None:
         """Delete the highlighted project role, or remove a shared role from the project, after confirmation
@@ -376,25 +443,22 @@ class ProjectRolesScreen(ModalScreen):
         role = self._managed_role("delete roles", shared_ok=True)
         if role is None:
             return
-        if role_change_leaves_no_leader(self.members, role):
+        if self._leaves_no_leader(role):
             self._no_leader_warning(role)
             return
         holders = f"Its {len(role['holders'])} holder(s) will no longer be members through it."
-        if role["project_role"]:
-            screen = ConfirmRoleActionScreen("Delete Role", f"Delete the role {role['name']}?",
-                                             f"{holders} The role and its appointments are deleted.", "Delete")
+        if self._is_own(role):
+            screen = self._confirm("Delete Role", f"Delete the role {role['name']}?",
+                                   f"{holders} The role and its appointments are deleted.{self._also_for(role)}",
+                                   "Delete")
         else:
-            screen = ConfirmRoleActionScreen("Remove Role", f"Remove {role['name']} from {self.project_name}?",
-                                             f"{holders} The role itself, which belongs to other work, is not "
-                                             f"changed.", "Remove")
+            screen = self._confirm("Remove Role", f"Remove {role['name']} from {self.project_name}?",
+                                   f"{holders} The role itself, which belongs to other work, is not changed.",
+                                   "Remove")
 
         def on_confirm(proceed: bool) -> None:
             """Delete or unlink the role via the app once confirmed, and reload the roles."""
-            if not proceed:
-                return
-            done = (self.app.delete_project_role(role) if role["project_role"]
-                    else self.app.unlink_project_role(self.project_guid, role))
-            if done:
+            if proceed and self._delete(role):
                 self._done()
 
         self.app.push_screen(screen, callback=on_confirm)
@@ -410,11 +474,12 @@ class ProjectRolesScreen(ModalScreen):
 
         def on_pick(result: dict | None) -> None:
             """Appoint the person via the app and reload the roles."""
-            if result and self.app.appoint_to_role(role, result["guid"], result["name"]):
+            if result and self._appoint(role, result["guid"], result["name"]):
                 self._done(role["guid"])
 
         self.app.push_screen(AddProjectMemberScreen(self.project_name, {h[2] for h in role["holders"]},
-                                                    action=f"Appoint to {role['name']}", ask_assignment=False),
+                                                    action=f"Appoint to {role['name']}", ask_assignment=False,
+                                                    area=self.AREA),
                              callback=on_pick)
 
     def action_end_appointment(self) -> None:
@@ -428,20 +493,20 @@ class ProjectRolesScreen(ModalScreen):
             self.notify(f"No one holds {role['name']}", timeout=5, severity="warning")
             return
         name, _, guid = table.get_row_at(table.cursor_row)
-        if role_change_leaves_no_leader(self.members, role, [guid]):
+        if self._leaves_no_leader(role, [guid]):
             self._no_leader_warning(role)
             return
 
         def on_confirm(proceed: bool) -> None:
             """End the appointment via the app once confirmed, and reload the roles."""
-            if proceed and self.app.end_role_appointment(role, guid, name):
+            if proceed and self._end(role, guid, name):
                 self._done(role["guid"])
 
         who = "you" if guid == self.app.user_GUID else name
-        self.app.push_screen(ConfirmRoleActionScreen(
+        self.app.push_screen(self._confirm(
             "End Appointment", f"End {name}'s appointment to {role['name']}?",
-            f"Only the appointment ends: {who} will no longer be a member through this role.", "End Appointment"),
-            callback=on_confirm)
+            f"Only the appointment ends: {who} will no longer be a member through this role.{self._also_for(role)}",
+            "End Appointment"), callback=on_confirm)
 
     # --- buttons and bindings ---------------------------------------------------
 

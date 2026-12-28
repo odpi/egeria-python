@@ -278,6 +278,10 @@ TeamScreen {
     height: 100%;
 }
 
+#team_roles_btn {
+    margin-top: 1;
+}
+
 #team_members_table, #team_roles_table {
     height: auto;
 }

@@ -19,7 +19,9 @@ from paging_support import PagedRows
 from team_handler import TEAM_LEADER, TEAM_MEMBER, TeamsMixin, create_team_role, shared_team_role
 from TeamScreen import TeamScreen, can_lead_team, joinable_roles, leaves_no_leader
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
-from TeamManageScreens import CreateTeamScreen, EditTeamScreen
+from ProjectRolesScreen import ConfirmRoleActionScreen, ProjectRoleFormScreen
+from TeamManageScreens import ConfirmDeleteTeamScreen, CreateTeamScreen, EditTeamScreen
+from TeamRolesScreen import TeamRolesScreen
 from TeamsScreen import ConfirmLeaveTeamScreen, TeamsScreen
 
 ROLE_SUPERTYPES = ["ActorRole", "Actor", "Referenceable", "OpenMetadataRoot"]
@@ -136,13 +138,6 @@ class TestTeamsMixin:
         ([("Gary", "Deputy Leader", "", "", "gary")], False), ([], False), (None, False)])
     def test_can_lead_team(self, members, leads):
         assert can_lead_team(members, "gary") is leads
-
-    @pytest.mark.parametrize("user, may", [("gary", True), ("erin", False)])
-    def test_may_delete_team(self, client, user, may):
-        app = DummyApp()
-        app.user_GUID = user
-        assert app.may_delete_team("team") is may
-        assert bool(app.notices) is not may
 
     def test_open_team_row(self):
         app, table = DummyApp(), MagicMock()
@@ -382,12 +377,19 @@ class TestManagingATeam:
     @pytest.mark.parametrize("call", [
         lambda app: app.update_team("team", {"displayName": "New"}),
         lambda app: app.set_team_member("team", "erin", "Erin", TEAM_MEMBER),
-        lambda app: app.remove_team_member("team", "peter", "Peter")])
+        lambda app: app.remove_team_member("team", "peter", "Peter"),
+        lambda app: app.delete_team("team"),
+        lambda app: app.create_named_role("team", "Tester", "", TEAM_MEMBER) is not None,
+        lambda app: app.update_named_role("team", "TeamMembers-guid", "Crew", "", TEAM_MEMBER),
+        lambda app: app.remove_named_role("team", "TeamMembers-guid"),
+        lambda app: app.appoint_to_team_role("team", "TeamMembers-guid", "erin", "Erin"),
+        lambda app: app.end_team_appointment("team", "TeamMembers-guid", "peter", "Peter")])
     def test_only_leaders_manage(self, client, call):
         app = self._it(client, leaders=[ERIN], members=[GARY, PETER])
         assert call(app) is False
         for method in (client.update_actor_profile, client.link_person_role_to_profile,
-                       client.detach_person_role_from_profile):
+                       client.detach_person_role_from_profile, client.delete_actor_profile, client.create_actor_role,
+                       client.update_actor_role, client.delete_actor_role, client.link_assignment_scope):
             method.assert_not_called()
         assert "Only a leader of IT" in app.notices[0][0]
 
@@ -473,6 +475,155 @@ class TestManagingATeam:
         assert app.notices[0][1] == "error"
 
 
+class TestNamedRoles:
+    """The team's leaders create named roles, appoint people to them and delete them."""
+
+    TESTER = _role("tester", "Tester", [PETER], anchor="team")
+    CHIEF = _role("chief", "Chief", [ERIN], anchor="team")
+    ELSEWHERE = _role("elsewhere", "Auditor", [ERIN], scopes=[_element("p", "Project", "Audit")])
+
+    def _it(self, client, *more, leaders=(GARY,)):
+        _roles(client, (_shared(TEAM_LEADER, leaders), "Leader"), (_shared(TEAM_MEMBER), "Contributor"), *more)
+        client.create_actor_role.return_value = "new-role"
+        return DummyApp()
+
+    def test_create(self, client):
+        app = self._it(client)
+        assert app.create_named_role("team", "Tester", "Tests", TEAM_MEMBER) == "new-role"
+        body = client.create_actor_role.call_args.kwargs["body"]
+        # isOwnAnchor must be False, or the role outlives the team
+        assert (body["anchorGUID"], body["isOwnAnchor"]) == ("team", False)
+        assert body["properties"] == {"class": "PersonRoleProperties", "typeName": "PersonRole",
+                                      "qualifiedName": "PersonRole::team::Tester", "displayName": "Tester",
+                                      "description": "Tests"}
+        guid, role_guid, link = client.link_assignment_scope.call_args.args
+        assert (guid, role_guid, link["properties"]["assignmentType"]) == ("team", "new-role", TEAM_MEMBER)
+
+    def test_create_refuses_a_name_in_use(self, client):
+        app = self._it(client, (self.TESTER, "Contributor"))
+        assert app.create_named_role("team", "tester", "", TEAM_MEMBER) is None
+        client.get_element_by_unique_name.return_value = _element("old", "PersonRole", "Renamed")
+        assert app.create_named_role("team", "Original", "", TEAM_MEMBER) is None
+        client.create_actor_role.assert_not_called()
+        assert "renamed since" in app.notices[1][0]
+
+    def test_role_that_cannot_be_linked_is_deleted(self, client):
+        app = self._it(client)
+        client.link_assignment_scope.side_effect = PyegeriaException(context={"reason": "refused"})
+        assert app.create_named_role("team", "Tester", "", TEAM_MEMBER) is None
+        client.delete_actor_role.assert_called_once_with("new-role")
+        assert app.notices[0][1] == "error"
+
+    def test_update_sends_only_the_changes(self, client):
+        app = self._it(client, (self.TESTER, "Contributor"))
+        assert app.update_named_role("team", "tester", "QA", "", TEAM_MEMBER) is True
+        properties = client.update_actor_role.call_args.args[1]["properties"]
+        assert properties["displayName"] == "QA" and "description" not in properties
+        client.link_assignment_scope.assert_not_called()
+        client.update_actor_role.reset_mock()
+        assert app.update_named_role("team", "tester", "Tester", "", TEAM_LEADER) is True
+        client.update_actor_role.assert_not_called()
+        assert client.link_assignment_scope.call_args.args[2]["properties"]["assignmentType"] == TEAM_LEADER
+
+    def test_shared_role_keeps_its_type_and_is_not_deleted(self, client):
+        app = self._it(client)
+        assert app.update_named_role("team", "TeamMembers-guid", "Crew", "", TEAM_LEADER) is True
+        client.link_assignment_scope.assert_not_called()
+        assert app.remove_named_role("team", "TeamMembers-guid") is False
+        client.delete_actor_role.assert_not_called()
+
+    def test_unanchored_shared_roles_are_managed_here(self, client):
+        """As in the sample teams."""
+        members = _shared(TEAM_MEMBER)
+        del members["elementHeader"]["anchor"]
+        _roles(client, (_shared(TEAM_LEADER, [GARY]), "Leader"), (members, "Contributor"))
+        assert DummyApp().appoint_to_team_role("team", "TeamMembers-guid", "erin", "Erin") is True
+        client.link_person_role_to_profile.assert_called_once_with("TeamMembers-guid", "erin")
+
+    def test_other_works_role_is_only_unlinked(self, client):
+        app = self._it(client, (self.ELSEWHERE, "Contributor"))
+        assert app.appoint_to_team_role("team", "elsewhere", "peter", "Peter") is False
+        assert app.end_team_appointment("team", "elsewhere", "erin", "Erin") is False
+        assert app.update_named_role("team", "elsewhere", "X", "", TEAM_MEMBER) is False
+        assert app.remove_named_role("team", "elsewhere") is True
+        assert client.detach_assignment_scope.call_args.args[:2] == ("team", "elsewhere")
+        client.delete_actor_role.assert_not_called()
+
+    def test_role_no_longer_linked(self, client):
+        app = self._it(client)
+        assert app.remove_named_role("team", "gone") is False
+        assert "no longer linked" in app.notices[0][0]
+
+    @pytest.mark.parametrize("user", ["gary", "erin"])
+    def test_appointing_and_ending_mark_only_the_users_own_teams(self, client, user):
+        app = self._it(client, (self.CHIEF, "Leader"))
+        assert app.appoint_to_team_role("team", "chief", user, "Someone") is True
+        assert app.end_team_appointment("team", "chief", user, "Someone") is True
+        assert getattr(app, "teams_changed", False) is (user == "gary")
+
+    def test_failure_is_reported(self, client):
+        app = self._it(client, (self.TESTER, "Contributor"))
+        client.delete_actor_role.side_effect = PyegeriaException(context={"reason": "refused"})
+        assert app.remove_named_role("team", "tester") is False
+        assert app.notices[0][1] == "error"
+
+    @pytest.mark.parametrize("change", [
+        lambda app: app.remove_named_role("team", "chief"),
+        lambda app: app.end_team_appointment("team", "chief", "gary", "Gary"),
+        lambda app: app.update_named_role("team", "chief", "Chief", "", TEAM_MEMBER)])
+    @pytest.mark.parametrize("others, done", [((), False), ((ERIN,), True)])
+    def test_team_keeps_a_leader(self, client, change, others, done):
+        app = self._it(client, (_role("chief", "Chief", [GARY], anchor="team"), "Leader"), leaders=others)
+        assert change(app) is done
+        assert ("with no leader" in app.notices[0][0]) is not done
+
+    def test_someone_who_leads_twice_can_give_up_one_role(self, client):
+        app = self._it(client, (_role("chief", "Chief", [GARY], anchor="team"), "Leader"))
+        assert app.end_team_appointment("team", "chief", "gary", "Gary") is True
+
+    def test_a_direct_leader_counts(self, client):
+        app = self._it(client, (_role("chief", "Chief", [GARY], anchor="team"), "Leader"), leaders=())
+        client.get_actor_profile_by_guid.return_value["assignedActors"].append(_link(ERIN, "Leader"))
+        assert app.remove_named_role("team", "chief") is True
+
+
+class TestDeletingATeam:
+    def _it(self, client, scopes=()):
+        """A team whose shared leader role isn't anchored to it, as in the sample data."""
+        leader = _shared(TEAM_LEADER, [GARY])
+        del leader["elementHeader"]["anchor"]
+        leader["assignmentScope"] += [_link(scope) for scope in scopes]
+        _roles(client, (leader, "Leader"), (_shared(TEAM_MEMBER), "Contributor"),
+               (TestNamedRoles.ELSEWHERE, "Contributor"))
+        return DummyApp()
+
+    def test_shared_roles_go_with_the_team(self, client):
+        """Left behind, they would stop a new team with the same name having its own."""
+        app = self._it(client)
+        assert app.delete_team("team") is True
+        client.delete_actor_profile.assert_called_once_with("team")
+        # Egeria deletes the anchored member role itself; the role that belongs to other work stays
+        client.delete_actor_role.assert_called_once_with("TeamLeader-guid")
+        assert app.teams_changed is True and app.notices == [("IT has been deleted", None)]
+
+    def test_shared_role_with_another_use_is_kept(self, client):
+        assert self._it(client, [_element("p", "Project", "Audit")]).delete_team("team") is True
+        client.delete_actor_role.assert_not_called()
+
+    def test_role_left_behind_is_reported(self, client):
+        app = self._it(client)
+        client.delete_actor_role.side_effect = PyegeriaException(context={"reason": "refused"})
+        assert app.delete_team("team") is True
+        assert app.notices == [("IT has been deleted, but not its roles TeamLeader", "warning")]
+
+    def test_failure_leaves_the_roles_alone(self, client):
+        app = self._it(client)
+        client.delete_actor_profile.side_effect = PyegeriaException(context={"reason": "refused"})
+        assert app.delete_team("team") is False
+        client.delete_actor_role.assert_not_called()
+        assert app.notices[0][1] == "error" and not getattr(app, "teams_changed", False)
+
+
 class TeamHostApp(App):
     def __init__(self, team, user_GUID="gary"):
         super().__init__()
@@ -481,10 +632,21 @@ class TeamHostApp(App):
         self.update_team = MagicMock(return_value=True)
         self.set_team_member = MagicMock(return_value=True)
         self.remove_team_member = MagicMock(return_value=True)
+        self.create_named_role = MagicMock(return_value="chief")
+        self.update_named_role = MagicMock(return_value=True)
+        self.remove_named_role = MagicMock(return_value=True)
+        self.appoint_to_team_role = MagicMock(return_value=True)
+        self.end_team_appointment = MagicMock(return_value=True)
+        self.delete_team = MagicMock(return_value=True)
         self.search_people_for_project = MagicMock(return_value=[("Erin Overview", "q", "erin"), ("Tom", "q", "tom")])
 
     def get_team(self, guid):
         return self.team
+
+    def leads_team(self, team):
+        return can_lead_team(team["members"], self.user_GUID)
+
+    team_loses_lead = staticmethod(TeamsMixin.team_loses_lead)
 
     def on_mount(self):
         self.push_screen(TeamScreen("team", "Old name"), callback=lambda result: setattr(self, "result", result))
@@ -607,15 +769,17 @@ class TestTeamsScreen:
             assert isinstance(app.screen, TeamsScreen)
             app.join_team.assert_not_called()
 
-    @pytest.mark.parametrize("key, reloads, closed", [("escape", 1, None), ("q", 0, 200)])
-    async def test_opening_a_team(self, key, reloads, closed):
+    @pytest.mark.parametrize("key, flag, reloads, closed", [
+        ("escape", "joined", 1, None), ("escape", "edited", 1, None), ("escape", "deleted", 1, None),
+        ("q", "joined", 0, 200)])
+    async def test_opening_a_team(self, key, flag, reloads, closed):
         app = TeamsHostApp()
         async with app.run_test(size=(140, 45)) as pilot:
             await pilot.pause()
             await pilot.press("enter")
             await pilot.pause()
             assert isinstance(app.screen, TeamScreen) and app.screen.team_guid == "it"
-            app.screen.joined = True
+            setattr(app.screen, flag, True)
             await pilot.press(key)
             await pilot.pause()
             assert (app.list_my_teams.call_count, app.result) == (reloads, closed)
@@ -717,3 +881,187 @@ class TestLeadingATeamOnScreen:
             await pilot.pause()
             assert not (app.update_team.called or app.set_team_member.called or app.remove_team_member.called)
             assert app.screen.edited is False
+
+
+class TestTeamRolesScreen:
+    """Team Roles, opened from the Team screen. The team is led by Gary through its shared role."""
+
+    @staticmethod
+    def _app(client, user_GUID="gary", leaders=(GARY,)):
+        _roles(client, (_shared(TEAM_LEADER, leaders), "Leader"), (_shared(TEAM_MEMBER, [PETER]), "Contributor"),
+               (TestNamedRoles.TESTER, "Contributor"), (TestNamedRoles.ELSEWHERE, "Contributor"))
+        return TeamHostApp(DummyApp().get_team("team"), user_GUID)
+
+    @staticmethod
+    async def _open(app, pilot, role_guid):
+        """Open the roles from the Team screen's list, on the given role."""
+        await pilot.pause()
+        app.team_screen = app.screen
+        table = app.screen.query_one("#team_roles_table", DataTable)
+        table.focus()
+        table.move_cursor(row=table.get_row_index(role_guid))
+        await pilot.press("enter")
+        await pilot.pause()
+        assert isinstance(app.screen, TeamRolesScreen)
+        assert app.screen._selected_role()["guid"] == role_guid
+        return app.screen
+
+    async def test_shows_what_is_managed_here(self, client):
+        app = self._app(client)
+        async with app.run_test(size=(140, 45)) as pilot:
+            roles = await self._open(app, pilot, "tester")
+            table = roles.query_one("#project_roles_table", DataTable)
+            assert {table.get_row_at(i)[0]: table.get_row_at(i)[3] for i in range(4)} == {
+                "Auditor": "Elsewhere", "TeamLeader": "Here", "TeamMembers": "Here", "Tester": "Here"}
+            assert roles.query_one("#role_holders_table", DataTable).get_row_at(0)[0] == "Peter Profile"
+
+    @pytest.mark.parametrize("user, shown", [("gary", True), ("peter", False)])
+    async def test_buttons_are_for_leaders(self, client, user, shown):
+        app = self._app(client, user)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            await pilot.press("ctrl+a")
+            await pilot.pause()
+            roles = app.screen
+            assert roles.query_one("#project_roles_buttons").display is shown
+            if not shown:
+                for key in ("ctrl+n", "ctrl+t", "ctrl+d"):
+                    await pilot.press(key)
+                assert app.screen is roles
+
+    async def test_create(self, client):
+        app = self._app(client)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._open(app, pilot, "tester")
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            form = app.screen
+            assert isinstance(form, ProjectRoleFormScreen)
+            select = form.query_one("#project_role_assignment_type", Select)
+            assert [value for _, value in select._options] == ["Contributor", "Leader"] and select.value == "Contributor"
+            form.query_one("#project_role_name", Input).value = "Chief"
+            select.value = "Leader"
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.create_named_role.assert_called_once_with("team", "Chief", "", "Leader")
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is app.team_screen and app.team_screen.edited is True
+
+    async def test_shared_role_keeps_its_type_and_cannot_be_deleted(self, client):
+        app = self._app(client)
+        async with app.run_test(size=(140, 45)) as pilot:
+            roles = await self._open(app, pilot, "TeamMembers-guid")
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            assert app.screen is roles
+            await pilot.press("ctrl+t")
+            await pilot.pause()
+            assert [value for _, value in app.screen.query_one(Select)._options] == ["Contributor"]
+            app.screen.query_one("#project_role_name", Input).value = "Crew"
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.update_named_role.assert_called_once_with("team", "TeamMembers-guid", "Crew", "", "Contributor")
+
+    @pytest.mark.parametrize("role", ["tester", "elsewhere"])
+    async def test_delete_or_remove(self, client, role):
+        app = self._app(client)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._open(app, pilot, role)
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            assert isinstance(app.screen, ConfirmRoleActionScreen)
+            app.screen.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            app.remove_named_role.assert_called_once_with("team", role)
+
+    async def test_appoint_and_end(self, client):
+        app = self._app(client)
+        async with app.run_test(size=(140, 45)) as pilot:
+            roles = await self._open(app, pilot, "tester")
+            roles.query_one("#role_holders_table", DataTable).focus()
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            await pilot.press("*", "enter")
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.appoint_to_team_role.assert_called_once_with("team", "tester", "erin", "Erin Overview")
+            roles.query_one("#role_holders_table", DataTable).focus()
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            app.screen.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            app.end_team_appointment.assert_called_once_with("team", "tester", "peter", "Peter Profile")
+
+    async def test_last_leader_cannot_end_their_appointment(self, client):
+        app = self._app(client)
+        async with app.run_test(size=(140, 45)) as pilot:
+            roles = await self._open(app, pilot, "TeamLeader-guid")
+            roles.query_one("#role_holders_table", DataTable).focus()
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            assert app.screen is roles
+            app.end_team_appointment.assert_not_called()
+
+    async def test_giving_up_the_lead_takes_the_buttons_away(self, client):
+        app = self._app(client, leaders=(ERIN, GARY))
+        async with app.run_test(size=(140, 45)) as pilot:
+            roles = await self._open(app, pilot, "TeamLeader-guid")
+            holders = roles.query_one("#role_holders_table", DataTable)
+            holders.focus()
+            holders.move_cursor(row=holders.get_row_index("gary"))
+            await pilot.press("ctrl+d")
+            await pilot.pause()
+            self._app(client, leaders=(ERIN,))
+            app.team = DummyApp().get_team("team")
+            app.screen.query_one("#submit_role_action_btn", Button).press()
+            await pilot.pause()
+            assert roles.can_edit is False and roles.query_one("#role_holders_buttons").display is False
+            await pilot.press("q")
+            await pilot.pause()
+            assert app.result == 210
+
+
+class TestDeletingATeamOnScreen:
+    async def test_name_must_be_typed(self, client):
+        app = TeamHostApp(DummyApp().get_team("team"))
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            team_screen = app.screen
+            team_screen.query_one("#delete_team_btn", Button).press()
+            await pilot.pause()
+            prompt = app.screen
+            assert isinstance(prompt, ConfirmDeleteTeamScreen)
+            assert any("3 members keep their profiles" in str(text.render()) for text in prompt.query(Static))
+            delete = prompt.query_one("#submit_delete_project_btn", Button)
+            await pilot.press("I", "enter")
+            assert delete.disabled is True and app.screen is prompt
+            await pilot.press("T", "enter")
+            await pilot.pause()
+            app.delete_team.assert_called_once_with("team")
+            assert team_screen.deleted is True and app.result == 200
+
+    @pytest.mark.parametrize("answer", ["cancelled", "refused"])
+    async def test_team_that_stays(self, client, answer):
+        app = TeamHostApp(DummyApp().get_team("team"))
+        app.delete_team.return_value = False
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            team_screen = app.screen
+            team_screen.query_one("#delete_team_btn", Button).press()
+            await pilot.pause()
+            await pilot.press(*(["escape"] if answer == "cancelled" else ["I", "T", "enter"]))
+            await pilot.pause()
+            assert app.screen is team_screen and team_screen.deleted is False
+            assert app.delete_team.called is (answer == "refused")
+
+    async def test_only_leaders(self, client):
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID="erin")
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            assert app.screen.query_one("#delete_team_btn", Button).disabled is True
+
+    def test_prompt_names_roles_other_work_uses(self, client):
+        role = _role("lead", "Lead", [GARY], anchor="team", scopes=[_element("p", "Project", "Audit")])
+        _roles(client, (role, "Leader"))
+        assert "Lead (also for Audit)" in ConfirmDeleteTeamScreen(DummyApp().get_team("team"))._what_goes()

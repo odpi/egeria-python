@@ -15,7 +15,8 @@ from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
 from profile_utils import set_screen_heading
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
-from TeamManageScreens import EditTeamScreen
+from TeamManageScreens import ConfirmDeleteTeamScreen, EditTeamScreen
+from TeamRolesScreen import TeamRolesScreen
 
 # The assignment type that lets a member manage the team
 LEADER_ASSIGNMENT_TYPE = "Leader"
@@ -66,13 +67,14 @@ def team_columns(team: dict) -> tuple[str, str]:
 
 
 class TeamScreen(ModalScreen):
-    """One team: its details, its members and its roles; joining it; and, for its leaders, editing its details and
-    adding, changing and removing members.
+    """One team: its details, its members and its roles; joining it; and, for its leaders, editing its details,
+    adding, changing and removing members, and deleting it. Team Roles opens a TeamRolesScreen, where they manage
+    its named roles.
 
     The Egeria work is done by the app's TeamsMixin (get_team, join_team, update_team, set_team_member,
-    remove_team_member); this screen only drives it. Dismisses with 200 to go back to the teams list, or 210 to go
-    on to the main screen. joined is True once the user has joined the team from this screen, and edited once they
-    have changed its details or members.
+    remove_team_member, delete_team); this screen only drives it. Dismisses with 200 to go back to the teams list,
+    or 210 to go on to the main screen. joined is True once the user has joined the team from this screen, edited
+    once they have changed its details, members or roles, and deleted once they have deleted it.
     """
 
     BINDINGS = [
@@ -82,6 +84,7 @@ class TeamScreen(ModalScreen):
         ("ctrl+t", "edit_team", "Edit Team"),
         ("ctrl+n", "add_member", "Add Member"),
         ("ctrl+d", "remove_member", "Remove Member"),
+        ("ctrl+a", "roles", "Team Roles"),
     ]
 
     CSS_PATH = "my_profile.tcss"
@@ -96,6 +99,7 @@ class TeamScreen(ModalScreen):
         self.team: dict | None = None
         self.joined = False
         self.edited = False
+        self.deleted = False
 
     def compose(self) -> ComposeResult:
         """Build the details, members and roles sections."""
@@ -110,6 +114,7 @@ class TeamScreen(ModalScreen):
             ),
             Horizontal(
                 Button("Edit Team", id="edit_team_btn", variant="primary", disabled=True),
+                Button("Delete Team", id="delete_team_btn", variant="error", disabled=True),
                 Static("", id="team_edit_text"),
                 id="team_details_buttons",
             ),
@@ -134,8 +139,10 @@ class TeamScreen(ModalScreen):
             id="team_members_container",
         )
         yield ScrollableContainer(
-            Static("[b]Roles[/b]  [dim](linked to the team)[/dim]"),
+            Static("[b]Roles[/b]  [dim](linked to the team; Enter or ctrl+a shows who holds them, and lets leaders "
+                   "manage them)[/dim]"),
             DataTable(id="team_roles_table", zebra_stripes=True, cursor_type="row"),
+            Button("Team Roles", id="team_roles_btn", variant="primary"),
             id="team_roles_container",
         )
         yield Footer()
@@ -155,7 +162,9 @@ class TeamScreen(ModalScreen):
         to its leaders."""
         self.team = self.app.get_team(self.team_guid)
         leads = self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID)
-        self.query_one("#edit_team_btn", Button).disabled = not leads
+        for button in ("#edit_team_btn", "#delete_team_btn"):
+            self.query_one(button, Button).disabled = not leads
+        self.query_one("#team_roles_btn", Button).disabled = self.team is None
         self.query_one("#team_member_buttons", Horizontal).display = leads
         self.query_one("#team_edit_text", Static).update(
             "" if leads else "[dim]Only the team's leaders can edit it or manage its members[/dim]")
@@ -322,3 +331,51 @@ class TeamScreen(ModalScreen):
     def handle_remove_member_button(self, event: Button.Pressed) -> None:
         """Remove the highlighted member when the Remove button is pressed."""
         self.action_remove_member()
+
+    # --- its roles, and deleting it -----------------------------------------------
+
+    def _open_roles(self, role_guid: str = "") -> None:
+        """Open the Team Roles screen, on the given role if there is one, and reload the team if any changed."""
+        if self.team is None:
+            self.notify("The team could not be read, so its roles can't be shown", timeout=5, severity="warning")
+            return
+        roles_screen = TeamRolesScreen(self.team_guid, self.team, can_lead_team(self.team["members"], self.app.user_GUID),
+                                       role_guid)
+
+        def on_close(result: int | None) -> None:
+            """Reload the team if a role or appointment changed; q there goes on to the main screen."""
+            if roles_screen.changed:
+                self._changed()
+            if result == 210:
+                self.dismiss(210)
+
+        self.app.push_screen(roles_screen, callback=on_close)
+
+    def action_roles(self) -> None:
+        """Open the Team Roles screen (Ctrl+A or the Team Roles button)."""
+        self._open_roles()
+
+    @on(Button.Pressed, "#team_roles_btn")
+    def handle_roles_button(self, event: Button.Pressed) -> None:
+        """Open the Team Roles screen when the Team Roles button is pressed."""
+        self._open_roles()
+
+    @on(DataTable.RowSelected, "#team_roles_table")
+    def handle_role_selected(self, event: DataTable.RowSelected) -> None:
+        """Open the Team Roles screen on the selected role."""
+        self._open_roles(event.row_key.value)
+
+    @on(Button.Pressed, "#delete_team_btn")
+    def handle_delete_button(self, event: Button.Pressed) -> None:
+        """Delete the team once the user has typed its name to confirm (the Delete Team button), then close this
+        screen."""
+        if not self._may_manage("delete it"):
+            return
+
+        def on_confirm(proceed: bool | None) -> None:
+            """Delete the team via the app once confirmed, and close this screen if it went."""
+            if proceed and self.app.delete_team(self.team_guid):
+                self.deleted = True
+                self.dismiss(200)
+
+        self.app.push_screen(ConfirmDeleteTeamScreen(self.team), callback=on_confirm)

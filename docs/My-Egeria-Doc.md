@@ -28,8 +28,9 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `ShopForDataScreen.py`, `SelectionOverviewScreen.py`, `GenericDataViewScreen.py`, `CreateSubscriptionRequestScreen.py`, `SearchForTermScreen.py` | Shop for Data screens |
 | `ViewSubscriptionsScreen.py` | Subscriptions menu entry |
 | `tech_types_handler.py`, `TechnologyTypeScreens.py` | `TechTypesMixin` and the technology type screens |
-| `team_handler.py`, `TeamsScreen.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles; finding, creating, joining and leaving teams), `TeamsScreen` with `ConfirmLeaveTeamScreen`, and `TeamScreen` (one team's details, members and roles; joining it; and, for its leaders, editing it and managing its members) |
-| `TeamManageScreens.py` | `CreateTeamScreen`, and `EditTeamScreen`, the same form filled with a team's details |
+| `team_handler.py`, `TeamsScreen.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles; finding, creating, joining and leaving teams), `TeamsScreen` with `ConfirmLeaveTeamScreen`, and `TeamScreen` (one team's details, members and roles; joining it; and, for its leaders, editing it, managing its members and deleting it) |
+| `TeamManageScreens.py` | `CreateTeamScreen`, `EditTeamScreen`, the same form filled with a team's details, and `ConfirmDeleteTeamScreen` |
+| `TeamRolesScreen.py` | `TeamRolesScreen` (a team's roles and who holds them), built on `ProjectRolesScreen` |
 | `team_roles_handler.py`, `MyTeamScreen.py` | `TeamRolesMixin` (selecting a role, glossary term callbacks) and the older team roster screen, no longer opened |
 | `bookmarks_handler.py`, `MyBookMarksScreen.py` | `BookmarksMixin` (bookmarks kept in a personal collection) and the bookmarks screen |
 | `network_handler.py`, `MyNetworkScreen.py` | `NetworkMixin` (peers linked by `Peer` relationships), `MyNetworkScreen` and `ConfirmRemovePeerScreen` |
@@ -132,7 +133,9 @@ classDiagram
         join_team() / leave_team()
         update_team()
         set_team_member() / remove_team_member()
-        may_delete_team()
+        create_named_role() / update_named_role() / remove_named_role()
+        appoint_to_team_role() / end_team_appointment()
+        delete_team()
     }
     App <|-- MyProfileApp
     TechTypesMixin <|-- MyProfileApp
@@ -280,7 +283,7 @@ Three routing tables in `elements_crud_handler.py` drive everything, all keyed b
 | `my_collections_table` | `EditCollectionsScreen` | `AddCollectionScreen` | `delete_collection` |
 | `projects_table` | `EditProjectsScreen` | `AddProjectScreen` | `delete_project` |
 | `roles_table` | `EditRolesScreen` | `AddRoleScreen` | `delete_actor_role` |
-| `teams_table` | `EditTeamsScreen` | `AddTeamScreen` | `delete_actor_profile`, for the team's leaders only (`may_delete_team`) |
+| `teams_table` | `EditTeamsScreen` | `AddTeamScreen` | `TeamsMixin.delete_team`, for the team's leaders only |
 | `todos_table` | `EditTodosScreen` | `AddTodoScreen` | `delete_metadata_element` |
 | `user_identity_table` | `EditIdentitiesScreen` | `AddUserIdentityScreen` | `delete_user_identity` |
 
@@ -290,7 +293,7 @@ These are `EDIT_TABLE_ROUTES`, `ADD_TABLE_ROUTES` and `DELETE_METHODS`. Blogs, j
 
 - **On mount:** each subclass names its `SOURCE_TABLE`, and the screen copies that table's columns and rows from the main screen.
 - **`ctrl+n` (add row):** calls `app.add_to_tables(SOURCE_TABLE, row)`, which pushes the Add screen from `ADD_TABLE_ROUTES`.
-- **`ctrl+d` (delete row):** takes the GUID from the row's last column and pushes `ConfirmDeleteScreen`. If the user confirms, it calls `app.delete_element(SOURCE_TABLE, guid)`, which looks up `DELETE_METHODS` and calls Egeria. The row is removed only if that returns `True`.
+- **`ctrl+d` (delete row):** takes the GUID from the row's last column and pushes `ConfirmDeleteScreen`. If the user confirms, it calls `app.delete_element(SOURCE_TABLE, guid)`, which looks up `DELETE_METHODS` and calls Egeria (for a team, it calls `delete_team` instead). The row is removed only if that returns `True`.
 - **`Escape`:** dismisses with `[(row_key, row_values), ...]`. The table's edit callback then writes those rows back to the main table through `_write_back_rows()`.
 
 ### Add screens
@@ -472,11 +475,19 @@ Each team has one shared leader role (`Leader`) and one shared member role (`Con
 | `update_team(guid, changes)` | Leaders only. Sends only the changes, as a merge update; clearing a property needs a full replace that resends the rest. A rename also renames the shared roles that still have the names the app gave them; the qualified names don't change |
 | `set_team_member(guid, person, name, type)` | Leaders only. Adds a person, or changes their part, by appointing them to the shared role for `Leader` or `Contributor` and then ending their appointment to the other one. It replaces a direct link too. Refuses to demote the only leader |
 | `remove_team_member(guid, person, name)` | Leaders only. The same as leaving, for someone else |
-| `may_delete_team(guid)` | `True` if the user leads the team; otherwise says why not. `delete_element` calls it before deleting a `teams_table` row |
+| `create_named_role(guid, name, description, type)` | Leaders only. Creates a `PersonRole` anchored to the team (qualified name `PersonRole::<team GUID>::<name>`) and links it with the assignment type. Refuses a name already used in the team. If the link fails the role is deleted again |
+| `update_named_role(guid, role, name, description, type)` | Leaders only. Sends only what changed. A shared role keeps its assignment type |
+| `remove_named_role(guid, role)` | Leaders only. Deletes a role anchored to the team; only unlinks one that belongs to other work. Refuses a shared role |
+| `appoint_to_team_role(...)` / `end_team_appointment(...)` | Leaders only. `link_person_role_to_profile` / `detach_person_role_from_profile` |
+| `delete_team(guid)` | Leaders only. Deletes the team, and Egeria deletes the roles anchored to it. The sample teams' shared roles aren't anchored, so they are deleted here, unless they are linked to something else too. Left behind, they would stay in their holders' profiles, and a new team with the same name couldn't have its own. `delete_element` calls this for a `teams_table` row |
 
 Egeria lets any user change or delete a team, so the app has the only check. `can_lead_team(members, user_GUID)` in `TeamScreen.py` is `True` when the user's own member row includes `Leader`. The screen uses it to show or hide the leaders' controls, and `_team_to_manage` reads the team again and repeats it before every change.
 
 `TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). Its leaders also get **Edit Team** (`ctrl+t`), **Add Member** (`ctrl+n`), **Change Type** (`Enter`) and **Remove** (`ctrl+d`). The last three reuse the project forms `AddProjectMemberScreen`, `ChangeAssignmentScreen` and `ConfirmRemoveMemberScreen`, with `area="Teams"` and their own assignment types. `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
+
+**Team Roles** (`ctrl+a`, or `Enter` on a role) opens `TeamRolesScreen(guid, team, can_edit, role_guid)`. It is [`ProjectRolesScreen`](#project-roles) with the same keys: it replaces the wording (`OWNER`, `AREA`, `LEADER_TYPES`, `ROLE_TYPES`) and the methods that call the app. It manages the roles anchored to the team, and its shared roles even when they aren't. `team_loses_lead` refuses a change that would leave the team with no leader. A leader who gives up their own lead there loses the leaders' buttons straight away.
+
+**Delete Team** is a button with no key. `ConfirmDeleteTeamScreen` is the project prompt, where the name must be typed, with a team's wording.
 
 ---
 
@@ -1089,7 +1100,7 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 - deleting a project (`TestDeleteProject`), confirmed by typing its name;
 - linked projects (`TestProjectLinks`, `TestLinkedProjects`, `TestProjectLinkEditing`): all four directions, a refused read (403) shown as not permitted but a bad token (401) as an error, following chains and loops, opening a linked project on top, and adding and removing links, including a self-link being refused.
 
-**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), only leaders being allowed to delete a team, listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, keeping roles shared with other work, and leaders editing the team and adding, changing and removing members. All of it except leaving with a shared role was also driven through the real screens against a live server on 2026-12-28.
+**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, keeping roles shared with other work, and leaders editing the team and adding, changing and removing members. `TestNamedRoles`, `TestTeamRolesScreen` and the two `TestDeletingATeam` classes cover named roles and deleting a team. All of it except leaving with a role shared with other work was also run against a live server on 2026-12-28.
 
 **Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
 
