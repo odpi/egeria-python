@@ -11,82 +11,12 @@ from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
 from textual.markup import escape
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Footer, Header, Input, Select, Static
+from textual.widgets import Button, DataTable, Footer, Header, Input, Static
 
 from paging_support import is_complete, none_words
 from profile_utils import set_screen_heading
+from TeamManageScreens import CreateTeamScreen
 from TeamScreen import TeamScreen
-
-
-class CreateTeamScreen(ModalScreen):
-    """Collect the details of a new team, and whether the user leads it.
-
-    Dismisses with {"name", "description", "team_type", "identifier", "lead"}, or None if cancelled.
-    """
-
-    BINDINGS = [
-        ("escape", "cancel", "Back"),
-        ("ctrl+s", "submit", "Create"),
-    ]
-
-    CSS_PATH = "my_profile.tcss"
-
-    def __init__(self, *args, **kwargs):
-        """Create the screen with its fixed id."""
-        super().__init__(*args, **kwargs, id="create_team_screen")
-
-    def compose(self) -> ComposeResult:
-        """Build the form: name, description, team type, identifier, the user's part in it, and the buttons."""
-        yield Header(show_clock=True)
-        yield Static("Create Team", classes="span-3", id="create_team_title")
-        yield ScrollableContainer(
-            Horizontal(
-                Input(placeholder="Name of the team *", id="team_name_input"),
-                Input(placeholder="What the team does *", id="team_description_input"),
-            ),
-            Horizontal(
-                Input(placeholder="Team type, such as Dept", id="team_type_input"),
-                Input(placeholder="Identifier, such as a department number", id="team_identifier_input"),
-            ),
-            Select([("Lead the team", True), ("Don't join (the team will have no leader)", False)], value=True,
-                   allow_blank=False, id="team_creator_leads"),
-            Horizontal(
-                Button("Create", id="submit_create_team_btn", variant="primary"),
-                Button("Cancel", id="cancel_create_team_btn", variant="warning"),
-            ),
-            id="create_team_container",
-        )
-        yield Footer()
-
-    def on_mount(self) -> None:
-        """Set the heading and focus the name input."""
-        set_screen_heading(self, "Teams - Create Team")
-        self.query_one("#team_name_input", Input).focus()
-
-    def action_submit(self) -> None:
-        """Dismiss with the team's details, or warn if the name or description is empty (Ctrl+S or Create)."""
-        values = {key: self.query_one(f"#team_{key}_input", Input).value.strip()
-                  for key in ("name", "description", "type", "identifier")}
-        if not values["name"] or not values["description"]:
-            self.notify("Please enter both a name and a description for the team", timeout=5, severity="warning")
-            return
-        self.dismiss({"name": values["name"], "description": values["description"], "team_type": values["type"],
-                      "identifier": values["identifier"],
-                      "lead": self.query_one("#team_creator_leads", Select).value})
-
-    def action_cancel(self) -> None:
-        """Dismiss with None (Escape or the Cancel button)."""
-        self.dismiss(None)
-
-    @on(Button.Pressed, "#submit_create_team_btn")
-    def handle_submit_button(self, event: Button.Pressed) -> None:
-        """Submit the team when the Create button is pressed."""
-        self.action_submit()
-
-    @on(Button.Pressed, "#cancel_create_team_btn")
-    def handle_cancel_button(self, event: Button.Pressed) -> None:
-        """Cancel when the Cancel button is pressed."""
-        self.action_cancel()
 
 
 class ConfirmLeaveTeamScreen(ModalScreen[bool]):
@@ -269,10 +199,11 @@ class TeamsScreen(ModalScreen):
         team_screen = TeamScreen(row[4], row[0])
 
         def on_close(result) -> None:
-            """Go on to the main screen if the user pressed q there; reload the lists if they joined the team."""
+            """Go on to the main screen if the user pressed q there; reload the lists if they joined or changed
+            the team."""
             if result == 210:
                 self.dismiss(200)
-            elif team_screen.joined:
+            elif team_screen.joined or team_screen.edited:
                 self._reload()
 
         self.app.push_screen(team_screen, callback=on_close)

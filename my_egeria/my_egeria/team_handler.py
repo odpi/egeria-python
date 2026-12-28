@@ -24,8 +24,12 @@
    ending an appointment they don't have, does nothing (confirmed against a live
    server).
 
-   Egeria lets any user change a team, so leaders-only actions are checked here
-   (can_lead_team).
+   A team's leaders edit its details and manage its members: adding someone appoints
+   them to the shared leader or member role, changing their part moves them from one
+   to the other, and removing them ends their appointments, as leaving does.
+
+   Egeria lets any user change a team, so each leaders-only action reads the team
+   again and checks that the user leads it (_team_to_manage).
 
    Author: Peter Coldicott
 """
@@ -63,7 +67,8 @@ MEMBER_DIRECT = "Direct"
 # The "Through" value of a team the user's own profile is linked to directly
 PROFILE_DIRECT = "Your profile"
 END_LINK = {"class": "DeleteRelationshipRequestBody"}
-TEAM_DETAIL_KEYS = ("displayName", "description", "identifier", "teamType", "qualifiedName")
+EDITABLE_KEYS = ("displayName", "description", "identifier", "teamType")
+TEAM_DETAIL_KEYS = EDITABLE_KEYS + ("qualifiedName",)
 
 
 def _has_type(element: dict, type_name: str) -> bool:
@@ -410,45 +415,187 @@ class TeamsMixin:
         return True
 
     def leave_team(self, team_guid: str) -> bool:
-        """End the user's part in the team, unless that would leave it with no leader. Returns True if anything
-        was changed. A role that is also linked to something else is kept, and the user told."""
+        """End the user's part in the team. Returns True if anything was changed (see _end_membership)."""
         team = self.get_team(team_guid)
-        if team is None:
-            return False
+        return team is not None and self._end_membership(team_guid, team, self.user_GUID, "")
+
+    def _end_membership(self, team_guid: str, team: dict, person_guid: str, person_name: str) -> bool:
+        """End a person's part in the team, unless that would leave it with no leader. Returns True if anything
+        was changed. A role that is also linked to something else is kept, and the user told.
+        person_name is "" for the user leaving the team themselves."""
         name = team["displayName"] or "the team"
-        if can_lead_team(team["members"], self.user_GUID) and leaves_no_leader(team["members"], self.user_GUID):
-            self.notify(f"You are the only leader of {name}, so leaving would leave nobody to manage it. "
-                        "Make someone else a leader first, or delete the team.", timeout=10, severity="warning")
+        if self._is_last_leader(team, person_guid, person_name):
             return False
-        held = [role for role in team["roles"] if any(h[2] == self.user_GUID for h in role["holders"])]
+        held = [role for role in team["roles"] if any(h[2] == person_guid for h in role["holders"])]
         kept = [role for role in held if role["also_for"]]
-        direct = any(row[4] == self.user_GUID and MEMBER_DIRECT in row[2].split("; ") for row in team["members"])
         changed, client = False, None
         try:
             client = self._team_client()
             for role in held:
                 if not role["also_for"]:
-                    client.detach_person_role_from_profile(role["guid"], self.user_GUID, END_LINK)
+                    client.detach_person_role_from_profile(role["guid"], person_guid, END_LINK)
                     changed = True
-            if direct:
-                client.detach_assignment_scope(team_guid, self.user_GUID, END_LINK)
+            if self._is_direct(team, person_guid):
+                client.detach_assignment_scope(team_guid, person_guid, END_LINK)
                 changed = True
         except PyegeriaException as e:
-            self.notify(f"Leaving {name} failed: {e}", timeout=10, severity="error")
+            doing = f"Removing {person_name} from" if person_name else "Leaving"
+            self.notify(f"{doing} {name} failed: {e}", timeout=10, severity="error")
         else:
             if kept:
                 roles = "; ".join(f"{role['name']} (also for {', '.join(role['also_for'])})" for role in kept)
-                self.notify(f"You still belong to {name} through {roles}. Leaving would end more than your part in "
-                            "this team, so that role was kept.", timeout=15, severity="warning")
+                who = f"{person_name} still belongs" if person_name else "You still belong"
+                self.notify(f"{who} to {name} through {roles}. Ending that would take away more than this team, "
+                            "so it was kept.", timeout=15, severity="warning")
             elif changed:
-                self.notify(f"You have left {name}", timeout=10)
+                self.notify(f"{person_name} has been removed from {name}" if person_name else f"You have left {name}",
+                            timeout=10)
             else:
-                self.notify(f"You hold no role in {name} that could be ended", timeout=10, severity="warning")
+                self.notify(f"{person_name or 'You'} had no role in {name} to end", timeout=10, severity="warning")
         finally:
             if client:
                 client.close_session()
-        self.teams_changed = changed or getattr(self, "teams_changed", False)
+        if changed and person_guid == self.user_GUID:
+            self.teams_changed = True
         return changed
+
+    def _is_last_leader(self, team: dict, person_guid: str, person_name: str = "") -> bool:
+        """True, having told the user, if the person is the team's only leader.
+        person_name is "" for the user themselves."""
+        if not can_lead_team(team["members"], person_guid) or not leaves_no_leader(team["members"], person_guid):
+            return False
+        who = f"{person_name} is" if person_name else "You are"
+        self.notify(f"{who} the only leader of {team['displayName'] or 'the team'}, so nobody would be left to manage "
+                    "it. Make someone else a leader first, or delete the team.", timeout=10, severity="warning")
+        return True
+
+    @staticmethod
+    def _is_direct(team: dict, person_guid: str) -> bool:
+        """True if the person is linked to the team directly, whether or not they also hold a role in it."""
+        return any(row[4] == person_guid and MEMBER_DIRECT in row[2].split("; ") for row in team["members"])
+
+    # --- managing a team (its leaders only) ----------------------------------------
+
+    def _team_to_manage(self, team_guid: str, doing: str) -> dict | None:
+        """The team, freshly read, if the user leads it; otherwise None, having told them why not.
+        doing completes "Only a leader of <team> can ..."."""
+        team = self.get_team(team_guid)
+        if team is None:
+            return None
+        if can_lead_team(team["members"], self.user_GUID):
+            return team
+        self.notify(f"Only a leader of {team['displayName'] or 'this team'} can {doing}", timeout=10,
+                    severity="warning")
+        return None
+
+    def may_delete_team(self, team_guid: str) -> bool:
+        """True if the user leads the team; otherwise tells them why they can't delete it."""
+        return self._team_to_manage(team_guid, "delete it") is not None
+
+    def update_team(self, team_guid: str, changes: dict) -> bool:
+        """Change the team's details: changes maps EDITABLE_KEYS to new values, "" to clear one.
+
+        Egeria leaves alone any property a merge update doesn't mention, so clearing one needs a full replace that
+        resends the rest. Renaming the team also renames the shared roles that are named after it.
+        Returns True if the team was updated.
+        """
+        team = self._team_to_manage(team_guid, "edit it")
+        if team is None:
+            return False
+        changes = {key: value for key, value in changes.items() if key in EDITABLE_KEYS and value != team[key]}
+        if not changes:
+            self.notify("Nothing was changed", timeout=5)
+            return False
+        merge = all(changes.values())
+        properties = {**({} if merge else team["properties"]), **changes,
+                      "class": team["properties"].get("class") or "TeamProperties",
+                      "typeName": team["type"], "qualifiedName": team["qualifiedName"]}
+        client = None
+        try:
+            client = self._team_client()
+            client.update_actor_profile(team_guid, {
+                "class": "UpdateElementRequestBody", "mergeUpdate": merge,
+                "properties": {key: value for key, value in properties.items() if value != ""}})
+            self.teams_changed = True
+            if changes.get("displayName"):
+                self._rename_team_roles(client, team, changes["displayName"])
+        except PyegeriaException as e:
+            self.notify(f"Updating {team['displayName']} failed: {e}", timeout=10, severity="error")
+            return False
+        finally:
+            if client:
+                client.close_session()
+        self.notify(f"{changes.get('displayName') or team['displayName']} has been updated", timeout=10)
+        return True
+
+    def _rename_team_roles(self, client: Egeria, team: dict, new_name: str) -> None:
+        """Rename the team's shared roles that still have the name the app gave them. The team has already been
+        renamed, so a failure is only a warning."""
+        for role in team["roles"]:
+            pattern = TEAM_ROLE_NAMES.get(role["assignment_type"])
+            if not role["team_role"] or not pattern or role["name"] != pattern.format(team_name=team["displayName"]):
+                continue
+            try:
+                client.update_actor_role(role["guid"], {
+                    "class": "UpdateElementRequestBody", "mergeUpdate": True,
+                    "properties": {"class": "PersonRoleProperties", "typeName": role["type"],
+                                   "displayName": pattern.format(team_name=new_name)}})
+            except PyegeriaException as e:
+                self.notify(f"The team was renamed, but its role {role['name']} was not: {e}", timeout=10,
+                            severity="warning")
+
+    def set_team_member(self, team_guid: str, person_guid: str, person_name: str, assignment_type: str) -> bool:
+        """Add a person to the team as its leader (TEAM_LEADER) or a member (TEAM_MEMBER), or change which they
+        are. Returns True on success.
+
+        They are appointed to the matching shared role before leaving the other one, so a failure part way never
+        drops them from the team. Any other roles they hold in the team are left alone.
+        """
+        team = self._team_to_manage(team_guid, "manage its members")
+        if team is None:
+            return False
+        if assignment_type != TEAM_LEADER and self._is_last_leader(team, person_guid, person_name):
+            return False
+        other = TEAM_MEMBER if assignment_type == TEAM_LEADER else TEAM_LEADER
+        other_role = TEAM_ROLE_QN[other].format(team_qualified_name=team["qualifiedName"])
+        held = [role for role in team["roles"] if any(h[2] == person_guid for h in role["holders"])]
+        client = None
+        try:
+            client = self._team_client()
+            role_guid = shared_team_role(client, team_guid, team, assignment_type)
+            if role_guid is None:
+                self.notify(f"Egeria couldn't confirm whether the team has a role for a {assignment_type}. Nothing "
+                            "was changed; try again later.", timeout=10, severity="warning")
+                return False
+            client.link_person_role_to_profile(role_guid, person_guid)
+            for role in held:
+                if role["qualified_name"] == other_role:
+                    client.detach_person_role_from_profile(role["guid"], person_guid, END_LINK)
+            if self._is_direct(team, person_guid):
+                # The role replaces it: Egeria leaves a directly linked team out of the person's profile
+                client.detach_assignment_scope(team_guid, person_guid, END_LINK)
+        except PyegeriaException as e:
+            self.notify(f"Making {person_name} a {assignment_type} of the team failed: {e}", timeout=10,
+                        severity="error")
+            return False
+        finally:
+            if client:
+                client.close_session()
+        if person_guid == self.user_GUID:
+            self.teams_changed = True
+        still = [role["name"] for role in held if role["qualified_name"] != other_role
+                 and role["assignment_type"] == TEAM_LEADER]
+        if assignment_type != TEAM_LEADER and still:
+            self.notify(f"{person_name} still leads the team through {', '.join(still)}", timeout=10,
+                        severity="warning")
+        else:
+            self.notify(f"{person_name} is now a {assignment_type} of {team['displayName']}", timeout=10)
+        return True
+
+    def remove_team_member(self, team_guid: str, person_guid: str, person_name: str) -> bool:
+        """Remove a person from the team. Returns True if anything was changed (see _end_membership)."""
+        team = self._team_to_manage(team_guid, "remove its members")
+        return team is not None and self._end_membership(team_guid, team, person_guid, person_name)
 
     # --- opening a team ----------------------------------------------------------
 
@@ -492,14 +639,3 @@ class TeamsMixin:
         if getattr(self, "teams_changed", False):
             self.teams_changed = False
             self.call_later(self.action_refresh)
-
-    def may_delete_team(self, team_guid: str) -> bool:
-        """True if the user leads the team; otherwise tells them why they can't delete it."""
-        team = self.get_team(team_guid)
-        if team is None:
-            return False
-        if can_lead_team(team["members"], self.user_GUID):
-            return True
-        self.notify(f"Only a leader of {team['displayName'] or 'this team'} can delete it", timeout=10,
-                    severity="warning")
-        return False

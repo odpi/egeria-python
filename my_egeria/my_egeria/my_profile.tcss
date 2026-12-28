@@ -211,6 +211,16 @@ ProjectsScreen, TeamsScreen {
     margin: 0;
 }
 
+#team_details_buttons, #team_member_buttons {
+    height: auto;
+    margin-top: 1;
+}
+
+#team_edit_text {
+    width: 1fr;
+    padding: 1 2;
+}
+
 #team_join_role {
     width: 50;
 }

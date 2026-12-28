@@ -28,7 +28,8 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `ShopForDataScreen.py`, `SelectionOverviewScreen.py`, `GenericDataViewScreen.py`, `CreateSubscriptionRequestScreen.py`, `SearchForTermScreen.py` | Shop for Data screens |
 | `ViewSubscriptionsScreen.py` | Subscriptions menu entry |
 | `tech_types_handler.py`, `TechnologyTypeScreens.py` | `TechTypesMixin` and the technology type screens |
-| `team_handler.py`, `TeamsScreen.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles; finding, creating, joining and leaving teams), `TeamsScreen` with `CreateTeamScreen` and `ConfirmLeaveTeamScreen`, and `TeamScreen` (one team's details, members and roles, and joining it) |
+| `team_handler.py`, `TeamsScreen.py`, `TeamScreen.py` | `TeamsMixin` (team membership through roles; finding, creating, joining and leaving teams), `TeamsScreen` with `ConfirmLeaveTeamScreen`, and `TeamScreen` (one team's details, members and roles; joining it; and, for its leaders, editing it and managing its members) |
+| `TeamManageScreens.py` | `CreateTeamScreen`, and `EditTeamScreen`, the same form filled with a team's details |
 | `team_roles_handler.py`, `MyTeamScreen.py` | `TeamRolesMixin` (selecting a role, glossary term callbacks) and the older team roster screen, no longer opened |
 | `bookmarks_handler.py`, `MyBookMarksScreen.py` | `BookmarksMixin` (bookmarks kept in a personal collection) and the bookmarks screen |
 | `network_handler.py`, `MyNetworkScreen.py` | `NetworkMixin` (peers linked by `Peer` relationships), `MyNetworkScreen` and `ConfirmRemovePeerScreen` |
@@ -129,6 +130,8 @@ classDiagram
         get_team()
         create_team()
         join_team() / leave_team()
+        update_team()
+        set_team_member() / remove_team_member()
         may_delete_team()
     }
     App <|-- MyProfileApp
@@ -466,11 +469,14 @@ Each team has one shared leader role (`Leader`) and one shared member role (`Con
 | `create_team(name, description, team_type, identifier, lead)` | Refuses a duplicate name (`by_unique_name`), creates the team and, if `lead`, its shared leader role with the user appointed to it |
 | `join_team(guid, role_guid)` | Appoints the user to the given role, or to the shared member role |
 | `leave_team(guid)` | Ends the user's appointments to the team's roles, and any direct link. Refuses if they are the only leader (`leaves_no_leader`). Keeps a role that is also linked to something else (`also_for`), and says so |
+| `update_team(guid, changes)` | Leaders only. Sends only the changes, as a merge update; clearing a property needs a full replace that resends the rest. A rename also renames the shared roles that still have the names the app gave them; the qualified names don't change |
+| `set_team_member(guid, person, name, type)` | Leaders only. Adds a person, or changes their part, by appointing them to the shared role for `Leader` or `Contributor` and then ending their appointment to the other one. It replaces a direct link too. Refuses to demote the only leader |
+| `remove_team_member(guid, person, name)` | Leaders only. The same as leaving, for someone else |
 | `may_delete_team(guid)` | `True` if the user leads the team; otherwise says why not. `delete_element` calls it before deleting a `teams_table` row |
 
-Egeria lets any user change or delete a team, so `can_lead_team(members, user_GUID)` in `TeamScreen.py` is the only check: it is `True` when the user's own member row includes `Leader`.
+Egeria lets any user change or delete a team, so the app has the only check. `can_lead_team(members, user_GUID)` in `TeamScreen.py` is `True` when the user's own member row includes `Leader`. The screen uses it to show or hide the leaders' controls, and `_team_to_manage` reads the team again and repeats it before every change.
 
-`TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
+`TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). Its leaders also get **Edit Team** (`ctrl+t`), **Add Member** (`ctrl+n`), **Change Type** (`Enter`) and **Remove** (`ctrl+d`). The last three reuse the project forms `AddProjectMemberScreen`, `ChangeAssignmentScreen` and `ConfirmRemoveMemberScreen`, with `area="Teams"` and their own assignment types. `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
 
 ---
 
@@ -1083,7 +1089,7 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 - deleting a project (`TestDeleteProject`), confirmed by typing its name;
 - linked projects (`TestProjectLinks`, `TestLinkedProjects`, `TestProjectLinkEditing`): all four directions, a refused read (403) shown as not permitted but a bad token (401) as an error, following chains and loops, opening a linked project on top, and adding and removing links, including a self-link being refused.
 
-**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), only leaders being allowed to delete a team, listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, and keeping roles shared with other work. All of it except leaving with a shared role was also driven through the real screens against a live server on 2026-12-28.
+**Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), only leaders being allowed to delete a team, listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, keeping roles shared with other work, and leaders editing the team and adding, changing and removing members. All of it except leaving with a shared role was also driven through the real screens against a live server on 2026-12-28.
 
 **Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
 

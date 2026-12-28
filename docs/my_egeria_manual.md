@@ -379,7 +379,7 @@ The resources list shows the elements the project lists as its resources (**Link
 The project's blog is a note log attached to the project, created when the first post is made (if Egeria can't say whether the blog already exists, nothing is posted and you are asked to try again); each post is a `BlogEntry` in it. Comments are attached to the project itself. Resources are the project's `ResourceList` and `ScopedBy` relationships. Linked projects are its `ProjectHierarchy` and `ProjectDependency` relationships.
 
 ### Find Project
-Opens [Work with Projects](#work-with-projects) with the cursor in the search field: type a search term (`*` for all) and press `Enter`, then join or open a project from the found list.
+Opens [Work with Projects](#work-with-projects) with the cursor in the search field: type a search term (`*` for all) and press `Enter`. It finds projects with the term anywhere in their name, description or other details. Then join or open a project from the found list.
 
 ### Work with Teams
 The screen lists the teams you belong to (name, assignment type, the role you belong through, description and GUID), and lets you find others to join.
@@ -389,6 +389,14 @@ The screen lists the teams you belong to (name, assignment type, the role you be
 - **Join a team:** highlight it in the found list and press `ctrl+n` (or **Join Team**) to join as a member. To join in one of the team's other roles, open the team, choose the role and press `ctrl+w` (or **Join Team**). You can't make yourself a leader.
 - **Create a team:** press `ctrl+t` (or **Create Team**). Enter a name and description and, if you like, a team type and identifier, then press `ctrl+s`. You lead the new team unless you choose **Don't join**, in which case it has no leader and nobody can manage it from this app.
 - **Leave a team:** highlight it in your list and press `ctrl+d` (or **Leave Team**), then confirm. This ends every role you hold in the team. You can't leave a team if you are its only leader, and a role that is also linked to something else is kept, because ending it would take away more than the team.
+
+- **Edit a team:** if you lead it, open it and press `ctrl+t` (or **Edit Team**) to change its name, description, type or identifier, then press `ctrl+s`.
+- **Manage its members:** if you lead a team, open it. The buttons below its members list, and these keys, are for leaders only:
+  - `ctrl+n` (**Add Member**): search for the person, highlight them, choose `Contributor` or `Leader`, then press `ctrl+s`.
+  - `Enter` (**Change Type**): make the highlighted member a leader, or a leader a contributor.
+  - `ctrl+d` (**Remove**): remove the highlighted member, after confirming.
+
+  A team must keep at least one leader, so its only leader can't be removed or made a contributor until someone else leads it too.
 
 ### Find Team
 Opens [Work with Teams](#work-with-teams) with the cursor in the search field.
@@ -415,11 +423,11 @@ Every screen follows the same rules:
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status and splash screens |
 | `Space` | Expand or collapse the highlighted project; continue | Linked Projects; splash screen |
 | `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Rate, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
-| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), Project Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
-| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
+| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), feedback on a post or resource (comment) |
+| `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead) |
 | `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects/Teams (open), a community/project (feedback on the highlighted post or resource) |
 | `ctrl+w` | Join the community / project / team | A community, project or team you are not a member of |
-| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project or role | Main screen / Communities / Projects / Teams / a project you lead, Project Roles |
+| `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles |
 | `ctrl+a` | Show the project's roles | A project |
 | `ctrl+k` | Bookmark the highlighted row / dependencies on or off | Main screen, Shop for Data / Linked Projects |
 | `ctrl+b` | Bookmarks, with the highlighted row's GUID ready to add | Main screen, Shop for Data |

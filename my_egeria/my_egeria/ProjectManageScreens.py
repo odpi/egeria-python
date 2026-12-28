@@ -351,14 +351,18 @@ class AddProjectMemberScreen(ModalScreen):
     CSS_PATH = "my_profile.tcss"
 
     def __init__(self, project_name: str, member_guids: set[str], *args, action: str = "Add Member",
-                 ask_assignment: bool = True, **kwargs):
+                 ask_assignment: bool = True, assignment_types: list[str] | None = None, area: str = "Projects",
+                 **kwargs):
         """Store the project's name, the GUIDs to leave out of the results, the action's name (the title and
-        button text) and whether to ask for an assignment type."""
+        button text), whether to ask for an assignment type, the types to offer (the
+        project ones if not given) and the area named in the heading. Teams uses this screen too."""
         super().__init__(*args, **kwargs, id="add_project_member_screen")
         self.project_name = project_name
         self.member_guids = set(member_guids)
         self.action = action
         self.ask_assignment = ask_assignment
+        self.assignment_types = assignment_types or MEMBER_ASSIGNMENT_TYPES
+        self.area = area
 
     def compose(self) -> ComposeResult:
         """Build the search, the people found, the assignment type and Add/Cancel buttons."""
@@ -370,7 +374,7 @@ class AddProjectMemberScreen(ModalScreen):
                    f"highlight them, {choose}and press ctrl+s[/dim]"),
             Input(placeholder="Search term or *", id="member_search_input"),
             DataTable(id="member_people_table", zebra_stripes=True, cursor_type="row"),
-            _field("Assignment type", Select([(t, t) for t in MEMBER_ASSIGNMENT_TYPES],
+            _field("Assignment type", Select([(t, t) for t in self.assignment_types],
                                              value=JOIN_ASSIGNMENT_TYPES[0], allow_blank=False,
                                              id="member_assignment_type")),
             Horizontal(
@@ -383,7 +387,7 @@ class AddProjectMemberScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading, add the table's columns and focus the search input."""
-        set_screen_heading(self, f"Projects - {self.project_name} - {self.action}")
+        set_screen_heading(self, f"{self.area} - {self.project_name} - {self.action}")
         self.query_one("#member_people_table", DataTable).add_columns("Name", "Qualified Name", "GUID")
         if not self.ask_assignment:
             self.query_one("#member_assignment_type", Select).parent.display = False
@@ -462,18 +466,22 @@ class ChangeAssignmentScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, person_name: str, current_types: str, *args, **kwargs):
-        """Store the project's and person's names and the person's current assignment types (", "-separated)."""
+    def __init__(self, project_name: str, person_name: str, current_types: str, *args,
+                 assignment_types: list[str] | None = None, area: str = "Projects", **kwargs):
+        """Store the project's and person's names, the person's current assignment types (", "-separated), the
+        types to offer (the project ones if not given) and the area named in the heading. Teams uses this too."""
         super().__init__(*args, **kwargs, id="change_assignment_screen")
         self.project_name = project_name
         self.person_name = person_name
         self.current_types = current_types
+        self.assignment_types = assignment_types or MEMBER_ASSIGNMENT_TYPES
+        self.area = area
 
     def compose(self) -> ComposeResult:
         """Build the prompt, the assignment type select and Save/Cancel buttons."""
         current = [t for t in str(self.current_types).split(", ") if t]
-        start = next((t for t in current if t in MEMBER_ASSIGNMENT_TYPES), JOIN_ASSIGNMENT_TYPES[0])
-        options = MEMBER_ASSIGNMENT_TYPES + [t for t in current if t not in MEMBER_ASSIGNMENT_TYPES]
+        start = next((t for t in current if t in self.assignment_types), JOIN_ASSIGNMENT_TYPES[0])
+        options = self.assignment_types + [t for t in current if t not in self.assignment_types]
         yield Header(show_clock=True)
         yield Static(f"Change Assignment - {self.project_name}", classes="span-3", id="change_assignment_title")
         yield ScrollableContainer(
@@ -490,7 +498,7 @@ class ChangeAssignmentScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading and focus the select."""
-        set_screen_heading(self, f"Projects - Change {self.person_name}'s Assignment")
+        set_screen_heading(self, f"{self.area} - Change {self.person_name}'s Assignment")
         self.query_one("#new_assignment_type", Select).focus()
 
     def action_submit(self) -> None:
@@ -527,22 +535,26 @@ class ConfirmRemoveMemberScreen(ModalScreen[bool]):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, person_name: str, is_self: bool = False, *args, **kwargs):
-        """Store the names of the project and the person, and whether the person is the user."""
+    def __init__(self, project_name: str, person_name: str, is_self: bool = False, *args,
+                 area: str = "Projects", **kwargs):
+        """Store the names of the project and the person, whether the person is the user, and the area named in the
+        heading. Teams uses this screen too."""
         super().__init__(*args, **kwargs, id="confirm_remove_member_screen")
         self.project_name = project_name
         self.person_name = person_name
         self.is_self = is_self
+        self.area = area
 
     def compose(self) -> ComposeResult:
         """Build the prompt with Remove and Cancel buttons."""
+        what = self.area.lower().removesuffix("s")
         who = "yourself" if self.is_self else self.person_name
         yield Header(show_clock=True)
         yield Static("Remove Member", classes="span-3", id="confirm_remove_member_title")
         yield ScrollableContainer(
             Static(f"[b]Remove {who} from {self.project_name}?[/b]"),
-            Static("Only the link between them and the project is removed; their profile is not changed."
-                   + ("\nYou will no longer be a member, so you won't be able to manage the project."
+            Static(f"Only the link between them and the {what} is removed; their profile is not changed."
+                   + (f"\nYou will no longer be a member, so you won't be able to manage the {what}."
                       if self.is_self else "")),
             Horizontal(
                 Button("Remove", id="submit_remove_member_btn", variant="error"),
@@ -554,7 +566,7 @@ class ConfirmRemoveMemberScreen(ModalScreen[bool]):
 
     def on_mount(self) -> None:
         """Set the heading and focus Cancel, so removing needs a deliberate choice."""
-        set_screen_heading(self, f"Projects - Remove {self.person_name}")
+        set_screen_heading(self, f"{self.area} - Remove {self.person_name}")
         self.query_one("#cancel_remove_member_btn", Button).focus()
 
     def action_cancel(self) -> None:

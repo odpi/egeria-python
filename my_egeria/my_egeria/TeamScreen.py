@@ -14,11 +14,15 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
 from profile_utils import set_screen_heading
+from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
+from TeamManageScreens import EditTeamScreen
 
 # The assignment type that lets a member manage the team
 LEADER_ASSIGNMENT_TYPE = "Leader"
 # The "Join as" choice for a member with no role of their own: the team's shared member role
 PLAIN_MEMBER = ""
+# The parts a leader can give someone in the team
+MEMBER_TYPES = ["Contributor", LEADER_ASSIGNMENT_TYPE]
 # The qualified name of a team's shared member role
 MEMBER_ROLE_QN = "TeamMembers::{team_qualified_name}"
 
@@ -62,17 +66,22 @@ def team_columns(team: dict) -> tuple[str, str]:
 
 
 class TeamScreen(ModalScreen):
-    """One team: its details, its members and its roles, and joining it.
+    """One team: its details, its members and its roles; joining it; and, for its leaders, editing its details and
+    adding, changing and removing members.
 
-    The Egeria work is done by the app's TeamsMixin (get_team, join_team); this screen only drives it.
-    Dismisses with 200 to go back to the teams list, or 210 to go on to the main screen. joined is True once the
-    user has joined the team from this screen.
+    The Egeria work is done by the app's TeamsMixin (get_team, join_team, update_team, set_team_member,
+    remove_team_member); this screen only drives it. Dismisses with 200 to go back to the teams list, or 210 to go
+    on to the main screen. joined is True once the user has joined the team from this screen, and edited once they
+    have changed its details or members.
     """
 
     BINDINGS = [
         ("escape", "back", "Back"),
         ("q", "quit", "Main Menu"),
         ("ctrl+w", "join", "Join Team"),
+        ("ctrl+t", "edit_team", "Edit Team"),
+        ("ctrl+n", "add_member", "Add Member"),
+        ("ctrl+d", "remove_member", "Remove Member"),
     ]
 
     CSS_PATH = "my_profile.tcss"
@@ -86,28 +95,41 @@ class TeamScreen(ModalScreen):
         # The team as get_team returned it; None until read, or if it couldn't be
         self.team: dict | None = None
         self.joined = False
+        self.edited = False
 
     def compose(self) -> ComposeResult:
         """Build the details, members and roles sections."""
         yield Header(show_clock=True)
         yield Static(self.team_name, classes="span-3", id="team_title", markup=False)
         yield Vertical(
-            Static("[b]Details[/b]"),
+            Static("[b]Details[/b]  [dim]ctrl+t edits them (team leaders only)[/dim]"),
             Horizontal(
                 Static("", id="team_details_about", classes="team_details_column"),
                 Static("", id="team_details_place", classes="team_details_column"),
                 id="team_details_columns",
             ),
+            Horizontal(
+                Button("Edit Team", id="edit_team_btn", variant="primary", disabled=True),
+                Static("", id="team_edit_text"),
+                id="team_details_buttons",
+            ),
             id="team_details_container",
         )
         yield ScrollableContainer(
-            Static("[b]Members[/b]  [dim](everyone who holds one of the team's roles)[/dim]"),
+            Static("[b]Members[/b]  [dim](everyone who holds one of the team's roles; leaders: ctrl+n adds, Enter "
+                   "changes, ctrl+d removes)[/dim]"),
             DataTable(id="team_members_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="team_membership_text"),
             Horizontal(
                 Select([("Member", PLAIN_MEMBER)], value=PLAIN_MEMBER, allow_blank=False, id="team_join_role"),
                 Button("Join Team", id="team_join_btn", variant="primary"),
                 id="team_join_controls",
+            ),
+            Horizontal(
+                Button("Add Member", id="add_team_member_btn", variant="primary"),
+                Button("Change Type", id="change_team_member_btn", variant="primary"),
+                Button("Remove", id="remove_team_member_btn", variant="error"),
+                id="team_member_buttons",
             ),
             id="team_members_container",
         )
@@ -129,8 +151,14 @@ class TeamScreen(ModalScreen):
         self.query_one("#team_members_table", DataTable).focus()
 
     def _load_team(self) -> None:
-        """Show the team's details, members and roles, or say it couldn't be read."""
+        """Show the team's details, members and roles, or say it couldn't be read, and offer a leader's controls
+        to its leaders."""
         self.team = self.app.get_team(self.team_guid)
+        leads = self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID)
+        self.query_one("#edit_team_btn", Button).disabled = not leads
+        self.query_one("#team_member_buttons", Horizontal).display = leads
+        self.query_one("#team_edit_text", Static).update(
+            "" if leads else "[dim]Only the team's leaders can edit it or manage its members[/dim]")
         if self.team is None:
             self.query_one("#team_details_about", Static).update("[dim]The team could not be read[/dim]")
             self.query_one("#team_join_controls", Horizontal).display = False
@@ -194,3 +222,103 @@ class TeamScreen(ModalScreen):
     def handle_join_button(self, event: Button.Pressed) -> None:
         """Join the team when the Join Team button is pressed."""
         self.action_join()
+
+    # --- leading the team -------------------------------------------------------
+
+    def _may_manage(self, doing: str) -> bool:
+        """True if the user leads the team; otherwise warns them. doing completes "Only the team's leaders can"."""
+        if self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID):
+            return True
+        self.notify(f"Only the team's leaders can {doing}", timeout=5, severity="warning")
+        return False
+
+    def _changed(self) -> None:
+        """Note that the user changed the team, and show it as it now is."""
+        self.edited = True
+        self._load_team()
+
+    def action_edit_team(self) -> None:
+        """Edit the team's details (Ctrl+T or the Edit Team button)."""
+        if not self._may_manage("edit it"):
+            return
+
+        def on_edit(changes: dict | None) -> None:
+            """Save the changes via the app, unless cancelled."""
+            if changes is not None and self.app.update_team(self.team_guid, changes):
+                self._changed()
+
+        self.app.push_screen(EditTeamScreen(self.team), callback=on_edit)
+
+    def action_add_member(self) -> None:
+        """Find a person and add them to the team (Ctrl+N or the Add Member button)."""
+        if not self._may_manage("add members"):
+            return
+
+        def on_add(result: dict | None) -> None:
+            """Add the person via the app, unless cancelled."""
+            if result and self.app.set_team_member(self.team_guid, result["guid"], result["name"],
+                                                   result["assignment_type"]):
+                self._changed()
+
+        self.app.push_screen(
+            AddProjectMemberScreen(self.team_name, {row[4] for row in self.team["members"]},
+                                   assignment_types=MEMBER_TYPES, area="Teams"), callback=on_add)
+
+    def _highlighted_member(self) -> list:
+        """The members row under the cursor. A leader is a member, so there is always one when a leader asks."""
+        table = self.query_one("#team_members_table", DataTable)
+        return table.get_row_at(table.cursor_row)
+
+    def action_change_member(self) -> None:
+        """Make the highlighted member a leader, or a leader a plain member (Enter or the Change Type button)."""
+        if not self._may_manage("change members"):
+            return
+        name, current, _, _, guid = self._highlighted_member()
+
+        def on_change(assignment_type: str | None) -> None:
+            """Make the change via the app, unless cancelled."""
+            if assignment_type and self.app.set_team_member(self.team_guid, guid, name, assignment_type):
+                self._changed()
+
+        self.app.push_screen(ChangeAssignmentScreen(self.team_name, name, current, assignment_types=MEMBER_TYPES,
+                                                    area="Teams"), callback=on_change)
+
+    def action_remove_member(self) -> None:
+        """Remove the highlighted member after confirmation (Ctrl+D or the Remove button)."""
+        if not self._may_manage("remove members"):
+            return
+        name, _, _, _, guid = self._highlighted_member()
+
+        def on_confirm(proceed: bool | None) -> None:
+            """Remove them via the app once confirmed."""
+            if proceed and self.app.remove_team_member(self.team_guid, guid, name):
+                self._changed()
+
+        self.app.push_screen(ConfirmRemoveMemberScreen(self.team_name, name, guid == self.app.user_GUID,
+                                                       area="Teams"), callback=on_confirm)
+
+    @on(DataTable.RowSelected, "#team_members_table")
+    def handle_member_selected(self, event: DataTable.RowSelected) -> None:
+        """Change the selected member, for a leader; for anyone else selecting a member does nothing."""
+        if can_lead_team(self.team["members"], self.app.user_GUID):
+            self.action_change_member()
+
+    @on(Button.Pressed, "#edit_team_btn")
+    def handle_edit_button(self, event: Button.Pressed) -> None:
+        """Edit the team when the Edit Team button is pressed."""
+        self.action_edit_team()
+
+    @on(Button.Pressed, "#add_team_member_btn")
+    def handle_add_member_button(self, event: Button.Pressed) -> None:
+        """Add a member when the Add Member button is pressed."""
+        self.action_add_member()
+
+    @on(Button.Pressed, "#change_team_member_btn")
+    def handle_change_member_button(self, event: Button.Pressed) -> None:
+        """Change the highlighted member when the Change Type button is pressed."""
+        self.action_change_member()
+
+    @on(Button.Pressed, "#remove_team_member_btn")
+    def handle_remove_member_button(self, event: Button.Pressed) -> None:
+        """Remove the highlighted member when the Remove button is pressed."""
+        self.action_remove_member()
