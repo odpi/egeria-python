@@ -64,9 +64,11 @@
    Egeria silently leaves out a linked project the user may not read; it only
    reports a refusal (HTTP 403) when the user asks for that project itself.
    A project's leaders add and remove links (add_project_link, remove_project_link).
-   Egeria allows a project only one parent, so linking it under another replaces
-   the parent it had; it also accepts a link from a project to itself, which is
-   refused here (both confirmed against a live server).
+   A project is meant to have only one parent. Egeria accepts a second one, though,
+   and then shows only the newer: the old link stays, and reappears if the newer one
+   is removed. So add_project_link removes the old link itself. Egeria also accepts
+   a link from a project to itself, which is refused here (both confirmed against a
+   live server).
 
    Feedback on a blog post or a resource is its comments, likes and star ratings.
    Egeria keeps one like and one rating per user on an element: liking or rating
@@ -766,14 +768,21 @@ class ProjectsMixin:
         """Link the project to another in the given direction (a PROJECT_LINK_DIRECTIONS key), with the link's
         optional label and description; True if Egeria made the link.
 
-        Egeria allows a project only one parent: linking a project under another replaces any parent it had
-        (confirmed against a live server), so callers confirm that first. It also accepts a link from a project
-        to itself, so that is refused here. Linking twice leaves one link.
+        A project has only one parent, so linking it under another also removes its link to the parent it had;
+        callers confirm that first. The new link is made before the old one is removed, so a failure never leaves the
+        project without a parent. Nothing is changed if the parent it has can't be read. A link from a project to
+        itself is refused. Linking twice leaves one link.
         """
         if other_guid == project_guid:
             self.notify("A project can't be linked to itself", timeout=5, severity="warning")
             return False
         relationship, end1, end2 = _link_ends(direction, project_guid, other_guid)
+        old_parents = []
+        if relationship == "ProjectHierarchy":
+            child = self.get_project_links(end1, ("parents",))
+            if child is None:
+                return False
+            old_parents = [row for row in (child.get("links") or {}).get("parents", []) if row["guid"] != end2]
         body = None
         if label or description:
             properties = {"class": f"{relationship}Properties"}
@@ -796,6 +805,9 @@ class ProjectsMixin:
             if client:
                 client.close_session()
         self.notify(link_sentence(direction, project_name, other_name), timeout=5)
+        for parent in old_parents:
+            self.remove_project_link(end1, project_name if direction == "parents" else other_name, "parents",
+                                     parent["guid"], parent["name"])
         return True
 
     def remove_project_link(self, project_guid: str, project_name: str, direction: str, other_guid: str,
@@ -814,7 +826,7 @@ class ProjectsMixin:
             reason = _not_permitted(e)
             # self.log(f"Unlinking project {project_guid} ({direction}) from {other_guid} failed: {e}")
             self.notify(f"Egeria didn't permit removing the link: {reason}" if reason is not None
-                        else f"Could not remove the link: {e}", timeout=10, severity="error")
+                        else f"Could not remove the link to {other_name}: {e}", timeout=10, severity="error")
             return False
         finally:
             if client:

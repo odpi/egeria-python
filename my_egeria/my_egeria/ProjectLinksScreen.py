@@ -19,8 +19,8 @@
    "Not permitted" in the tree.
 
    The project's leaders can add a link to another project, found by searching, and
-   remove one of the project's own links. Egeria allows a project only one parent, so
-   linking a project under another replaces the parent it had: the screen asks first.
+   remove one of the project's own links. A project has only one parent, so linking a
+   project under another moves it from the parent it had: the screen asks first.
 
    Author: Peter Coldicott
 """
@@ -159,8 +159,8 @@ class AddProjectLinkScreen(ModalScreen):
         """Say that a new parent replaces the current one, when the link type is Part of and there is one."""
         note = ""
         if self.query_one("#link_direction", Select).value == "parents" and self.parent_names:
-            note = (f"[b]{self.project_name} is already part of {', '.join(self.parent_names)}.[/b] Egeria allows a "
-                    f"project only one parent, so this replaces it.")
+            note = (f"[b]{self.project_name} is already part of {', '.join(self.parent_names)}.[/b] A project "
+                    f"has only one parent, so this replaces it.")
         self.query_one("#link_direction_note", Static).update(note)
 
     @on(Select.Changed, "#link_direction")
@@ -522,7 +522,7 @@ class ProjectLinksScreen(ModalScreen):
                 return
             if result["direction"] == "parents" and parent_names:
                 self._confirm(f"{self.project_name} is part of {', '.join(parent_names)}",
-                              f"Egeria allows a project only one parent, so linking it under {result['name']} "
+                              f"A project has only one parent, so linking it under {result['name']} "
                               f"replaces {', '.join(parent_names)}.", "Move It", lambda: self._add(result))
                 return
             if result["direction"] == "children":
@@ -533,7 +533,7 @@ class ProjectLinksScreen(ModalScreen):
                            if r["guid"] != self.project_guid]
                 if current:
                     self._confirm(f"{result['name']} is part of {', '.join(current)}",
-                                  f"Egeria allows a project only one parent, so making it a sub-project of "
+                                  f"A project has only one parent, so making it a sub-project of "
                                   f"{self.project_name} moves it from {', '.join(current)}.", "Move It",
                                   lambda: self._add(result))
                     return
