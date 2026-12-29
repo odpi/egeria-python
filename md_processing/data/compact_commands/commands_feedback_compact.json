@@ -2451,7 +2451,7 @@
       "examples": "",
       "default_value": "",
       "valid_values": [
-        "NO_RECOMMENDATION",
+        "NOT_RECOMMENDED",
         "ONE_STAR",
         "TWO_STARS",
         "THREE_STARS",

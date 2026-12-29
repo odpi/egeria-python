@@ -872,7 +872,7 @@ class TestResourcesAndFeedbackMixin:
         client.get_attached_ratings.return_value = [
             rating("r1", "erin", "2026-10-01T09:00:00", "FIVE_STARS", "Great"),
             rating("r2", "garygeeke", "2026-10-03T09:00:00", "TWO_STARS", "Meh"),
-            rating("r3", "peter", "2026-10-02T09:00:00", "NO_RECOMMENDATION"),
+            rating("r3", "peter", "2026-10-02T09:00:00", "NOT_RECOMMENDED"),
         ]
         feedback = DummyApp().get_element_feedback("post-guid")
         assert [c[0] for c in feedback["comments"]] == ["New", "Old"]
@@ -880,7 +880,7 @@ class TestResourcesAndFeedbackMixin:
         assert feedback["likes"] == 2 and feedback["i_like"] is True
         assert [r[2] for r in feedback["ratings"]] == ["garygeeke", "peter", "erin"]
         assert feedback["ratings"][0][0] == "★★☆☆☆"
-        # NO_RECOMMENDATION gives no stars, so it is left out of the average
+        # NOT_RECOMMENDED gives no stars, so it is left out of the average
         assert feedback["average"] == 3.5
         assert feedback["my_rating"] == ("TWO_STARS", "Meh")
         client.close_session.assert_called_once()
@@ -942,7 +942,7 @@ class TestResourcesAndFeedbackMixin:
     def test_star_label(self):
         assert star_label("FIVE_STARS") == "★★★★★"
         assert star_label("ONE_STAR") == "★☆☆☆☆"
-        assert star_label("NO_RECOMMENDATION") == "No recommendation"
+        assert star_label("NOT_RECOMMENDED") == "No recommendation"
 
     def test_find_starts_in_the_search_box(self, client):
         client.get_my_profile.return_value = PROFILE

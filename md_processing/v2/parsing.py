@@ -16,6 +16,14 @@ from md_processing.md_processing_utils.element_status import EXPLICIT_STATUS_ATT
 from .extraction import DrECommand
 from .utils import parse_key_value, parse_line_list, parse_table
 
+# Valid values our specs used to misspell, by variable_name: normalized old value -> Egeria's (StarRating,
+# SequencingOrder). Egeria never had the old ones, so an older document gets the value it meant.
+CORRECTED_VALUES = {
+    "stars": {normalize_value("NO_RECOMMENDATION"): "NOT_RECOMMENDED"},
+    "sort_order": {normalize_value("CREATION_DATA_OLDEST"): "CREATION_DATE_OLDEST"},
+}
+
+
 class AttributeFirstParser:
     """
     Parses a DrECommand by mapping its raw attributes to the canonical command specification.
@@ -251,6 +259,7 @@ class AttributeFirstParser:
             return None
         value = value.strip()
         style = details.get("style", "Simple")
+        value = CORRECTED_VALUES.get(details.get("variable_name"), {}).get(normalize_value(value), value)
         
         if style == "Simple" or style == "ID" or style == "Reference Name":
             val = value

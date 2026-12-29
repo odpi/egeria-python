@@ -812,7 +812,7 @@ sequenceDiagram
 
 | Function | What it does |
 | :--- | :--- |
-| `get_element_feedback(guid)` | Pages `get_attached_comments`, `get_attached_likes` and `get_attached_ratings` (all `graph_query_depth=0`, through `_read_attached`). Returns `comments`, `likes` (count), `i_like` (a like whose `createdBy` is the user), `ratings` (newest first), `average` (mean stars, leaving out `NO_RECOMMENDATION`; `None` if none), `my_rating` (the user's own `(StarRating, review)`), and `complete`/`note`. `complete` is `True` only when all three reads reached a confirmed end; otherwise the screen shows each count as "at least N" and the note underneath. `None` if any read fails |
+| `get_element_feedback(guid)` | Pages `get_attached_comments`, `get_attached_likes` and `get_attached_ratings` (all `graph_query_depth=0`, through `_read_attached`). Returns `comments`, `likes` (count), `i_like` (a like whose `createdBy` is the user), `ratings` (newest first), `average` (mean stars, leaving out `NOT_RECOMMENDED`; `None` if none), `my_rating` (the user's own `(StarRating, review)`), and `complete`/`note`. `complete` is `True` only when all three reads reached a confirmed end; otherwise the screen shows each count as "at least N" and the note underneath. `None` if any read fails |
 | `like_element(guid)` | `add_like_to_element(guid, body=...)` with an explicit `NewAttachmentRequestBody`/`LikeProperties` (`emoji` = `LIKE_EMOJI`), because pyegeria's `add_like_to_element`, given an emoji, sent a placeholder emoji and a fixed `ZoneMembership` instead (reported upstream) |
 | `unlike_element(guid)` | `remove_like_from_element(guid)` |
 | `rate_element(guid, star_rating, review)` | `add_rating_to_element(guid, True, NewAttachmentRequestBody)` with `RatingProperties` (`starRating`, and `review` only when given). Egeria keeps one rating per user, so this replaces any earlier one |
@@ -820,7 +820,7 @@ sequenceDiagram
 
 - **Keys.** `ctrl+l` like/unlike (the button reads **Unlike** when `i_like`), `ctrl+r` rate (`RateElementScreen`, which starts from `my_rating` and dismisses with `{star_rating, review}` or `None`; the button reads **Change Rating** once the user has rated), `ctrl+n` comment (`AddCommunityCommentScreen`).
 - **One like and one rating per user.** Confirmed against a live server: liking twice leaves one like, and rating again updates the user's rating in place (its create time is kept).
-- **Stars.** `STAR_VALUES` maps Egeria's `StarRating` names (`FIVE_STARS` … `ONE_STAR`, `NO_RECOMMENDATION`) to 5…0; `star_label` shows them as `★★★★☆`, or "No recommendation".
+- **Stars.** `STAR_VALUES` maps Egeria's `StarRating` names (`FIVE_STARS` … `ONE_STAR`, `NOT_RECOMMENDED`) to 5…0; `star_label` shows them as `★★★★☆`, or "No recommendation".
 - **Return codes.** `200` on `Escape` (back to the community) and `210` on `q`, which `CommunityScreen` passes on as `210` so `q` reaches the main screen.
 
 ---

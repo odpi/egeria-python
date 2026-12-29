@@ -396,7 +396,7 @@
       "valid_values": [
         "ANY",
         "CREATION_DATE_RECENT",
-        "CREATION_DATA_OLDEST",
+        "CREATION_DATE_OLDEST",
         "LAST_UPDATE_RECENT",
         "LAST_UPDATE_OLDEST",
         "PROPERTY_ASCENDING",
