@@ -16,7 +16,7 @@ from textual.screen import ModalScreen
 from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
 
 from pyegeria import COMMENT_TYPES
-from paging_support import is_complete, none_words
+from paging_support import heading_count, is_complete, none_words
 from profile_utils import set_screen_heading
 
 
@@ -39,6 +39,13 @@ def star_label(star_rating: str) -> str:
     if not stars:
         return "No recommendation" if star_rating == "NO_RECOMMENDATION" else star_rating
     return "★" * stars + "☆" * (5 - stars)
+
+
+# The headings of the blog and comments lists; count is heading_count's words. Projects and teams use the
+# comments one too
+POSTS_HEADING = ("[b]Latest blog posts[/b]{count}  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on "
+                 "one[/dim]")
+COMMENTS_HEADING = "[b]Comments[/b]{count}  [dim]with this list selected, ctrl+n adds a comment[/dim]"
 
 
 class NewBlogPostScreen(ModalScreen):
@@ -443,7 +450,7 @@ class CommunityScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(self.community_name, classes="span-3", id="community_title")
         yield ScrollableContainer(
-            Static("[b]Latest blog posts[/b]  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on one[/dim]"),
+            Static(POSTS_HEADING.format(count=""), id="community_posts_heading"),
             DataTable(id="community_posts_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="community_post_text"),
             Horizontal(
@@ -473,7 +480,7 @@ class CommunityScreen(ModalScreen):
             id="community_resources_container",
         )
         yield ScrollableContainer(
-            Static("[b]Comments[/b]  [dim]with this list selected, ctrl+n adds a comment[/dim]"),
+            Static(COMMENTS_HEADING.format(count=""), id="community_comments_heading"),
             DataTable(id="community_comments_table", zebra_stripes=True, cursor_type="row"),
             Button("Add Comment", id="add_community_comment_btn", variant="primary"),
             id="community_comments_container",
@@ -521,6 +528,9 @@ class CommunityScreen(ModalScreen):
         posts = self.app.get_community_blog_posts(self.community_guid)
         if posts is None:
             return
+        # With no posts, the text under the list says so
+        self.query_one("#community_posts_heading", Static).update(
+            POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
         table = self.query_one("#community_posts_table", DataTable)
         table.clear()
         self.posts_complete = is_complete(posts)
@@ -545,6 +555,8 @@ class CommunityScreen(ModalScreen):
         comments = self.app.get_community_comments(self.community_guid)
         if comments is None:
             return
+        self.query_one("#community_comments_heading", Static).update(
+            COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#community_comments_table", DataTable)
         table.clear()
         for row in comments:

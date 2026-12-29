@@ -14,11 +14,11 @@ from textual.markup import escape
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
-from CommunityScreen import ElementFeedbackScreen
+from CommunityScreen import COMMENTS_HEADING, ElementFeedbackScreen
 from paging_support import heading_count, is_complete, none_words
 from profile_utils import set_screen_heading
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
-from ProjectScreen import COMMENTS_HEADING, AddProjectCommentScreen, NewProjectBlogPostScreen
+from ProjectScreen import AddProjectCommentScreen, NewProjectBlogPostScreen
 from TeamHierarchyScreen import TeamHierarchyScreen
 from TeamManageScreens import ConfirmDeleteTeamScreen, EditTeamScreen
 from TeamRolesScreen import TeamRolesScreen

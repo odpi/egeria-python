@@ -380,8 +380,22 @@ class TestCommunityDisplay:
 
     def test_comments_across_pages(self, cm_client):
         cm_client.get_attached_comments = paged([_el("k1")], [], [_el("k2")])
-        rows = CommunityApp().get_community_comments("comm-guid")
+        app = CommunityApp()
+        rows = app.get_community_comments("comm-guid")
         assert sorted(r[4] for r in rows) == ["k1", "k2"] and rows.reached_end
+        assert not rows.complete and app.notices == []   # the screen's heading says "at least"
+
+    def test_comments_that_stopped_early_warn(self, cm_client):
+        cm_client.get_attached_comments = MagicMock(side_effect=FILTERED)
+        app = CommunityApp()
+        assert app.get_community_comments("comm-guid") == [] and app.said("Showing at least 0 comments")
+
+    def test_blog_posts_read_to_the_end_do_not_warn(self, cm_client):
+        cm_client.get_attached_note_logs = paged([_el("log", BLOG_QN, type_name="NoteLog")])
+        cm_client.get_notes_for_note_log = paged([_el("p1", type_name="BlogEntry")])
+        app = CommunityApp()
+        posts = app.get_community_blog_posts("comm-guid")
+        assert len(posts) == 1 and posts.reached_end and not posts.complete and app.notices == []
 
 
 # ── feedback log (async) ───────────────────────────────────────────────────────────────────────────────────

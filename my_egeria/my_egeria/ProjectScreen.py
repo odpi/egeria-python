@@ -13,7 +13,7 @@ from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
 
-from CommunityScreen import (ElementFeedbackScreen, RateElementScreen, comment_type_label,
+from CommunityScreen import (COMMENTS_HEADING, ElementFeedbackScreen, RateElementScreen, comment_type_label,
                              star_label, STAR_VALUES, COMMENT_TYPES)
 from paging_support import heading_count, is_complete, none_words
 from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddProjectMemberScreen,
@@ -25,10 +25,9 @@ from ProjectLinksScreen import ProjectLinksScreen
 from profile_utils import set_screen_heading
 
 
-# The headings of the blog and comments lists; count is heading_count's words
+# The blog list's heading; count is heading_count's words
 POSTS_HEADING = ("[b]Latest blog posts / notes[/b]{count}  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on "
                  "one[/dim]")
-COMMENTS_HEADING = "[b]Comments[/b]{count}  [dim]with this list selected, ctrl+n adds a comment[/dim]"
 
 
 class NewProjectBlogPostScreen(ModalScreen):
