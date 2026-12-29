@@ -19,7 +19,6 @@ from textual.widgets import Input, Button, Markdown, DataTable, Static, Switch, 
 
 from StatusScreen import StatusScreen
 from UserIdentitiesScreen import UserIdentitiesScreen
-from MyTeamScreen import MyTeam
 from SearchForTermScreen import SearchForTermScreen
 from ShowCommentsScreen import ShowCommentsScreen
 from MainScreen import MainScreen
@@ -139,34 +138,6 @@ class TestUserIdentitiesScreen:
         app = ScreenTestHostApp(lambda: UserIdentitiesScreen("garygeeke", "secret", 150, []))
         async with app.run_test() as pilot:
             assert app.target_screen is not None
-
-
-class TestMyTeamScreen:
-    """Tests for MyTeamScreen."""
-
-    @pytest.mark.asyncio
-    async def test_my_team_screen_with_members(self):
-        members = [["Gary Geeke", "TeamLeader", "guid-1"], ["Erin Overview", "TeamMember", "guid-2"]]
-        properties = ["IT Team", "Team::IT", "Ops", "Infrastructure team"]
-        app = ScreenTestHostApp(lambda: MyTeam(members, properties, "Gary Geeke"))
-        async with app.run_test() as pilot:
-            table = app.target_screen.query_one("#team_table", DataTable)
-            assert table.row_count == 2
-            app.target_screen.action_quit()
-            await pilot.pause()
-            assert app.dismissed_result == "200"
-
-    @pytest.mark.asyncio
-    async def test_my_team_screen_error_member(self):
-        members = [["Selection Error", "No members found", ""]]
-        properties = ["IT Team", "Team::IT", "Ops", "Infrastructure team"]
-        app = ScreenTestHostApp(lambda: MyTeam(members, properties, "Gary Geeke"))
-        async with app.run_test() as pilot:
-            table = app.target_screen.query_one("#team_table", DataTable)
-            assert table.row_count == 1
-            app.target_screen.action_back()
-            await pilot.pause()
-            assert app.dismissed_result == "201"
 
 
 class TestSearchForTermScreen:
@@ -506,7 +477,8 @@ class TestMigratedAddScreens:
         kwargs = client.create_project.call_args.kwargs
         assert kwargs["classification_name"] == "Campaign"
         assert kwargs["start_date"] == "2026-10-01"
-        client.add_to_project_team.assert_called_once_with(project_guid="proj-guid-1", actor_guid="user-guid-123")
+        client.add_to_project_team.assert_called_once_with(project_guid="proj-guid-1", actor_guid="user-guid-123",
+                                                           assignment_type="Leader")
 
     @pytest.mark.asyncio
     async def test_add_project_rejects_bad_date(self, mock_egeria):

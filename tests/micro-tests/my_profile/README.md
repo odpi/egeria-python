@@ -97,8 +97,7 @@ Other helpers:
 
 Live-only fixtures discover real inputs from the server rather than using
 synthetic GUIDs, and skip with a specific reason when the server has no
-suitable data: `live_my_profile`, `live_team_role_name`, `live_tech_type_name`,
-`live_catalog_template`.
+suitable data: `live_tech_type_name`, `live_catalog_template`.
 
 ## Adding a test that touches Egeria
 
@@ -121,7 +120,7 @@ suitable data: `live_my_profile`, `live_team_role_name`, `live_tech_type_name`,
    needn't hold any roles, for example on a new system, so check
    `at_least(0)` rather than `at_least(1)`. If a test genuinely needs such data,
    get it from a live-discovery fixture that skips when it's missing, as
-   `live_team_role_name` does.
+   `live_tech_type_name` does.
 
 The network guard will tell you if you miss one.
 

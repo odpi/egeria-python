@@ -17,6 +17,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Static, Footer, Input, Button, Switch
 
 from pyegeria import Egeria, PyegeriaException, load_app_config, settings, print_basic_exception
+from ProjectManageScreens import EDITOR_ASSIGNMENT_TYPES
 from team_handler import TEAM_LEADER, create_team_role
 
 
@@ -355,7 +356,7 @@ PROJECT_CLASSIFICATIONS = ["Project", "Campaign", "StudyProject", "Task", "Perso
 
 
 class AddProjectScreen(BaseAddScreen):
-    """Add a new Project to Egeria, optionally adding the user to its team."""
+    """Add a new Project to Egeria, optionally making the user its leader."""
 
     SCREEN_ID = "add_project_screen"
     ELEMENT_NAME = "Project"
@@ -368,7 +369,7 @@ class AddProjectScreen(BaseAddScreen):
         ("project_start_date", "Start Date (YYYY-MM-DD)", False),
         ("project_end_date", "Planned End Date (YYYY-MM-DD)", False),
         ]
-    LINK_LABEL = "To not add the project team to your profile click on the switch to move it to the off position"
+    LINK_LABEL = "To not make yourself the project's leader click on the switch to move it to the off position"
 
     def validate(self, values: dict[str, str]) -> str | None:
         """Check the kind of project is one of PROJECT_CLASSIFICATIONS and that any dates are YYYY-MM-DD."""
@@ -396,8 +397,9 @@ class AddProjectScreen(BaseAddScreen):
             )
 
     def link_element(self, client: Egeria, guid: str) -> None:
-        """Add the user to the new project's team."""
-        client.add_to_project_team(project_guid=guid, actor_guid=self.user_guid)
+        """Make the user the new project's leader, so that they can edit and delete it."""
+        client.add_to_project_team(project_guid=guid, actor_guid=self.user_guid,
+                                   assignment_type=EDITOR_ASSIGNMENT_TYPES[0])
 
 
 class AddRoleScreen(BaseAddScreen):

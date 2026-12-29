@@ -83,14 +83,14 @@ ADD_TABLE_ROUTES: dict[str, tuple[type, str]] = {
 # Main-screen table id -> (Egeria delete method, keyword arguments).
 # Blogs, journal entries and to-dos have no bespoke SDK delete, so they use the
 # generic metadata-element delete: it takes only a GUID, so it cannot be wrong
-# about the element's type.
+# about the element's type. Projects and teams aren't here: delete_element sends
+# them to delete_project and delete_team, which check that the user leads them.
 DELETE_METHODS: dict[str, tuple[str, dict[str, Any]]] = {
     "associations_table": ("delete_community", {"cascade": False}),
     "blogs_table": ("delete_metadata_element", {"cascade_delete": False}),
     "communities_table": ("delete_community", {"cascade": False}),
     "journal_table": ("delete_metadata_element", {"cascade_delete": False}),
     "my_collections_table": ("delete_collection", {"cascade": False}),
-    "projects_table": ("delete_project", {"cascade": False}),
     "roles_table": ("delete_actor_role", {"cascade": False}),
     "todos_table": ("delete_metadata_element", {"cascade_delete": False}),
     "user_identity_table": ("delete_user_identity", {"cascade": False}),
@@ -221,6 +221,9 @@ class ElementsCrudMixin:
         if source_table == "teams_table":
             # For the team's leaders only, and its shared roles go too
             return self.delete_team(guid)
+        if source_table == "projects_table":
+            # For the project's leaders only
+            return self.delete_project(guid)
 
         route = DELETE_METHODS.get(source_table)
         if route is None:

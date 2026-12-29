@@ -192,7 +192,7 @@ Adding and deleting both go through the table's **edit screen**:
 1. On the main screen, select a table and press `ctrl+t`.
 2. The edit screen shows a copy of that table. Then:
    - `ctrl+n` – **Add Row**: opens the Add screen for that kind of element.
-   - `ctrl+d` – **Delete Row**: asks you to confirm, then deletes the highlighted element from Egeria. The row is removed only if Egeria accepts the delete. You can delete one row at a time. Only a leader of a team can delete it.
+   - `ctrl+d` – **Delete Row**: asks you to confirm, then deletes the highlighted element from Egeria. The row is removed only if Egeria accepts the delete. You can delete one row at a time. Only a leader of a project or team can delete it.
    - `Escape` – back to the main screen.
 
 Edit screens add and delete; they do not edit a row's values in place. To change your own details use **Edit Profile** from the Other Functions menu.
@@ -212,7 +212,7 @@ If a required field is missing or a value is invalid, the screen tells you which
 | Blogs | Name\*, Text\*, Situation | – | An entry in your blog |
 | Journal | Title\*, Text\*, Situation | – | An entry in your journal |
 | User Associations | Choose **Project** or **Community**, then that screen opens | | |
-| Projects | Name\*, Description\*, Kind (`Project`, `Campaign`, `StudyProject`, `Task`, `PersonalProject`; default `Project`), Identifier, Start Date and Planned End Date (`YYYY-MM-DD`) | Add yourself to the project team | A project |
+| Projects | Name\*, Description\*, Kind (`Project`, `Campaign`, `StudyProject`, `Task`, `PersonalProject`; default `Project`), Identifier, Start Date and Planned End Date (`YYYY-MM-DD`) | Make yourself the project's leader | A project |
 | Communities | Name\*, Description\* | – | A community. You are not made a member; to create a community and join it in one step, use **Create Community** in [Work with Communities](#work-with-communities) |
 | Roles | Name\*, Description\* | Appoint yourself to this role | A person role |
 | Teams | Name\*, Description\* | Join this team as its leader | A team. Joining creates the team's leader role and appoints you to it. If you don't join, the team has no leader, so nobody can delete it from this app |
