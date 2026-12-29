@@ -55,18 +55,6 @@ ___
 >	**Description**: The unique, text name of an element.
 
 
-### Content Status
->	**Input Required**: False
-
->	**Attribute Type**: Valid Value
-
->	**Description**: The lifecycle status of an element.
-
->	**Valid Values**: DRAFT,PREPARED,PROPOSED,APPROVED,REJECTED,ACTIVE,DEPRECATED,OTHER
-
->	**Default Value**: ACTIVE
-
-
 ### Scope
 >	**Input Required**: False
 
@@ -119,14 +107,6 @@ ___
 >	**Alternative Labels**: Version
 
 >	**Default Value**: 1.0
-
-
-### Authors
->	**Input Required**: False
-
->	**Attribute Type**: Simple List
-
->	**Description**: The authors.
 
 
 ___

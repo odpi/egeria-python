@@ -141407,7 +141407,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -141479,7 +141479,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -141538,7 +141538,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -141619,7 +141619,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -141780,7 +141780,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -141897,7 +141897,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -142001,7 +142001,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -142127,7 +142127,7 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [
-              "NO_RECOMMENDATION",
+              "NOT_RECOMMENDED",
               "ONE_STAR",
               "TWO_STARS",
               "THREE_STARS",
@@ -251788,7 +251788,7 @@
             "valid_values": [
               "ANY",
               "CREATION_DATE_RECENT",
-              "CREATION_DATA_OLDEST",
+              "CREATION_DATE_OLDEST",
               "LAST_UPDATE_RECENT",
               "LAST_UPDATE_OLDEST",
               "PROPERTY_ASCENDING",
@@ -252324,7 +252324,7 @@
             "valid_values": [
               "ANY",
               "CREATION_DATE_RECENT",
-              "CREATION_DATA_OLDEST",
+              "CREATION_DATE_OLDEST",
               "LAST_UPDATE_RECENT",
               "LAST_UPDATE_OLDEST",
               "PROPERTY_ASCENDING",
@@ -252979,7 +252979,7 @@
             "valid_values": [
               "ANY",
               "CREATION_DATE_RECENT",
-              "CREATION_DATA_OLDEST",
+              "CREATION_DATE_OLDEST",
               "LAST_UPDATE_RECENT",
               "LAST_UPDATE_OLDEST",
               "PROPERTY_ASCENDING",
@@ -253524,7 +253524,7 @@
             "valid_values": [
               "ANY",
               "CREATION_DATE_RECENT",
-              "CREATION_DATA_OLDEST",
+              "CREATION_DATE_OLDEST",
               "LAST_UPDATE_RECENT",
               "LAST_UPDATE_OLDEST",
               "PROPERTY_ASCENDING",
@@ -292507,15 +292507,6 @@
             "source": null
           },
           {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
             "name": "Scope",
             "key": "scope",
             "value": null,
@@ -292531,24 +292522,6 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
             "source": null
           },
           {
@@ -292617,15 +292590,6 @@
             "source": null
           },
           {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
             "name": "Scope",
             "key": "scope",
             "value": null,
@@ -292641,24 +292605,6 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
             "source": null
           },
           {
@@ -292759,33 +292705,6 @@
             "source": null
           },
           {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
-            "source": null
-          },
-          {
             "name": "Scope",
             "key": "scope",
             "value": null,
@@ -292875,33 +292794,6 @@
             "format": false,
             "detail_spec": null,
             "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
             "source": null
           },
           {
@@ -293116,15 +293008,6 @@
             "source": "class:SecurityTags.securityLabels"
           },
           {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
             "name": "Scope",
             "key": "scope",
             "value": null,
@@ -293154,33 +293037,6 @@
           {
             "name": "Status",
             "key": "status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
-            "source": null
-          },
-          {
-            "name": "User Defined Content Status",
-            "key": "user_defined_content_status",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -293361,15 +293217,6 @@
             "source": "class:SecurityTags.securityLabels"
           },
           {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
             "name": "Scope",
             "key": "scope",
             "value": null,
@@ -293399,33 +293246,6 @@
           {
             "name": "Status",
             "key": "status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
-            "source": null
-          },
-          {
-            "name": "User Defined Content Status",
-            "key": "user_defined_content_status",
             "value": null,
             "format": false,
             "detail_spec": null,
@@ -293647,42 +293467,6 @@
             "source": null
           },
           {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
-            "source": null
-          },
-          {
-            "name": "User Defined Content Status",
-            "key": "user_defined_content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
             "name": "Scope",
             "key": "scope",
             "value": null,
@@ -293894,42 +293678,6 @@
           {
             "name": "Version Identifier",
             "key": "version_identifier",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Authors",
-            "key": "authors",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [],
-            "source": null
-          },
-          {
-            "name": "Content Status",
-            "key": "content_status",
-            "value": null,
-            "format": false,
-            "detail_spec": null,
-            "valid_values": [
-              "DRAFT",
-              "PREPARED",
-              "PROPOSED",
-              "APPROVED",
-              "REJECTED",
-              "ACTIVE",
-              "DEPRECATED",
-              "OTHER"
-            ],
-            "source": null
-          },
-          {
-            "name": "User Defined Content Status",
-            "key": "user_defined_content_status",
             "value": null,
             "format": false,
             "detail_spec": null,

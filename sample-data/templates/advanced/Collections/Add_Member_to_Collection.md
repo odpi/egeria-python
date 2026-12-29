@@ -5,6 +5,14 @@ ___
 >
 >	**Alternative Names**: Member; Member to Collection; Member to Folder; Member->Collection; Member from Collection; Member from Folder
 
+### Collection Id
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The unique identifier (qualified name or GUID) of the collection.
+
+
 ### Element Id
 >	**Input Required**: True
 
@@ -49,14 +57,6 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: Notes and observations about the element.
-
-
-### Collection Id
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The unique identifier (qualified name or GUID) of the collection.
 
 
 ### Anchor Scope IDs

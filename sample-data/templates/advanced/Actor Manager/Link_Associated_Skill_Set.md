@@ -3,6 +3,26 @@ ___
 ## Link Associated Skill Set
 > Links an actor to a skill set.
 
+### Actor Name
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Qualified name of the Actor
+
+>	**Alternative Labels**: Actor
+
+
+### SkillSet Name
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Skillset to assign.
+
+>	**Alternative Labels**: SkillSet
+
+
 ### Label
 >	**Input Required**: False
 
@@ -11,14 +31,6 @@ ___
 >	**Description**: A label used to identify or categorise a relationship link.
 
 >	**Alternative Labels**: Wire Label
-
-
-### Actor Name
->	**Input Required**: False
-
->	**Attribute Type**: Simple
-
->	**Description**: The name of the actor (role or person) associated with this agreement relationship.
 
 
 ### Journal Entry
@@ -117,16 +129,6 @@ ___
 >	**Description**: Is the element at end2 an anchor to end1?
 
 >	**Default Value**: false
-
-
-### SkillSet Name
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: Skillset to assign.
-
->	**Alternative Labels**: SkillSet
 
 
 ___

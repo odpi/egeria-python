@@ -2095,13 +2095,10 @@
        {"field": "policy_management_point", "label": "Policy Management Point", "source": "class:PolicyManagementPoint.pointType"},
        {"field": "retention_classification", "label": "Retention Classification", "source": "class:Retention.retentionBasis"},
        {"field": "security_tags", "label": "Security Tags", "source": "class:SecurityTags.securityLabels"},
-       {"field": "authors", "label": "Authors"},
        {"field": "scope", "label": "Scope"},
        {"field": "classifications", "label": "Classifications"},
        {"field": "version_identifier", "label": "Version Identifier"},
        {"field": "status", "label": "Status"},
-       {"field": "content_status", "label": "Content Status", "valid_values": ["DRAFT", "PREPARED", "PROPOSED", "APPROVED", "REJECTED", "ACTIVE", "DEPRECATED", "OTHER"]},
-       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
        {"field": "category", "label": "Category"}
       ]
      },
@@ -2129,9 +2126,6 @@
        {"field": "security_tags", "label": "Security Tags", "source": "class:SecurityTags.securityLabels"},
        {"field": "url", "label": "URL"},
        {"field": "version_identifier", "label": "Version Identifier"},
-       {"field": "authors", "label": "Authors"},
-       {"field": "content_status", "label": "Content Status", "valid_values": ["DRAFT", "PREPARED", "PROPOSED", "APPROVED", "REJECTED", "ACTIVE", "DEPRECATED", "OTHER"]},
-       {"field": "user_defined_content_status", "label": "User Defined Content Status"},
        {"field": "scope", "label": "Scope"},
        {"field": "classifications", "label": "Classifications"}
       ]
@@ -2180,10 +2174,8 @@
        {"field": "zone_membership", "label": "Zone Membership"},
        {"field": "description", "label": "Description"},
        {"field": "legal", "label": "Legal"},
-       {"field": "authors", "label": "Authors"},
        {"field": "scope", "label": "Scope"},
        {"field": "version_identifier", "label": "Version Identifier"},
-       {"field": "content_status", "label": "Content Status", "valid_values": ["DRAFT", "PREPARED", "PROPOSED", "APPROVED", "REJECTED", "ACTIVE", "DEPRECATED", "OTHER"]},
        {"field": "category", "label": "Category"}
       ]
      },
@@ -2198,8 +2190,6 @@
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "url", "label": "URL"},
        {"field": "version_identifier", "label": "Version Identifier"},
-       {"field": "authors", "label": "Authors"},
-       {"field": "content_status", "label": "Content Status", "valid_values": ["DRAFT", "PREPARED", "PROPOSED", "APPROVED", "REJECTED", "ACTIVE", "DEPRECATED", "OTHER"]},
        {"field": "scope", "label": "Scope"}
       ]
      }

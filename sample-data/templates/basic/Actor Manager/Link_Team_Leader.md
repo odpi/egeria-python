@@ -6,7 +6,7 @@ ___
 >	**Alternative Names**: Link Team Leadership
 
 ### Team
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
@@ -14,7 +14,7 @@ ___
 
 
 ### Team Leader Role
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
