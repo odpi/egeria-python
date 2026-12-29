@@ -12,11 +12,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from textual.app import App
-from textual.widgets import Button, DataTable, Input, Select, Static, Tree
+from textual.widgets import Button, DataTable, Input, Select, Static, TextArea, Tree
 
 from pyegeria import PyegeriaException
 from paging_support import PagedRows
 from team_handler import TEAM_LEADER, TEAM_MEMBER, TeamsMixin, create_team_role, shared_team_role
+from CommunityScreen import ElementFeedbackScreen
+from ProjectScreen import AddProjectCommentScreen, NewProjectBlogPostScreen
+from project_handler import ProjectsMixin
 from TeamScreen import TeamScreen, can_lead_team, joinable_roles, leaves_no_leader
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
 from ProjectRolesScreen import ConfirmRoleActionScreen, ProjectRoleFormScreen
@@ -731,6 +734,10 @@ class TestTeamHierarchy:
         assert app.notices[0][1] == "error"
 
 
+POSTS = [("Release 2", "erin", "2026-12-02 09:00", "It [works]", "p2"),
+         ("Release 1", "gary", "2026-12-01 09:00", "First one", "p1")]
+
+
 class TeamHostApp(App):
     def __init__(self, team, user_GUID="gary"):
         super().__init__()
@@ -746,6 +753,13 @@ class TeamHostApp(App):
         self.end_team_appointment = MagicMock(return_value=True)
         self.delete_team = MagicMock(return_value=True)
         self.search_people_for_project = MagicMock(return_value=[("Erin Overview", "q", "erin"), ("Tom", "q", "tom")])
+
+        self.posts, self.comments = list(POSTS), [("Well done", "Comment", "erin", "2026-12-01 09:00", "c1")]
+        self.get_team_blog_posts = MagicMock(side_effect=lambda guid: self.posts)
+        self.get_team_comments = MagicMock(side_effect=lambda guid: self.comments)
+        self.add_team_blog_post = MagicMock(return_value=True)
+        self.add_element_comment = MagicMock(return_value=True)
+        self.get_element_feedback = MagicMock(return_value=None)
 
     def get_team(self, guid):
         return self.team
@@ -814,6 +828,145 @@ class TestTeamScreen:
             assert app.screen.joined is True and controls.display is False
             await pilot.press("ctrl+w")
             assert app.join_team.call_count == 1
+
+
+class ProjectsAndTeams(DummyApp, ProjectsMixin):
+    """Like the app, where TeamsMixin uses ProjectsMixin's blog and comment methods."""
+
+
+class TestTeamBlogAndComments:
+    @pytest.fixture
+    def blog(self):
+        with patch("project_handler.Egeria") as egeria:
+            client = egeria.return_value
+            client.get_element_by_unique_name.return_value = "No elements found"
+            client.create_note_log.return_value = "log"
+            client.get_attached_note_logs.return_value = [_element("log", "NoteLog", "IT Blog")]
+            yield client
+
+    def test_first_post_creates_the_blog(self, blog):
+        app = ProjectsAndTeams()
+        assert app.add_team_blog_post("team", "IT", "Hello", "Text") is True
+        created = blog.create_note_log.call_args.kwargs
+        assert created["element_guid"] == "team"
+        assert created["body"]["properties"]["qualifiedName"] == "NoteLog::team::TeamBlog"
+        assert created["body"]["properties"]["displayName"] == "IT Blog"
+        assert blog.create_note.call_args.args[0] == "log"
+        assert "added to the IT blog" in app.notices[0][0]
+
+    def test_posts_and_comments_are_read(self, blog):
+        blog.get_notes_for_note_log.return_value = [_element("p", "BlogEntry", "Hello", description="Text")]
+        blog.get_attached_comments.return_value = [_element("c", "Comment", description="Nice")]
+        app = ProjectsAndTeams()
+        assert [(row[0], row[3], row[4]) for row in app.get_team_blog_posts("team")] == [("Hello", "Text", "p")]
+        assert [(row[0], row[4]) for row in app.get_team_comments("team")] == [("Nice", "c")]
+
+    def test_failures_name_the_team(self, blog):
+        for method in ("get_attached_note_logs", "get_attached_comments", "create_note"):
+            getattr(blog, method).side_effect = PyegeriaException(context={"reason": "down"})
+        app = ProjectsAndTeams()
+        assert app.get_team_blog_posts("team") is None and app.get_team_comments("team") is None
+        assert app.add_team_blog_post("team", "IT", "Hello", "Text") is False
+        assert all("the team's" in message and severity == "error" for message, severity in app.notices)
+        assert len(app.notices) == 3
+
+
+class TestTeamBlogAndCommentsOnScreen:
+    """Anyone can post and comment; erin doesn't lead the team."""
+
+    async def _list(self, app, pilot, table_id):
+        await pilot.pause()
+        table = app.screen.query_one(table_id, DataTable)
+        table.focus()
+        await pilot.pause()
+        return app.screen, table
+
+    async def test_shows_the_posts_and_comments(self, client):
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID="erin")
+        async with app.run_test(size=(140, 45)) as pilot:
+            screen, table = await self._list(app, pilot, "#team_posts_table")
+            assert table.row_count == 2 and screen.query_one("#team_comments_table", DataTable).row_count == 1
+            text = screen.query_one("#team_post_text", Static)
+            assert str(text.render()) == "It [works]"
+            await pilot.press("down")
+            await pilot.pause()
+            assert str(text.render()) == "First one"
+
+    @pytest.mark.parametrize("complete, words", [(True, "No posts on the blog yet"), (False, "in what Egeria returned")])
+    async def test_no_posts(self, client, complete, words):
+        app = TeamHostApp(DummyApp().get_team("team"))
+        app.posts = PagedRows([], complete=complete)
+        async with app.run_test(size=(140, 45)) as pilot:
+            screen, _ = await self._list(app, pilot, "#team_posts_table")
+            assert words in str(screen.query_one("#team_post_text", Static).render())
+            await pilot.press("ctrl+o")
+            assert app.screen is screen
+
+    @pytest.mark.parametrize("saved, reads", [(True, 2), (False, 1)])
+    async def test_new_post(self, client, saved, reads):
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID="erin")
+        app.add_team_blog_post.return_value = saved
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._list(app, pilot, "#team_posts_table")
+            await pilot.press("ctrl+n")
+            await pilot.pause()
+            assert isinstance(app.screen, NewProjectBlogPostScreen) and app.screen.area == "Teams"
+            app.screen.query_one("#project_blog_post_title_input", Input).value = "News"
+            app.screen.query_one("#project_blog_post_text", TextArea).text = "All well"
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.add_team_blog_post.assert_called_once_with("team", "IT", "News", "All well")
+            assert app.get_team_blog_posts.call_count == reads
+
+    @pytest.mark.parametrize("key", ["ctrl+n", "enter"])
+    async def test_new_comment(self, client, key):
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID="erin")
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._list(app, pilot, "#team_comments_table")
+            await pilot.press(key)
+            await pilot.pause()
+            assert isinstance(app.screen, AddProjectCommentScreen) and app.screen.area == "Teams"
+            app.screen.query_one("#project_comment_text", TextArea).text = "Thanks"
+            await pilot.press("ctrl+s")
+            await pilot.pause()
+            app.add_element_comment.assert_called_once_with("team", "Thanks", "STANDARD_COMMENT")
+            assert app.get_team_comments.call_count == 2
+
+    @pytest.mark.parametrize("button, screen_cls", [
+        ("#new_team_blog_post_btn", NewProjectBlogPostScreen), ("#add_team_comment_btn", AddProjectCommentScreen),
+        ("#team_post_feedback_btn", ElementFeedbackScreen)])
+    async def test_buttons(self, client, button, screen_cls):
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID="erin")
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            app.screen.query_one(button, Button).press()
+            await pilot.pause()
+            assert isinstance(app.screen, screen_cls)
+            await pilot.press("escape")
+            await pilot.pause()
+            assert isinstance(app.screen, TeamScreen)
+            assert not (app.add_team_blog_post.called or app.add_element_comment.called)
+
+    @pytest.mark.parametrize("key", ["enter", "ctrl+o"])
+    async def test_feedback_on_the_highlighted_post(self, client, key):
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID="erin")
+        async with app.run_test(size=(140, 45)) as pilot:
+            await self._list(app, pilot, "#team_posts_table")
+            await pilot.press("down", key)
+            await pilot.pause()
+            assert isinstance(app.screen, ElementFeedbackScreen)
+            app.get_element_feedback.assert_called_with("p1")
+
+    async def test_unreadable_team(self):
+        app = TeamHostApp(None)
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            screen = app.screen
+            for button in ("#new_team_blog_post_btn", "#add_team_comment_btn"):
+                screen.query_one(button, Button).press()
+                await pilot.pause()
+            assert app.screen is screen
+            app.get_team_blog_posts.assert_not_called()
 
 
 MINE = [("IT", "Leader", "Role: Lead", "Runs IT", "it")]
@@ -1140,6 +1293,7 @@ class TestDeletingATeamOnScreen:
             prompt = app.screen
             assert isinstance(prompt, ConfirmDeleteTeamScreen)
             assert any("3 members keep their profiles" in str(text.render()) for text in prompt.query(Static))
+            assert any("The blog has 2 posts that will be lost" in str(text.render()) for text in prompt.query(Static))
             delete = prompt.query_one("#submit_delete_project_btn", Button)
             await pilot.press("I", "enter")
             assert delete.disabled is True and app.screen is prompt
@@ -1176,6 +1330,8 @@ class TestDeletingATeamOnScreen:
 
 class HierarchyHostApp(DummyApp, App):
     """The real TeamsMixin with a fake client, showing IT's Team screen."""
+    get_team_blog_posts = get_team_comments = lambda self, guid: []
+
 
     def __init__(self, user_GUID="gary"):
         App.__init__(self)

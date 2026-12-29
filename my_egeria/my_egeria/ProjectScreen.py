@@ -26,7 +26,7 @@ from profile_utils import set_screen_heading
 
 
 class NewProjectBlogPostScreen(ModalScreen):
-    """Collect the title and text of a new blog post / note on a project.
+    """Collect the title and text of a new blog post / note on a project, or on a team with area="Teams".
 
     Dismisses with {"title", "text"}, or None if cancelled.
     """
@@ -38,9 +38,10 @@ class NewProjectBlogPostScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, *args, **kwargs):
-        """Store the name of the project the post is for."""
+    def __init__(self, project_name: str, *args, area: str = "Projects", **kwargs):
+        """Store the name of the project the post is for, and the area named in the heading."""
         super().__init__(*args, **kwargs, id="new_project_blog_post_screen")
+        self.area = area
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
@@ -63,7 +64,7 @@ class NewProjectBlogPostScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading and focus the title input when the screen is mounted."""
-        set_screen_heading(self, "Projects - New Blog Post")
+        set_screen_heading(self, f"{self.area} - New Blog Post")
         self.query_one("#project_blog_post_title_input", Input).focus()
 
     def action_submit(self) -> None:
@@ -92,7 +93,7 @@ class NewProjectBlogPostScreen(ModalScreen):
 
 
 class AddProjectCommentScreen(ModalScreen):
-    """Collect the text and type of a comment on a project.
+    """Collect the text and type of a comment on a project, or on a team with area="Teams".
 
     Dismisses with {"text", "comment_type"}, or None if cancelled.
     """
@@ -104,9 +105,10 @@ class AddProjectCommentScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, *args, **kwargs):
-        """Store the name of the project the comment is for."""
+    def __init__(self, project_name: str, *args, area: str = "Projects", **kwargs):
+        """Store the name of the project the comment is for, and the area named in the heading."""
         super().__init__(*args, **kwargs, id="add_project_comment_screen")
+        self.area = area
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
@@ -130,7 +132,7 @@ class AddProjectCommentScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading and focus the comment text area when the screen is mounted."""
-        set_screen_heading(self, "Projects - Add Comment")
+        set_screen_heading(self, f"{self.area} - Add Comment")
         self.query_one("#project_comment_text", TextArea).focus()
 
     def action_submit(self) -> None:

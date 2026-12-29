@@ -632,13 +632,16 @@ class ConfirmDeleteProjectScreen(ModalScreen[bool]):
         """'1 member', '3 members'"""
         return f"{n} {word}{'' if n == 1 else 's'}"
 
+    def _posts_lost(self) -> str:
+        """A sentence saying how many blog posts will be lost, or "" if there are none."""
+        return (f" The blog has {'at least ' if self.post_count >= LATEST_POSTS else ''}"
+                f"{self._plural(self.post_count, 'post')} that will be lost." if self.post_count else "")
+
     def _what_goes(self) -> str:
         """What is deleted with the project, and what isn't."""
-        lost = (f" The blog has {'at least ' if self.post_count >= LATEST_POSTS else ''}"
-                f"{self._plural(self.post_count, 'post')} that will be lost." if self.post_count else "")
         return (f"Its blog, blog posts and comments are deleted with it. Its "
                 f"{self._plural(self.member_count, 'member')} keep their profiles, and its resources and "
-                f"sub-projects are not deleted: only their links to the project are removed.{lost}")
+                f"sub-projects are not deleted: only their links to the project are removed.{self._posts_lost()}")
 
     def _confirmed(self) -> bool:
         """True once the name input holds the project's name exactly (surrounding spaces ignored)."""

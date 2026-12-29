@@ -169,6 +169,14 @@ Click or move into a table to select it; the highlighted row is the "selected ro
 - **Details:** the team's kind, type, identifier and description, the team it is part of, and its sub-teams. Press `ctrl+l` (or **Hierarchy**) to see the teams above and below it.
 - **Members:** everyone who holds one of the team's roles, with their assignment type (`Leader` or `Contributor`) and the role they hold. Below the list it says how you take part.
 - **Roles:** the roles linked to the team, and how many people hold each. Press `Enter` on one, or `ctrl+a` (or **Team Roles**), to see who holds it.
+- **Latest blog posts:** the 20 newest, with title, author and date. The highlighted post's text is shown underneath.
+- **Comments:** the comments on the team, newest first.
+
+Anyone can read and add to a team's blog and comments, not just its members:
+
+- **New blog post:** select the posts list and press `ctrl+n` (or press **New Blog Post**), enter a title and the text, then press `ctrl+s`.
+- **Add a comment:** select the comments list and press `ctrl+n` (or press **Add Comment**), choose its type, enter the text, then press `ctrl+s`.
+- **Feedback on a post:** press `Enter` on it, or highlight it and press `ctrl+o` (or **Feedback on Post**), to like, rate or comment on it.
 
 If you aren't a member, you can [join it](#work-with-teams) from here. Press `Escape` to go back, or `q` for the main screen. Selecting a role that isn't linked to a team shows a warning instead.
 
@@ -384,7 +392,7 @@ Opens [Work with Projects](#work-with-projects) with the cursor in the search fi
 ### Work with Teams
 The screen lists the teams you belong to (name, assignment type, the role you belong through, description and GUID), and lets you find others to join.
 
-- **Open a team:** press `Enter` (or `ctrl+o`) on it in either list, to see [its details, members and roles](#a-team).
+- **Open a team:** press `Enter` (or `ctrl+o`) on it in either list, to see [its details, members, roles, blog and comments](#a-team).
 - **Find teams:** type a search term (`*` for all) and press `Enter`. It finds teams with the term anywhere in their name, description or other details. Teams you already belong to are left out.
 - **Join a team:** highlight it in the found list and press `ctrl+n` (or **Join Team**) to join as a member. To join in one of the team's other roles, open the team, choose the role and press `ctrl+w` (or **Join Team**). You can't make yourself a leader.
 - **Create a team:** press `ctrl+t` (or **Create Team**). Enter a name and description and, if you like, a team type and identifier, then press `ctrl+s`. You lead the new team unless you choose **Don't join**, in which case it has no leader and nobody can manage it from this app.
@@ -392,7 +400,7 @@ The screen lists the teams you belong to (name, assignment type, the role you be
 
 - **Edit a team:** if you lead it, open it and press `ctrl+t` (or **Edit Team**) to change its name, description, type or identifier, then press `ctrl+s`.
 - **Manage its members:** if you lead a team, open it. The buttons below its members list, and these keys, are for leaders only:
-  - `ctrl+n` (**Add Member**): search for the person, highlight them, choose `Contributor` or `Leader`, then press `ctrl+s`.
+  - `ctrl+n` with the members list selected (**Add Member**): search for the person, highlight them, choose `Contributor` or `Leader`, then press `ctrl+s`.
   - `Enter` (**Change Type**): make the highlighted member a leader, or a leader a contributor.
   - `ctrl+d` (**Remove**): remove the highlighted member, after confirming.
 
@@ -409,7 +417,7 @@ The screen lists the teams you belong to (name, assignment type, the role you be
   - `ctrl+d` (**Remove Link**): take out the highlighted sub-team or, with this team or its parent highlighted, take this team out of its parent. Both teams stay.
 
   A team can't be part of a team that is below it.
-- **Delete a team:** if you lead it, open it, press **Delete Team** and type its name to confirm. Its own roles are deleted with it. Its members keep their profiles, and its sub-teams stay. You can't undo this.
+- **Delete a team:** if you lead it, open it, press **Delete Team** and type its name to confirm. Its own roles, its blog, blog posts and comments are deleted with it. Its members keep their profiles, and its sub-teams stay. You can't undo this.
 
 ### Find Team
 Opens [Work with Teams](#work-with-teams) with the cursor in the search field.
@@ -436,9 +444,9 @@ Every screen follows the same rules:
 | `Enter` | Select the highlighted row; continue | Tables and trees; Status and splash screens |
 | `Space` | Expand or collapse the highlighted project; continue | Linked Projects; splash screen |
 | `ctrl+s` | Save / submit the form | Add screens, Add Comment, Create Subscription, Create/Edit Profile, Feedback, New Blog Post, Create Community, Rate, Create/Edit Project, Record Progress, Add Member, Change Assignment, Create/Edit Role, Appoint, Add Link |
-| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team you lead (member), Project Roles and Team Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), Team Hierarchy (sub-team, for a team you lead), feedback on a post or resource (comment) |
+| `ctrl+n` | Add a new item | Edit screens (row), Bookmarks, Comments, Main screen (comment), Communities/Projects/Teams (join), a community/project (blog post or comment; on a project you lead, a member when the members list is selected), a team (blog post or comment, when that list is selected; otherwise, on a team you lead, a member), Project Roles and Team Roles (role, or appointment when the holders list is selected), Linked Projects (link, for a project you lead), Team Hierarchy (sub-team, for a team you lead), feedback on a post or resource (comment) |
 | `ctrl+d` | Delete / remove the highlighted item | Edit screens, Bookmarks, My Network, Communities/Projects/Teams (leave), a project or team you lead (remove the highlighted member), Project Roles and Team Roles (delete or remove a role, or end an appointment), Linked Projects (remove the highlighted link, for a project you lead), Team Hierarchy (remove the highlighted link, for a team you lead) |
-| `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects/Teams (open), a community/project (feedback on the highlighted post or resource) |
+| `ctrl+o` | Open the highlighted item | Main screen (comments), Comments (responses), My Network (person details), Communities/Projects/Teams (open), a community/project (feedback on the highlighted post or resource), a team (feedback on the highlighted post) |
 | `ctrl+w` | Join the community / project / team | A community, project or team you are not a member of |
 | `ctrl+t` | Edit the selected table / create a community, project or team / edit the project, team or role | Main screen / Communities / Projects / Teams / a project or team you lead, Project Roles, Team Roles, Team Hierarchy (set the parent) |
 | `ctrl+a` | Show the project's or team's roles | A project, a team |

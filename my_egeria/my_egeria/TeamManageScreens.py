@@ -135,15 +135,15 @@ class ConfirmDeleteTeamScreen(ConfirmDeleteProjectScreen):
 
     KIND = "Team"
 
-    def __init__(self, team: dict, *args, **kwargs):
-        """Store the team, as get_team returned it."""
-        super().__init__(team["displayName"], len(team["members"]), *args, **kwargs)
+    def __init__(self, team: dict, post_count: int = 0, *args, **kwargs):
+        """Store the team, as get_team returned it, and how many blog posts it has."""
+        super().__init__(team["displayName"], len(team["members"]), post_count, *args, **kwargs)
         self.team = team
 
     def _what_goes(self) -> str:
         """What is deleted with the team, and what isn't."""
-        text = (f"The team's own roles are deleted with it. Its {self._plural(self.member_count, 'member')} keep "
-                f"their profiles, and its sub-teams are not deleted: only their links to the team are removed.")
+        text = (f"The team's own roles, its blog and its comments are deleted with it. Its {self._plural(self.member_count, 'member')} keep "
+                f"their profiles, and its sub-teams are not deleted: only their links to the team are removed.{self._posts_lost()}")
         shared = [f"{role['name']} (also for {', '.join(role['also_for'])})" for role in self.team["roles"]
                   if role["team_role"] and role["also_for"]]
         return text + (f" That includes roles other work uses: {'; '.join(shared)}." if shared else "")
