@@ -487,7 +487,14 @@ class TestProjectsMixin:
         assert app.remove_project_member("proj-1", "erin", "Erin") is False
         assert [n[1] for n in app.notices] == ["error"] * 3
 
-    def test_delete_project(self, client):
+    @staticmethod
+    def _led_as(client, assignment_type, person="profile-guid"):
+        client.get_project_by_guid.return_value = {
+            "assignedActors": [_scope(_element(person, "Person", "Gary"), assignment_type)]}
+
+    @pytest.mark.parametrize("assignment_type", ["Leader", "ProjectManager"])
+    def test_delete_project(self, client, assignment_type):
+        self._led_as(client, assignment_type)
         app = DummyApp()
         assert app.delete_project("proj-1", "Alpha") is True
         # a plain delete: Egeria deletes the anchored blog and comments with the project
@@ -495,7 +502,30 @@ class TestProjectsMixin:
         assert app.projects_changed is True
         assert app.notices[-1] == ("Alpha has been deleted", "information")
 
+    @pytest.mark.parametrize("assignment_type, person", [
+        ("Contributor", "profile-guid"), ("", "profile-guid"), ("Leader", "someone-else")])
+    def test_delete_project_is_for_its_leaders_only(self, client, assignment_type, person):
+        self._led_as(client, assignment_type, person)
+        app = DummyApp()
+        assert app.delete_project("proj-1") is False
+        client.delete_project.assert_not_called()
+        assert app.notices == [("Only the project's leaders (Leader, ProjectManager) can delete it", "warning")]
+
+    def test_a_leader_through_a_role_deletes_it(self, client):
+        role = _role("lead-role", "PersonRole", "Lead", [_element("profile-guid", "Person", "Gary")])
+        client.get_project_by_guid.return_value = {"assignedActors": [_scope(role, "Leader")]}
+        client.get_actor_role_by_guid.side_effect = lambda guid, **kwargs: ROLE_PERFORMERS[guid]
+        assert DummyApp().delete_project("proj-1") is True
+
+    def test_delete_project_refused_if_its_members_cannot_be_read(self, client):
+        client.get_project_by_guid.side_effect = PyegeriaException("boom")
+        app = DummyApp()
+        assert app.delete_project("proj-1") is False
+        client.delete_project.assert_not_called()
+        assert [n[1] for n in app.notices] == ["error"]
+
     def test_delete_project_failure(self, client):
+        self._led_as(client, "Leader")
         client.delete_project.side_effect = PyegeriaException("boom")
         app = DummyApp()
         assert app.delete_project("proj-1", "Alpha") is False

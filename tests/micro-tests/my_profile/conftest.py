@@ -108,35 +108,6 @@ def backend(request):
         yield EgeriaBackend(live=live, stack=stack, **settings)
 
 
-@pytest.fixture
-def live_my_profile(backend):
-    """A live MyProfile client, or skip. Used to discover real test inputs."""
-    if not backend.live:
-        pytest.skip("live-only fixture")
-    from pyegeria import MyProfile
-
-    client = MyProfile(backend.view_server, backend.platform_url, backend.user_id, backend.user_pwd)
-    client.create_egeria_bearer_token(backend.user_id, backend.user_pwd)
-    return client
-
-
-@pytest.fixture
-def live_team_role_name(backend, live_my_profile):
-    """A real Team{Leader,Member} role name from the live profile.
-
-    ``find_team_members`` splits the role name on '::' and searches on
-    everything after the first segment, so this has to be a genuine role name
-    from the server rather than a synthetic one.
-    """
-    profile = live_my_profile.get_my_profile(report_spec="My-User-MD", output_format="DICT")
-    roles = (profile or [{}])[0].get("Roles") or []
-    for role in roles:
-        name = role.get("Name") or role.get("Role Name") or ""
-        if "TeamLeader" in name or "TeamMember" in name:
-            return name
-    pytest.skip(f"live profile for {backend.user_id} has no TeamLeader/TeamMember role")
-
-
 def _live_curation_client(backend):
     from pyegeria import AutomatedCuration
 
@@ -325,34 +296,6 @@ def sample_todos_data():
             "GUID": "todo-guid-888",
         }
     ]
-
-
-@pytest.fixture
-def sample_team_members_response():
-    """Sample response from exec_report_spec for Team-Members."""
-    return {
-        "kind": "data",
-        "data": [
-            {
-                "Display Name": "IT Infrastructure Team",
-                "Qualified Name": "Team::IT_Infra",
-                "Category": "Operations",
-                "Description": "Team responsible for core infrastructure",
-                "Members": [
-                    {
-                        "Individual": "Gary Geeke",
-                        "Assignment Type": "TeamLeader",
-                        "Individual GUID": "profile-guid-12345",
-                    },
-                    {
-                        "Individual": "Erin Overview",
-                        "Assignment Type": "TeamMember",
-                        "Individual GUID": "profile-guid-67890",
-                    },
-                ],
-            }
-        ],
-    }
 
 
 @pytest.fixture

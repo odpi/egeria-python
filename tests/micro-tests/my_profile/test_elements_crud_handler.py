@@ -310,14 +310,16 @@ class TestElementsCrudMixinAddAndComments:
         assert app.shown_main_screen is True
 
 
-class TestDeleteTeam:
-    """Deleting a Teams row deletes the team itself, which TeamsMixin allows only its leaders."""
+class TestDeleteForLeadersOnly:
+    """Deleting a Teams or Projects row goes through the mixin that allows only the team's or project's leaders."""
 
     @pytest.mark.parametrize("deleted", [True, False])
-    async def test_the_teams_mixin_deletes_it(self, deleted):
+    @pytest.mark.parametrize("table, method", [("teams_table", "delete_team"), ("projects_table", "delete_project")])
+    async def test_the_mixin_deletes_it(self, table, method, deleted):
         app = DummyApp()
-        app.delete_team = MagicMock(return_value=deleted)
+        delete = MagicMock(return_value=deleted)
+        setattr(app, method, delete)
         with patch("elements_crud_handler.Egeria") as egeria:
-            assert await app.delete_element("teams_table", "team-guid") is deleted
-        app.delete_team.assert_called_once_with("team-guid")
+            assert await app.delete_element(table, "the-guid") is deleted
+        delete.assert_called_once_with("the-guid")
         egeria.assert_not_called()

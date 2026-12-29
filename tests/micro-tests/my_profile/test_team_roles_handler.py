@@ -16,7 +16,6 @@ import pytest
 from team_roles_handler import TeamRolesMixin
 from ShopForDataScreen import ShopForDataScreen
 from StatusScreen import StatusScreen
-from egeria_backend import at_least, nonempty_str
 from pyegeria import PyegeriaException
 
 
@@ -35,7 +34,6 @@ class DummyTeamRolesApp(TeamRolesMixin):
         self.platform_url = "https://127.0.0.1:9443"
         if backend is not None:
             backend.apply_connection(self)
-        self.team_members = []
         self.widgets = {}
         self.screen = MagicMock()
 
@@ -80,70 +78,6 @@ class TestTeamRolesMixin:
         event.data_table.get_row.return_value = ["Release Manager", "PersonRole", "Desc", guid]
         app.handle_roles_table_row_selection(event)
         assert calls == opened
-
-    @pytest.mark.live_capable
-    def test_find_team_members_success(self, backend, sample_team_members_response, request):
-        app = DummyTeamRolesApp(backend)
-        backend.patch("team_roles_handler.exec_report_spec", returns=sample_team_members_response)
-
-        role_name = (
-            request.getfixturevalue("live_team_role_name")
-            if backend.live
-            else "Department::101::TeamLeader"
-        )
-
-        members, dname, qname, cat, desc = app.find_team_members(role_name)
-        backend.expect(len(members), fake=2, live=at_least(1), label="members")
-        backend.expect(dname, fake="IT Infrastructure Team", live=nonempty_str, label="display name")
-        backend.expect(qname, fake="Team::IT_Infra", live=nonempty_str, label="qualified name")
-        backend.expect(cat, fake="Operations", label="category")
-        backend.expect(
-            desc, fake="Team responsible for core infrastructure", label="description"
-        )
-
-    def test_find_team_members_pyegeria_exception(self, backend):
-        # Always faked: injected failure, exercising the handler's error path.
-        app = DummyTeamRolesApp(backend)
-        backend.always_fake("team_roles_handler.exec_report_spec", side_effect=PyegeriaException("API Error"))
-
-        members, dname, qname, cat, desc = app.find_team_members("Department::101::TeamLeader")
-        assert members == [] and dname is None
-        # Reported to the user; the app keeps running
-        assert app.exit_code is None
-        assert len(app.notifications) == 1
-        message, severity = app.notifications[0]
-        assert "API Error" in message and severity == "error"
-
-    def test_find_team_members_empty_kind(self, backend):
-        # Always faked: an 'empty' result is not something a live server can be asked for.
-        app = DummyTeamRolesApp(backend)
-        backend.always_fake("team_roles_handler.exec_report_spec", returns={"kind": "empty"})
-
-        members, dname, qname, cat, desc = app.find_team_members("Department::101::TeamLeader")
-        assert members == []
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, StatusScreen)
-
-    def test_find_team_members_no_members_found(self, backend):
-        # Always faked: as above, a team with no members is a fixed fake state.
-        app = DummyTeamRolesApp(backend)
-        backend.always_fake("team_roles_handler.exec_report_spec", returns={"kind": "data", "data": []})
-
-        members, dname, qname, cat, desc = app.find_team_members("Department::101::TeamLeader")
-        assert members == []
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, StatusScreen)
-
-    def test_my_team_callback(self):
-        app = DummyTeamRolesApp()
-        app.my_team_callback(200)
-        assert app.shown_main_screen is True
-
-        app.shown_main_screen = False
-        app.my_team_callback(400)
-        assert app.shown_main_screen is True
 
     def test_search_for_term_callback_200(self):
         app = DummyTeamRolesApp()

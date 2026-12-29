@@ -32,7 +32,7 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `TeamManageScreens.py` | `CreateTeamScreen`, `EditTeamScreen`, the same form filled with a team's details, and `ConfirmDeleteTeamScreen` |
 | `TeamRolesScreen.py` | `TeamRolesScreen` (a team's roles and who holds them), built on `ProjectRolesScreen` |
 | `TeamHierarchyScreen.py` | `TeamHierarchyScreen` (a tree of the teams above and below a team), `TeamTree` and `FindTeamScreen` |
-| `team_roles_handler.py`, `MyTeamScreen.py` | `TeamRolesMixin` (selecting a role, glossary term callbacks) and the older team roster screen, no longer opened |
+| `team_roles_handler.py` | `TeamRolesMixin` (selecting a role, glossary term callbacks) |
 | `bookmarks_handler.py`, `MyBookMarksScreen.py` | `BookmarksMixin` (bookmarks kept in a personal collection) and the bookmarks screen |
 | `network_handler.py`, `MyNetworkScreen.py` | `NetworkMixin` (peers linked by `Peer` relationships), `MyNetworkScreen` and `ConfirmRemovePeerScreen` |
 | `community_handler.py`, `CommunitiesScreen.py` | `CommunitiesMixin` (community membership through `AssignmentScope` relationships, resources, feedback on posts and resources), `CommunitiesScreen`, `CreateCommunityScreen` and `ConfirmLeaveCommunityScreen` |
@@ -284,7 +284,7 @@ Three routing tables in `elements_crud_handler.py` drive everything, all keyed b
 | `communities_table` | `EditCommunitiesScreen` | `AddCommunityScreen` | `delete_community` |
 | `journal_table` | `EditJournalScreen` | `AddJournalEntryScreen` | `delete_metadata_element` |
 | `my_collections_table` | `EditCollectionsScreen` | `AddCollectionScreen` | `delete_collection` |
-| `projects_table` | `EditProjectsScreen` | `AddProjectScreen` | `delete_project` |
+| `projects_table` | `EditProjectsScreen` | `AddProjectScreen` | `ProjectsMixin.delete_project`, for the project's leaders only |
 | `roles_table` | `EditRolesScreen` | `AddRoleScreen` | `delete_actor_role` |
 | `teams_table` | `EditTeamsScreen` | `AddTeamScreen` | `TeamsMixin.delete_team`, for the team's leaders only |
 | `todos_table` | `EditTodosScreen` | `AddTodoScreen` | `delete_metadata_element` |
@@ -296,7 +296,7 @@ These are `EDIT_TABLE_ROUTES`, `ADD_TABLE_ROUTES` and `DELETE_METHODS`. Blogs, j
 
 - **On mount:** each subclass names its `SOURCE_TABLE`, and the screen copies that table's columns and rows from the main screen.
 - **`ctrl+n` (add row):** calls `app.add_to_tables(SOURCE_TABLE, row)`, which pushes the Add screen from `ADD_TABLE_ROUTES`.
-- **`ctrl+d` (delete row):** takes the GUID from the row's last column and pushes `ConfirmDeleteScreen`. If the user confirms, it calls `app.delete_element(SOURCE_TABLE, guid)`, which looks up `DELETE_METHODS` and calls Egeria (for a team, it calls `delete_team` instead). The row is removed only if that returns `True`.
+- **`ctrl+d` (delete row):** takes the GUID from the row's last column and pushes `ConfirmDeleteScreen`. If the user confirms, it calls `app.delete_element(SOURCE_TABLE, guid)`, which looks up `DELETE_METHODS` and calls Egeria (for a project or team, it calls `delete_project` or `delete_team` instead). The row is removed only if that returns `True`.
 - **`Escape`:** dismisses with `[(row_key, row_values), ...]`. The table's edit callback then writes those rows back to the main table through `_write_back_rows()`.
 
 ### Add screens
@@ -332,7 +332,7 @@ The screen stays open for repeated adds and dismisses with `200`.
 | `AddTodoScreen` | `BaseAddScreen` | `create_my_todo(todo_name, description, priority, activity_status="REQUESTED")` |
 | `AddBlogEntryScreen` | `BaseAddScreen` | `blog_my_activity(body)` with `BlogEntryProperties` (attached to the user's blog) |
 | `AddJournalEntryScreen` | `BaseAddScreen` | `journal_my_activity(body)` with `JournalEntryProperties` (attached to the user's journal) |
-| `AddProjectScreen` | `BaseAddScreen` | `create_project(...)`; link: `add_to_project_team(project_guid, actor_guid=profile GUID)` |
+| `AddProjectScreen` | `BaseAddScreen` | `create_project(...)`; link: `add_to_project_team(project_guid, actor_guid=profile GUID, assignment_type="Leader")` |
 | `AddCommunityScreen` | `BaseAddScreen` | `create_community(body)` with `CommunityProperties` |
 | `AddRoleScreen` | `BaseAddScreen` | `create_actor_role(body)` with `PersonRoleProperties`; link: `link_person_role_to_profile(role_guid, profile_guid)` |
 | `AddTeamScreen` | `BaseAddScreen` | `create_actor_profile(body)` with `TeamProperties`; join as leader: `create_team_role` (`create_actor_role` and `link_assignment_scope`), then `link_person_role_to_profile(role, profile)` |
@@ -489,7 +489,7 @@ Each team has one shared leader role (`Leader`) and one shared member role (`Con
 
 Egeria lets any user change or delete a team, so the app has the only check. `can_lead_team(members, user_GUID)` in `TeamScreen.py` is `True` when the user's own member row includes `Leader`. The screen uses it to show or hide the leaders' controls, and `_team_to_manage` reads the team again and repeats it before every change.
 
-`TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). Its leaders also get **Edit Team** (`ctrl+t`), **Add Member** (`ctrl+n`), **Change Type** (`Enter`) and **Remove** (`ctrl+d`). The last three reuse the project forms `AddProjectMemberScreen`, `ChangeAssignmentScreen` and `ConfirmRemoveMemberScreen`, with `area="Teams"` and their own assignment types. `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes. The older `MyTeamScreen.py` and `find_team_members()` are no longer called.
+`TeamScreen` shows the details, members and roles, and offers **Join Team** (`ctrl+w`) to anyone who isn't a member, as a plain member or in one of the team's other roles (`joinable_roles` leaves out leading roles). Its leaders also get **Edit Team** (`ctrl+t`), **Add Member** (`ctrl+n`), **Change Type** (`Enter`) and **Remove** (`ctrl+d`). The last three reuse the project forms `AddProjectMemberScreen`, `ChangeAssignmentScreen` and `ConfirmRemoveMemberScreen`, with `area="Teams"` and their own assignment types. `Escape` returns `200` and `q` returns `210`, which `TeamsScreen` passes on by closing too. Changes set `teams_changed`, and `team_callback` refreshes the main screen when the last team screen closes.
 
 **Team Roles** (`ctrl+a`, or `Enter` on a role) opens `TeamRolesScreen(guid, team, can_edit, role_guid)`. It is [`ProjectRolesScreen`](#project-roles) with the same keys: it replaces the wording (`OWNER`, `AREA`, `LEADER_TYPES`, `ROLE_TYPES`) and the methods that call the app. It manages the roles anchored to the team, and its shared roles even when they aren't. `team_loses_lead` refuses a change that would leave the team with no leader. A leader who gives up their own lead there loses the leaders' buttons straight away.
 
@@ -965,7 +965,7 @@ Only a project's leaders may change it: `can_edit_project(members, user_GUID)` i
 | `search_people_for_project(text)` | Pages `find_actor_profiles`, keeping only `Person` profiles → `(name, qualified name, GUID)` rows |
 | `add_project_member` / `change_member_assignment` | `link_assignment_scope(guid, person, AssignmentScopeProperties)`; Egeria replaces the type on an existing link |
 | `remove_project_member(guid, person, name)` | `detach_assignment_scope(guid, person)` |
-| `delete_project(guid, name)` | `delete_project`; Egeria deletes the anchored blog, posts and comments with it. `ProjectScreen` then closes |
+| `delete_project(guid, name)` | Leaders only: reads the members again and checks `can_edit_project`, because Egeria lets any user delete a project. Then `delete_project`; Egeria deletes the anchored blog, posts and comments with it. `ProjectScreen` then closes |
 
 A leader gives a member any of `MEMBER_ASSIGNMENT_TYPES` (`Leader`, `ProjectManager`, `Contributor`, `Observer`, `ProjectManagement`). A change that would leave the project with no leader is refused (`leaves_no_leader` for members, `role_change_leaves_no_leader` for roles), and removing yourself is confirmed with a warning that you won't be able to manage the project any more.
 
@@ -1118,7 +1118,7 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 
 **Screen headings.** `test_profile_utils.py::TestSetScreenHeading` covers `set_screen_heading`. `test_my_egeria.py` checks that the main screen's heading shows the Karma Points once the profile has loaded, and resets them to 0 on `change_user`.
 
-**Live checks that depend on sample data.** A live check must not assume data a real user might not have. For example, a user needn't hold any roles, so `test_app_on_mount_success` accepts zero roles. Tests that need a team role get one from the `live_team_role_name` fixture, which skips when there is none. Tests that run the whole app must `await app._load_task` before checking what was loaded. A live profile load takes several seconds, and a single `pilot.pause()` sees it only half done.
+**Live checks that depend on sample data.** A live check must not assume data a real user might not have. For example, a user needn't hold any roles, so `test_app_on_mount_success` accepts zero roles. Tests that run the whole app must `await app._load_task` before checking what was loaded. A live profile load takes several seconds, and a single `pilot.pause()` sees it only half done.
 
 **Connection errors and Change User.** `test_connection_and_change_user.py` covers `check_egeria_access` (good credentials, unreachable platform, a 401 body returned as the token), `ConnectionErrorScreen` (retry, countdown, buttons), `ChangeUserScreen`, the splash screen's Change User button, and the app's callbacks: reload when Egeria comes back, change user from the error screen and the menu, cancel back to the error screen, and quit with `402`. `test_my_egeria.py` checks that a failed profile load shows the connection error screen instead of exiting, and that `change_user` updates `settings`, the environment and the main screen heading.
 
@@ -1131,7 +1131,6 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 The user-visible limitations are listed in the [user manual](my_egeria_manual.md#known-limitations). Other internal gaps:
 
 - `get_data_product_catalog_table`, `get_guid_for_qualified_name`, `display_glossary_term_details`, `tech_type_processes_details`, `unpack_egeria_data` and `display_selected_data_specification` are defined but never called.
-- `MyTeamScreen.py`, `find_team_members` and `my_team_callback` are no longer used.
 - Bookmarks, My Collections, subscription links and starting processes have only been tested against fakes; they haven't yet been run against a live Egeria server.
 - Work with Communities: every handler function has been run against a live server; the screens have been rendered against live data but only driven end to end against fakes.
 - Two Add paths create communities: `AddCommunityScreen` on the User Associations edit screen, and `CreateCommunityScreen` in Work with Communities. Only the second checks for a duplicate name and links the user.

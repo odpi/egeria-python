@@ -96,7 +96,7 @@ from paging_support import (LookupUnconfirmed, PagedRows, by_unique_name, combin
                             unique_refusal)
 from ProjectsScreen import ProjectsScreen, DIRECT_LINK, JOIN_ASSIGNMENT_TYPES, CREATOR_ASSIGNMENT_TYPES, PROJECT_TYPES
 from ProjectScreen import ProjectScreen, comment_type_label, star_label, STAR_VALUES
-from ProjectManageScreens import LATEST_POSTS
+from ProjectManageScreens import EDITOR_ASSIGNMENT_TYPES, LATEST_POSTS, can_edit_project
 from ProjectLinksScreen import link_sentence
 
 PROJECT_TYPE = "Project"
@@ -1049,9 +1049,19 @@ class ProjectsMixin:
         self.notify(f"{person_name} has been removed from the project", timeout=10, severity="information")
         return True
 
-    def delete_project(self, project_guid: str, project_name: str) -> bool:
-        """Delete the project; Egeria deletes its anchored blog, posts and comments with it. Returns True on
-        success."""
+    def delete_project(self, project_guid: str, project_name: str = "The project") -> bool:
+        """Delete the project, for its leaders only; Egeria deletes its anchored blog, posts and comments with it.
+        Returns True on success.
+
+        Egeria lets any user delete a project, so the members are read again here to check that the user leads it.
+        """
+        members = self.get_project_members(project_guid)
+        if members is None:
+            return False  # get_project_members has already said why
+        if not can_edit_project(members, self.user_GUID):
+            self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can delete it",
+                        timeout=10, severity="warning")
+            return False
         client = None
         try:
             client = self._project_client()

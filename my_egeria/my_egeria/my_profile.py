@@ -70,7 +70,6 @@ from TechnologyTypeScreens import (
 from StatusScreen import StatusScreen
 from ShopForDataScreen import ShopForDataScreen
 from SelectionOverviewScreen import SelectionOverviewScreen
-from MyTeamScreen import MyTeam
 from MainScreen import MainScreen
 from SearchForTermScreen import SearchForTermScreen
 from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
@@ -157,7 +156,6 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         "search_for_term": SearchForTermScreen,
         "overview": SelectionOverviewScreen,
         "create_subscription": CreateSubscriptionRequestScreen,
-        "my_team": MyTeam,
         "show_comments": ShowCommentsScreen,
         "add_comment": AddCommentScreen,
         "add_role": AddRoleScreen,
@@ -223,7 +221,6 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         self.business_glossary_data_extract = None
         self.display_glossary_data_extract = None
         self.digital_glossary_data_extract = None
-        self.team_members: list[list] = []
         self.max_mermaid_node_count = 0  # This is to tell egeria we dont want mermaid graphs in the response packet.
         self.graph_query_depth = 0  # This tells egeria not to include relationships in the response packet
         self.user_GUID = ""
