@@ -445,3 +445,5 @@ Each was checked against Egeria 6d86090ac4.
   Measurements attribute still works: its entries are stored as Values.
 - **Classify and Reclassify Digital Resource Origin** send `organization` and `businessCapability`. They sent `owner` and
   `ownerTypeName`, which Egeria doesn't have here, so Egeria refused them.
+- **Link Associated Skill Set** looks up its Actor Name again; the link was sent without an actor. The attribute of the
+  same name on Link Agreement Actor, which is plain text, is now Agreement Party Name. Actor Name still works there.

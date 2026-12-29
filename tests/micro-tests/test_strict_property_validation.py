@@ -123,7 +123,7 @@ async def test_link_agreement_actor_sends_only_agreement_actor_properties():
     p = _link_processor(client, "Agreement Actor", {
         "Agreement Name": {"guid": "agreement-guid"},
         "Actors": {"guid": "actor-guid"},
-        "Actor Name": {"value": "Data Steward"},
+        "Agreement Party Name": {"value": "Data Steward"},
         **_AGREEMENT_TERMS,
     })
     await p.apply_changes()
