@@ -3389,7 +3389,7 @@
       ]
     },
     "Solution Role Base": {
-      "inherits": "Authored Referenceable",
+      "inherits": "Referenceable",
       "own_attributes": [
         "Role Domain Identifier",
         "Scope",

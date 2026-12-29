@@ -429,3 +429,11 @@ publishing fixes and `Only Add Missing` are in the 6.3.19 notes.
   - save, load and delete refuse it with "a private draft is zoned only to you; publish it to share it";
   - `list` leaves it out and says so in `notes`;
   - prune reports it under `not_private`.
+
+## Dr.Egeria command fixes for Egeria 6.4
+
+Each was checked against Egeria 6d86090ac4.
+
+- **Create Solution Role** no longer offers Authors, Content Status and User Defined Content Status. Egeria's solution
+  role has none of them, and Dr.Egeria never stored them. A document that still has them creates the role as before,
+  with a warning for each.
