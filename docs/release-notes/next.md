@@ -443,3 +443,5 @@ Each was checked against Egeria 6d86090ac4.
   Egeria refused them. They now have Data Collection Start Time, Data Collection End Time and Governance Measurements
   Counts (whole numbers), Values (text), Flags (true or false) and Dates. A document with the old Governance
   Measurements attribute still works: its entries are stored as Values.
+- **Classify and Reclassify Digital Resource Origin** send `organization` and `businessCapability`. They sent `owner` and
+  `ownerTypeName`, which Egeria doesn't have here, so Egeria refused them.

@@ -163,10 +163,9 @@ CLASSIFICATION_METHODS: Dict[str, ClassificationSpec] = {
         fields={"Owner": "owner", "Owner Type Name": "ownerTypeName", "Owner Property Name": "ownerPropertyName"}),
     "DigitalResourceOrigin": ClassificationSpec(
         "_async_add_digital_resource_origin", "_async_clear_digital_resource_origin_from_element", "DigitalResourceOriginProperties",
-        # NOTE: pyegeria's .http example for this endpoint shows the same owner/ownerTypeName/ownerPropertyName
-        # fields as Ownership -- unverified against a live server, may be a copy-paste artifact in the docs.
-        # Mapped here on a best-effort basis; verify against a live server before relying on this.
-        fields={"Organization": "owner", "Business Capability": "ownerTypeName"}),
+        # DigitalResourceOriginProperties.java (Egeria 6d86090ac4). pyegeria's .http example shows Ownership's
+        # owner/ownerTypeName/ownerPropertyName here, which this class doesn't have.
+        fields={"Organization": "organization", "Business Capability": "businessCapability"}),
     "ZoneMembership": ClassificationSpec(
         "_async_add_zone_membership", "_async_clear_zone_membership", "ZoneMembershipProperties",
         # NOTE: pyegeria's .http example shows owner/ownerTypeName/ownerPropertyName fields here too, which

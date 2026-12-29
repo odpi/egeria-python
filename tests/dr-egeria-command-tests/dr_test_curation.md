@@ -460,7 +460,7 @@ ___
 
 # CT-23: Classify Digital Resource Origin (minimal -- Organization/Business Capability omitted)
 
-> Organization/Business Capability are Reference Name attributes (optional); omitted for the same reason as Ownership above. Also see the NOTE in curation.py's CLASSIFICATION_METHODS -- this field mapping is best-effort/unverified against a live server.
+> Organization/Business Capability are Reference Name attributes (optional); omitted for the same reason as Ownership above.
 
 ## Classify Digital Resource Origin
 
