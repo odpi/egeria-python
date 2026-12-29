@@ -15,14 +15,17 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
 from CommunityScreen import ElementFeedbackScreen
-from paging_support import is_complete, none_words
+from paging_support import heading_count, is_complete, none_words
 from profile_utils import set_screen_heading
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
-from ProjectScreen import AddProjectCommentScreen, NewProjectBlogPostScreen
+from ProjectScreen import COMMENTS_HEADING, AddProjectCommentScreen, NewProjectBlogPostScreen
 from TeamHierarchyScreen import TeamHierarchyScreen
 from TeamManageScreens import ConfirmDeleteTeamScreen, EditTeamScreen
 from TeamRolesScreen import TeamRolesScreen
 
+# The blog list's heading; count is heading_count's words
+POSTS_HEADING = ("[b]Latest blog posts / notes[/b]{count}  [dim]with this list selected, ctrl+n adds a post; Enter or "
+                 "ctrl+o gives feedback on one[/dim]")
 # The assignment type that lets a member manage the team
 LEADER_ASSIGNMENT_TYPE = "Leader"
 # The "Join as" choice for a member with no role of their own: the team's shared member role
@@ -160,8 +163,7 @@ class TeamScreen(ModalScreen):
             id="team_roles_container",
         )
         yield ScrollableContainer(
-            Static("[b]Latest blog posts / notes[/b]  [dim]with this list selected, ctrl+n adds a post; Enter or "
-                   "ctrl+o gives feedback on one[/dim]"),
+            Static(POSTS_HEADING.format(count=""), id="team_posts_heading"),
             DataTable(id="team_posts_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="team_post_text", markup=False),
             Horizontal(
@@ -172,7 +174,7 @@ class TeamScreen(ModalScreen):
             id="team_blog_container",
         )
         yield ScrollableContainer(
-            Static("[b]Comments[/b]  [dim]with this list selected, ctrl+n adds a comment[/dim]"),
+            Static(COMMENTS_HEADING.format(count=""), id="team_comments_heading"),
             DataTable(id="team_comments_table", zebra_stripes=True, cursor_type="row"),
             Button("Add Comment", id="add_team_comment_btn", variant="primary"),
             id="team_comments_container",
@@ -277,6 +279,9 @@ class TeamScreen(ModalScreen):
         posts = self.app.get_team_blog_posts(self.team_guid)
         if posts is None:
             return
+        # With no posts, the text under the list says so
+        self.query_one("#team_posts_heading", Static).update(
+            POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
         table = self.query_one("#team_posts_table", DataTable)
         table.clear()
         self.post_text = {guid: text for _, _, _, text, guid in posts}
@@ -293,6 +298,7 @@ class TeamScreen(ModalScreen):
         comments = self.app.get_team_comments(self.team_guid)
         if comments is None:
             return
+        self.query_one("#team_comments_heading", Static).update(COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#team_comments_table", DataTable)
         table.clear()
         for row in comments:

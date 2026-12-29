@@ -570,8 +570,10 @@ class ProjectsMixin:
             return PagedRows(latest, complete=True)
         note = (f"Showing the newest of at least {len(rows)} posts read; Egeria didn't confirm there are no more, "
                 f"so newer posts may be missing")
-        self.notify(note, timeout=10, severity="warning")
-        return PagedRows(latest, complete=False, note=note)
+        reached_end = all(read.reached_end for read in reads)
+        if not reached_end:   # otherwise the screen's "at least" is enough
+            self.notify(note, timeout=10, severity="warning")
+        return PagedRows(latest, complete=False, reached_end=reached_end, note=note)
 
     def _read_note_logs(self, client: Egeria, project_guid: str):
         """Every note log attached to the project, paged to Egeria's end (a PageResult)."""
@@ -677,7 +679,7 @@ class ProjectsMixin:
             if client:
                 client.close_session()
         result = self._comment_rows(read)
-        if result.note:
+        if result.note and not result.reached_end:   # otherwise the screen's "at least" is enough
             self.notify(result.note, timeout=10, severity="warning")
         return result
 

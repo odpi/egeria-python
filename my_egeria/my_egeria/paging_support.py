@@ -89,6 +89,13 @@ def count_text(rows: Any) -> str:
     return str(len(rows)) if is_complete(rows) else f"at least {len(rows)}"
 
 
+def heading_count(rows: Any) -> str:
+    """What to add to a list's heading when Egeria didn't confirm its end, e.g. " (at least 3)"; "" when it did."""
+    if is_complete(rows):
+        return ""
+    return f" (at least {len(rows)})" if rows else " (none found in what Egeria returned)"
+
+
 def none_words(what: str, complete: bool, matching: str | None = None) -> str:
     """The empty-state text: "No <what>" only after a confirmed end, else "none found in what Egeria
     returned"."""

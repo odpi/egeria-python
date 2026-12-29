@@ -15,7 +15,7 @@ from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Se
 
 from CommunityScreen import (ElementFeedbackScreen, RateElementScreen, comment_type_label,
                              star_label, STAR_VALUES, COMMENT_TYPES)
-from paging_support import is_complete, none_words
+from paging_support import heading_count, is_complete, none_words
 from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddProjectMemberScreen,
                                   ChangeAssignmentScreen, ConfirmRemoveMemberScreen, ConfirmDeleteProjectScreen, can_edit_project, date_text,
                                   is_direct_member, leaves_no_leader, EDITOR_ASSIGNMENT_TYPES,
@@ -23,6 +23,12 @@ from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddP
 from ProjectRolesScreen import ProjectRolesScreen
 from ProjectLinksScreen import ProjectLinksScreen
 from profile_utils import set_screen_heading
+
+
+# The headings of the blog and comments lists; count is heading_count's words
+POSTS_HEADING = ("[b]Latest blog posts / notes[/b]{count}  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on "
+                 "one[/dim]")
+COMMENTS_HEADING = "[b]Comments[/b]{count}  [dim]with this list selected, ctrl+n adds a comment[/dim]"
 
 
 class NewProjectBlogPostScreen(ModalScreen):
@@ -260,7 +266,7 @@ class ProjectScreen(ModalScreen):
             id="project_details_container",
         )
         yield ScrollableContainer(
-            Static("[b]Latest blog posts / notes[/b]  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on one[/dim]"),
+            Static(POSTS_HEADING.format(count=""), id="project_posts_heading"),
             DataTable(id="project_posts_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="project_post_text"),
             Horizontal(
@@ -299,7 +305,7 @@ class ProjectScreen(ModalScreen):
             id="project_resources_container",
         )
         yield ScrollableContainer(
-            Static("[b]Comments[/b]  [dim]with this list selected, ctrl+n adds a comment[/dim]"),
+            Static(COMMENTS_HEADING.format(count=""), id="project_comments_heading"),
             DataTable(id="project_comments_table", zebra_stripes=True, cursor_type="row"),
             Button("Add Comment", id="add_project_comment_btn", variant="primary"),
             id="project_comments_container",
@@ -387,6 +393,9 @@ class ProjectScreen(ModalScreen):
         posts = self.app.get_project_blog_posts(self.project_guid)
         if posts is None:
             return
+        # With no posts, the text under the list says so
+        self.query_one("#project_posts_heading", Static).update(
+            POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
         table = self.query_one("#project_posts_table", DataTable)
         table.clear()
         self.post_text.clear()
@@ -417,6 +426,7 @@ class ProjectScreen(ModalScreen):
         comments = self.app.get_project_comments(self.project_guid)
         if comments is None:
             return
+        self.query_one("#project_comments_heading", Static).update(COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#project_comments_table", DataTable)
         table.clear()
         for row in comments:

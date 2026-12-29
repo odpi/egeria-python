@@ -861,6 +861,25 @@ class TestTeamBlogAndComments:
         assert [(row[0], row[3], row[4]) for row in app.get_team_blog_posts("team")] == [("Hello", "Text", "p")]
         assert [(row[0], row[4]) for row in app.get_team_comments("team")] == [("Nice", "c")]
 
+    @pytest.mark.parametrize("ending, warnings", [("null, then empty pages", 0), ("never", 2)])
+    def test_warns_only_if_the_read_stopped_early(self, blog, ending, warnings):
+        """Egeria never confirms the end of these lists. When it returned nothing more, the headings' "at least"
+        is enough; when the app stopped reading first, there really may be more."""
+        def page(name, type_name):
+            def read(*args, start_from=0, **kwargs):
+                if start_from and ending != "never":
+                    return "No elements found"
+                return [_element(f"{name}{start_from}", type_name, name)]
+            return read
+        blog.get_notes_for_note_log.side_effect = page("post", "BlogEntry")
+        blog.get_attached_comments.side_effect = page("comment", "Comment")
+        blog.get_attached_note_logs.side_effect = lambda *args, start_from=0, **kwargs: (
+            "No elements found" if start_from else [_element("log", "NoteLog", "IT Blog")])
+        app = ProjectsAndTeams()
+        posts, comments = app.get_team_blog_posts("team"), app.get_team_comments("team")
+        assert posts and comments and not (posts.complete or comments.complete)
+        assert [severity for _, severity in app.notices] == ["warning"] * warnings
+
     def test_failures_name_the_team(self, blog):
         for method in ("get_attached_note_logs", "get_attached_comments", "create_note"):
             getattr(blog, method).side_effect = PyegeriaException(context={"reason": "down"})
@@ -891,6 +910,17 @@ class TestTeamBlogAndCommentsOnScreen:
             await pilot.press("down")
             await pilot.pause()
             assert str(text.render()) == "First one"
+
+    @pytest.mark.parametrize("posts, comments, posts_say, comments_say", [
+        (PagedRows(POSTS, complete=False), PagedRows([], complete=False), "notes (at least 2)", "Comments (none found in"),
+        (PagedRows(POSTS), PagedRows([]), "notes  with", "Comments  with")])
+    async def test_headings_say_when_a_list_may_be_incomplete(self, client, posts, comments, posts_say, comments_say):
+        app = TeamHostApp(DummyApp().get_team("team"))
+        app.posts, app.comments = posts, comments
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.pause()
+            assert posts_say in str(app.screen.query_one("#team_posts_heading", Static).render())
+            assert comments_say in str(app.screen.query_one("#team_comments_heading", Static).render())
 
     @pytest.mark.parametrize("complete, words", [(True, "No posts on the blog yet"), (False, "in what Egeria returned")])
     async def test_no_posts(self, client, complete, words):
