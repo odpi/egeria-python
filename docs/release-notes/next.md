@@ -456,3 +456,10 @@ Each was checked against Egeria 6d86090ac4.
 - **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
   `NO_RECOMMENDATION`, which Egeria refuses. The report sort order `CREATION_DATE_OLDEST` was misspelt too. A document
   with either old word gets the right one.
+- **Validate and process both warn about an attribute that won't be applied.** Until now only process did, and many
+  attributes were dropped without a word, such as Label on Link Data Field to Data Structure, or Steward and Expression
+  on Link Term-Term Relationship. They are always warnings, never failures, and what is sent to Egeria doesn't change.
+  Expect new warnings on existing documents. Nothing is said about blank values, defaults, or a command that removes
+  something. A problem with the value itself, such as an unknown key in a dictionary, still shows only in process.
+- **Create Data Field** no longer warns about cardinality, position and coverage when In Data Structure or In Data Field
+  is given: they were stored on that link all along.

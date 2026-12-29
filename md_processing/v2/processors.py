@@ -25,6 +25,7 @@ from md_processing.md_processing_utils.typed_properties import (_as_dict, classi
                                                                   new_element_properties, not_applied_notes,
                                                                   parent_relationship_properties,
                                                                   record_not_applied, typed_properties)
+from md_processing.md_processing_utils.attributes_not_applied import note_attributes_not_applied, removes
 from md_processing.md_processing_utils.md_processing_constants import get_command_spec, resolve_command_spec, VIEW_VERBS
 from md_processing.md_processing_utils.common_md_utils import (
     update_element_dictionary, get_element_dictionary, is_present, find_key_with_value
@@ -383,6 +384,18 @@ class AsyncBaseCommandProcessor(ABC):
         "Security Tags": "SecurityTags",
         "Policy Management Point": "PolicyManagementPoint",
     }
+
+    def _note_not_applied(self) -> None:
+        """Warn, in validate and process alike, about each attribute given that this command won't use."""
+        attributes = self.parsed_output.get("attributes", {})
+        name, spec = resolve_command_spec(f"{self.command.verb} {self.command.object_type}")
+        if name and self.command.verb == "Update" and name.startswith("Create "):
+            name = "Update " + name.split(" ", 1)[1]     # listed apart: it can use other attributes
+        if not removes(self.command.verb):
+            note_attributes_not_applied(name, spec, attributes, self.context.get("directive") == "validate",
+                                        rerun=getattr(self, "_create_run_again", False))
+        for note in not_applied_notes(attributes):
+            self._add_warning(note)
 
     def _report_unapplied(self) -> None:
         """Every attribute a body builder couldn't send says so, success or not (F-A 1, F-B).
@@ -1016,6 +1029,7 @@ class AsyncBaseCommandProcessor(ABC):
                 # Transition Create -> Update if it already exists in Egeria
                 if self.command.verb in ["Create", "Define", "Register", "Add", "Upsert"]:
                     logger.info(f"Rewriting '{self.command.verb} {self.command.object_type}' to 'Update' as it already exists.")
+                    self._create_run_again = True
                     self.command.verb = "Update"
                     self._drop_create_defaults()
 
@@ -1216,6 +1230,7 @@ class AsyncBaseCommandProcessor(ABC):
                         }
 
         # 8. Decouple Analysis from Output
+        self._note_not_applied()
         analysis = await self.validate_only()
 
         # 9. Action Dispatch
@@ -2298,6 +2313,8 @@ class AsyncBaseCommandProcessor(ABC):
                 status = "❌ Not Found"
             elif details.get("is_planned"):
                 status = "🕒 Planned"
+            elif details.get("not_applied"):
+                status = "⚠️ Not applied"
             elif details.get("valid") and details.get("status") == "WARNING":
                 # Parsed, but with a warning -- e.g. a value outside valid_values that was
                 # dropped. "✅ Valid" next to "was ignored" in Warnings read as a contradiction.
