@@ -39,6 +39,7 @@ def _command_to_spec(name: str, cdef: Dict[str, Any], expanded: Dict[str, Any]) 
         "OM_TYPE",
         "bundle",
         "custom_attributes",
+        "required_attributes",  # required by this command, though the shared definition says optional
     ):
         if key in cdef:
             spec[key] = cdef[key]

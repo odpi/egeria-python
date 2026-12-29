@@ -969,7 +969,7 @@
        {"field": "guid", "label": "GUID"},
        {"field": "effective_from", "label": "Effective From"},
        {"field": "effective_to", "label": "Effective To"},
-       {"field": "stars", "label": "Stars", "valid_values": ["NO_RECOMMENDATION", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
+       {"field": "stars", "label": "Stars", "valid_values": ["NOT_RECOMMENDED", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
        {"field": "review", "label": "Review"},
        {"field": "current_version", "label": "Version Identifier"},
        {"field": "identifier", "label": "Identifier"},
@@ -983,7 +983,7 @@
       "columns": [
        {"field": "effective_from", "label": "Effective From"},
        {"field": "effective_to", "label": "Effective To"},
-       {"field": "stars", "label": "Stars", "valid_values": ["NO_RECOMMENDATION", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
+       {"field": "stars", "label": "Stars", "valid_values": ["NOT_RECOMMENDED", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
        {"field": "review", "label": "Review"},
        {"field": "element_status", "label": "Status"},
        {"field": "category", "label": "Category"},
@@ -1040,7 +1040,7 @@
       "columns": [
        {"field": "qualified_name", "label": "Qualified Name"},
        {"field": "guid", "label": "GUID"},
-       {"field": "stars", "label": "Stars", "valid_values": ["NO_RECOMMENDATION", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
+       {"field": "stars", "label": "Stars", "valid_values": ["NOT_RECOMMENDED", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
        {"field": "review", "label": "Review"},
        {"field": "current_version", "label": "Version Identifier"},
        {"field": "identifier", "label": "Identifier"},
@@ -1049,7 +1049,7 @@
      },
      "ALL": {
       "columns": [
-       {"field": "stars", "label": "Stars", "valid_values": ["NO_RECOMMENDATION", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
+       {"field": "stars", "label": "Stars", "valid_values": ["NOT_RECOMMENDED", "ONE_STAR", "TWO_STARS", "THREE_STARS", "FOUR_STARS", "FIVE_STARS"]},
        {"field": "review", "label": "Review"},
        {"field": "category", "label": "Category"},
        {"field": "current_version", "label": "Version Identifier"},

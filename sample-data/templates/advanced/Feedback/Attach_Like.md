@@ -3,6 +3,14 @@ ___
 ## Attach Like
 > Attach a like to a referenceable element via the AttachedLike relationship.
 
+### Liked Element
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The element being liked.
+
+
 ### Label
 >	**Input Required**: False
 
@@ -19,14 +27,6 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: An emoji associated with a Like.
-
-
-### Liked Element
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The element being liked.
 
 
 ### Journal Entry

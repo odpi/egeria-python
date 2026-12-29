@@ -4,7 +4,7 @@ ___
 > Links a parent (super) team to a child (sub) team in an organization's hierarchical team structure.
 
 ### Sub Team
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
@@ -12,7 +12,7 @@ ___
 
 
 ### Super Team
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 

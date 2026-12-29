@@ -3,6 +3,22 @@ ___
 ## Attach Tag
 > Attach an informal tag to a referenceable element via the AttachedTag relationship.
 
+### Informal Tag
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The informal tag being attached.
+
+
+### Tagged Element
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The element being tagged.
+
+
 ### Label
 >	**Input Required**: False
 
@@ -11,22 +27,6 @@ ___
 >	**Description**: A label used to identify or categorise a relationship link.
 
 >	**Alternative Labels**: Wire Label
-
-
-### Informal Tag
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The informal tag being attached.
-
-
-### Tagged Element
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The element being tagged.
 
 
 ### Journal Entry

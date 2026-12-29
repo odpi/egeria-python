@@ -4,7 +4,7 @@ ___
 > Appoints an IT profile to an IT profile role using ITProfileAppointment relationship.
 
 ### IT Profile
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
@@ -12,7 +12,7 @@ ___
 
 
 ### IT Profile Role
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 

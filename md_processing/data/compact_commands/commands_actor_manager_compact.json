@@ -3265,6 +3265,10 @@
       "OM_TYPE": "AssignmentScope",
       "bundle": "Assignment Scope Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Assigned Actor",
+        "Scope Element"
+      ],
       "Journal Entry": ""
     },
     "Link Associated Skill Set": {
@@ -3284,6 +3288,10 @@
       "OM_TYPE": "AssociatedSkillSet",
       "bundle": "Associated Skill Set Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Actor Name",
+        "SkillSet Name"
+      ],
       "Journal Entry": ""
     },
     "Link IT Profile Role Appointment": {
@@ -3303,6 +3311,10 @@
       "OM_TYPE": "ITProfileRoleAppointment",
       "bundle": "IT Profile Role Appointment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "IT Profile",
+        "IT Profile Role"
+      ],
       "Journal Entry": ""
     },
     "Link Person Role Appointment": {
@@ -3322,6 +3334,10 @@
       "OM_TYPE": "PersonRoleAppointment",
       "bundle": "Person Role Appointment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Person",
+        "Person Role"
+      ],
       "Journal Entry": ""
     },
     "Link Perspective to Question": {
@@ -3362,6 +3378,10 @@
       "OM_TYPE": "TeamLeader",
       "bundle": "Team Leader Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Team",
+        "Team Leader Role"
+      ],
       "Journal Entry": ""
     },
     "Link Team Membership": {
@@ -3381,6 +3401,10 @@
       "OM_TYPE": "TeamMember",
       "bundle": "Team Membership Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Team",
+        "Team Member Role"
+      ],
       "Journal Entry": ""
     },
     "Link Team Role Appointment": {
@@ -3400,6 +3424,10 @@
       "OM_TYPE": "TeamRoleAppointment",
       "bundle": "Team Role Appointment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Team",
+        "Team Role"
+      ],
       "Journal Entry": ""
     },
     "Link Team Structure": {
@@ -3419,6 +3447,10 @@
       "OM_TYPE": "TeamStructure",
       "bundle": "Team Structure Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Super Team",
+        "Sub Team"
+      ],
       "Journal Entry": ""
     }
   }

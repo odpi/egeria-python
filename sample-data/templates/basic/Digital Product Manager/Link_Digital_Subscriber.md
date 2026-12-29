@@ -15,6 +15,16 @@ ___
 >	**Alternative Labels**: Subscriber; Subscriber ID
 
 
+### Subscription Id
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The unique identifier (qualified name or GUID) of the DigitalSubscription being subscribed to.
+
+>	**Alternative Labels**: Subscription;Subscription ID
+
+
 ### Label
 >	**Input Required**: False
 
@@ -23,16 +33,6 @@ ___
 >	**Description**: A label used to identify or categorise a relationship link.
 
 >	**Alternative Labels**: Wire Label
-
-
-### Subscription Id
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The unique identifier (qualified name or GUID) of the DigitalSubscription being subscribed to.
-
->	**Alternative Labels**: Subscription;Subscription ID
 
 
 ### Journal Entry

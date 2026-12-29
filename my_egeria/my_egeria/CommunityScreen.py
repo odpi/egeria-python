@@ -27,17 +27,17 @@ def comment_type_label(comment_type: str) -> str:
 
 # Egeria's StarRating values, best first, with the number of stars each is worth
 STAR_VALUES = {"FIVE_STARS": 5, "FOUR_STARS": 4, "THREE_STARS": 3, "TWO_STARS": 2, "ONE_STAR": 1,
-               "NO_RECOMMENDATION": 0}
+               "NOT_RECOMMENDED": 0}
 # Assignment types a user can give themselves when joining. Leaders and administrators are
 # assigned by the people who manage the community (https://egeria-project.org/concepts/community/)
 JOIN_ASSIGNMENT_TYPES = ["Contributor", "Observer"]
 
 
 def star_label(star_rating: str) -> str:
-    """'FOUR_STARS' -> '★★★★☆'; 'NO_RECOMMENDATION' -> 'No recommendation'"""
+    """'FOUR_STARS' -> '★★★★☆'; 'NOT_RECOMMENDED' -> 'No recommendation'"""
     stars = STAR_VALUES.get(star_rating)
     if not stars:
-        return "No recommendation" if star_rating == "NO_RECOMMENDATION" else star_rating
+        return "No recommendation" if star_rating == "NOT_RECOMMENDED" else star_rating
     return "★" * stars + "☆" * (5 - stars)
 
 

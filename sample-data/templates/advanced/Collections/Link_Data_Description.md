@@ -5,6 +5,14 @@ ___
 >
 >	**Alternative Names**: Attach Data Description; Link Data Description to Element
 
+### Collection Id
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The unique identifier (qualified name or GUID) of the collection.
+
+
 ### Element Id
 >	**Input Required**: True
 
@@ -39,14 +47,6 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: A description.
-
-
-### Collection Id
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The unique identifier (qualified name or GUID) of the collection.
 
 
 ### Effective From

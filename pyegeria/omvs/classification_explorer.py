@@ -8713,9 +8713,13 @@ class ClassificationExplorer(ServerClient):
            "class" : "NewClassificationRequestBody",
            "properties" : {
                "class" : "DigitalResourceOriginProperties",
-               "owner" : "Add value here",
-               "ownerTypeName" : "Add value here",
-               "ownerPropertyName" : "Add value here"
+               "organization" : "Add value here",
+               "organizationPropertyName" : "Add value here",
+               "businessCapability" : "Add value here",
+               "businessCapabilityPropertyName" : "Add value here",
+               "otherOriginValues" : {
+                 "propertyName1" : "Add value here"
+               }
            },
            "externalSourceGUID": "Add guid here",
            "externalSourceName": "Add qualified name here",
@@ -8769,9 +8773,13 @@ class ClassificationExplorer(ServerClient):
            "class" : "NewClassificationRequestBody",
            "properties" : {
                "class" : "DigitalResourceOriginProperties",
-               "owner" : "Add value here",
-               "ownerTypeName" : "Add value here",
-               "ownerPropertyName" : "Add value here"
+               "organization" : "Add value here",
+               "organizationPropertyName" : "Add value here",
+               "businessCapability" : "Add value here",
+               "businessCapabilityPropertyName" : "Add value here",
+               "otherOriginValues" : {
+                 "propertyName1" : "Add value here"
+               }
            },
            "externalSourceGUID": "Add guid here",
            "externalSourceName": "Add qualified name here",

@@ -429,3 +429,30 @@ publishing fixes and `Only Add Missing` are in the 6.3.19 notes.
   - save, load and delete refuse it with "a private draft is zoned only to you; publish it to share it";
   - `list` leaves it out and says so in `notes`;
   - prune reports it under `not_private`.
+
+## Dr.Egeria command fixes for Egeria 6.4
+
+Each was checked against Egeria 6d86090ac4.
+
+- **Create Solution Role** no longer offers Authors, Content Status and User Defined Content Status. Egeria's solution
+  role has none of them, and Dr.Egeria never stored them. A document that still has them creates the role as before,
+  with a warning for each.
+- **Link Nested Design Patterns** links the parent as the parent. The two ends were swapped, on Detach too. Links made
+  before this fix are the wrong way round in Egeria: detach them with the names swapped, then run the document again.
+- **Classify and Update Governance Measurements** work again. They sent `measurements`, which Egeria doesn't have, so
+  Egeria refused them. They now have Data Collection Start Time, Data Collection End Time and Governance Measurements
+  Counts (whole numbers), Values (text), Flags (true or false) and Dates. A document with the old Governance
+  Measurements attribute still works: its entries are stored as Values.
+- **Classify and Reclassify Digital Resource Origin** send `organization` and `businessCapability`. They sent `owner` and
+  `ownerTypeName`, which Egeria doesn't have here, so Egeria refused them.
+- **Link Associated Skill Set** looks up its Actor Name again; the link was sent without an actor. The attribute of the
+  same name on Link Agreement Actor, which is plain text, is now Agreement Party Name. Actor Name still works there.
+- **Sixteen link commands name a missing end instead of sending a link to "None"**, in validate and in process: Add
+  Member to Collection, Link Data Description, Attach Like, Attach Rating, Attach Tag, Link Assignment Scope, Link
+  Associated Skill Set, Link IT Profile, Person and Team Role Appointment, Link Team Leader, Link Team Membership, Link
+  Team Structure, Link Digital Subscriber, and Link and Unlink Semantic Assignment. An end left blank counts as missing.
+  In a compact spec, a command can now list `required_attributes`: attributes this command needs, though their shared
+  definition is optional.
+- **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
+  `NO_RECOMMENDATION`, which Egeria refuses. The report sort order `CREATION_DATE_OLDEST` was misspelt too. A document
+  with either old word gets the right one.

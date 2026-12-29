@@ -2455,25 +2455,6 @@
       "level": "Domain",
       "Journal Entry": ""
     },
-    "Governance Measurements": {
-      "variable_name": "measurements",
-      "inUpdate": true,
-      "attr_labels": "",
-      "examples": "",
-      "default_value": "",
-      "valid_values": [],
-      "existing_element": "",
-      "description": "Map of named governance measurement values (0450 GovernanceMeasurements classification).",
-      "generated": false,
-      "style": "Dictionary",
-      "user_specified": true,
-      "unique": false,
-      "input_required": false,
-      "min_cardinality": 0,
-      "max_cardinality": 1,
-      "level": "Domain",
-      "Journal Entry": ""
-    },
     "Security Labels": {
       "variable_name": "security_labels",
       "inUpdate": true,
@@ -3196,6 +3177,82 @@
       "max_cardinality": 1,
       "level": "Domain",
       "Journal Entry": ""
+    },
+    "Governance Measurements Counts": {
+      "variable_name": "measurement_counts",
+      "inUpdate": true,
+      "attr_labels": "",
+      "examples": "",
+      "default_value": "",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "Map of measurement name to whole number, for example \"actualRecords: 90\" (0450 GovernanceMeasurements classification).",
+      "generated": false,
+      "style": "Dictionary",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Domain",
+      "Journal Entry": ""
+    },
+    "Governance Measurements Values": {
+      "variable_name": "measurement_values",
+      "inUpdate": true,
+      "attr_labels": "Governance Measurements",
+      "examples": "",
+      "default_value": "",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "Map of measurement name to text value (0450 GovernanceMeasurements classification).",
+      "generated": false,
+      "style": "Dictionary",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Domain",
+      "Journal Entry": ""
+    },
+    "Governance Measurements Flags": {
+      "variable_name": "measurement_flags",
+      "inUpdate": true,
+      "attr_labels": "",
+      "examples": "",
+      "default_value": "",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "Map of measurement name to true or false (0450 GovernanceMeasurements classification).",
+      "generated": false,
+      "style": "Dictionary",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Domain",
+      "Journal Entry": ""
+    },
+    "Governance Measurements Dates": {
+      "variable_name": "measurement_dates",
+      "inUpdate": true,
+      "attr_labels": "",
+      "examples": "",
+      "default_value": "",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "Map of measurement name to ISO date, for example \"lastRun: 2027-01-31T00:00:00Z\" (0450 GovernanceMeasurements classification).",
+      "generated": false,
+      "style": "Dictionary",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Domain",
+      "Journal Entry": ""
     }
   },
   "bundles": {
@@ -3391,7 +3448,12 @@
       "inherits": "Request Base",
       "own_attributes": [
         "Target Element",
-        "Governance Measurements"
+        "Data Collection Start Time",
+        "Data Collection End Time",
+        "Governance Measurements Counts",
+        "Governance Measurements Values",
+        "Governance Measurements Flags",
+        "Governance Measurements Dates"
       ]
     },
     "Security Tags Base": {
@@ -4646,6 +4708,10 @@
       "OM_TYPE": "SemanticAssignment",
       "bundle": "Semantic Assignment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Target Element",
+        "Glossary Term"
+      ],
       "Journal Entry": ""
     },
     "Unlink Semantic Assignment": {
@@ -4665,6 +4731,10 @@
       "OM_TYPE": "SemanticAssignment",
       "bundle": "Semantic Assignment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Target Element",
+        "Glossary Term"
+      ],
       "Journal Entry": ""
     },
     "Link Semantic Definition": {

@@ -4,7 +4,7 @@ ___
 > Links a team to a TeamMember role (a PersonRole subtype) representing membership in the team using the AssignmentScope relationship.
 
 ### Team
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
@@ -12,7 +12,7 @@ ___
 
 
 ### Team Member Role
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 

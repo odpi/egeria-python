@@ -3,6 +3,16 @@ ___
 ## Link Associated Skill Set
 > Links an actor to a skill set.
 
+### Actor Name
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Qualified name of the Actor
+
+>	**Alternative Labels**: Actor
+
+
 ### Label
 >	**Input Required**: False
 
@@ -11,14 +21,6 @@ ___
 >	**Description**: A label used to identify or categorise a relationship link.
 
 >	**Alternative Labels**: Wire Label
-
-
-### Actor Name
->	**Input Required**: False
-
->	**Attribute Type**: Simple
-
->	**Description**: The name of the actor (role or person) associated with this agreement relationship.
 
 
 ### Journal Entry

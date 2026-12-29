@@ -2208,25 +2208,6 @@
       "level": "Basic",
       "Journal Entry": ""
     },
-    "Actor Name": {
-      "variable_name": "actor_name",
-      "inUpdate": true,
-      "attr_labels": "",
-      "examples": "",
-      "default_value": "",
-      "valid_values": [],
-      "existing_element": "",
-      "description": "The name of the actor (role or person) associated with this agreement relationship.",
-      "generated": false,
-      "style": "Simple",
-      "user_specified": true,
-      "unique": false,
-      "input_required": false,
-      "min_cardinality": 0,
-      "max_cardinality": 1,
-      "level": "Domain",
-      "Journal Entry": ""
-    },
     "Agreement Item Id": {
       "variable_name": "agreement_item_id",
       "inUpdate": true,
@@ -2780,6 +2761,25 @@
       "max_cardinality": 1,
       "level": "Basic",
       "Journal Entry": "2026-11-08 -- Egeria 6.3: notificationInterval removed; minimumNotificationInterval (minutes) is the period or throttle."
+    },
+    "Agreement Party Name": {
+      "variable_name": "agreement_party_name",
+      "inUpdate": true,
+      "attr_labels": "Actor Name",
+      "examples": "",
+      "default_value": "",
+      "valid_values": [],
+      "existing_element": "",
+      "description": "The name of the actor (role or person) associated with this agreement relationship.",
+      "generated": false,
+      "style": "Simple",
+      "user_specified": true,
+      "unique": false,
+      "input_required": false,
+      "min_cardinality": 0,
+      "max_cardinality": 1,
+      "level": "Domain",
+      "Journal Entry": ""
     }
   },
   "bundles": {
@@ -2943,7 +2943,7 @@
     "Agreement Actor": {
       "inherits": "Link Command Base",
       "own_attributes": [
-        "Actor Name",
+        "Agreement Party Name",
         "GUID"
       ]
     },
@@ -3238,6 +3238,10 @@
       "OM_TYPE": "DigitalSubscriber",
       "bundle": "Digital Subscriber",
       "custom_attributes": [],
+      "required_attributes": [
+        "Subscriber Id",
+        "Subscription Id"
+      ],
       "Journal Entry": ""
     },
     "Create Subscription Type": {
