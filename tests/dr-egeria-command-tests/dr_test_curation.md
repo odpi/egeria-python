@@ -632,7 +632,7 @@ ___
 ### Target Element
 DataDictionary::CurationTest::Target::1.0
 
-### Governance Measurements
+### Governance Measurements Counts
 {"actualRecords": 90}
 
 ___
@@ -644,7 +644,7 @@ ___
 ### Target Element
 DataDictionary::CurationTest::Target::1.0
 
-### Governance Measurements
+### Governance Measurements Counts
 {"actualRecords": 95}
 
 ___

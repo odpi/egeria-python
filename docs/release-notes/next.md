@@ -439,3 +439,7 @@ Each was checked against Egeria 6d86090ac4.
   with a warning for each.
 - **Link Nested Design Patterns** links the parent as the parent. The two ends were swapped, on Detach too. Links made
   before this fix are the wrong way round in Egeria: detach them with the names swapped, then run the document again.
+- **Classify and Update Governance Measurements** work again. They sent `measurements`, which Egeria doesn't have, so
+  Egeria refused them. They now have Data Collection Start Time, Data Collection End Time and Governance Measurements
+  Counts (whole numbers), Values (text), Flags (true or false) and Dates. A document with the old Governance
+  Measurements attribute still works: its entries are stored as Values.

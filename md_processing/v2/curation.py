@@ -113,6 +113,23 @@ class ClassificationSpec:
     # Attribute names whose value is a number (a double in Egeria): the parsed "Simple Float" arrives as text, and a
     # string where Egeria reads a double is refused or coerced, so the builder sends a float (PY-25).
     number_fields: tuple = ()
+    # Dictionary attribute -> the type of its values (int or bool). A parsed dictionary holds text only.
+    map_types: Dict[str, type] = dc_field(default_factory=dict)
+
+
+def _typed_map(attribute: str, value: dict, value_type: type) -> dict:
+    """A parsed dictionary with its text values as whole numbers or booleans; any other value is refused."""
+    out = {}
+    for key, text in value.items():
+        try:
+            out[key] = {"true": True, "false": False}[str(text).strip().lower()] if value_type is bool \
+                else int(str(text).strip())
+        except (KeyError, ValueError):
+            wanted = "true or false" if value_type is bool else "a whole number"
+            raise PyegeriaInvalidParameterException(
+                None, {"caller": "_build_classification_properties"},
+                {"reason": f"{attribute}: {key} must be {wanted}, not {text!r}."})
+    return out
 
 
 # Shared governance-classification fields (Impact/Confidence/Confidentiality/Criticality/Retention)
@@ -193,7 +210,11 @@ CLASSIFICATION_METHODS: Dict[str, ClassificationSpec] = {
     "GovernanceMeasurements": ClassificationSpec(
         "_async_add_governance_measurements", "_async_clear_governance_measurements", "GovernanceMeasurementsProperties",
         update_method="_async_update_governance_measurements",
-        fields={"Governance Measurements": "measurements"}),
+        fields={"Data Collection Start Time": "dataCollectionStartTime",
+                "Data Collection End Time": "dataCollectionEndTime",
+                "Governance Measurements Counts": "counts", "Governance Measurements Values": "values",
+                "Governance Measurements Flags": "flags", "Governance Measurements Dates": "dates"},
+        map_types={"Governance Measurements Counts": int, "Governance Measurements Flags": bool}),
     "KnownDuplicate": ClassificationSpec(
         "_async_set_known_duplicate_classification", "_async_clear_known_duplicate_classification", "KnownDuplicateProperties"),
     "ConsolidatedDuplicate": ClassificationSpec(
@@ -342,6 +363,8 @@ def _build_classification_properties(spec: ClassificationSpec, attributes: dict)
                 raise PyegeriaInvalidParameterException(
                     None, {"caller": "_build_classification_properties"},
                     {"reason": f"{attr_name} must be a number, not {val!r}."})
+        if isinstance(val, dict) and attr_name in spec.map_types:
+            val = _typed_map(attr_name, val, spec.map_types[attr_name])
         if val is not None:
             props[prop_name] = val
     # PY-69: every classification's properties carry effectivity and extended properties, and every classification
