@@ -4708,6 +4708,10 @@
       "OM_TYPE": "SemanticAssignment",
       "bundle": "Semantic Assignment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Target Element",
+        "Glossary Term"
+      ],
       "Journal Entry": ""
     },
     "Unlink Semantic Assignment": {
@@ -4727,6 +4731,10 @@
       "OM_TYPE": "SemanticAssignment",
       "bundle": "Semantic Assignment Link Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Target Element",
+        "Glossary Term"
+      ],
       "Journal Entry": ""
     },
     "Link Semantic Definition": {

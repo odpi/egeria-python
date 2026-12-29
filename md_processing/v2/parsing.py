@@ -133,6 +133,10 @@ class AttributeFirstParser:
         }
         apply_defaults = verb_lower not in skip_defaults_verbs
         
+        # A command's own `required_attributes` (link ends) also need a value: templates have every heading, so a blank
+        # one is an end not filled in. Other required attributes only need to be there, as before.
+        needs_value = set(self.spec.get("required_attributes") or [])
+
         for attr_obj in spec_attrs:
             if not isinstance(attr_obj, dict):
                 continue
@@ -175,6 +179,10 @@ class AttributeFirstParser:
                         if original:
                             msg += f". Check label spelling/casing near: {', '.join(original)}"
                 self.errors.append(msg)
+            elif canonical_name in needs_value and canonical_name in self.parsed_attributes:
+                value = self.parsed_attributes[canonical_name].get("value")
+                if value is None or (isinstance(value, (str, list)) and not value):
+                    self.errors.append(f"Required attribute '{canonical_name}' is blank")
             
             # Apply default value if missing or empty and we are in a creation-like operation
             existing = self.parsed_attributes.get(canonical_name)

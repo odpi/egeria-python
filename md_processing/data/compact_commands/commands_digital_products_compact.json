@@ -3238,6 +3238,10 @@
       "OM_TYPE": "DigitalSubscriber",
       "bundle": "Digital Subscriber",
       "custom_attributes": [],
+      "required_attributes": [
+        "Subscriber Id",
+        "Subscription Id"
+      ],
       "Journal Entry": ""
     },
     "Create Subscription Type": {
