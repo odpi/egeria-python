@@ -422,8 +422,12 @@ Egeria 6.4, are in the 6.3.20 notes.
 - **My Egeria: text in square brackets is shown as typed**, in names, posts, comments and messages on every screen.
 - **My Egeria: fewer "at least" pop-ups (#724, Peter Coldicott).** When Egeria doesn't confirm the end of a blog or a
   comments list, the list's heading says so. The pop-up stays when the read stopped early, so some may be missing.
-- **My Egeria: teams, projects and communities open faster (Peter Coldicott).** The screen shows once the details and
-  members are read; the blog, comments and resources are read at the same time afterwards, with moving dots until then.
+- **My Egeria: teams, projects and communities open at once (#730, #731, Peter Coldicott).** The screen shows straight away and
+  its lists are read in the background, with moving dots until each is in. What only leaders can do, and joining, are off
+  until the members are read. If a list couldn't be read, giving feedback from it says so, and the delete prompt says the
+  posts aren't counted.
+- **My Egeria: quitting doesn't wait for a slow read** of a team, project, community or Shop for Data's catalogs (#731,
+  Peter Coldicott). It still waits for a change that is being saved.
 
 ## Fixes (drafts)
 

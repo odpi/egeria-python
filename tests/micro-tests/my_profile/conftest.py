@@ -80,8 +80,9 @@ def pause_waits_for_lists(monkeypatch):
     async def pause_then_lists(self, delay=None):
         """Pause, and pause again once any lists have been read."""
         await pause(self, delay)
-        reads = [worker for worker in self.app.workers if isinstance(worker.node, BackgroundLists)]
-        if reads:
+        # A read can start more once it is in, as a team's does for its blog and comments
+        while reads := [worker for worker in self.app.workers
+                        if isinstance(worker.node, BackgroundLists) and not worker.is_finished]:
             await asyncio.gather(*(worker.wait() for worker in reads), return_exceptions=True)
             await pause(self)
 

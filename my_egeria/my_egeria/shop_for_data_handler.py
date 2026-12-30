@@ -44,6 +44,7 @@ from SelectionOverviewScreen import SelectionOverviewScreen
 from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
 from StatusScreen import StatusScreen
 from GenericDataViewScreen import GenericDataViewScreen
+from background_lists import read_on_daemon_thread
 from plain_text import DataTable, Tree
 from paging_support import NOT_CONFIRMED, lookup, report_empty_cells, report_empty_words
 
@@ -383,9 +384,13 @@ class ShopForDataMixin():
                 if tbl is not None:
                     tbl.loading = False
 
-    @work(thread=True, exclusive=False, group="glossary_group")
+    @work(exclusive=False, group="glossary_group")
     async def get_glossary_data(self):
-        """Worker: read all glossaries with the Glossaries report spec; on error the result is a "No Data" list."""
+        """Worker: _read_glossary_data, on a thread that quitting the app doesn't wait for."""
+        return await read_on_daemon_thread(self._read_glossary_data)
+
+    def _read_glossary_data(self):
+        """Read all glossaries with the Glossaries report spec; on error the result is a "No Data" list."""
         # glossaries
         try:
             self.glossary_data = exec_report_spec(
@@ -406,9 +411,13 @@ class ShopForDataMixin():
             self.glossary_data = ["No Data", "Returned by Egeria"]
         return self.glossary_data
 
-    @work(thread=True, exclusive=False, group="product_group")
+    @work(exclusive=False, group="product_group")
     async def get_digital_product_data(self):
-        """Worker: read all digital product catalogs with the Digital-Product-Catalog-MyE report spec; on error
+        """Worker: _read_digital_product_data, on a thread that quitting the app doesn't wait for."""
+        return await read_on_daemon_thread(self._read_digital_product_data)
+
+    def _read_digital_product_data(self):
+        """Read all digital product catalogs with the Digital-Product-Catalog-MyE report spec; on error
         the result is a "No Data" list."""
         # digital product catalog
         try:
@@ -431,9 +440,13 @@ class ShopForDataMixin():
 
         return self.digital_product_catalog_data
 
-    @work(thread=True, exclusive=False, group="dictionary_group")
+    @work(exclusive=False, group="dictionary_group")
     async def get_data_dictionary_data(self):
-        """Worker: read all data dictionaries with the Data-Dictionaries report spec; on error the result is a
+        """Worker: _read_data_dictionary_data, on a thread that quitting the app doesn't wait for."""
+        return await read_on_daemon_thread(self._read_data_dictionary_data)
+
+    def _read_data_dictionary_data(self):
+        """Read all data dictionaries with the Data-Dictionaries report spec; on error the result is a
         "No Data" list."""
         # data dictionary
         try:
@@ -453,9 +466,13 @@ class ShopForDataMixin():
 
         return self.data_dictionary_data
 
-    @work(thread=True, exclusive=False, group="domain_group")
+    @work(exclusive=False, group="domain_group")
     async def get_business_domain_data(self):
-        """Worker: read all business domains with the BusinessCapabilities report spec; on error the result is a
+        """Worker: _read_business_domain_data, on a thread that quitting the app doesn't wait for."""
+        return await read_on_daemon_thread(self._read_business_domain_data)
+
+    def _read_business_domain_data(self):
+        """Read all business domains with the BusinessCapabilities report spec; on error the result is a
         "No Data" list."""
         # Business Domains
         try:
@@ -475,9 +492,13 @@ class ShopForDataMixin():
 
         return self.business_domain_data
 
-    @work(thread=True, exclusive=False, group="root_group")
+    @work(exclusive=False, group="root_group")
     async def get_root_collection_data(self):
-        """Worker: read the root collections with the BasicCollections report spec; on error the result is a
+        """Worker: _read_root_collection_data, on a thread that quitting the app doesn't wait for."""
+        return await read_on_daemon_thread(self._read_root_collection_data)
+
+    def _read_root_collection_data(self):
+        """Read the root collections with the BasicCollections report spec; on error the result is a
         list holding one error row."""
         # Root Collections
         try:
