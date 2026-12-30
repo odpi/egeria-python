@@ -68,6 +68,18 @@ async def test_cardinality_stored_on_the_link_is_not_reported(monkeypatch, direc
 
 
 @BOTH
+@pytest.mark.parametrize("default, expected", [("Beta", []), ("Gamma", [
+    "not applied: Default Member: it must be one of the Members, Values or Value Table values given"])])
+async def test_a_default_member_is_stored_on_its_link(monkeypatch, directive, default, expected):
+    wire, notes, _ = await _run(monkeypatch, directive, "Create Reference Data Set", Display_Name="S",
+                                Values="Alpha\nBeta", Default_Member=default)
+    assert notes == expected
+    if directive == "process":
+        links = [w["body"]["properties"]["isDefaultValue"] for w in wire.writes if w["path"].endswith("/attach")]
+        assert links[-1] is (default == "Beta")     # both values get one simulated guid, so only Beta's link is sent
+
+
+@BOTH
 async def test_defaults_and_a_plain_no_are_not_reported(monkeypatch, directive):
     _, notes, _ = await _run(monkeypatch, directive, "Link Semantic Assignment", "E", "T", Target_Element="E",
                              Glossary_Term="T", For_Lineage="False", Label="")
@@ -105,7 +117,11 @@ def test_attributes_that_are_used_are_not_listed():
     """Each of these looked unused until the measuring tried another value, another choice or a parent."""
     for command, attribute in (("Create Comment", "Comment Type"), ("Update Comment", "Comment Type"),
                                ("Create Subscription Type", "Monitored Resources"),
-                               ("Create Schema Attribute", "Min Cardinality"), ("Create Campaign", "Project Type")):
+                               ("Create Schema Attribute", "Min Cardinality"), ("Create Campaign", "Project Type"),
+                               ("Create Reference Data Set", "Default Member"),
+                               ("Update Reference Data Set", "Default Member"),
+                               ("View Layout Specification", "Layout Profile"),
+                               ("View Layout Specification", "Profile Version")):
         assert attribute not in table().get(command, {}), f"{command}: {attribute}"
 
 
@@ -121,5 +137,5 @@ def test_the_list_is_up_to_date():
     """Processes every command, one attribute at a time, against a simulated Egeria. If this fails, run
     `python scripts/gen_attributes_not_applied.py` and review the difference."""
     done = subprocess.run([sys.executable, "scripts/gen_attributes_not_applied.py", "--check"], cwd=REPO,
-                          capture_output=True, text=True, timeout=900, stdin=subprocess.DEVNULL, env=dict(os.environ))
+                          capture_output=True, text=True, errors="replace", timeout=900, stdin=subprocess.DEVNULL, env=dict(os.environ))
     assert done.returncode == 0, "\n".join(x for x in done.stdout.splitlines() if "used" in x)[-3000:] or done.stderr[-3000:]

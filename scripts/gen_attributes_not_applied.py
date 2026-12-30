@@ -9,7 +9,7 @@ Write md_processing/data/attributes_not_applied.json: the attributes each Dr.Ege
 
 Each command is processed against a simulated Egeria (sockets are blocked, nothing is sent anywhere) with only its
 required attributes, with all of them, and with a Parent ID and Anchor ID too; then each again with every attribute in
-turn added or taken away, and with every choice of each fixed-value attribute. An attribute is
+turn added or taken away, with every choice of each fixed-value attribute, and with each optional one left out. An attribute is
 listed when that changed no write, no read and nothing in the result, in every run that worked.
 The run with everything must have worked, because an attribute can depend on another one.
 
@@ -69,6 +69,8 @@ def _value(attribute: dict) -> str:
         return "DRAFT"
     if name == "Parent Relationship Type Name":
         return "AttributeForSchema"     # a real one: some attributes go on this link
+    if name == "Default Member":
+        return "ZZValues"               # one of the set's Values
     if name == "Microflow":
         return "[]"
     if style in ("Reference Name", "Reference Name List", "ID", "GUID") or attribute.get("existing_element"):
@@ -224,7 +226,10 @@ class _Simulation:
             whole = await self.run(form, document)
             if document is every and not (whole["ok"] and whole["writes"]):
                 return False, {}
-            if not whole["ok"]:
+            if not whole["ok"]:         # what makes it work is used; nothing else can be told from it
+                for name, attribute in attributes.items():
+                    if name not in document and (await self.run(form, {**document, name: _value(attribute)}))["ok"]:
+                        seen[name].append((False, ""))
                 continue
             for name, attribute in attributes.items():
                 if name in document:
@@ -249,10 +254,14 @@ class _Simulation:
             traces = {(await self.run(form, {**every, name: choice}))["trace"] for choice in choices}
             if len(traces) > 1:
                 del listed[name]
-        # An attribute may be used only with one choice of another ("ONGOING_UPDATE", a relationship type): try them all.
+        # An attribute may be used only with one choice of another ("ONGOING_UPDATE", a relationship type), or only
+        # when another isn't given (Layout Profile, without a Layout Specification): try them all.
         for selector, attribute in attributes.items():
-            for choice in _choices(attribute) if selector not in listed else ():
-                document = {**every, selector: choice}
+            absent = () if selector in required else (None,)
+            for choice in (*absent, *_choices(attribute)) if selector not in listed else ():
+                document = {n: v for n, v in every.items() if n != selector}
+                if choice is not None:
+                    document[selector] = choice
                 whole = await self.run(form, document)
                 bare = await self.run(form, {k: v for k, v in document.items() if k not in listed})
                 if whole["ok"] and whole["trace"] != bare["trace"]:
@@ -265,6 +274,7 @@ class _Simulation:
 
 def _shard(job: tuple[int, int]) -> dict:
     index, count = job
+    os.dup2(os.open(os.devnull, os.O_WRONLY), 2)     # megabytes of log, garbled between processes; errors are raised
     with tempfile.TemporaryDirectory(prefix="dre-not-applied-") as home:
         simulation = _Simulation(home)
 

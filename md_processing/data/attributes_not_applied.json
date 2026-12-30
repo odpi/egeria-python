@@ -612,12 +612,6 @@
    "Update Digital Product"
   ]
  },
- "Default Member": {
-  "ReferenceDataSetProperties has no defaultMember property": [
-   "Create Reference Data Set",
-   "Update Reference Data Set"
-  ]
- },
  "Default Value Override": {
   "a Path Segment command sends only the display name, segment type, name pattern, required, multiple, artifact role and additional properties": [
    "Create Path Segment",
@@ -2441,11 +2435,6 @@
    "Link Zone Hierarchy"
   ]
  },
- "Layout Profile": {
-  "": [
-   "View Layout Specification"
-  ]
- },
  "Legal": {
   "": [
    "Create Comment",
@@ -2716,11 +2705,6 @@
  "Priority": {
   "": [
    "Create Note"
-  ]
- },
- "Profile Version": {
-  "": [
-   "View Layout Specification"
   ]
  },
  "Purpose": {
@@ -3386,7 +3370,6 @@
    "Update Dashboard Sheet"
   ],
   "a Path Segment command sends only the display name, segment type, name pattern, required, multiple, artifact role and additional properties": [
-   "Create Path Segment",
    "Update Path Segment"
   ]
  },

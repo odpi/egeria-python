@@ -72,10 +72,26 @@ def _parent_relationship(attributes: dict) -> tuple:
     return (), ""
 
 
+def _default_member(attributes: dict) -> tuple:
+    """Default Member is stored on the link to the member it names, so it must be one of those the document lists."""
+    listed: list = []
+    for name in ("Members", "Values"):
+        value = _value(attributes, name) or []
+        listed += [value] if isinstance(value, str) else list(value)
+    rows = _value(attributes, "Value Table") or []
+    for row in rows if isinstance(rows, list) else []:
+        columns = {str(k).strip().lower(): v for k, v in row.items()} if isinstance(row, dict) else {}
+        listed.append(columns.get("value") or columns.get("preferred value"))
+    if _value(attributes, "Default Member") in listed:
+        return (), ""
+    return ("Default Member",), "it must be one of the Members, Values or Value Table values given"
+
+
 #: (command or None for every command, only when validating, rule); a rule returns (attributes, reason).
 #: Processing says why parent attributes can't be sent when it builds the request, so there that rule would say it twice.
 _CONDITIONAL = (("Create Data Field", False, _data_field_links), ("Update Data Field", False, _data_field_links),
-                (None, True, _parent_relationship))
+                ("Create Reference Data Set", False, _default_member),
+                ("Update Reference Data Set", False, _default_member), (None, True, _parent_relationship))
 
 
 def note_attributes_not_applied(command: str | None, spec: dict | None, attributes: dict, validating: bool,
