@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 """Runs a Dr.Egeria document through the real extractor, dispatcher, processors and pyegeria clients, and records the
 requests pyegeria would send. Loaded by file path from the tests. No live server: every read answers "nothing found",
-and every write answers with NEW_GUID.
+unless the test gives its answer, and every write answers with NEW_GUID.
 """
 from __future__ import annotations
 
@@ -43,8 +43,9 @@ class Wire:
         return [w["path"] for w in self.writes]
 
 
-async def run_document(monkeypatch, text: str, names=(), directive: str = "process") -> Wire:
-    """Run `text`; only the elements in `names` exist. Returns the recorded writes and the command results."""
+async def run_document(monkeypatch, text: str, names=(), directive: str = "process", reads=None) -> Wire:
+    """Run `text`; only the elements in `names` exist. `reads` maps part of a path to the answer for a read of it.
+    Returns the recorded writes and the command results."""
     wire = Wire()
 
     async def make_request(self, method, endpoint, payload=None, *args, **kwargs):
@@ -56,6 +57,7 @@ async def run_document(monkeypatch, text: str, names=(), directive: str = "proce
             answer = {"class": "GUIDResponse", "relatedHTTPCode": 200, "guid": NEW_GUID}
         else:
             answer = {"class": "OpenMetadataRootElementsResponse", "relatedHTTPCode": 200, "elements": []}
+            answer = next((a for part, a in (reads or {}).items() if part in path), answer)
         return httpx.Response(200, json=answer, request=httpx.Request(method, endpoint))
 
     async def resolve(self, name, tech_type=None):

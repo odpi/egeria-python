@@ -2801,6 +2801,10 @@
         "Commented On Element",
         "Comment"
       ],
+      "required_attributes": [
+        "Commented On Element",
+        "Comment"
+      ],
       "Journal Entry": ""
     },
     "Attach Like": {

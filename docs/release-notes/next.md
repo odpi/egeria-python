@@ -464,6 +464,11 @@ Each was checked against Egeria 6d86090ac4.
   definition is optional.
 - **Link and Unlink Accept Answer** work. They reported success and sent nothing to Egeria, so no answer was ever accepted
   this way: run the document again. Both comments are now required, and a missing one is named.
+- **Attach Comment** works. It reported success and attached nothing. It adds a new comment with the text and type of the
+  comment you name, because Egeria can't attach an existing one a second time. Comment is now required.
+- **Assign Data Value Specification** is recognised. A document that used this heading, as our template does, skipped the
+  command. It also reports a failure when Egeria refuses the assignment, or its removal; it used to report success.
+- **Detach First Process Step** works. It always failed with a Python error.
 - **Link Agreement Actor** without Actors, or with Actors left blank, reported success and sent nothing. It now fails and
   names what is missing. A blank Agreement Name fails too.
 - **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
