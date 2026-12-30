@@ -637,7 +637,7 @@ class CommunityScreen(BackgroundLists, ModalScreen):
 
         guid_column is the row's GUID column; kind names the element in the heading and messages.
         """
-        if self.still_loading(table_id.lstrip("#"), f"{kind.lower()}s"):
+        if self.list_unavailable(table_id.lstrip("#"), f"{kind.lower()}s"):
             return
         table = self.query_one(table_id, DataTable)
         if table.row_count == 0:

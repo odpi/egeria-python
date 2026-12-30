@@ -8,8 +8,11 @@
 """
 
 import asyncio
+import subprocess
+import sys
 import threading
 import time
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -17,6 +20,8 @@ from textual._wait import wait_for_idle
 from textual.app import App
 from textual.widgets import Static
 
+import background_lists
+from background_lists import read_on_daemon_thread
 from CommunityScreen import CommunityScreen
 from plain_text import DataTable
 from ProjectManageScreens import ConfirmDeleteProjectScreen
@@ -30,6 +35,30 @@ RESOURCES = [("Servers", "DigitalProduct", "In scope", "", "r1")]
 LEADER = ("Gary", "Leader", "Direct", "Person::g", "g")
 TEAM = {"displayName": "IT", "qualifiedName": "Team::IT", "type": "Team", "teamType": "", "identifier": "",
         "description": "", "super_team": "", "sub_teams": [], "members": [LEADER], "roles": [], "complete": True}
+# Quits while a read that would take a minute is under way
+QUIT_DURING_A_READ = """
+import time
+from textual.app import App
+from textual.screen import Screen
+from background_lists import BackgroundLists
+from plain_text import DataTable
+
+class Lists(BackgroundLists, Screen):
+    def compose(self):
+        yield DataTable(id="rows")
+    def on_mount(self):
+        self.load_list("rows", self.read, print)
+    def read(self):
+        self.app.call_from_thread(self.app.exit)
+        time.sleep(60)
+
+class Host(App):
+    def on_mount(self):
+        self.push_screen(Lists())
+
+Host().run(headless=True)
+print("quit")
+"""
 KINDS = ["team", "project", "community"]
 
 
@@ -103,6 +132,37 @@ def app(request):
     host.reads.release.set()
 
 
+class TestReadOnDaemonThread:
+    async def test_returns_the_rows_or_raises(self):
+        assert await read_on_daemon_thread(lambda: [1]) == [1]
+        with pytest.raises(ZeroDivisionError):
+            await read_on_daemon_thread(lambda: 1 / 0)
+
+    def test_quitting_does_not_wait_for_a_read(self):
+        ended = subprocess.run([sys.executable, "-c", QUIT_DURING_A_READ], capture_output=True, text=True, timeout=30,
+                               cwd=Path(background_lists.__file__).parent)
+        assert (ended.returncode, ended.stdout.strip()[-4:], ended.stderr) == (0, "quit", "")
+
+    @pytest.mark.filterwarnings("error::pytest.PytestUnhandledThreadExceptionWarning")
+    def test_a_read_that_ends_after_the_app_is_harmless(self):
+        release, threads = threading.Event(), []
+
+        def read():
+            """Outlive the loop that asked."""
+            threads.append(threading.current_thread())
+            release.wait(10)
+
+        async def leave():
+            """Stop waiting for the read."""
+            with pytest.raises(asyncio.TimeoutError):
+                await asyncio.wait_for(read_on_daemon_thread(read), 0.1)
+
+        asyncio.run(leave())
+        release.set()
+        threads[0].join(10)
+        assert not threads[0].is_alive()
+
+
 class TestBackgroundLists:
     async def test_the_screen_shows_before_its_lists(self, app):
         async with app.run_test(size=(140, 50)) as pilot:
@@ -121,13 +181,10 @@ class TestBackgroundLists:
     async def test_feedback_waits_for_the_posts(self, app):
         async with app.run_test(size=(140, 50)):
             await until(lambda: len(app.reads.threads) == len(app.lists))
-            app.screen.query_one("#post_feedback_btn" if app.kind == "community" else f"#{app.kind}_post_feedback_btn").press()
-            await until(lambda: app.told)
-            assert app.told == ["The blog posts are still being read; try again in a moment"]
-            if app.kind != "team":
-                app.screen.query_one("#resource_feedback_btn" if app.kind == "community" else "#project_resource_feedback_btn").press()
-                await until(lambda: len(app.told) > 1)
-                assert app.told[1:] == ["The resources are still being read; try again in a moment"]
+            for button, what in self._feedback_buttons(app):
+                app.screen.query_one(button).press()
+                await until(lambda: app.told)
+                assert app.told.pop() == f"The {what} are still being read; try again in a moment"
             app.reads.release.set()
 
     @pytest.mark.parametrize("app", ["team", "project"], indirect=True)   # communities can't be deleted here
@@ -148,6 +205,46 @@ class TestBackgroundLists:
             button.press()
             await pilot.pause()
             assert says in app.screen._what_goes()
+
+    @pytest.mark.parametrize("app", ["team", "project"], indirect=True)
+    async def test_delete_prompt_does_not_use_an_old_count(self, app):
+        app.reads.rows["posts"] = []
+        app.reads.release.set()
+        async with app.run_test(size=(140, 50)) as pilot:
+            await pilot.pause()
+            app.reads.release.clear()
+            app.screen._load_posts()   # as after adding a post
+            app.screen.query_one(f"#delete_{app.kind}_btn").press()
+            await until(lambda: isinstance(app.screen, ConfirmDeleteProjectScreen))
+            assert "hasn't been read" in app.screen._what_goes()
+            app.reads.release.set()
+
+    async def test_feedback_after_a_failed_read(self, app):
+        app.reads.rows["posts"] = app.reads.rows["resources"] = None
+        app.reads.release.set()
+        async with app.run_test(size=(140, 50)) as pilot:
+            await pilot.pause()
+            for button, what in self._feedback_buttons(app):
+                app.screen.query_one(button).press()
+                await pilot.pause()
+                assert app.told.pop() == f"The {what} couldn't be read"
+
+    async def test_rows_stay_usable_if_reading_them_again_fails(self, app):
+        app.reads.release.set()
+        async with app.run_test(size=(140, 50)) as pilot:
+            await pilot.pause()
+            app.reads.rows["posts"] = None
+            app.screen._load_posts()
+            await pilot.pause()
+            assert app.table("posts").row_count == 2
+            assert app.screen.list_unavailable(f"{app.kind}_posts_table", "blog posts") is False and not app.told
+
+    @staticmethod
+    def _feedback_buttons(app):
+        """The screen's feedback buttons, with what each one's list holds."""
+        prefix = "" if app.kind == "community" else f"{app.kind}_"
+        buttons = [(f"#{prefix}post_feedback_btn", "blog posts"), (f"#{prefix}resource_feedback_btn", "resources")]
+        return buttons[:1] if app.kind == "team" else buttons
 
     async def test_reading_again_drops_the_older_read(self, app):
         async with app.run_test(size=(140, 50)) as pilot:

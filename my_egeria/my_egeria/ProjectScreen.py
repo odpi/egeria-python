@@ -228,8 +228,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
         super().__init__(*args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
-        # Full text of each blog post, by GUID, shown below the posts table; None until the blog is read
-        self.post_text: dict[str, str] | None = None
+        # Full text of each blog post, by GUID, shown below the posts table
+        self.post_text: dict[str, str] = {}
         # Whether the user is a member (directly or through a role); None until the members are read
         self.is_member: bool | None = None
         self.joined = False
@@ -490,7 +490,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
 
     def action_post_feedback(self) -> None:
         """Open the feedback screen for the highlighted blog post, or warn if there are none."""
-        if self.still_loading("project_posts_table", "blog posts"):
+        if self.list_unavailable("project_posts_table", "blog posts"):
             return
         table = self.query_one("#project_posts_table", DataTable)
         if table.row_count == 0:
@@ -619,7 +619,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
                 self.deleted = True
                 self.dismiss(200)
 
-        posts = None if self.post_text is None else len(self.post_text)
+        posts = len(self.post_text) if self.list_read("project_posts_table") else None
         self.app.push_screen(ConfirmDeleteProjectScreen(self.project_name, len(self.members), posts),
                              callback=on_confirm)
 
@@ -776,7 +776,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
 
     def action_resource_feedback(self) -> None:
         """Open the feedback screen for the highlighted resource, or warn if there are none."""
-        if self.still_loading("project_resources_table", "resources"):
+        if self.list_unavailable("project_resources_table", "resources"):
             return
         table = self.query_one("#project_resources_table", DataTable)
         if table.row_count == 0:

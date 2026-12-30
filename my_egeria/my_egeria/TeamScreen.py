@@ -113,8 +113,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
         self.joined = False
         self.edited = False
         self.deleted = False
-        # Full text of each blog post, by GUID, shown below the posts table; None until the blog is read
-        self.post_text: dict[str, str] | None = None
+        # Full text of each blog post, by GUID, shown below the posts table
+        self.post_text: dict[str, str] = {}
         # The table last focused, which decides what ctrl+n adds
         self.last_active_table = "team_members_table"
 
@@ -346,7 +346,7 @@ class TeamScreen(BackgroundLists, ModalScreen):
     @on(Button.Pressed, "#team_post_feedback_btn")
     def action_post_feedback(self) -> None:
         """Open the feedback on the highlighted blog post (Enter, Ctrl+O or the Feedback on Post button)."""
-        if self.still_loading("team_posts_table", "blog posts"):
+        if self.list_unavailable("team_posts_table", "blog posts"):
             return
         table = self.query_one("#team_posts_table", DataTable)
         if table.row_count == 0:
@@ -548,5 +548,5 @@ class TeamScreen(BackgroundLists, ModalScreen):
                 self.deleted = True
                 self.dismiss(200)
 
-        posts = None if self.post_text is None else len(self.post_text)
+        posts = len(self.post_text) if self.list_read("team_posts_table") else None
         self.app.push_screen(ConfirmDeleteTeamScreen(self.team, posts), callback=on_confirm)
