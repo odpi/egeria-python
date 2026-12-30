@@ -234,8 +234,8 @@ def faults(runs):
                 yield run["command"], run["case"], "reported success though Egeria refused the request"
         elif not run["writes"]:
             yield run["command"], run["case"], "reported success and sent nothing"
-        elif any(re.search(r"/None(/|\?|$)", w) for w in run["writes"]):
-            yield run["command"], run["case"], 'sent "None" as a GUID'
+        elif any(re.search(r"[/=]None([/?&]|$)", w) for w in run["writes"]):
+            yield run["command"], run["case"], 'sent "None" as a GUID or a value'
         elif wrong_way(run["command"], run["writes"]):
             yield run["command"], run["case"], wrong_way(run["command"], run["writes"])
 

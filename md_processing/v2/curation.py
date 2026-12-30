@@ -440,6 +440,21 @@ class CurationClassifyProcessor(AsyncBaseCommandProcessor):
         await _record_journal_entry(self, self.parsed_output.get("guid"))
         return output
 
+    async def _owner_as_asked(self, attributes: dict) -> str:
+        """The owner to store: the value of the property that Owner Property Name names, or else Owner as written.
+        Egeria keeps it beside ownerPropertyName, which says how to read it, so the two must agree."""
+        owner, guid, name = _v(attributes, "Owner"), _guid(attributes, "Owner"), _v(attributes, "Owner Property Name")
+        if not name:
+            return owner
+        if name.lower() == "guid":
+            return guid or owner
+        element = await self.client._async_get_element_by_guid_(guid) if guid else None
+        value = (element.get("properties") or {}).get(name) if isinstance(element, dict) else None
+        if not value:
+            raise PyegeriaInvalidParameterException(additional_info={
+                "reason": f"The owner '{owner}' has no {name}, which Owner Property Name asks for. Nothing was changed."})
+        return value
+
     async def _apply_classification(self) -> str:
         verb = self.command.verb
         object_type = self.canonical_object_type or self.command.object_type
@@ -466,6 +481,8 @@ class CurationClassifyProcessor(AsyncBaseCommandProcessor):
             return f"\n\n## {verb} {object_type}\n\nRemoved {om_type} classification from {element_guid}."
 
         properties = _build_classification_properties(class_spec, attributes)
+        if om_type == "Ownership" and _v(attributes, "Owner"):
+            properties["owner"] = await self._owner_as_asked(attributes)
         use_update = verb == "Update" and class_spec.update_method
         body = {
             "class": "UpdateClassificationRequestBody" if use_update else "NewClassificationRequestBody",

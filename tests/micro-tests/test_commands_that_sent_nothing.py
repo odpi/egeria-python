@@ -123,3 +123,68 @@ async def test_add_comment_creates_a_comment(monkeypatch):
     (path, body), = writes[0]
     assert path.startswith(f"feedback-manager/elements/{H.guid_of(A)}/comments")
     assert body["properties"]["description"] == "It works."
+
+
+_CLEARS = [("Clear Valid Metadata Value", {}, "clear-value/status?preferredValue=ACTIVE&typeName=Asset"),
+           ("Clear Valid Metadata Map Name", {}, "clear-map-name/status?mapName=ACTIVE&typeName=Asset"),
+           ("Clear Valid Metadata Map Value", {"Map Name": "m"}, "clear-map-value/status/m?preferredValue=ACTIVE&typeName=Asset")]
+
+
+@pytest.mark.parametrize("command, more, path", _CLEARS)
+async def test_a_clear_sends_the_value_it_is_given(monkeypatch, command, more, path):
+    values = {"Metadata Property Name": "status", "Type Name": "Asset", "Preferred Value": "ACTIVE", **more}
+    wire = await H.run_document(monkeypatch, _document(command, **values))
+    assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+    assert wire.paths() == [f"valid-metadata/{path}"]
+
+
+@pytest.mark.parametrize("value", [{}, {"Preferred Value": ""}])
+@pytest.mark.parametrize("command, more, path", _CLEARS)
+async def test_a_clear_without_its_value_is_refused(monkeypatch, command, more, path, value):
+    """It asked Egeria to clear a value called "None"."""
+    values = {"Metadata Property Name": "status", **more, **value}
+    wire = await H.run_document(monkeypatch, _document(command, **values))
+    assert wire.results[0]["status"] == "failure" and "'Preferred Value'" in wire.results[0]["message"]
+    assert wire.writes == []
+
+
+@pytest.mark.parametrize("missing", [None, "", " "])
+@pytest.mark.parametrize("method, args", [("clear_valid_metadata_value", ()), ("clear_valid_metadata_map_name", ()),
+                                          ("clear_valid_metadata_map_value", ("m",))])
+def test_the_clear_methods_refuse_a_missing_value(monkeypatch, method, args, missing):
+    from pyegeria.core._exceptions import PyegeriaInvalidParameterException
+    from pyegeria.omvs.valid_metadata import ValidMetadataManager
+    sent = []
+
+    async def request(self, *args, **kwargs):
+        sent.append(args)
+    monkeypatch.setattr(ValidMetadataManager, "_async_make_request", request)
+    client = object.__new__(ValidMetadataManager)
+    client.platform_url, client.view_server = "https://localhost:1", "view-server"
+    with pytest.raises(PyegeriaInvalidParameterException, match="is missing"):
+        getattr(client, method)("status", "Asset", *args, missing)
+    assert sent == []
+
+
+@pytest.mark.parametrize("asked, stored", [
+    ({}, B), ({"Owner Property Name": "qualifiedName"}, "Person::B"), ({"Owner Property Name": "displayName"}, "Bee"),
+    ({"Owner Property Name": "guid"}, H.guid_of(B))])
+async def test_ownership_stores_the_owner_that_was_asked_for(monkeypatch, asked, stored):
+    """It stored the owner's GUID, whatever Owner Property Name said."""
+    person = {f"/elements/{H.guid_of(B)}": {"class": "OpenMetadataRootElementResponse", "relatedHTTPCode": 200, "element": {
+        "elementHeader": {"guid": H.guid_of(B)}, "properties": {"qualifiedName": "Person::B", "displayName": "Bee"}}}}
+    text = _document("Classify Ownership", Target_Element=A, Owner=B, Owner_Type_Name="Person", **asked)
+    wire = await H.run_document(monkeypatch, text, (A, B), reads=person)
+    assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+    (write,) = wire.writes
+    assert write["body"]["properties"]["owner"] == stored
+    assert write["body"]["properties"].get("ownerPropertyName") == asked.get("Owner Property Name")
+
+
+@pytest.mark.parametrize("answer", [{"elementHeader": {}, "properties": {"qualifiedName": "Person::B"}}, None])
+async def test_ownership_by_a_property_the_owner_lacks_is_refused(monkeypatch, answer):
+    reads = {f"/elements/{H.guid_of(B)}": {"relatedHTTPCode": 200, **({"element": answer} if answer else {})}}
+    text = _document("Classify Ownership", Target_Element=A, Owner=B, Owner_Property_Name="userId")
+    wire = await H.run_document(monkeypatch, text, (A, B), reads=reads)
+    assert wire.results[0]["status"] == "failure" and "userId" in wire.results[0]["message"]
+    assert wire.writes == []

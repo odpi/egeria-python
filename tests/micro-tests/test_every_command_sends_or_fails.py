@@ -99,6 +99,7 @@ def test_an_add_must_not_remove_and_a_remove_must(command, writes, wrong):
 @pytest.mark.parametrize("run, wrong", [
     ({"case": "all given", "writes": []}, "sent nothing"),
     ({"case": "blank End", "writes": ["POST a/None/b/1/attach"]}, "None"),
+    ({"case": "blank End", "writes": ["POST a/clear-value/p?preferredValue=None&typeName=T"]}, "None"),
     ({"case": "refused by Egeria", "writes": ["POST a/1/attach"]}, "refused"),
     ({"case": "all given", "writes": ["POST a/1/attach"]}, None)])
 def test_what_counts_as_a_fault(run, wrong):

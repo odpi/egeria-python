@@ -472,6 +472,12 @@ Each was checked against Egeria 6d86090ac4.
   Add does. They removed it instead. If you ran one of these, check the column or attribute, and run the document again.
 - **Declassify Ownership** works. pyegeria refused its request every time, so the owner stayed.
   `clear_ownership_from_element` now also accepts a request `body`, as the other clear methods do.
+- **Classify Ownership** stores the owner you asked for. It always stored the owner's GUID. Now it stores the value of the
+  property that Owner Property Name names, such as `qualifiedName`, or Owner as you wrote it if you don't name one. If the
+  owner doesn't have that property, the command fails and changes nothing. Ownership set earlier may hold a GUID beside
+  another property name; run Classify Ownership again to correct it.
+- **Clear Valid Metadata Value, Map Name and Map Value** without a Preferred Value asked Egeria to clear a value called
+  "None". Preferred Value is now required, and pyegeria's three `clear_valid_metadata_...` methods refuse a missing value.
 - **Add Comment** is another name of Create Comment, as its description says. It ran Attach Comment instead.
 - **Detach First Process Step** works. It always failed with a Python error.
 - **Link Agreement Actor** without Actors reported success and sent nothing. Agreement Name and Actors are now required.
