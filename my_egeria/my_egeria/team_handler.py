@@ -45,6 +45,10 @@
    Egeria also accepts a loop, such as a team being part of its own sub-team, so
    check_sub_team refuses those (all confirmed against a live server).
 
+   A team has a blog and comments like a project's, read and written by the same
+   ProjectsMixin methods. Anyone can read them and add to them. Egeria deletes them
+   with the team (confirmed against a live server).
+
    Egeria lets any user change a team, so each leaders-only action reads the team
    again and checks that the user leads it (_team_to_manage).
 
@@ -507,6 +511,20 @@ class TeamsMixin:
     def _is_direct(team: dict, person_guid: str) -> bool:
         """True if the person is linked to the team directly, whether or not they also hold a role in it."""
         return any(row[4] == person_guid and MEMBER_DIRECT in row[2].split("; ") for row in team["members"])
+
+    # --- its blog and comments (ProjectsMixin does the work) --------------------------
+
+    def get_team_blog_posts(self, team_guid: str) -> list[tuple[str, str, str, str, str]] | None:
+        """The newest posts on the team's blog, as get_project_blog_posts returns them."""
+        return self.get_project_blog_posts(team_guid, kind="team")
+
+    def add_team_blog_post(self, team_guid: str, team_name: str, title: str, text: str) -> bool:
+        """Post to the team's blog, creating the blog if it doesn't exist yet. Returns True on success."""
+        return self.add_project_blog_post(team_guid, team_name, title, text, kind="team")
+
+    def get_team_comments(self, team_guid: str) -> list[tuple[str, str, str, str, str]] | None:
+        """The comments on the team, newest first, as get_project_comments returns them."""
+        return self.get_project_comments(team_guid, kind="team")
 
     # --- managing a team (its leaders only) ----------------------------------------
 

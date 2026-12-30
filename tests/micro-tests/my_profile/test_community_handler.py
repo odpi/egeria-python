@@ -17,6 +17,7 @@ from textual.widgets import DataTable, Input, Button, Select, Static, TextArea
 
 import community_handler
 from community_handler import CommunitiesMixin
+from paging_support import PagedRows
 from CommunitiesScreen import (CommunitiesScreen, ConfirmLeaveCommunityScreen, CreateCommunityScreen, DIRECT_LINK,
                                NOT_JOINING)
 from CommunityScreen import (CommunityScreen, NewBlogPostScreen, AddCommunityCommentScreen, ElementFeedbackScreen,
@@ -1092,6 +1093,17 @@ class TestElementFeedbackScreen:
             assert screen.query_one("#element_ratings_table", DataTable).row_count == 1
             assert screen.query_one("#element_comments_table", DataTable).row_count == 1
             assert str(screen.query_one("#toggle_like_btn", Button).label) == "Like"
+
+    @pytest.mark.asyncio
+    async def test_headings_say_when_a_list_may_be_incomplete(self):
+        app = CommunitiesHostApp(MY_ROWS)
+        posts = app.get_community_blog_posts("c")
+        app.get_community_blog_posts = MagicMock(return_value=PagedRows(posts, complete=False))
+        app.get_community_comments = MagicMock(return_value=PagedRows([], complete=False))
+        async with app.run_test() as pilot:
+            community = await _open_community(app, pilot)
+            assert f"(at least {len(posts)})" in str(community.query_one("#community_posts_heading", Static).render())
+            assert "(none found in" in str(community.query_one("#community_comments_heading", Static).render())
 
     @pytest.mark.asyncio
     async def test_unconfirmed_counts_say_at_least(self):

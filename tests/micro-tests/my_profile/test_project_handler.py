@@ -17,6 +17,7 @@ from textual.app import App
 from textual.widgets import DataTable, Input, Button, Select, Static, TextArea
 
 import project_handler
+from paging_support import PagedRows
 from project_handler import ProjectsMixin
 from ProjectsScreen import (ProjectsScreen, ConfirmLeaveProjectScreen, CreateProjectScreen, DIRECT_LINK,
                             NOT_JOINING, PROJECT_TYPES, CREATOR_ASSIGNMENT_TYPES)
@@ -905,6 +906,18 @@ class TestProjectsScreens:
             await pilot.pause()
 
             assert post_dismiss == {"title": "Title 1", "text": "Text 1"}
+
+    @pytest.mark.asyncio
+    async def test_headings_say_when_a_list_may_be_incomplete(self):
+        app = ProjectsHostApp(MY_PROJECT_ROWS)
+        app.get_project_blog_posts = MagicMock(return_value=PagedRows(app.posts, complete=False))
+        app.get_project_comments = MagicMock(return_value=PagedRows([], complete=False))
+        async with app.run_test(size=(140, 45)) as pilot:
+            screen = ProjectScreen("proj-1", "Test Project")
+            app.push_screen(screen)
+            await pilot.pause()
+            assert f"(at least {len(app.posts)})" in str(screen.query_one("#project_posts_heading", Static).render())
+            assert "(none found in" in str(screen.query_one("#project_comments_heading", Static).render())
 
     @pytest.mark.asyncio
     async def test_project_screen_comment_modal(self):

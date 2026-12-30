@@ -2,23 +2,30 @@
    SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
-   This file provides the Team view screen (details, members and roles) for My Profile.
+   This file provides the Team view screen (details, members, roles, blog posts and
+   comments) for My Profile.
 
    Author: Peter Coldicott
 """
-from textual import on
+from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer, Vertical
 from textual.markup import escape
 from textual.screen import ModalScreen
 from textual.widgets import Button, DataTable, Footer, Header, Select, Static
 
+from CommunityScreen import COMMENTS_HEADING, ElementFeedbackScreen
+from paging_support import heading_count, is_complete, none_words
 from profile_utils import set_screen_heading
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
+from ProjectScreen import AddProjectCommentScreen, NewProjectBlogPostScreen
 from TeamHierarchyScreen import TeamHierarchyScreen
 from TeamManageScreens import ConfirmDeleteTeamScreen, EditTeamScreen
 from TeamRolesScreen import TeamRolesScreen
 
+# The blog list's heading; count is heading_count's words
+POSTS_HEADING = ("[b]Latest blog posts / notes[/b]{count}  [dim]with this list selected, ctrl+n adds a post; Enter or "
+                 "ctrl+o gives feedback on one[/dim]")
 # The assignment type that lets a member manage the team
 LEADER_ASSIGNMENT_TYPE = "Leader"
 # The "Join as" choice for a member with no role of their own: the team's shared member role
@@ -68,12 +75,13 @@ def team_columns(team: dict) -> tuple[str, str]:
 
 
 class TeamScreen(ModalScreen):
-    """One team: its details, its members and its roles; joining it; and, for its leaders, editing its details,
-    adding, changing and removing members, and deleting it. Team Roles opens a TeamRolesScreen, where they manage
+    """One team: its details, members, roles, blog and comments; joining it; posting to its blog and commenting on
+    it; and, for its leaders, editing its details, adding, changing and removing members, and deleting it. Team Roles opens a TeamRolesScreen, where they manage
     its named roles, and Hierarchy a TeamHierarchyScreen, where they manage the teams it is linked to.
 
     The Egeria work is done by the app's TeamsMixin (get_team, join_team, update_team, set_team_member,
-    remove_team_member, delete_team); this screen only drives it. Dismisses with 200 to go back to the teams list,
+    remove_team_member, delete_team, get_team_blog_posts, add_team_blog_post, get_team_comments) and
+    add_element_comment; this screen only drives it. Dismisses with 200 to go back to the teams list,
     or 210 to go on to the main screen. joined is True once the user has joined the team from this screen, edited
     once they have changed its details, members, roles or links to other teams, and deleted once they have deleted it.
     """
@@ -83,10 +91,11 @@ class TeamScreen(ModalScreen):
         ("q", "quit", "Main Menu"),
         ("ctrl+w", "join", "Join Team"),
         ("ctrl+t", "edit_team", "Edit Team"),
-        ("ctrl+n", "add_member", "Add Member"),
+        ("ctrl+n", "add_item", "New Member / Post / Comment"),
         ("ctrl+d", "remove_member", "Remove Member"),
         ("ctrl+a", "roles", "Team Roles"),
         ("ctrl+l", "hierarchy", "Hierarchy"),
+        ("ctrl+o", "post_feedback", "Feedback on Post"),
     ]
 
     CSS_PATH = "my_profile.tcss"
@@ -102,9 +111,13 @@ class TeamScreen(ModalScreen):
         self.joined = False
         self.edited = False
         self.deleted = False
+        # Full text of each blog post, by GUID, shown below the posts table
+        self.post_text: dict[str, str] = {}
+        # The table last focused, which decides what ctrl+n adds
+        self.last_active_table = "team_members_table"
 
     def compose(self) -> ComposeResult:
-        """Build the details, members and roles sections."""
+        """Build the details, members, roles, blog posts and comments sections."""
         yield Header(show_clock=True)
         yield Static(self.team_name, classes="span-3", id="team_title", markup=False)
         yield Vertical(
@@ -125,8 +138,8 @@ class TeamScreen(ModalScreen):
             id="team_details_container",
         )
         yield ScrollableContainer(
-            Static("[b]Members[/b]  [dim](everyone who holds one of the team's roles; leaders: ctrl+n adds, Enter "
-                   "changes, ctrl+d removes)[/dim]"),
+            Static("[b]Members[/b]  [dim](everyone who holds one of the team's roles; leaders: with this list selected "
+                   "ctrl+n adds, Enter changes, ctrl+d removes)[/dim]"),
             DataTable(id="team_members_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="team_membership_text"),
             Horizontal(
@@ -149,6 +162,23 @@ class TeamScreen(ModalScreen):
             Button("Team Roles", id="team_roles_btn", variant="primary"),
             id="team_roles_container",
         )
+        yield ScrollableContainer(
+            Static(POSTS_HEADING.format(count=""), id="team_posts_heading"),
+            DataTable(id="team_posts_table", zebra_stripes=True, cursor_type="row"),
+            Static("", id="team_post_text", markup=False),
+            Horizontal(
+                Button("New Blog Post", id="new_team_blog_post_btn", variant="primary"),
+                Button("Feedback on Post", id="team_post_feedback_btn", variant="primary"),
+                id="team_blog_buttons",
+            ),
+            id="team_blog_container",
+        )
+        yield ScrollableContainer(
+            Static(COMMENTS_HEADING.format(count=""), id="team_comments_heading"),
+            DataTable(id="team_comments_table", zebra_stripes=True, cursor_type="row"),
+            Button("Add Comment", id="add_team_comment_btn", variant="primary"),
+            id="team_comments_container",
+        )
         yield Footer()
 
     def on_mount(self) -> None:
@@ -158,7 +188,12 @@ class TeamScreen(ModalScreen):
             "Name", "Assignment Type", "Member Through", "Qualified Name", "GUID")
         self.query_one("#team_roles_table", DataTable).add_columns(
             "Role", "Assignment Type", "Held By", "Type", "GUID")
+        self.query_one("#team_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
+        self.query_one("#team_comments_table", DataTable).add_columns("Comment", "Type", "Author", "Posted", "GUID")
         self._load_team()
+        if self.team is not None:
+            self._load_posts()
+            self._load_comments()
         self.query_one("#team_members_table", DataTable).focus()
 
     def _load_team(self) -> None:
@@ -236,6 +271,99 @@ class TeamScreen(ModalScreen):
         """Join the team when the Join Team button is pressed."""
         self.action_join()
 
+    # --- its blog and comments ----------------------------------------------------
+
+    def _load_posts(self) -> None:
+        """Show the team's latest blog posts and the newest one's text, or say there are none (or none in what
+        Egeria returned, if it didn't confirm the end)."""
+        posts = self.app.get_team_blog_posts(self.team_guid)
+        if posts is None:
+            return
+        # With no posts, the text under the list says so
+        self.query_one("#team_posts_heading", Static).update(
+            POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
+        table = self.query_one("#team_posts_table", DataTable)
+        table.clear()
+        self.post_text = {guid: text for _, _, _, text, guid in posts}
+        for title, author, posted, _, guid in posts:
+            table.add_row(title, author, posted, guid, key=guid)
+        if posts:
+            text = posts[0][3]
+        else:
+            text = "No posts on the blog yet" if is_complete(posts) else none_words("blog posts", complete=False)
+        self.query_one("#team_post_text", Static).update(text)
+
+    def _load_comments(self) -> None:
+        """Show the comments on the team."""
+        comments = self.app.get_team_comments(self.team_guid)
+        if comments is None:
+            return
+        self.query_one("#team_comments_heading", Static).update(COMMENTS_HEADING.format(count=heading_count(comments)))
+        table = self.query_one("#team_comments_table", DataTable)
+        table.clear()
+        for row in comments:
+            table.add_row(*row, key=row[4])
+
+    def on_descendant_focus(self, event: events.DescendantFocus) -> None:
+        """Note which table was last focused, so ctrl+n knows what to add."""
+        if isinstance(event.widget, DataTable):
+            self.last_active_table = event.widget.id
+
+    def action_add_item(self) -> None:
+        """Ctrl+N adds a blog post or a comment if that list was last active, and otherwise a member."""
+        if self.last_active_table == "team_posts_table":
+            self.action_new_blog_post()
+        elif self.last_active_table == "team_comments_table":
+            self.action_add_comment()
+        else:
+            self.action_add_member()
+
+    @on(DataTable.RowHighlighted, "#team_posts_table")
+    def handle_post_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        """Show the highlighted post's text."""
+        self.query_one("#team_post_text", Static).update(self.post_text.get(event.row_key.value, ""))
+
+    @on(Button.Pressed, "#new_team_blog_post_btn")
+    def action_new_blog_post(self) -> None:
+        """Write a post for the team's blog (Ctrl+N in the posts list or the New Blog Post button). Not just for
+        members, as with projects."""
+        if self.team is None:
+            self.notify("The team could not be read, so you can't post to its blog", timeout=5, severity="warning")
+            return
+
+        def on_post(post: dict | None) -> None:
+            """Add the post via the app, unless cancelled, and show it."""
+            if post and self.app.add_team_blog_post(self.team_guid, self.team_name, post["title"], post["text"]):
+                self._load_posts()
+
+        self.app.push_screen(NewProjectBlogPostScreen(self.team_name, area="Teams"), callback=on_post)
+
+    @on(DataTable.RowSelected, "#team_posts_table")
+    @on(Button.Pressed, "#team_post_feedback_btn")
+    def action_post_feedback(self) -> None:
+        """Open the feedback on the highlighted blog post (Enter, Ctrl+O or the Feedback on Post button)."""
+        table = self.query_one("#team_posts_table", DataTable)
+        if table.row_count == 0:
+            self.notify("There are no blog posts on this team yet", timeout=5, severity="warning")
+            return
+        title, _, _, guid = table.get_row_at(table.cursor_row)
+        self.app.push_screen(ElementFeedbackScreen(guid, f"Blog post: {title}", "BlogEntry"))
+
+    @on(DataTable.RowSelected, "#team_comments_table")
+    @on(Button.Pressed, "#add_team_comment_btn")
+    def action_add_comment(self) -> None:
+        """Comment on the team (Ctrl+N or Enter in the comments list, or the Add Comment button)."""
+        if self.team is None:
+            self.notify("The team could not be read, so you can't comment on it", timeout=5, severity="warning")
+            return
+
+        def on_comment(comment: dict | None) -> None:
+            """Add the comment via the app, unless cancelled, and show it."""
+            if comment and self.app.add_element_comment(self.team_guid, comment["text"], comment["comment_type"]):
+                self._load_comments()
+
+        self.app.push_screen(AddProjectCommentScreen(self.team_name, area="Teams"), callback=on_comment)
+
     # --- leading the team -------------------------------------------------------
 
     def _may_manage(self, doing: str) -> bool:
@@ -263,7 +391,7 @@ class TeamScreen(ModalScreen):
         self.app.push_screen(EditTeamScreen(self.team), callback=on_edit)
 
     def action_add_member(self) -> None:
-        """Find a person and add them to the team (Ctrl+N or the Add Member button)."""
+        """Find a person and add them to the team (Ctrl+N, unless the posts or comments list is in use, or the Add Member button)."""
         if not self._may_manage("add members"):
             return
 
@@ -414,4 +542,4 @@ class TeamScreen(ModalScreen):
                 self.deleted = True
                 self.dismiss(200)
 
-        self.app.push_screen(ConfirmDeleteTeamScreen(self.team), callback=on_confirm)
+        self.app.push_screen(ConfirmDeleteTeamScreen(self.team, len(self.post_text)), callback=on_confirm)

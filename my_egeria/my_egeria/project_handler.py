@@ -106,7 +106,8 @@ ROLE_TYPE = "ActorRole"
 APPOINTMENT_TYPE = "PersonRoleAppointment"
 # The "Member Through" value of a person linked to a project directly, rather than through a role
 MEMBER_DIRECT = "Direct"
-BLOG_LOG_QN = "NoteLog::{project_guid}::ProjectBlog"
+# The qualified name of the blog the app creates, by the kind of element it belongs to: teams use this code too
+BLOG_LOG_QN = {"project": "NoteLog::{guid}::ProjectBlog", "team": "NoteLog::{guid}::TeamBlog"}
 # A project role's qualified name: unique within the project, whatever other projects call their roles
 PROJECT_ROLE_QN = "PersonRole::{project_guid}::{role_name}"
 # The relationships that link a project to its resources, and the "Linked As" text of a scoped element.
@@ -528,7 +529,7 @@ class ProjectsMixin:
         return sorted(((r["name"], r["type"], "; ".join(r["linked_as"]), r["description"], guid)
                        for guid, r in resources.items()), key=lambda row: row[0].lower())
 
-    def get_project_blog_posts(self, project_guid: str) -> list[tuple[str, str, str, str, str]] | None:
+    def get_project_blog_posts(self, project_guid: str, kind: str = "project") -> list[tuple[str, str, str, str, str]] | None:
         """The project's latest blog posts/notes, newest first, as (title, author, posted, text, GUID) rows,
            or None if they could not be retrieved."""
         client = None
@@ -552,7 +553,7 @@ class ProjectsMixin:
                 posts += [entry for entry in entries.items if isinstance(entry, dict)]
         except PyegeriaException as e:
             # self.log(f"Retrieving the blog of project {project_guid} failed: {e}")
-            self.notify(f"Could not retrieve the project's blog: {e}", timeout=10, severity="error")
+            self.notify(f"Could not retrieve the {kind}'s blog: {e}", timeout=10, severity="error")
             return None
         finally:
             if client:
@@ -569,8 +570,10 @@ class ProjectsMixin:
             return PagedRows(latest, complete=True)
         note = (f"Showing the newest of at least {len(rows)} posts read; Egeria didn't confirm there are no more, "
                 f"so newer posts may be missing")
-        self.notify(note, timeout=10, severity="warning")
-        return PagedRows(latest, complete=False, note=note)
+        reached_end = all(read.reached_end for read in reads)
+        if not reached_end:   # otherwise the screen's "at least" is enough
+            self.notify(note, timeout=10, severity="warning")
+        return PagedRows(latest, complete=False, reached_end=reached_end, note=note)
 
     def _read_note_logs(self, client: Egeria, project_guid: str):
         """Every note log attached to the project, paged to Egeria's end (a PageResult)."""
@@ -581,9 +584,9 @@ class ProjectsMixin:
 
         return read_all(fetch, method="get_attached_note_logs", client=client)
 
-    def _project_blog_log(self, client: Egeria, project_guid: str, project_name: str) -> str:
-        """The GUID of the project's blog note log, which is created on first use."""
-        qualified_name = BLOG_LOG_QN.format(project_guid=project_guid)
+    def _project_blog_log(self, client: Egeria, project_guid: str, project_name: str, kind: str) -> str:
+        """The GUID of the project's (or team's) blog note log, which is created on first use."""
+        qualified_name = BLOG_LOG_QN[kind].format(guid=project_guid)
         found = by_unique_name(client, qualified_name, "NoteLog")
         if found.found:
             return found.guid
@@ -605,13 +608,14 @@ class ProjectsMixin:
         return log_guid
 
     def add_project_blog_post(self, project_guid: str, project_name: str, title: str, text: str,
-                              announce: bool = True) -> bool:
+                              announce: bool = True, kind: str = "project") -> bool:
         """Post to the project's blog, creating the blog if it doesn't exist yet. Returns True on success.
-        announce=False leaves the success message to the caller; failures are always reported."""
+        announce=False leaves the success message to the caller; failures are always reported. kind is "team" for
+        a team's blog."""
         client = None
         try:
             client = self._project_client()
-            log_guid = self._project_blog_log(client, project_guid, project_name)
+            log_guid = self._project_blog_log(client, project_guid, project_name, kind)
             properties = {
                 "class": "BlogEntryProperties",
                 "typeName": "BlogEntry",
@@ -630,7 +634,7 @@ class ProjectsMixin:
             return False
         except PyegeriaException as e:
             # self.log(f"Posting to the blog of project {project_guid} failed: {e}")
-            self.notify(f"Posting to the project's blog failed: {e}", timeout=10, severity="error")
+            self.notify(f"Posting to the {kind}'s blog failed: {e}", timeout=10, severity="error")
             return False
         finally:
             if client:
@@ -660,7 +664,7 @@ class ProjectsMixin:
 
         return read_all(fetch, method=method, client=client)
 
-    def get_project_comments(self, project_guid: str) -> list[tuple[str, str, str, str, str]] | None:
+    def get_project_comments(self, project_guid: str, kind: str = "project") -> list[tuple[str, str, str, str, str]] | None:
         """The comments attached to the project, newest first, as (comment, type, author, posted, GUID) rows,
            or None if they could not be retrieved."""
         client = None
@@ -669,13 +673,13 @@ class ProjectsMixin:
             read = self._read_attached(client, "get_attached_comments", project_guid)
         except PyegeriaException as e:
             # self.log(f"Retrieving the comments on project {project_guid} failed: {e}")
-            self.notify(f"Could not retrieve the project's comments: {e}", timeout=10, severity="error")
+            self.notify(f"Could not retrieve the {kind}'s comments: {e}", timeout=10, severity="error")
             return None
         finally:
             if client:
                 client.close_session()
         result = self._comment_rows(read)
-        if result.note:
+        if result.note and not result.reached_end:   # otherwise the screen's "at least" is enough
             self.notify(result.note, timeout=10, severity="warning")
         return result
 

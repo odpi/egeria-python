@@ -13,9 +13,9 @@ from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
 
-from CommunityScreen import (ElementFeedbackScreen, RateElementScreen, comment_type_label,
+from CommunityScreen import (COMMENTS_HEADING, ElementFeedbackScreen, RateElementScreen, comment_type_label,
                              star_label, STAR_VALUES, COMMENT_TYPES)
-from paging_support import is_complete, none_words
+from paging_support import heading_count, is_complete, none_words
 from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddProjectMemberScreen,
                                   ChangeAssignmentScreen, ConfirmRemoveMemberScreen, ConfirmDeleteProjectScreen, can_edit_project, date_text,
                                   is_direct_member, leaves_no_leader, EDITOR_ASSIGNMENT_TYPES,
@@ -25,8 +25,13 @@ from ProjectLinksScreen import ProjectLinksScreen
 from profile_utils import set_screen_heading
 
 
+# The blog list's heading; count is heading_count's words
+POSTS_HEADING = ("[b]Latest blog posts / notes[/b]{count}  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on "
+                 "one[/dim]")
+
+
 class NewProjectBlogPostScreen(ModalScreen):
-    """Collect the title and text of a new blog post / note on a project.
+    """Collect the title and text of a new blog post / note on a project, or on a team with area="Teams".
 
     Dismisses with {"title", "text"}, or None if cancelled.
     """
@@ -38,9 +43,10 @@ class NewProjectBlogPostScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, *args, **kwargs):
-        """Store the name of the project the post is for."""
+    def __init__(self, project_name: str, *args, area: str = "Projects", **kwargs):
+        """Store the name of the project the post is for, and the area named in the heading."""
         super().__init__(*args, **kwargs, id="new_project_blog_post_screen")
+        self.area = area
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
@@ -63,7 +69,7 @@ class NewProjectBlogPostScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading and focus the title input when the screen is mounted."""
-        set_screen_heading(self, "Projects - New Blog Post")
+        set_screen_heading(self, f"{self.area} - New Blog Post")
         self.query_one("#project_blog_post_title_input", Input).focus()
 
     def action_submit(self) -> None:
@@ -92,7 +98,7 @@ class NewProjectBlogPostScreen(ModalScreen):
 
 
 class AddProjectCommentScreen(ModalScreen):
-    """Collect the text and type of a comment on a project.
+    """Collect the text and type of a comment on a project, or on a team with area="Teams".
 
     Dismisses with {"text", "comment_type"}, or None if cancelled.
     """
@@ -104,9 +110,10 @@ class AddProjectCommentScreen(ModalScreen):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, *args, **kwargs):
-        """Store the name of the project the comment is for."""
+    def __init__(self, project_name: str, *args, area: str = "Projects", **kwargs):
+        """Store the name of the project the comment is for, and the area named in the heading."""
         super().__init__(*args, **kwargs, id="add_project_comment_screen")
+        self.area = area
         self.project_name = project_name
 
     def compose(self) -> ComposeResult:
@@ -130,7 +137,7 @@ class AddProjectCommentScreen(ModalScreen):
 
     def on_mount(self) -> None:
         """Set the heading and focus the comment text area when the screen is mounted."""
-        set_screen_heading(self, "Projects - Add Comment")
+        set_screen_heading(self, f"{self.area} - Add Comment")
         self.query_one("#project_comment_text", TextArea).focus()
 
     def action_submit(self) -> None:
@@ -258,7 +265,7 @@ class ProjectScreen(ModalScreen):
             id="project_details_container",
         )
         yield ScrollableContainer(
-            Static("[b]Latest blog posts / notes[/b]  [dim]ctrl+n adds a post; Enter or ctrl+o gives feedback on one[/dim]"),
+            Static(POSTS_HEADING.format(count=""), id="project_posts_heading"),
             DataTable(id="project_posts_table", zebra_stripes=True, cursor_type="row"),
             Static("", id="project_post_text"),
             Horizontal(
@@ -297,7 +304,7 @@ class ProjectScreen(ModalScreen):
             id="project_resources_container",
         )
         yield ScrollableContainer(
-            Static("[b]Comments[/b]  [dim]with this list selected, ctrl+n adds a comment[/dim]"),
+            Static(COMMENTS_HEADING.format(count=""), id="project_comments_heading"),
             DataTable(id="project_comments_table", zebra_stripes=True, cursor_type="row"),
             Button("Add Comment", id="add_project_comment_btn", variant="primary"),
             id="project_comments_container",
@@ -385,6 +392,9 @@ class ProjectScreen(ModalScreen):
         posts = self.app.get_project_blog_posts(self.project_guid)
         if posts is None:
             return
+        # With no posts, the text under the list says so
+        self.query_one("#project_posts_heading", Static).update(
+            POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
         table = self.query_one("#project_posts_table", DataTable)
         table.clear()
         self.post_text.clear()
@@ -415,6 +425,7 @@ class ProjectScreen(ModalScreen):
         comments = self.app.get_project_comments(self.project_guid)
         if comments is None:
             return
+        self.query_one("#project_comments_heading", Static).update(COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#project_comments_table", DataTable)
         table.clear()
         for row in comments:
