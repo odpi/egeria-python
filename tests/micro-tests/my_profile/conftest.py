@@ -11,6 +11,7 @@
    Author: Peter Coldicott
 """
 
+import asyncio
 import contextlib
 import sys
 import uuid
@@ -35,6 +36,10 @@ import my_egeria  # noqa: E402,F401
 profile_path = root_path / "my_egeria" / "my_egeria"
 if str(profile_path) not in sys.path:
     sys.path.insert(0, str(profile_path))
+
+from textual.pilot import Pilot  # noqa: E402
+
+from background_lists import BackgroundLists  # noqa: E402
 
 # Local to this folder; imported after sys.path is prepared above.
 from egeria_backend import (  # noqa: E402
@@ -64,6 +69,23 @@ def pytest_configure(config):
     )
     if live_requested():
         export_pyegeria_env()
+
+
+@pytest.fixture(autouse=True)
+def pause_waits_for_lists(monkeypatch):
+    """Make pilot.pause() also wait for lists being read in the background (BackgroundLists), so a test that opens
+    a screen sees them filled. A test that holds a read open uses textual's wait_for_idle instead."""
+    pause = Pilot.pause
+
+    async def pause_then_lists(self, delay=None):
+        """Pause, and pause again once any lists have been read."""
+        await pause(self, delay)
+        reads = [worker for worker in self.app.workers if isinstance(worker.node, BackgroundLists)]
+        if reads:
+            await asyncio.gather(*(worker.wait() for worker in reads), return_exceptions=True)
+            await pause(self)
+
+    monkeypatch.setattr(Pilot, "pause", pause_then_lists)
 
 
 @pytest.fixture(autouse=True)

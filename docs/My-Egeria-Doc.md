@@ -44,6 +44,7 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `ProjectLinksScreen.py` | `ProjectLinksScreen` (a tree of the project's hierarchy and dependency links), `LinksTree`, `AddProjectLinkScreen` and `link_sentence` |
 | `serve.py` | Serves the app in a web browser through `textual-serve` (the `serve_my_profile` console script) |
 | `paging_support.py` | Egeria's paging contract as the handlers use it: `read_all`/`PagedRows`, the "at least" and "none" words, and the found / absent / unknown guards that writes check first (see [Paging and write guards](#paging-and-write-guards)) |
+| `background_lists.py` | `BackgroundLists`, for a screen that fills its lists after it appears: `load_list` reads on a thread with the table marked as loading, and `still_loading` tells the user when an action needs a list that isn't in yet |
 | `plain_text.py` | Shows text from Egeria or a person as typed: the `DataTable` and `Tree` to use instead of Textual's own, `styled` for our own markup with such text in it, and `plain_options` for a Select. Where a Static or Label shows only such text, pass `markup=False` |
 | `UserIdentitiesScreen.py` | Read-only user identity table |
 | `StatusScreen.py` | Result message with copy-GUID |
@@ -758,7 +759,7 @@ sequenceDiagram
 
 ### A community: members, blog, resources and comments
 
-`CommunityScreen(guid, name)` loads its four lists when it mounts and reloads a list after a successful add. `ctrl+n` opens `AddCommunityCommentScreen` when the comments table has focus, otherwise `NewBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
+`CommunityScreen(guid, name)` reads the members when it mounts, then shows, and reads the blog, resources and comments at the same time in the background (`BackgroundLists.load_list`). It reloads a list after a successful add. `ctrl+n` opens `AddCommunityCommentScreen` when the comments table has focus, otherwise `NewBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
 
 ```mermaid
 sequenceDiagram
@@ -897,7 +898,7 @@ sequenceDiagram
 
 ### A project: details, team members, blog, resources and comments
 
-`ProjectScreen(guid, name)` loads the project's details (`get_project_details`) and its four lists when it mounts and reloads a list after a successful add. `ctrl+n` opens `AddProjectCommentScreen` when the comments table has focus, otherwise `NewProjectBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
+`ProjectScreen(guid, name)` reads the project's details (`get_project_details`) and members when it mounts, because they decide what the user may do. It then shows, and reads the blog, resources and comments at the same time in the background (`BackgroundLists.load_list`), as `TeamScreen` does with a team's blog and comments. It reloads a list after a successful add; loading a list again, or closing the screen, drops a read still under way. Until the blog has been read, the delete prompt says its posts aren't counted. `ctrl+n` opens `AddProjectCommentScreen` when the comments table has focus, otherwise `NewProjectBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
 
 ```mermaid
 sequenceDiagram
@@ -1119,6 +1120,8 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 **Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
 
 **Strict bodies.** `test_my_profile_strict_bodies.py` builds the project, network and bookmarks create bodies with the real handlers and checks that they send only properties their class declares, because strict Egeria refuses any other (`OPEN-METADATA-400-028`).
+
+**Lists read in the background.** `test_background_lists.py` holds the reads open to check that a team, project or community shows before its lists, that feedback and the delete prompt allow for a list that isn't in yet, and that a dropped read does no harm. In every other test `pilot.pause()` waits for these reads (`pause_waits_for_lists` in `conftest.py`).
 
 **Paging.** `test_paging_contract.py` checks the handlers against Egeria's paging contract: no total or "none" without a confirmed end, and no write when a guard's answer is unknown.
 

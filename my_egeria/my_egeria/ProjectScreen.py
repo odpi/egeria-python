@@ -14,6 +14,7 @@ from textual.content import Content
 from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
+from background_lists import BackgroundLists
 from CommunityScreen import (COMMENTS_HEADING, ElementFeedbackScreen, RateElementScreen, comment_type_label,
                              star_label, STAR_VALUES, COMMENT_TYPES)
 from paging_support import heading_count, is_complete, none_words
@@ -184,14 +185,15 @@ def details_columns(details: dict) -> tuple[Content, Content, Content]:
     return Content("\n").join(progress), Content("\n").join(dates), Content("\n").join(about)
 
 
-class ProjectScreen(ModalScreen):
+class ProjectScreen(BackgroundLists, ModalScreen):
     """One project: its details, team members, the latest posts on its blog/notes, its resources and its comments.
 
     The Egeria work is done by the app's ProjectsMixin (get_project_details, update_project_details,
     get_project_valid_values, record_project_progress, get_project_members, search_people_for_project,
     add_project_member, change_member_assignment, remove_project_member, delete_project, get_project_blog_posts, add_project_blog_post,
     get_project_resources, get_project_comments, add_project_comment, join_project); this screen
-    only drives it. Feedback on a blog post or resource opens an ElementFeedbackScreen. Edit Project
+    only drives it. The blog, resources and comments are read once the screen is up. Feedback on a
+    blog post or resource opens an ElementFeedbackScreen. Edit Project
     and Record Progress, adding, changing and removing members, and Delete Project are offered to the
     project's leaders only (see can_edit_project). Project Roles opens a ProjectRolesScreen, where
     anyone can see the project's roles and their holders and leaders can manage them. Delete Project has a button but no key, so a
@@ -226,8 +228,8 @@ class ProjectScreen(ModalScreen):
         super().__init__(*args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
-        # Full text of each blog post, by GUID, shown below the posts table
-        self.post_text: dict[str, str] = {}
+        # Full text of each blog post, by GUID, shown below the posts table; None until the blog is read
+        self.post_text: dict[str, str] | None = None
         # Whether the user is a member (directly or through a role); None until the members are read
         self.is_member: bool | None = None
         self.joined = False
@@ -314,7 +316,8 @@ class ProjectScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        """Set the heading, add each table's columns and load the project's members, posts, resources and comments."""
+        """Set the heading, add each table's columns, load the project's details and members, and start reading its
+        posts, resources and comments."""
         set_screen_heading(self, f"Project - {self.project_name}")
         self.query_one("#project_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
         self.query_one("#project_members_table", DataTable).add_columns(
@@ -387,19 +390,21 @@ class ProjectScreen(ModalScreen):
         self._show_edit_access()
 
     def _load_posts(self) -> None:
-        """Fill the posts table with the project's latest blog posts and show the newest one's text.
+        """Read the project's latest blog posts in the background, then show them."""
+        self.load_list("project_posts_table", lambda: self.app.get_project_blog_posts(self.project_guid),
+                       self._show_posts)
+
+    def _show_posts(self, posts: list) -> None:
+        """Fill the posts table and show the newest post's text.
 
         With no posts, says so, or that the list may be incomplete when Egeria didn't confirm the end.
         """
-        posts = self.app.get_project_blog_posts(self.project_guid)
-        if posts is None:
-            return
         # With no posts, the text under the list says so
         self.query_one("#project_posts_heading", Static).update(
             POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
         table = self.query_one("#project_posts_table", DataTable)
         table.clear()
-        self.post_text.clear()
+        self.post_text = {}
         for row in posts:
             table.add_row(row[0], row[1], row[2], row[4], key=row[4])
             self.post_text[row[4]] = row[3]
@@ -411,10 +416,12 @@ class ProjectScreen(ModalScreen):
                 "No posts on the blog yet" if is_complete(posts) else none_words("blog posts", complete=False))
 
     def _load_resources(self) -> None:
+        """Read the project's resources in the background, then show them."""
+        self.load_list("project_resources_table", lambda: self.app.get_project_resources(self.project_guid),
+                       self._show_resources)
+
+    def _show_resources(self, resources: list) -> None:
         """Fill the resources table, notifying the user if the project has none."""
-        resources = self.app.get_project_resources(self.project_guid)
-        if resources is None:
-            return
         table = self.query_one("#project_resources_table", DataTable)
         table.clear()
         for row in resources:
@@ -423,10 +430,12 @@ class ProjectScreen(ModalScreen):
             self.notify("This project has no resources listed or scoped to it", timeout=5)
 
     def _load_comments(self) -> None:
+        """Read the project's comments in the background, then show them."""
+        self.load_list("project_comments_table", lambda: self.app.get_project_comments(self.project_guid),
+                       self._show_comments)
+
+    def _show_comments(self, comments: list) -> None:
         """Fill the comments table with the project's comments."""
-        comments = self.app.get_project_comments(self.project_guid)
-        if comments is None:
-            return
         self.query_one("#project_comments_heading", Static).update(COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#project_comments_table", DataTable)
         table.clear()
@@ -481,6 +490,8 @@ class ProjectScreen(ModalScreen):
 
     def action_post_feedback(self) -> None:
         """Open the feedback screen for the highlighted blog post, or warn if there are none."""
+        if self.still_loading("project_posts_table", "blog posts"):
+            return
         table = self.query_one("#project_posts_table", DataTable)
         if table.row_count == 0:
             self.notify("There are no blog posts on this project yet", timeout=5, severity="warning")
@@ -608,7 +619,7 @@ class ProjectScreen(ModalScreen):
                 self.deleted = True
                 self.dismiss(200)
 
-        posts = self.query_one("#project_posts_table", DataTable).row_count
+        posts = None if self.post_text is None else len(self.post_text)
         self.app.push_screen(ConfirmDeleteProjectScreen(self.project_name, len(self.members), posts),
                              callback=on_confirm)
 
@@ -765,6 +776,8 @@ class ProjectScreen(ModalScreen):
 
     def action_resource_feedback(self) -> None:
         """Open the feedback screen for the highlighted resource, or warn if there are none."""
+        if self.still_loading("project_resources_table", "resources"):
+            return
         table = self.query_one("#project_resources_table", DataTable)
         if table.row_count == 0:
             self.notify("This project has no resources listed or scoped to it", timeout=5, severity="warning")

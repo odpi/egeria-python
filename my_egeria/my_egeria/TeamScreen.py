@@ -14,6 +14,7 @@ from textual.content import Content
 from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Header, Select, Static
 
+from background_lists import BackgroundLists
 from CommunityScreen import COMMENTS_HEADING, ElementFeedbackScreen
 from paging_support import heading_count, is_complete, none_words
 from plain_text import DataTable, plain_options, styled
@@ -75,14 +76,14 @@ def team_columns(team: dict) -> tuple[Content, Content]:
     return Content("\n").join(about), Content("\n").join(place)
 
 
-class TeamScreen(ModalScreen):
+class TeamScreen(BackgroundLists, ModalScreen):
     """One team: its details, members, roles, blog and comments; joining it; posting to its blog and commenting on
     it; and, for its leaders, editing its details, adding, changing and removing members, and deleting it. Team Roles opens a TeamRolesScreen, where they manage
     its named roles, and Hierarchy a TeamHierarchyScreen, where they manage the teams it is linked to.
 
     The Egeria work is done by the app's TeamsMixin (get_team, join_team, update_team, set_team_member,
     remove_team_member, delete_team, get_team_blog_posts, add_team_blog_post, get_team_comments) and
-    add_element_comment; this screen only drives it. Dismisses with 200 to go back to the teams list,
+    add_element_comment; this screen only drives it. The blog and comments are read once the screen is up. Dismisses with 200 to go back to the teams list,
     or 210 to go on to the main screen. joined is True once the user has joined the team from this screen, edited
     once they have changed its details, members, roles or links to other teams, and deleted once they have deleted it.
     """
@@ -112,8 +113,8 @@ class TeamScreen(ModalScreen):
         self.joined = False
         self.edited = False
         self.deleted = False
-        # Full text of each blog post, by GUID, shown below the posts table
-        self.post_text: dict[str, str] = {}
+        # Full text of each blog post, by GUID, shown below the posts table; None until the blog is read
+        self.post_text: dict[str, str] | None = None
         # The table last focused, which decides what ctrl+n adds
         self.last_active_table = "team_members_table"
 
@@ -183,7 +184,7 @@ class TeamScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        """Set the heading, add each table's columns and load the team."""
+        """Set the heading, add each table's columns, load the team, and start reading its blog and comments."""
         set_screen_heading(self, f"Team - {self.team_name}")
         self.query_one("#team_members_table", DataTable).add_columns(
             "Name", "Assignment Type", "Member Through", "Qualified Name", "GUID")
@@ -275,11 +276,12 @@ class TeamScreen(ModalScreen):
     # --- its blog and comments ----------------------------------------------------
 
     def _load_posts(self) -> None:
-        """Show the team's latest blog posts and the newest one's text, or say there are none (or none in what
-        Egeria returned, if it didn't confirm the end)."""
-        posts = self.app.get_team_blog_posts(self.team_guid)
-        if posts is None:
-            return
+        """Read the team's latest blog posts in the background, then show them."""
+        self.load_list("team_posts_table", lambda: self.app.get_team_blog_posts(self.team_guid), self._show_posts)
+
+    def _show_posts(self, posts: list) -> None:
+        """Show the posts and the newest one's text, or say there are none (or none in what Egeria returned, if it
+        didn't confirm the end)."""
         # With no posts, the text under the list says so
         self.query_one("#team_posts_heading", Static).update(
             POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
@@ -295,10 +297,11 @@ class TeamScreen(ModalScreen):
         self.query_one("#team_post_text", Static).update(text)
 
     def _load_comments(self) -> None:
+        """Read the comments on the team in the background, then show them."""
+        self.load_list("team_comments_table", lambda: self.app.get_team_comments(self.team_guid), self._show_comments)
+
+    def _show_comments(self, comments: list) -> None:
         """Show the comments on the team."""
-        comments = self.app.get_team_comments(self.team_guid)
-        if comments is None:
-            return
         self.query_one("#team_comments_heading", Static).update(COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#team_comments_table", DataTable)
         table.clear()
@@ -343,6 +346,8 @@ class TeamScreen(ModalScreen):
     @on(Button.Pressed, "#team_post_feedback_btn")
     def action_post_feedback(self) -> None:
         """Open the feedback on the highlighted blog post (Enter, Ctrl+O or the Feedback on Post button)."""
+        if self.still_loading("team_posts_table", "blog posts"):
+            return
         table = self.query_one("#team_posts_table", DataTable)
         if table.row_count == 0:
             self.notify("There are no blog posts on this team yet", timeout=5, severity="warning")
@@ -543,4 +548,5 @@ class TeamScreen(ModalScreen):
                 self.deleted = True
                 self.dismiss(200)
 
-        self.app.push_screen(ConfirmDeleteTeamScreen(self.team, len(self.post_text)), callback=on_confirm)
+        posts = None if self.post_text is None else len(self.post_text)
+        self.app.push_screen(ConfirmDeleteTeamScreen(self.team, posts), callback=on_confirm)
