@@ -31,9 +31,9 @@ This file provides default contributor and usage instructions for the main compo
 - **Purpose:**
   - Command-line interface and simple TUI for invoking SDK operations and generating reports.
 - **Entrypoint:**
-  - `commands/cli/hey_egeria.py` (CLI)
+  - `commands/cli/egeria.py`, installed as `hey_egeria` (CLI)
 - **Usage:**
-  - Run `python -m commands.cli.hey_egeria [command] [options]` from the repo root.
+  - Run `hey_egeria [command] [options]`.
   - Command groups and arguments are in snake_case.
   - Use `--help` for command documentation.
   - For report and command schema changes, regenerate specs with:

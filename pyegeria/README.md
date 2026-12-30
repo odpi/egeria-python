@@ -3,7 +3,7 @@
 
 ![Egeria Logo](https://egeria-project.org/assets/images/egeria-header.png)
 
-[![GitHub](https://img.shields.io/github/license/odpi/egeria)](LICENSE)
+[![GitHub](https://img.shields.io/github/license/odpi/egeria)](../LICENSE)
 
 
 # pyegeria: a python client for Egeria

@@ -104,13 +104,13 @@ This image is a composite of screenshots showing the full list and organization 
 #### 2.1.1 asset-graph - displays information about the asset and the elements related to it
 Input:
 * asset-guid (required): the unique identity (GUID) of the asset to start from.
-![asset-graph 2024-11-20 at 15.56.42.png](cat/show/assets/Asset-graph%202024-11-20%20at%2015.56.42.png)
+![asset-graph 2024-11-20 at 15.56.42.png](cat/show/assets/asset-graph%202024-11-20%20at%2015.56.42.png)
 
 #### 2.1.2 assets-in-domain - search for occurrences of search-string in the asset domain
 Input:
 * search_string (required): the string to search for; matches will be displayed.
 
-![assets-in-domain 2024-11-20 at 15.49.55@2x.png](cat/show/assets/Assets-in-domain%202024-11-20%20at%2015.49.55%402x.png)
+![assets-in-domain 2024-11-20 at 15.49.55@2x.png](cat/show/assets/assets-in-domain%202024-11-20%20at%2015.49.55%402x.png)
 
 #### 2.1.3 elements-of-type - display elements for a specified technology type
 Input:
