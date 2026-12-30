@@ -2,7 +2,7 @@
    SPDX-License-Identifier: Apache-2.0
    Copyright Contributors to the ODPi Egeria project.
 
-   Tests that a team or project shows before its blog, comments and resources are read.
+   Tests that a team, project or community shows before its blog, comments and resources are read.
 
    Author: Peter Coldicott
 """
@@ -17,6 +17,7 @@ from textual._wait import wait_for_idle
 from textual.app import App
 from textual.widgets import Static
 
+from CommunityScreen import CommunityScreen
 from plain_text import DataTable
 from ProjectManageScreens import ConfirmDeleteProjectScreen
 from ProjectScreen import ProjectScreen
@@ -29,7 +30,7 @@ RESOURCES = [("Servers", "DigitalProduct", "In scope", "", "r1")]
 LEADER = ("Gary", "Leader", "Direct", "Person::g", "g")
 TEAM = {"displayName": "IT", "qualifiedName": "Team::IT", "type": "Team", "teamType": "", "identifier": "",
         "description": "", "super_team": "", "sub_teams": [], "members": [LEADER], "roles": [], "complete": True}
-KINDS = ["team", "project"]
+KINDS = ["team", "project", "community"]
 
 
 class Reads:
@@ -53,26 +54,27 @@ class Reads:
 
 
 class HostApp(App):
-    """Opens a team or a project whose lists wait to be released."""
+    """Opens a team, project or community whose lists wait to be released."""
 
     def __init__(self, kind):
         super().__init__()
         self.kind, self.user_GUID, self.reads, self.told = kind, "g", Reads(), []
         self.get_team = MagicMock(return_value=TEAM)
         self.get_project_details = MagicMock(return_value=None)
-        self.get_project_members = MagicMock(return_value=[LEADER])
+        self.get_project_members = self.get_community_members = MagicMock(return_value=[LEADER])
         for name in KINDS:
             setattr(self, f"get_{name}_blog_posts", self.reads.make("posts", POSTS))
             setattr(self, f"get_{name}_comments", self.reads.make("comments", COMMENTS))
-        self.get_project_resources = self.reads.make("resources", RESOURCES)
+        self.get_project_resources = self.get_community_resources = self.reads.make("resources", RESOURCES)
 
     def notify(self, message, **kwargs):
         """Keep each message."""
         self.told.append(message)
 
     def on_mount(self):
-        """Open the team or project."""
-        self.push_screen(TeamScreen("t", "IT") if self.kind == "team" else ProjectScreen("p", "Alpha"))
+        """Open the team, project or community."""
+        screen = {"team": TeamScreen, "project": ProjectScreen, "community": CommunityScreen}[self.kind]
+        self.push_screen(screen("guid", "IT"))
 
     def table(self, name):
         """The open screen's posts, comments, members or resources table."""
@@ -81,7 +83,7 @@ class HostApp(App):
     @property
     def lists(self):
         """The names of the lists read in the background."""
-        return ["posts", "comments"] + (["resources"] if self.kind == "project" else [])
+        return ["posts", "comments"] + (["resources"] if self.kind != "team" else [])
 
 
 async def until(condition):
@@ -119,13 +121,16 @@ class TestBackgroundLists:
     async def test_feedback_waits_for_the_posts(self, app):
         async with app.run_test(size=(140, 50)):
             await until(lambda: len(app.reads.threads) == len(app.lists))
-            app.screen.action_post_feedback()
+            app.screen.query_one("#post_feedback_btn" if app.kind == "community" else f"#{app.kind}_post_feedback_btn").press()
+            await until(lambda: app.told)
             assert app.told == ["The blog posts are still being read; try again in a moment"]
-            if app.kind == "project":
-                app.screen.action_resource_feedback()
+            if app.kind != "team":
+                app.screen.query_one("#resource_feedback_btn" if app.kind == "community" else "#project_resource_feedback_btn").press()
+                await until(lambda: len(app.told) > 1)
                 assert app.told[1:] == ["The resources are still being read; try again in a moment"]
             app.reads.release.set()
 
+    @pytest.mark.parametrize("app", ["team", "project"], indirect=True)   # communities can't be deleted here
     @pytest.mark.parametrize("posts, says", [(POSTS, "2 posts that will be lost"), (None, "hasn't been read")])
     async def test_delete_prompt_says_if_the_posts_are_not_counted(self, app, posts, says):
         app.reads.rows["posts"] = posts

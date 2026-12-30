@@ -316,7 +316,7 @@ The screen lists the communities you belong to (name, assignment type, what link
 Membership is an `AssignmentScope` relationship from your profile (or a role) to the community, and the assignment type is stored on that relationship.
 
 #### A community
-Open a community from either list on the Communities screen, or with `Enter` on a row of the main screen's User Associations table. It shows four lists: its **latest blog posts** (the 20 newest, with title, author and date; the highlighted post's text is shown underneath), its **members**, its **resources** and the **comments** on it, newest first. You don't have to be a member to read or add to them.
+Open a community from either list on the Communities screen, or with `Enter` on a row of the main screen's User Associations table. It shows four lists: its **latest blog posts** (the 20 newest, with title, author and date; the highlighted post's text is shown underneath), its **members**, its **resources** and the **comments** on it, newest first. The community shows first; moving dots mark the blog, resources and comments until they have been read. You don't have to be a member to read or add to them.
 
 The members list shows **people only**, in name order, not roles. It includes everyone linked to the community directly and everyone appointed to a role that is. **Member Through** says how each person belongs: **Direct**, or **Role: _name_** for each role they hold there. A person who belongs in several ways is listed once. Other kinds of member, such as teams, are not shown. If the people in one of the community's roles can't be read, the rest are still listed and a warning says some members may be missing.
 

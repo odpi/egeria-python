@@ -759,7 +759,7 @@ sequenceDiagram
 
 ### A community: members, blog, resources and comments
 
-`CommunityScreen(guid, name)` loads its four lists when it mounts and reloads a list after a successful add. `ctrl+n` opens `AddCommunityCommentScreen` when the comments table has focus, otherwise `NewBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
+`CommunityScreen(guid, name)` reads the members when it mounts, then shows, and reads the blog, resources and comments at the same time in the background (`BackgroundLists.load_list`). It reloads a list after a successful add. `ctrl+n` opens `AddCommunityCommentScreen` when the comments table has focus, otherwise `NewBlogPostScreen`; each form dismisses with a dict, or `None` on cancel. `Enter` on a blog post or resource, or `ctrl+o` (the resources table when it has focus, otherwise the highlighted post), opens [`ElementFeedbackScreen`](#feedback-on-a-blog-post-or-resource) for it.
 
 ```mermaid
 sequenceDiagram
@@ -1121,7 +1121,7 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 
 **Strict bodies.** `test_my_profile_strict_bodies.py` builds the project, network and bookmarks create bodies with the real handlers and checks that they send only properties their class declares, because strict Egeria refuses any other (`OPEN-METADATA-400-028`).
 
-**Lists read in the background.** `test_background_lists.py` holds the reads open to check that a team or project shows before its lists, that feedback and the delete prompt allow for a list that isn't in yet, and that a dropped read does no harm. In every other test `pilot.pause()` waits for these reads (`pause_waits_for_lists` in `conftest.py`).
+**Lists read in the background.** `test_background_lists.py` holds the reads open to check that a team, project or community shows before its lists, that feedback and the delete prompt allow for a list that isn't in yet, and that a dropped read does no harm. In every other test `pilot.pause()` waits for these reads (`pause_waits_for_lists` in `conftest.py`).
 
 **Paging.** `test_paging_contract.py` checks the handlers against Egeria's paging contract: no total or "none" without a confirmed end, and no write when a guard's answer is unknown.
 

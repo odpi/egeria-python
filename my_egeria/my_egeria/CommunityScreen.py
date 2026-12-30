@@ -16,6 +16,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from pyegeria import COMMENT_TYPES
+from background_lists import BackgroundLists
 from paging_support import heading_count, is_complete, none_words
 from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
@@ -411,13 +412,14 @@ class ElementFeedbackScreen(ModalScreen):
         self.app.push_screen(AddCommunityCommentScreen(self.element_name), callback=on_comment)
 
 
-class CommunityScreen(ModalScreen):
+class CommunityScreen(BackgroundLists, ModalScreen):
     """One community: its members, the latest posts on its blog, its resources and its comments.
 
     The Egeria work is done by the app's CommunitiesMixin (get_community_members,
     get_community_blog_posts, add_community_blog_post, get_community_resources,
     get_community_comments, add_community_comment, join_community); this screen only drives it.
-    Feedback on a blog post or resource opens an ElementFeedbackScreen.
+    The blog, resources and comments are read once the screen is up. Feedback on a blog post or
+    resource opens an ElementFeedbackScreen.
 
     Dismisses with 200 to go back to the communities list, or 210 to go on to the main screen.
     joined is True once the user has joined the community from this screen.
@@ -489,7 +491,7 @@ class CommunityScreen(ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        """When the screen is mounted, add the table columns and load the members, posts, resources and comments."""
+        """Add the table columns, load the members, and start reading the posts, resources and comments."""
         set_screen_heading(self, f"Community - {self.community_name}")
         self.query_one("#community_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
         self.query_one("#community_members_table", DataTable).add_columns(
@@ -525,10 +527,12 @@ class CommunityScreen(ModalScreen):
             else "[dim]You are not a member - join as a contributor or an observer[/dim]")
 
     def _load_posts(self) -> None:
-        """Rows of (title, author, posted, text, GUID), newest first."""
-        posts = self.app.get_community_blog_posts(self.community_guid)
-        if posts is None:
-            return
+        """Read the community's latest blog posts in the background, then show them."""
+        self.load_list("community_posts_table", lambda: self.app.get_community_blog_posts(self.community_guid),
+                       self._show_posts)
+
+    def _show_posts(self, posts: list) -> None:
+        """Show the posts: rows of (title, author, posted, text, GUID), newest first."""
         # With no posts, the text under the list says so
         self.query_one("#community_posts_heading", Static).update(
             POSTS_HEADING.format(count=heading_count(posts) if posts else ""))
@@ -542,20 +546,24 @@ class CommunityScreen(ModalScreen):
         self._show_post_text()
 
     def _load_resources(self) -> None:
-        """Read the community's resources into the resources table."""
-        resources = self.app.get_community_resources(self.community_guid)
-        if resources is None:
-            return
+        """Read the community's resources in the background, then show them."""
+        self.load_list("community_resources_table", lambda: self.app.get_community_resources(self.community_guid),
+                       self._show_resources)
+
+    def _show_resources(self, resources: list) -> None:
+        """Fill the resources table."""
         table = self.query_one("#community_resources_table", DataTable)
         table.clear()
         for row in resources:
             table.add_row(*row, key=row[4])
 
     def _load_comments(self) -> None:
-        """Read the comments on the community into the comments table."""
-        comments = self.app.get_community_comments(self.community_guid)
-        if comments is None:
-            return
+        """Read the comments on the community in the background, then show them."""
+        self.load_list("community_comments_table", lambda: self.app.get_community_comments(self.community_guid),
+                       self._show_comments)
+
+    def _show_comments(self, comments: list) -> None:
+        """Fill the comments table."""
         self.query_one("#community_comments_heading", Static).update(
             COMMENTS_HEADING.format(count=heading_count(comments)))
         table = self.query_one("#community_comments_table", DataTable)
@@ -629,6 +637,8 @@ class CommunityScreen(ModalScreen):
 
         guid_column is the row's GUID column; kind names the element in the heading and messages.
         """
+        if self.still_loading(table_id.lstrip("#"), f"{kind.lower()}s"):
+            return
         table = self.query_one(table_id, DataTable)
         if table.row_count == 0:
             self.notify(f"There is no {kind.lower()} to give feedback on", timeout=5, severity="warning")
