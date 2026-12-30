@@ -192,7 +192,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
     get_project_valid_values, record_project_progress, get_project_members, search_people_for_project,
     add_project_member, change_member_assignment, remove_project_member, delete_project, get_project_blog_posts, add_project_blog_post,
     get_project_resources, get_project_comments, add_project_comment, join_project); this screen
-    only drives it. The blog, resources and comments are read once the screen is up. Feedback on a
+    only drives it. Everything is read once the screen is up. Feedback on a
     blog post or resource opens an ElementFeedbackScreen. Edit Project
     and Record Progress, adding, changing and removing members, and Delete Project are offered to the
     project's leaders only (see can_edit_project). Project Roles opens a ProjectRolesScreen, where
@@ -220,6 +220,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
     ]
 
     CSS_PATH = "my_profile.tcss"
+    ELEMENT = "project"
 
     def __init__(self, project_guid: str, project_name: str, *args, **kwargs):
         """Store the GUID and name of the project to show. A Project screen opened on top of another (from its
@@ -228,8 +229,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
         super().__init__(*args, **kwargs)
         self.project_guid = project_guid
         self.project_name = project_name
-        # Full text of each blog post, by GUID, shown below the posts table; None until the blog is read
-        self.post_text: dict[str, str] | None = None
+        # Full text of each blog post, by GUID, shown below the posts table
+        self.post_text: dict[str, str] = {}
         # Whether the user is a member (directly or through a role); None until the members are read
         self.is_member: bool | None = None
         self.joined = False
@@ -259,9 +260,9 @@ class ProjectScreen(BackgroundLists, ModalScreen):
                 id="project_details_columns",
             ),
             Horizontal(
-                Button("Edit Project", id="edit_project_btn", variant="primary"),
-                Button("Record Progress", id="record_progress_btn", variant="primary"),
-                Button("Delete Project", id="delete_project_btn", variant="error"),
+                Button("Edit Project", id="edit_project_btn", variant="primary", disabled=True),
+                Button("Record Progress", id="record_progress_btn", variant="primary", disabled=True),
+                Button("Delete Project", id="delete_project_btn", variant="error", disabled=True),
                 Button("Linked Projects", id="linked_projects_btn", variant="primary"),
                 Static("", id="project_edit_text"),
                 id="project_details_buttons",
@@ -316,8 +317,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        """Set the heading, add each table's columns, load the project's details and members, and start reading its
-        posts, resources and comments."""
+        """Set the heading, add each table's columns, and start reading the project's details and members, and
+        its posts, resources and comments."""
         set_screen_heading(self, f"Project - {self.project_name}")
         self.query_one("#project_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
         self.query_one("#project_members_table", DataTable).add_columns(
@@ -326,15 +327,29 @@ class ProjectScreen(BackgroundLists, ModalScreen):
             "Name", "Type", "Linked As", "Description", "GUID")
         self.query_one("#project_comments_table", DataTable).add_columns(
             "Comment", "Type", "Author", "Posted", "GUID")
-        self._load_details()
-        self._load_members()
+        # What the user may do isn't known until the members are read
+        self.query_one("#project_details_progress", Static).update("[dim]Reading the project...[/dim]")
+        self.query_one("#project_team_buttons", Horizontal).display = False
+        self.query_one("#project_join_controls", Vertical).display = False
+        self.load_first(["project_members_table"],
+                        [lambda: self.app.get_project_details(self.project_guid),
+                         lambda: self.app.get_project_members(self.project_guid)], self._show_first)
         self._load_posts()
         self._load_resources()
         self._load_comments()
 
+    def _show_first(self, details: dict | None, members: list | None) -> None:
+        """Show the project's details and members, once both are read."""
+        self._show_details(details)
+        self._show_members(members)
+
     def _load_details(self) -> None:
+        """Read the project's details again after a change, and show them."""
+        self._show_details(self.app.get_project_details(self.project_guid))
+
+    def _show_details(self, details: dict | None) -> None:
         """Show the project's details, or say they couldn't be read."""
-        self.details = self.app.get_project_details(self.project_guid)
+        self.details = details
         if self.details is None:
             self.query_one("#project_details_progress", Static).update("[dim]The details could not be read[/dim]")
             return
@@ -360,13 +375,16 @@ class ProjectScreen(BackgroundLists, ModalScreen):
                                      f"can edit, record progress on or delete it[/dim]")
 
     def _load_members(self) -> None:
+        """Read the project's members again after a change, and show them."""
+        self._show_members(self.app.get_project_members(self.project_guid))
+
+    def _show_members(self, members: list | None) -> None:
         """Fill the members table and work out whether the user is a member, and a leader.
 
         Shows how the user takes part, or offers the join controls if they are
         not a member. If the members could not be read the join controls are hidden
         and editing is not offered.
         """
-        members = self.app.get_project_members(self.project_guid)
         self.members = list(members or [])
         if members is None:
             self.query_one("#project_join_controls", Vertical).display = False
@@ -490,7 +508,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
 
     def action_post_feedback(self) -> None:
         """Open the feedback screen for the highlighted blog post, or warn if there are none."""
-        if self.still_loading("project_posts_table", "blog posts"):
+        if self.list_unavailable("project_posts_table", "blog posts"):
             return
         table = self.query_one("#project_posts_table", DataTable)
         if table.row_count == 0:
@@ -508,6 +526,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
 
     def _may_manage(self, doing: str) -> bool:
         """True if the user may change the project; otherwise warns why not. doing completes 'can ...'."""
+        if self.still_opening():
+            return False
         if not self.can_edit:
             self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can {doing}",
                         timeout=5, severity="warning")
@@ -576,6 +596,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
         """Open the Linked Projects screen (ctrl+l or the Linked Projects button), where a leader can also change
         the links. A project chosen there opens on top of this one, so escape comes back here; 210 from either
         goes on to the main screen."""
+        if self.still_opening():
+            return
         def on_close(result) -> None:
             """Open the chosen project, or pass a 'main screen' request on."""
             if result == 210:
@@ -608,6 +630,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
     def action_delete_project(self) -> None:
         """Delete the project once the user has typed its name to confirm (the Delete Project button), then close
         this screen. Leaders only."""
+        if self.still_opening():
+            return
         if not self.can_edit:
             self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can delete it",
                         timeout=5, severity="warning")
@@ -619,7 +643,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
                 self.deleted = True
                 self.dismiss(200)
 
-        posts = None if self.post_text is None else len(self.post_text)
+        posts = len(self.post_text) if self.list_read("project_posts_table") else None
         self.app.push_screen(ConfirmDeleteProjectScreen(self.project_name, len(self.members), posts),
                              callback=on_confirm)
 
@@ -633,6 +657,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
     def _highlighted_member(self, doing: str):
         """The members row under the cursor if the user may manage the team and it can be changed here,
         otherwise None after warning why not. doing completes 'can ...'."""
+        if self.still_opening():
+            return None
         if not self.can_edit:
             self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can {doing}",
                         timeout=5, severity="warning")
@@ -656,6 +682,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
     def action_add_member(self) -> None:
         """Open the Add Member screen and add the person it returns (ctrl+n on the members list, or the
         Add Member button). Leaders only."""
+        if self.still_opening():
+            return
         if not self.can_edit:
             self.notify(f"Only the project's leaders ({', '.join(EDITOR_ASSIGNMENT_TYPES)}) can add members",
                         timeout=5, severity="warning")
@@ -736,6 +764,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
     def action_roles(self) -> None:
         """Open the Project Roles screen (ctrl+a or the Project Roles button); reload the members if a role or
         appointment changed there, and go on to the main screen if it asked to (210)."""
+        if self.still_opening():
+            return
         roles_screen = ProjectRolesScreen(self.project_guid, self.project_name, self.can_edit, self.members)
 
         def on_close(result) -> None:
@@ -759,6 +789,8 @@ class ProjectScreen(BackgroundLists, ModalScreen):
 
         Warns instead if the user is already a member.
         """
+        if self.still_opening():
+            return
         if self.is_member:
             self.notify("You are already a member of this project", timeout=5, severity="warning")
             return
@@ -776,7 +808,7 @@ class ProjectScreen(BackgroundLists, ModalScreen):
 
     def action_resource_feedback(self) -> None:
         """Open the feedback screen for the highlighted resource, or warn if there are none."""
-        if self.still_loading("project_resources_table", "resources"):
+        if self.list_unavailable("project_resources_table", "resources"):
             return
         table = self.query_one("#project_resources_table", DataTable)
         if table.row_count == 0:

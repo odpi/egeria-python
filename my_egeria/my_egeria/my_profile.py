@@ -125,10 +125,10 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
     # while a ModalScreen is active, and most screens in this app are modal. Priority also
     # means ctrl+f wins over the Input/TextArea "delete word right" binding on the same key.
     BINDINGS = [
-        ("q", "quit", "Quit"),
-        ("ctrl+r", "refresh", "Refresh Data"),
-        Binding("ctrl+f", "feedback", "Feedback", priority=True),
-        Binding("f3", "view_feedback_log", "Feedback Log", priority=True),
+        Binding(key="q", action="quit", description="Quit"),
+        Binding(key="ctrl+r", action="refresh", description="Refresh Data"),
+        Binding(key="ctrl+f", action="feedback", description="Feedback", priority=True),
+        Binding(key="f3", action="view_feedback_log", description="Feedback Log", priority=True),
     ]
 
     CSS_PATH = "my_profile.tcss"
