@@ -464,11 +464,16 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                     await self.client._async_detach_cited_document(elem_guid, ref_guid, body)
             logger.success(f"Updated Cited Document link")
 
-        elif "Comment" in object_type or "Accepted Answer" in object_type:
+        elif "Comment" in object_type or "Accept Answer" in object_type or "Accepted Answer" in object_type:
             if "Accept Answer" in object_type or "Accepted Answer" in object_type:
                 # Link Accept Answer case
                 question_guid = attributes.get('Accepted Answer Comment', {}).get('guid')
                 answer_guid = attributes.get('Answering Comment', {}).get('guid')
+                missing = [name for name, guid in (('Accepted Answer Comment', question_guid),
+                                                   ('Answering Comment', answer_guid)) if not guid]
+                if missing:
+                    raise ValueError(f"{verb} {object_type}: {' and '.join(missing)} did not resolve to a comment; "
+                                     "nothing was sent to Egeria")
                 if verb in ["Link", "Attach", "Add"]:
                     await self.client._async_setup_accepted_answer(question_guid, answer_guid)
                 else:
@@ -536,6 +541,9 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
             else:
                 await self.client._async_remove_like_from_element(elem_guid)
             logger.success(f"Updated Like attachment")
+
+        else:      # never "Operation completed" for a command that no branch above handled
+            raise ValueError(f"{verb} {object_type}: Dr.Egeria has no code for this link; nothing was sent to Egeria")
 
         rel_guid = self.parsed_output.get("guid")
         if rel_guid:

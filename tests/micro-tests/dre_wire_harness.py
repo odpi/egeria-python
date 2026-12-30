@@ -24,7 +24,7 @@ PLATFORM = "https://localhost:1"
 ROOT = f"{PLATFORM}/servers/view-server/api/open-metadata/"
 NEW_GUID = "0a9e9a52-0000-4000-8000-00000000c0de"
 _WRITE_CLASS = re.compile(r"^(New|Update|Delete|Template)")
-_WRITE_PATH = re.compile(r"/(attach|detach|likes|ratings|remove|delete|update)(/|\?|$)|/tags/")
+_WRITE_PATH = re.compile(r"/(attach|detach|likes|ratings|remove|delete|update)(/|\?|$)|/tags/|/questions/[^/]+/answers/")
 
 
 def guid_of(name: str) -> str:

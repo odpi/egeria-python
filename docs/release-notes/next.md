@@ -462,6 +462,10 @@ Each was checked against Egeria 6d86090ac4.
   Team Structure, Link Digital Subscriber, and Link and Unlink Semantic Assignment. An end left blank counts as missing.
   In a compact spec, a command can now list `required_attributes`: attributes this command needs, though their shared
   definition is optional.
+- **Link and Unlink Accept Answer** work. They reported success and sent nothing to Egeria, so no answer was ever accepted
+  this way: run the document again. Both comments are now required, and a missing one is named.
+- **Link Agreement Actor** without Actors, or with Actors left blank, reported success and sent nothing. It now fails and
+  names what is missing. A blank Agreement Name fails too.
 - **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
   `NO_RECOMMENDATION`, which Egeria refuses. The report sort order `CREATION_DATE_OLDEST` was misspelt too. A document
   with either old word gets the right one.

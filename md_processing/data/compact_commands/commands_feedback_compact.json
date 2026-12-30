@@ -2874,6 +2874,10 @@
         "Accepted Answer Comment",
         "Answering Comment"
       ],
+      "required_attributes": [
+        "Accepted Answer Comment",
+        "Answering Comment"
+      ],
       "Journal Entry": ""
     },
     "Create Review": {

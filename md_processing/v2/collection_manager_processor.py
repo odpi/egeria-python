@@ -298,6 +298,15 @@ class CollectionLinkProcessor(AsyncBaseCommandProcessor):
     Processor for Agreement Items, Collection Membership, product dependencies, etc.
     """
 
+    def check_parsed_attributes(self, attributes: Dict[str, Any]) -> list:
+        """Link Agreement Actor needs both ends. They are checked here, not marked required in the spec, because a
+        Detach may name the relationship by its GUID instead."""
+        if self.command.verb not in ("Link", "Attach", "Add") or \
+                self._relationship_type(self.canonical_object_type) != "AgreementActor":
+            return []
+        return [f"{self.command.verb} {self.command.object_type} needs '{name}', which is missing or blank"
+                for name in ("Agreement Name", "Actors") if not (attributes.get(name) or {}).get("value")]
+
 
     async def fetch_as_is(self) -> Optional[Dict[str, Any]]:
         return None
