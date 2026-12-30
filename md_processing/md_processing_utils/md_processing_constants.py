@@ -291,10 +291,14 @@ debug_level = DEBUG_LEVEL
 #         print(ERROR, msg, debug_level)
 
 def load_commands(filename: str = "commands.json") -> None:
+    """Read the command specifications and put them in place of the current ones.
+
+    The new list is built complete before it replaces COMMAND_DEFINITIONS, so documents running in other threads
+    always see a whole list. Don't change COMMAND_DEFINITIONS in place here.
+    """
     global COMMAND_DEFINITIONS, command_list
 
-    # Initialize empty base
-    COMMAND_DEFINITIONS = {"Command Specifications": {}}
+    definitions = {"Command Specifications": {}}
 
     # Try loading the provided filename (e.g. commands.json)
     try:
@@ -303,7 +307,7 @@ def load_commands(filename: str = "commands.json") -> None:
             config_str = config_path.read_text(encoding="utf-8")
             try:
                 base_data = json.loads(config_str)
-                COMMAND_DEFINITIONS.update(base_data)
+                definitions.update(base_data)
                 logger.debug(f"Loaded base commands from {filename}")
             except json.JSONDecodeError as json_err:
                 logger.error(f"Invalid JSON in {filename}: {json_err.msg}")
@@ -324,16 +328,15 @@ def load_commands(filename: str = "commands.json") -> None:
                 )
                 if overlay_specs:
                     # Merge/overlay into base specs
-                    COMMAND_DEFINITIONS["Command Specifications"].update(overlay_specs)
+                    definitions["Command Specifications"].update(overlay_specs)
                     logger.debug(
                         f"Loaded {len(overlay_specs)} compact commands from {COMPACT_RESOURCE_DIR}"
                     )
         except Exception as merge_err:
             logger.warning(f"Compact commands merge skipped due to error: {merge_err}")
 
-    command_list = build_command_list_from_specs(
-        COMMAND_DEFINITIONS.get("Command Specifications", {})
-    )
+    new_list = build_command_list_from_specs(definitions.get("Command Specifications", {}))
+    COMMAND_DEFINITIONS, command_list = definitions, new_list
     msg = f"Command loading complete. Total commands: {len(command_list)}"
     logger.debug(msg)
 
