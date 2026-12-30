@@ -18,15 +18,21 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+from typing import Any, Iterable, TypeVar
 
 from rich.text import Text
 from textual.content import Content
 from textual.widgets import DataTable as TextualDataTable, Tree as TextualTree
 
+CellType = TypeVar("CellType")
+TreeDataType = TypeVar("TreeDataType")
 
-class DataTable(TextualDataTable):
-    """A DataTable that shows string cells and column headings as typed."""
+
+class DataTable(TextualDataTable[CellType]):
+    """A DataTable that shows string cells and column headings as typed.
+
+    Don't use update_cell's update_width with it: Textual measures the new cell as markup there.
+    """
 
     _drawing = False
 
@@ -58,7 +64,7 @@ def _cell_text(cell: str, one_line: bool) -> Text:
     return Text(cell, no_wrap=one_line, end="")
 
 
-class Tree(TextualTree):
+class Tree(TextualTree[TreeDataType]):
     """A Tree that shows string labels as typed. Pass a rich Text for a label with formatting."""
 
     def process_label(self, label) -> Text:

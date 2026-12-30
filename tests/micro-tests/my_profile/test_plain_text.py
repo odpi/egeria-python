@@ -107,6 +107,10 @@ class TestHelpers:
             assert picked == [[text, 1.5, None]]
             assert labels(app.query_one("#tree", Tree).root) == [text, text]
 
+    def test_take_a_type_as_textuals_own_do(self):
+        # Used in signatures, which Python before 3.14 evaluates on import
+        assert issubclass(Tree[str].__origin__, TextualTree) and issubclass(DataTable[str].__origin__, TextualDataTable)
+
     async def test_a_one_line_row_shows_the_first_line(self):
         class OneTable(App):
             def compose(self):
