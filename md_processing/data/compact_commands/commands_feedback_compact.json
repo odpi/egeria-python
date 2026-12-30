@@ -2352,7 +2352,7 @@
     "Informal Tag": {
       "variable_name": "informal_tag",
       "inUpdate": true,
-      "attr_labels": "",
+      "attr_labels": "Tag ID",
       "examples": "",
       "default_value": "",
       "valid_values": [],
@@ -2473,7 +2473,7 @@
     "Tagged Element": {
       "variable_name": "tagged_element",
       "inUpdate": true,
-      "attr_labels": "",
+      "attr_labels": "Element Name; Element Id",
       "examples": "",
       "default_value": "",
       "valid_values": [],

@@ -7,6 +7,7 @@ from loguru import logger
 from pyegeria import EgeriaTech, PyegeriaException
 from md_processing.v2.processors import AsyncBaseCommandProcessor
 from md_processing.v2.utils import parse_key_value
+from md_processing.md_processing_utils.attributes_not_applied import DATA_FIELD_LINK_ATTRIBUTES
 from md_processing.md_processing_utils.typed_properties import long_value, record_not_applied
 from md_processing.md_processing_utils.md_processing_constants import get_command_spec
 from md_processing.md_processing_utils.common_md_utils import (
@@ -420,7 +421,9 @@ class DataFieldProcessor(AsyncBaseCommandProcessor):
         om_type = spec.get("OM_TYPE")
 
         # 1. Properties
-        props_body = set_data_field_body(om_type or "Data Field", qualified_name, attributes)
+        # Cardinality, position and coverage go on the links made below, or were reported before we got here.
+        own = {k: v for k, v in attributes.items() if k not in DATA_FIELD_LINK_ATTRIBUTES}
+        props_body = set_data_field_body(om_type or "Data Field", qualified_name, own)
         
         # 2. Relationships
         data_struct_guids = set(attributes.get('In Data Structure', {}).get('guid_list', []))

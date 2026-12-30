@@ -326,9 +326,11 @@ class ReferenceDataElementProcessor(AsyncBaseCommandProcessor):
         journal_entry = _v(attributes, "Journal Entry")
         client = self.client.reference_data
 
-        props = set_element_prop_body(object_type, qualified_name, attributes)
-        props.update(_valid_value_props(attributes))
-        complete_bundle_properties(props, attributes)   # Member Ordinal -> ordinal, ... (F-B group 6)
+        # Default Member goes on the link to that member (_sync_set_members); the set has no such property.
+        own = {k: v for k, v in attributes.items() if k != "Default Member"}
+        props = set_element_prop_body(object_type, qualified_name, own)
+        props.update(_valid_value_props(own))
+        complete_bundle_properties(props, own)   # Member Ordinal -> ordinal, ... (F-B group 6)
 
         if verb == "Update":
             guid = self.parsed_output.get("guid") or (
