@@ -430,6 +430,9 @@ Egeria 6.4, are in the 6.3.20 notes.
   posts aren't counted.
 - **My Egeria: quitting doesn't wait for a slow read** of a team, project, community or Shop for Data's catalogs (#731,
   Peter Coldicott). It still waits for a change that is being saved.
+- **`publish_open_lineage_event_string` sends the event as you give it.** It used to put the string inside another object,
+  so Egeria's lineage connectors received something that wasn't an Open Lineage event. If you pass `body`, it is now the
+  event itself, as a dict.
 
 ## Fixes (drafts)
 
