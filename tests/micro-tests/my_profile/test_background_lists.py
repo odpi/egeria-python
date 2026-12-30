@@ -363,3 +363,29 @@ class TestBackgroundLists:
             app.reads.release.set()
             await pilot.pause()
             assert not app.workers and len(app.screen_stack) == 1
+
+    @pytest.mark.parametrize("held", ["first", "release"])
+    async def test_reads_that_end_while_the_screen_closes_are_dropped(self, app, held):
+        """The tables leave the screen a moment before its reads are cancelled, so end the reads at each moment."""
+        gate = getattr(app.reads, held)
+        app.reads.release.set()
+        async with app.run_test(size=(140, 50)):
+            await wait_for_idle(0)
+            open_screen = type(app.screen)
+            await app.pop_screen()
+            for turns in range(20):
+                gate.clear()
+                await app.push_screen(open_screen("guid", "IT"))
+                await until(lambda: app.table("members").loading if held == "first" else
+                            app.table("posts").loading and not app.table("members").loading)
+                threads = [thread for thread in threading.enumerate() if thread.name == "my-egeria-read"]
+                assert threads
+                closed = app.pop_screen()
+                for _ in range(turns):
+                    await asyncio.sleep(0)
+                gate.set()
+                for thread in threads:
+                    thread.join(10)
+                await closed
+                await wait_for_idle(0)
+                assert not app.workers and app.is_running, f"closing stopped the app after {turns} turns"

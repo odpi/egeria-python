@@ -77,6 +77,8 @@ class BackgroundLists:
         async def load() -> None:
             """Read everything, then show it."""
             results = await asyncio.gather(*(read_on_daemon_thread(read) for read in reads))
+            if not all(table.is_attached for table in tables):   # the screen is closing
+                return
             for table in tables:
                 table.loading = False
             self._opening = False
@@ -104,6 +106,8 @@ class BackgroundLists:
         async def load() -> None:
             """Read the rows, then show them."""
             rows = await read_on_daemon_thread(read)
+            if not table.is_attached:   # the screen is closing
+                return
             table.loading = False
             if rows is not None:
                 show(rows)
