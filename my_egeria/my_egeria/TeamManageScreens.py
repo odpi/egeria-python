@@ -135,8 +135,9 @@ class ConfirmDeleteTeamScreen(ConfirmDeleteProjectScreen):
 
     KIND = "Team"
 
-    def __init__(self, team: dict, post_count: int = 0, *args, **kwargs):
-        """Store the team, as get_team returned it, and how many blog posts it has."""
+    def __init__(self, team: dict, post_count: int | None = 0, *args, **kwargs):
+        """Store the team, as get_team returned it, and how many blog posts it has (None if they
+        haven't been read)."""
         super().__init__(team["displayName"], len(team["members"]), post_count, *args, **kwargs)
         self.team = team
 

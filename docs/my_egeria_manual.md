@@ -172,6 +172,8 @@ Click or move into a table to select it; the highlighted row is the "selected ro
 - **Latest blog posts:** the 20 newest, with title, author and date. The highlighted post's text is shown underneath.
 - **Comments:** the comments on the team, newest first.
 
+The team shows first; moving dots mark the blog and comments until they have been read.
+
 Anyone can read and add to a team's blog and comments, not just its members:
 
 - **New blog post:** select the posts list and press `ctrl+n` (or press **New Blog Post**), enter a title and the text, then press `ctrl+s`.
@@ -352,7 +354,7 @@ The screen lists the projects you belong to (name, assignment type, what links y
 Membership is an `AssignmentScope` relationship from your profile (or a role) to the project, and the assignment type is stored on that relationship.
 
 #### A project
-Open a project from either list on the Projects screen, or with `Enter` on a row of the main screen's Projects table. At the top, **Details** shows the project's kind, identifier, status, phase, health and priority, its planned and actual start and completion dates, and its description, mission, scope and success criteria. Below that are four lists: its **latest blog posts** (the 20 newest, with title, author and date; the highlighted post's text is shown underneath), its **team members**, its **resources** and the **comments** on it, newest first. You don't have to be a member to read or add to them.
+Open a project from either list on the Projects screen, or with `Enter` on a row of the main screen's Projects table. At the top, **Details** shows the project's kind, identifier, status, phase, health and priority, its planned and actual start and completion dates, and its description, mission, scope and success criteria. Below that are four lists: its **latest blog posts** (the 20 newest, with title, author and date; the highlighted post's text is shown underneath), its **team members**, its **resources** and the **comments** on it, newest first. The project shows first; moving dots mark the blog, resources and comments until they have been read. You don't have to be a member to read or add to them.
 
 The team members list shows **people only**, in name order, not roles. It includes everyone linked to the project directly and everyone appointed to a role that is. **Member Through** says how each person belongs: **Direct**, or **Role: _name_** for each role they hold there. A person who belongs in several ways is listed once. Other kinds of member, such as teams, are not shown. If the people in one of the project's roles can't be read, the rest are still listed and a warning says some members may be missing.
 

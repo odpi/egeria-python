@@ -601,7 +601,7 @@ class ConfirmDeleteProjectScreen(ModalScreen[bool]):
 
     CSS_PATH = "my_profile.tcss"
 
-    def __init__(self, project_name: str, member_count: int = 0, post_count: int = 0, *args, **kwargs):
+    def __init__(self, project_name: str, member_count: int = 0, post_count: int | None = 0, *args, **kwargs):
         """Store the project's name and how many members and blog posts it has, to show what goes."""
         super().__init__(*args, **kwargs, id="confirm_delete_project_screen")
         self.project_name = project_name
@@ -637,7 +637,10 @@ class ConfirmDeleteProjectScreen(ModalScreen[bool]):
         return f"{n} {word}{'' if n == 1 else 's'}"
 
     def _posts_lost(self) -> str:
-        """A sentence saying how many blog posts will be lost, or "" if there are none."""
+        """A sentence saying how many blog posts will be lost, or "" if there are none. A post_count of None means
+        the blog hasn't been read."""
+        if self.post_count is None:
+            return " The blog hasn't been read, so any posts on it aren't counted here; they will be lost."
         return (f" The blog has {'at least ' if self.post_count >= LATEST_POSTS else ''}"
                 f"{self._plural(self.post_count, 'post')} that will be lost." if self.post_count else "")
 
