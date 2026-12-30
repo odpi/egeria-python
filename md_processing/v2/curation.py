@@ -440,20 +440,43 @@ class CurationClassifyProcessor(AsyncBaseCommandProcessor):
         await _record_journal_entry(self, self.parsed_output.get("guid"))
         return output
 
-    async def _owner_as_asked(self, attributes: dict) -> str:
-        """The owner to store: the value of the property that Owner Property Name names, or else Owner as written.
-        Egeria keeps it beside ownerPropertyName, which says how to read it, so the two must agree."""
-        owner, guid, name = _v(attributes, "Owner"), _guid(attributes, "Owner"), _v(attributes, "Owner Property Name")
-        if not name:
-            return owner
-        if name.lower() == "guid":
-            return guid or owner
+    async def _property_of(self, attributes: dict, label: str, name: str, why: str) -> str:
+        """The value of property `name` of the element that `label` refers to. Refuses if it has none."""
+        guid = _guid(attributes, label)
         element = await self.client._async_get_element_by_guid_(guid) if guid else None
         value = (element.get("properties") or {}).get(name) if isinstance(element, dict) else None
         if not value:
             raise PyegeriaInvalidParameterException(additional_info={
-                "reason": f"The owner '{owner}' has no {name}, which Owner Property Name asks for. Nothing was changed."})
+                "reason": f"The {label.lower()} '{_v(attributes, label)}' has no {name}, {why}. Nothing was changed."})
         return value
+
+    async def _owner_as_asked(self, attributes: dict) -> str:
+        """The owner to store: the value of the property that Owner Property Name names, or else Owner as written.
+        Egeria keeps it beside ownerPropertyName, which says how to read it, so the two must agree."""
+        owner, name = _v(attributes, "Owner"), _v(attributes, "Owner Property Name")
+        if not name:
+            return owner
+        if name.lower() == "guid":
+            return _guid(attributes, "Owner") or owner
+        return await self._property_of(attributes, "Owner", name, "which Owner Property Name asks for")
+
+    async def _origin_as_described(self, attributes: dict, label: str) -> str:
+        """An origin is stored by qualified name, as the attributes say. A name Egeria doesn't know is kept as written.
+        Organization is looked up here: other commands have a plain-text attribute of that name, so the parser doesn't."""
+        written = _v(attributes, label)
+        if not _guid(attributes, label):
+            known_errors = len(self.parsed_output.get("errors") or [])
+            guid = await self.resolve_element_guid(written, tech_type=label)
+            ambiguous = len(self.parsed_output.get("errors") or []) > known_errors
+            if ambiguous or written in self.__dict__.get("_lookups_ambiguous", ()):
+                raise PyegeriaInvalidParameterException(additional_info={
+                    "reason": f"More than one element is named '{written}'. Give the {label.lower()}'s qualified name. Nothing was changed."})
+            element = await self.client._async_get_element_by_guid_(guid) if guid else None
+            kind = (element.get("elementHeader") or {}).get("type") or {} if isinstance(element, dict) else {}
+            if label.replace(" ", "") not in [kind.get("typeName"), *(kind.get("superTypeNames") or [])]:
+                return written      # nothing of that name, or something else that has the same name
+            attributes[label]["guid"] = guid
+        return await self._property_of(attributes, label, "qualifiedName", "which is what the origin is stored by")
 
     async def _apply_classification(self) -> str:
         verb = self.command.verb
@@ -483,6 +506,10 @@ class CurationClassifyProcessor(AsyncBaseCommandProcessor):
         properties = _build_classification_properties(class_spec, attributes)
         if om_type == "Ownership" and _v(attributes, "Owner"):
             properties["owner"] = await self._owner_as_asked(attributes)
+        if om_type == "DigitalResourceOrigin":
+            for label, field in class_spec.fields.items():
+                if _v(attributes, label):
+                    properties[field] = await self._origin_as_described(attributes, label)
         use_update = verb == "Update" and class_spec.update_method
         body = {
             "class": "UpdateClassificationRequestBody" if use_update else "NewClassificationRequestBody",

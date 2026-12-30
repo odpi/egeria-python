@@ -476,6 +476,9 @@ Each was checked against Egeria 6d86090ac4.
   property that Owner Property Name names, such as `qualifiedName`, or Owner as you wrote it if you don't name one. If the
   owner doesn't have that property, the command fails and changes nothing. Ownership set earlier may hold a GUID beside
   another property name; run Classify Ownership again to correct it.
+- **Classify Digital Resource Origin** stores the qualified names of the organization and the business capability, as its
+  help says. It stored the capability's GUID, and the organization as you wrote it. An organization Egeria doesn't know is
+  still stored as you wrote it. Run the command again to correct an origin set earlier.
 - **Clear Valid Metadata Value, Map Name and Map Value** without a Preferred Value asked Egeria to clear a value called
   "None". Preferred Value is now required, and pyegeria's three `clear_valid_metadata_...` methods refuse a missing value.
 - **Add Comment** is another name of Create Comment, as its description says. It ran Attach Comment instead.
