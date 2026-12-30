@@ -286,8 +286,10 @@ def normalize_command_key(key: str) -> str:
 
 def register_processor(dispatcher: V2Dispatcher, base_command: str, processor_cls: Type[AsyncBaseCommandProcessor]):
     """Register a processor for a command and its variants/aliases."""
-    from md_processing.md_processing_utils.md_processing_constants import get_command_spec, build_command_variants
-    
+    from md_processing.md_processing_utils.md_processing_constants import (build_command_variants, get_command_spec,
+                                                                           listed_name_owner, resolve_command_spec)
+
+    canonical_name, _ = resolve_command_spec(base_command)
     spec = get_command_spec(base_command)
     registered = set()
     
@@ -308,6 +310,9 @@ def register_processor(dispatcher: V2Dispatcher, base_command: str, processor_cl
     if spec:
         for variant in build_command_variants(base_command, spec):
             vkey = normalize_command_key(variant)
+            if (dispatcher.processors.get(vkey, processor_cls) is not processor_cls
+                    and listed_name_owner(vkey) not in (None, canonical_name)):
+                continue    # another command lists this name as its own: Add Comment is Create Comment, not Attach
             if vkey and vkey not in registered:
                 dispatcher.register(vkey, processor_cls)
                 registered.add(vkey)

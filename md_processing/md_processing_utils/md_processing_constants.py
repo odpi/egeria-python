@@ -185,6 +185,17 @@ def _parse_alternate_names(spec: dict) -> list[str]:
     return [_normalize_command(item) for item in alt.split(";") if item.strip()]
 
 
+def listed_name_owner(command: str) -> str | None:
+    """The command whose alternate names list exactly this name, verb and all, or None."""
+    name = _normalize_command(command)
+    if _split_command(name)[0] not in ALL_VERBS or name in COMMAND_DEFINITIONS.get("Command Specifications", {}):
+        return None
+    noun = name.split()[-1]     # a quick test first: this runs for every name when the commands are registered
+    return next((key for key, spec in COMMAND_DEFINITIONS.get("Command Specifications", {}).items()
+                 if isinstance(spec, dict) and noun in str(spec.get("alternate_names", ""))
+                 and name in _parse_alternate_names(spec)), None)
+
+
 def _expand_command_phrase(verb: str, noun: str, allow_update: bool) -> set[str]:
     if verb in LINK_VERBS:
         phrases = set()
@@ -469,6 +480,11 @@ def find_alternate_names(command: str) -> str | None:
         return None
 
     cmd_family = get_verb_family(command_verb)
+
+    # A name that a command lists, verb and all, is that command, whatever its verb: "Add Comment" is Create Comment.
+    owner = listed_name_owner(normalized_command)
+    if owner:
+        return owner
 
     # Pass 1 & 2: Match alternate names, respecting verb family
     for key, value in comm_spec.items():

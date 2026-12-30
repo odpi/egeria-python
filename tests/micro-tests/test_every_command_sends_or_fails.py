@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
-"""No Dr.Egeria command reports success without doing its job. Every registered command that changes Egeria is run, so a
+"""No Dr.Egeria command reports success without doing its job, and none that adds sends a removal. Every registered command that changes Egeria is run, so a
 new command is checked without adding it here. If this fails for yours: a command that can't send its request must raise,
 and an attribute that names an element the command needs is `input_required`, or listed in its `required_attributes`."""
 import importlib.util
@@ -37,8 +37,22 @@ def test_the_check_reaches_the_commands(audit):
     assert len(commands) > 1200 and len(sent) > 1000
 
 
-def test_success_means_the_request_was_sent(audit):
+def test_success_means_the_right_request_was_sent(audit):
     assert sorted(A.faults(audit["runs"])) == []
+
+
+def test_every_listed_name_runs_the_command_that_lists_it():
+    from md_processing.dr_egeria import setup_dispatcher
+    from md_processing.md_processing_utils import md_processing_constants as M
+    M.load_commands()
+    processors, wrong, seen = setup_dispatcher(None).processors, [], 0
+    for command, spec in M.COMMAND_DEFINITIONS["Command Specifications"].items():
+        for name in M._parse_alternate_names(spec) if isinstance(spec, dict) else ():
+            if name.split()[0] in M.ALL_VERBS:
+                seen += 1
+                if M.resolve_command_spec(name)[0] != command or processors.get(name) is not processors.get(command):
+                    wrong.append((name, command))
+    assert seen > 15 and wrong == []
 
 
 def test_every_command_name_in_a_spec_is_read_as_a_command(audit):
@@ -68,6 +82,18 @@ def test_the_templates_show_what_is_required():
                 if (required and not shown) or (shown and (shown.group(1) == "True") != required):
                     wrong.append((template.parent.parent.name, command, name))
     assert seen > 500 and wrong == []
+
+
+@pytest.mark.parametrize("command, writes, wrong", [
+    ("Link X", ["POST a/1/b/2/detach"], True), ("Add X", ["POST a/1/x/remove"], True),
+    ("Attach X", ["POST a/1/x/remove?for=1"], True), ("Classify X", ["POST a/1/x/remove"], True),
+    ("Create X", ["POST a/1/delete"], True), ("Create X", ["POST a", "POST a/1/x/remove"], False),
+    ("Setup X", ["POST a/clear-value/p"], True), ("Link X", ["POST a/1/b/2/attach"], False),
+    ("Detach X", ["POST a/1/b/2/attach"], True), ("Declassify X", ["POST a/1/x"], True),
+    ("Remove X", ["POST a/1/x/remove"], False), ("Unlink X", ["POST a/1/b/2/detach-all"], False)])
+def test_an_add_must_not_remove_and_a_remove_must(command, writes, wrong):
+    found = list(A.faults([{"command": command, "case": "all given", "status": "success", "writes": writes}]))
+    assert bool(found) == wrong
 
 
 @pytest.mark.parametrize("run, wrong", [

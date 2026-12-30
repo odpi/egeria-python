@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 """Runs every registered Dr.Egeria command against a stand-in Egeria, with its names given, missing and blank, and says
-which runs reported success without doing their job. Loaded by file path from test_every_command_sends_or_fails.py.
+which runs reported success without doing their job, or did the opposite (an add that removes). Loaded by file path from test_every_command_sends_or_fails.py.
 
 To see the results, and the commands it can't reach:   python tests/micro-tests/dre_command_audit.py out.json
 """
@@ -20,6 +20,7 @@ from multiprocessing import get_context
 from pathlib import Path
 
 LINK, DETACH = ("Link", "Attach", "Add"), ("Detach", "Unlink", "Remove")
+REMOVES = (*DETACH, "Declassify", "Unset", "Delete", "Clear")
 REFERENCE_STYLES = ("Reference Name", "Reference Name List", "Reference", "ID", "GUID")
 NEW_GUID, LINK_GUID = "0a9e9a52-0000-4000-8000-00000000c0de", "0a9e9a52-0000-4000-8000-0000000011bb"
 _WRITE_BODY = re.compile(r"(New|Update|Delete|Template|Initiate|Metadata|OpenMetadata(?!Root).*Body|Archive|Classification)")
@@ -27,6 +28,8 @@ _READ_BODY = re.compile(r"(Search|Filter|Results|Get|Find|Name)\w*RequestBody")
 _READ_PATH = re.compile(r"(by-search-string|by-name|by-property|retrieve|/by-|/find|search|/graph$|/graph\?|count|"
                         r"valid-metadata-values/.*/(consistent|get)|open-metadata-types|/elements/[^/]+$|get-)", re.I)
 _CHANGE_PATH = re.compile(r"/(attach|detach|remove|delete|update)(\?|$)")
+
+REMOVAL_PATH = re.compile(r"^DELETE |/(detach|detach-all|remove|delete|clear-[\w-]+)(/|\?|$)")
 
 
 def guid_of(name):
@@ -208,9 +211,22 @@ def run_all(workers):
         return [run for part in pool.map(run_commands, parts) for run in part]
 
 
+def wrong_way(command, writes):
+    """What is wrong if a command that adds sent a removal, or one that removes sent none. A Create or Update may also
+    clear something, such as a classification its document turns off, so only one that does nothing else is wrong."""
+    verb, removals = command.split()[0], [bool(REMOVAL_PATH.search(w)) for w in writes]
+    if verb in REMOVES:
+        return None if any(removals) else "removes, but sent no removal"
+    wrong = all(removals) if verb in ("Create", "Update") else any(removals)
+    return "adds or changes, but sent a removal" if wrong else None
+
+
 def faults(runs):
-    """(command, case, what is wrong) for each run that reported success and didn't do its job."""
+    """(command, case, what is wrong) for each run that reported success and didn't do its job, or that pyegeria
+    refused because Dr.Egeria built a request it doesn't accept."""
     for run in runs:
+        if "Request body failed validation" in run.get("message", ""):
+            yield run["command"], run["case"], "built a request that pyegeria refused"
         if run["status"] != "success":
             continue
         if run["case"] == "refused by Egeria":
@@ -220,6 +236,8 @@ def faults(runs):
             yield run["command"], run["case"], "reported success and sent nothing"
         elif any(re.search(r"/None(/|\?|$)", w) for w in run["writes"]):
             yield run["command"], run["case"], 'sent "None" as a GUID'
+        elif wrong_way(run["command"], run["writes"]):
+            yield run["command"], run["case"], wrong_way(run["command"], run["writes"])
 
 
 if __name__ == "__main__":

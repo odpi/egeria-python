@@ -468,6 +468,11 @@ Each was checked against Egeria 6d86090ac4.
   comment you name, because Egeria can't attach an existing one a second time. Comment is now required.
 - **Assign Data Value Specification** is recognised. A document that used this heading, as our template does, skipped the
   command. It also reports a failure when Egeria refuses the assignment, or its removal; it used to report success.
+- **Link and Attach Calculated Value, Primary Key Classification and Type Embedded Attribute** add the classification, as
+  Add does. They removed it instead. If you ran one of these, check the column or attribute, and run the document again.
+- **Declassify Ownership** works. pyegeria refused its request every time, so the owner stayed.
+  `clear_ownership_from_element` now also accepts a request `body`, as the other clear methods do.
+- **Add Comment** is another name of Create Comment, as its description says. It ran Attach Comment instead.
 - **Detach First Process Step** works. It always failed with a Python error.
 - **Link Agreement Actor** without Actors reported success and sent nothing. Agreement Name and Actors are now required.
 - **A name left blank is refused, and the message says which one.** This covers every command with a required attribute that

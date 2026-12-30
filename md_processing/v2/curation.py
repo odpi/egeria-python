@@ -461,7 +461,7 @@ class CurationClassifyProcessor(AsyncBaseCommandProcessor):
             body = {"class": "DeleteClassificationRequestBody", **_audit_fields(attributes)}
             if class_spec.declassify_for_lineage:
                 body["forLineage"] = True
-            await getattr(client, class_spec.clear_method)(element_guid, body)
+            await getattr(client, class_spec.clear_method)(element_guid, body=body)
             logger.success(f"Declassified {object_type} on {element_guid}")
             return f"\n\n## {verb} {object_type}\n\nRemoved {om_type} classification from {element_guid}."
 

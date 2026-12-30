@@ -25,6 +25,11 @@ class FeedbackProcessor(AsyncBaseCommandProcessor):
     Processor for Comments, Journal Entries, and Notes.
     """
 
+    async def execute(self) -> Dict[str, Any]:
+        if self.command.verb == "Add":      # Add Comment is another name of Create Comment
+            self.command.verb = "Create"
+        return await super().execute()
+
     async def apply_changes(self) -> str:
         verb = self.command.verb
         object_type = getattr(self, 'canonical_object_type', self.command.object_type)

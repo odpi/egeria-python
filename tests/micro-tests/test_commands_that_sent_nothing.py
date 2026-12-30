@@ -82,3 +82,44 @@ async def test_detach_first_process_step_names_both_ends(monkeypatch):
     assert wire.results[0]["status"] == "success", wire.results[0]["message"]
     assert wire.paths() == [f"action-author/governance-action-processes/{H.guid_of(A)}/first-process-step/"
                             f"{H.guid_of(B)}/detach"]
+
+
+@pytest.mark.parametrize("verb, sent", [("Add", "add"), ("Link", "add"), ("Attach", "add"),
+                                        ("Remove", "remove"), ("Detach", "remove"), ("Unlink", "remove")])
+@pytest.mark.parametrize("noun, end, values, properties", [
+    ("Calculated Value", "Schema Attribute GUID", {"Formula": "a + b"}, {"formula": "a + b"}),
+    ("Primary Key Classification", "Relational Column GUID", {"Primary Key Name": "id"}, {"displayName": "id"}),
+    ("Type Embedded Attribute", "Schema Attribute GUID", {"Embedded Data Type": "int"}, {"dataType": "int"})])
+async def test_a_schema_classification_is_added_or_removed_as_the_verb_says(monkeypatch, verb, sent, noun, end, values,
+                                                                            properties):
+    """Link and Attach, which mean Add, sent the removal."""
+    wire = await H.run_document(monkeypatch, _document(f"{verb} {noun}", **{end: A}, **(values if sent == "add" else {})), (A,))
+    assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+    (write,) = wire.writes
+    assert H.guid_of(A) in write["path"] and write["path"].endswith("/remove") == (sent == "remove")
+    if sent == "add":
+        assert write["body"]["class"] == "NewClassificationRequestBody"
+        assert properties.items() <= write["body"]["properties"].items()
+
+
+async def test_declassify_ownership_removes_the_owner(monkeypatch):
+    """Its request was passed on as `for_lineage`, so pyegeria refused every one."""
+    wire = await H.run_document(monkeypatch, _document("Declassify Ownership", Target_Element=A), (A,))
+    assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+    (write,) = wire.writes
+    assert write["path"].endswith(f"elements/{H.guid_of(A)}/ownership/remove")
+    assert write["body"]["class"] == "DeleteClassificationRequestBody"
+
+
+async def test_add_comment_creates_a_comment(monkeypatch):
+    """Create Comment lists Add Comment as another name, but it ran Attach Comment."""
+    writes = []
+    for command in ("Create Comment", "Add Comment"):
+        text = _document(command, Display_Name="Note", Commented_On_Element=A, Description="It works.")
+        wire = await H.run_document(monkeypatch, text, (A,))
+        assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+        writes.append([(w["path"], w["body"]) for w in wire.writes])
+    assert writes[0] == writes[1] and len(writes[0]) == 1
+    (path, body), = writes[0]
+    assert path.startswith(f"feedback-manager/elements/{H.guid_of(A)}/comments")
+    assert body["properties"]["description"] == "It works."
