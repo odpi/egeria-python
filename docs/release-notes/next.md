@@ -54,6 +54,8 @@ Egeria 6.4, are in the 6.3.20 notes.
     with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
     Segment) now names Publish Layout Specification. Without 0583 they work as before.
 
+- **Dr.Egeria documents can be run at the same time** (#734).
+
 - **One list of layouts** (`pyegeria.layout.listing.list_layouts`). It joins the layouts in files, shipped or your own,
   with the ones published in Egeria that you pass in. Each entry says what the layout is for, where it comes from,
   whether it checks folders or only recognises them, and which versions are published.
