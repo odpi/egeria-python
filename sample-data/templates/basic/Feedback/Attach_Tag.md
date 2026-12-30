@@ -10,6 +10,8 @@ ___
 
 >	**Description**: The informal tag being attached.
 
+>	**Alternative Labels**: Tag ID
+
 
 ### Tagged Element
 >	**Input Required**: True
@@ -17,6 +19,8 @@ ___
 >	**Attribute Type**: Reference Name
 
 >	**Description**: The element being tagged.
+
+>	**Alternative Labels**: Element Name; Element Id
 
 
 ### Label
