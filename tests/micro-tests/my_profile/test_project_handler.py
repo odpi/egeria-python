@@ -1798,10 +1798,10 @@ class TestLinkedProjects:
 
     def test_labels(self):
         from ProjectLinksScreen import project_label, project_text
-        assert project_label({"guid": "g", "name": "A", "kind": "Project"}) == "A"
-        assert project_label({"guid": "g", "name": "A", "kind": "Task", "status": "Active"}) == \
-            "A  [dim]Task · Active[/dim]"
-        text = project_text({"guid": "g", "name": "A", "label": "feed", "description": "Needs B"}, "depends_on")
+        assert project_label({"guid": "g", "name": "A", "kind": "Project"}).plain == "A"
+        assert project_label({"guid": "g", "name": "A", "kind": "Task", "status": "Active"}).plain == \
+            "A  Task · Active"
+        text = project_text({"guid": "g", "name": "A", "label": "feed", "description": "Needs B"}, "depends_on").plain
         assert "➡ Depends on" in text and "Link label: feed" in text and "Link description: Needs B" in text
         assert "GUID: g" in text
 

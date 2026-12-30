@@ -17,8 +17,9 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Container
 from textual.css.query import NoMatches
 from textual.screen import ModalScreen
-from textual.widgets import Header, Static, OptionList, Button, Footer, Input, Tree, TextArea
+from textual.widgets import Header, Static, OptionList, Button, Footer, Input, TextArea
 from textual.widgets._option_list import Option
+from plain_text import Tree
 from profile_utils import set_screen_heading
 
 
@@ -88,21 +89,21 @@ class TechnologyTypeOptionsScreen(ModalScreen):
 
         """ Compose the UI components for the TechnologyTypeOptions screen."""
         yield Header(show_clock=True)
-        yield Static(f"Description: {self.tech_type_description}")
+        yield Static(f"Description: {self.tech_type_description}", markup=False)
         yield ScrollableContainer(
-            Static(f"Technology Type: {self.tech_type_name}"),
+            Static(f"Technology Type: {self.tech_type_name}", markup=False),
             Container(
                 Static("Select a template or process to continue."),
                 Static(f"Templates", id="number_of_templates_label"),
                 ScrollableContainer(
                     Static("Available Templates", id="template_options_label"),
-                    OptionList(id="template_options"),
+                    OptionList(id="template_options", markup=False),
                     Button("Select Template", id="select_template_btn"),
                     id="template_options_container"),
                 Static(f"Processes:", id="number_of_processes_label"),
                 ScrollableContainer(
                     Static("Available Processes",id="process_options_label"),
-                    OptionList(id="process_options"),
+                    OptionList(id="process_options", markup=False),
                     id="process_options_container"),
                     Button("Select Process",
                     id="select_process_btn")))
@@ -133,7 +134,7 @@ class TechnologyTypeOptionsScreen(ModalScreen):
                     # self.log(f"Enabled the template button")
                 except NoMatches as e:
                     try:
-                        templates: OptionList = OptionList(id="template_options")
+                        templates: OptionList = OptionList(id="template_options", markup=False)
                         await templates.mount(after=self.query_one("#template_options_label"))
                         templates.add_option(Option(t.get("displayName")))
                         templates.refresh()
@@ -156,7 +157,7 @@ class TechnologyTypeOptionsScreen(ModalScreen):
                 self.query_one("#select_template_btn", Button).disabled = True
             except NoMatches as e:
                 try:
-                    templates: OptionList = OptionList(id="template_options")
+                    templates: OptionList = OptionList(id="template_options", markup=False)
                     await templates.mount(after=self.query_one("#template_options_label"))
                     templates.add_option(Option("No Templates found for this Tech Type"))
                     self.query_one("#select_template_btn", Button).disabled = True
@@ -179,7 +180,7 @@ class TechnologyTypeOptionsScreen(ModalScreen):
                     # self.log(f"Enabled the process button")
                 except NoMatches as e:
                     try:
-                        processes: OptionList = OptionList(id="process_options")
+                        processes: OptionList = OptionList(id="process_options", markup=False)
                         await processes.mount(after=self.query_one("#process_options_label"))
                         processes.add_option(Option(p.get("displayName")))
                         processes.refresh()
@@ -201,7 +202,7 @@ class TechnologyTypeOptionsScreen(ModalScreen):
                 self.query_one("#select_process_btn", Button).disabled = True
             except NoMatches as e:
                 try:
-                    processes: OptionList = OptionList(id="process_options")
+                    processes: OptionList = OptionList(id="process_options", markup=False)
                     await processes.mount(after=self.query_one("#process_options_label"))
                     processes.add_option(Option(" No Processes found for this Tech Type"))
                     self.query_one("#select_process_btn", Button).disabled = True

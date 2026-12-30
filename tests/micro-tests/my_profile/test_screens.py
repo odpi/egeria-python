@@ -15,8 +15,9 @@ from types import SimpleNamespace
 import inspect
 from pathlib import Path
 from textual.app import App, ComposeResult
-from textual.widgets import Input, Button, Markdown, DataTable, Static, Switch, Tree
+from textual.widgets import Input, Button, Markdown, Static, Switch
 
+from plain_text import DataTable, Tree
 from StatusScreen import StatusScreen
 from UserIdentitiesScreen import UserIdentitiesScreen
 from SearchForTermScreen import SearchForTermScreen

@@ -10,10 +10,11 @@ from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
+from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from CommunityScreen import CommunityScreen, JOIN_ASSIGNMENT_TYPES
 from paging_support import is_complete, none_words
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 # The "Linked Through" value of a membership held by the user's own profile, which they can leave
@@ -122,7 +123,7 @@ class ConfirmLeaveCommunityScreen(ModalScreen[bool]):
         yield Header(show_clock=True)
         yield Static("Confirm Leaving", classes="span-3", id="confirm_leave_community_title")
         yield ScrollableContainer(
-            Static(f"Leave {self.community_name}?"),
+            Static(f"Leave {self.community_name}?", markup=False),
             Static("The community is not changed, only the link between you and it."),
             Horizontal(
                 Button("Leave", id="confirm_leave_community_btn", variant="error"),

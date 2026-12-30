@@ -17,28 +17,29 @@
 
    Author: Peter Coldicott
 """
+from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, ScrollableContainer
-from textual.markup import escape
+from textual.content import Content
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Footer, Header, Input, Static, Tree
+from textual.widgets import Button, Footer, Header, Input, Static
 from textual.widgets.tree import TreeNode
 
 from paging_support import is_complete, none_words
+from plain_text import DataTable, Tree, styled
 from profile_utils import set_screen_heading
 from ProjectRolesScreen import ConfirmRoleActionScreen
 
 LOOP = "↻"
 
 
-def team_label(team: dict, current: bool = False) -> str:
+def team_label(team: dict, current: bool = False) -> Text:
     """A team's tree label: its name and its type, marked if it is the current team."""
-    label = escape(team["name"] or team["guid"])
-    if current:
-        label = f"[b]{label}[/b]  ◀ this team"
-    return f"{label}  [dim]{escape(team['type'])}[/dim]" if team["type"] else label
+    name = team["name"] or team["guid"]
+    return Text.assemble((name, "bold" if current else ""), "  ◀ this team" if current else "",
+                         (f"  {team['type']}" if team["type"] else "", "dim"))
 
 
 class FindTeamScreen(ModalScreen):
@@ -239,7 +240,7 @@ class TeamHierarchyScreen(ModalScreen):
     def _add_team(self, parent: TreeNode, team: dict, path: tuple[str, ...]) -> TreeNode:
         """Add a team under parent, not yet expanded. One already on the path from the top team is a loop."""
         if team["guid"] in path:
-            return parent.add_leaf(f"{LOOP} {team_label(team)}  [dim](already above)[/dim]",
+            return parent.add_leaf(Text.assemble(f"{LOOP} ", team_label(team), ("  (already above)", "dim")),
                                    data={"team": team, "path": path, "read": True})
         return parent.add(team_label(team), data={"team": team, "path": path + (team["guid"],), "read": False})
 
@@ -262,7 +263,7 @@ class TeamHierarchyScreen(ModalScreen):
         data["read"] = True
         self._add_sub_teams(node, links, data["path"])
         if not links["subs"]:
-            node.set_label(f"{team_label(data['team'])}  [dim]- no sub-teams[/dim]")
+            node.set_label(Text.assemble(team_label(data["team"]), ("  - no sub-teams", "dim")))
 
     @on(Tree.NodeHighlighted, "#team_hierarchy_tree")
     def handle_highlight(self, event: Tree.NodeHighlighted) -> None:
@@ -274,10 +275,10 @@ class TeamHierarchyScreen(ModalScreen):
         if not node.data:
             return
         team = node.data["team"]
-        lines = [f"[b]{escape(team['name'])}[/b]"]
-        lines += [f"{label}: {escape(value)}" for label, value in (("Type", team["type"]),
+        lines = [styled("[b]$name[/b]", name=team["name"])]
+        lines += [Content(f"{label}: {value}") for label, value in (("Type", team["type"]),
                                                                    ("Description", team["description"])) if value]
-        self.query_one("#team_hierarchy_text", Static).update("\n".join(lines))
+        self.query_one("#team_hierarchy_text", Static).update(Content("\n").join(lines))
         self.query_one("#open_hierarchy_team_btn", Button).disabled = team["guid"] == self.team_guid
 
     # --- opening a team -----------------------------------------------------------

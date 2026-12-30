@@ -20,7 +20,6 @@ current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.append(str(current_dir))
 
-from textual.widgets import DataTable
 
 from pyegeria import Egeria, PyegeriaException
 
@@ -49,6 +48,7 @@ from AddToElementsScreens import (
     AddUserIdentityScreen,
 )
 from ShowCommentsScreen import ShowCommentsScreen
+from plain_text import DataTable
 
 # Main-screen table id -> (edit screen, name of the callback that writes rows back).
 EDIT_TABLE_ROUTES: dict[str, tuple[type, str]] = {

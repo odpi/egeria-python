@@ -10,8 +10,9 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Container, Horizontal
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button
+from textual.widgets import Header, Static, Footer, Input, Button
 from paging_support import is_complete, none_words
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
 
@@ -35,7 +36,7 @@ class ConfirmRemovePeerScreen(ModalScreen[bool]):
         yield Header(show_clock=True)
         yield Static("Confirm Removal", classes="span-3", id="confirm_remove_peer_title")
         yield ScrollableContainer(
-            Static(f"Remove {self.peer_name} from your network?"),
+            Static(f"Remove {self.peer_name} from your network?", markup=False),
             Static("Their profile is not changed, only the link between you."),
             Horizontal(
                 Button("Remove", id="confirm_remove_peer_btn", variant="error"),
@@ -201,7 +202,7 @@ class MyNetworkScreen(ModalScreen):
                                       community.get("assignmentType"),
                                       community.get("description"),
                                       community.get("guid"))
-        self.query_one("#peer_details_heading", Static).update(f"[b]Details for {peer_name}[/b]")
+        self.query_one("#peer_details_heading", Static).update(styled("[b]Details for $name[/b]", name=peer_name))
         self.query_one("#peer_details_container").display = True
         self.details_peer_guid = peer_guid
         if not contacts:
@@ -271,7 +272,8 @@ class MyNetworkScreen(ModalScreen):
         container = self.query_one("#add_peer_container", Container)
         container.remove_children()
         container.mount(
-            Static(f"Add [b]{name}[/b] ({qualified_name}) to your network"),
+            Static(styled("Add [b]$name[/b] ($qualified_name) to your network", name=name,
+                          qualified_name=qualified_name)),
             Input(placeholder="Nickname (optional)", id="peer_nickname_input"),
             Input(placeholder="Description/comment about this relationship (optional)", id="peer_description_input"),
             Horizontal(

@@ -18,10 +18,11 @@ from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select
+from textual.widgets import Header, Static, Footer, Input, Button, Select
 
 from ProjectManageScreens import (AddProjectMemberScreen, EDITOR_ASSIGNMENT_TYPES, JOIN_ASSIGNMENT_TYPES,
                                   MEMBER_ASSIGNMENT_TYPES, _field, is_leader_row)
+from plain_text import DataTable, plain_options, styled
 from profile_utils import set_screen_heading
 
 
@@ -71,14 +72,14 @@ class ProjectRoleFormScreen(ModalScreen):
         current = self.role.get("assignment_type") or self.default_type
         options = self.assignment_types + ([current] if current not in self.assignment_types else [])
         yield Header(show_clock=True)
-        yield Static(f"{verb} - {self.project_name}", classes="span-3", id="project_role_form_title")
+        yield Static(f"{verb} - {self.project_name}", classes="span-3", id="project_role_form_title", markup=False)
         yield ScrollableContainer(
             _field("Role name *", Input(value=self.role.get("name") or "", placeholder="e.g. Data Engineer",
                                         id="project_role_name"), classes="project_edit_field_wide"),
             _field("What the role does", Input(value=self.role.get("description") or "",
                                                id="project_role_description"), classes="project_edit_field_wide"),
             _field(f"Its holders take part in the {self.area.lower().rstrip('s')} as",
-                   Select([(t, t) for t in options], value=current, allow_blank=False,
+                   Select(plain_options((t, t) for t in options), value=current, allow_blank=False,
                           id="project_role_assignment_type")),
             Horizontal(
                 Button("Save", id="submit_project_role_btn", variant="primary"),
@@ -143,10 +144,10 @@ class ConfirmRoleActionScreen(ModalScreen[bool]):
     def compose(self) -> ComposeResult:
         """Build the prompt with the go-ahead and Cancel buttons."""
         yield Header(show_clock=True)
-        yield Static(self.title_text, classes="span-3", id="confirm_role_action_title")
+        yield Static(self.title_text, classes="span-3", id="confirm_role_action_title", markup=False)
         yield ScrollableContainer(
-            Static(f"[b]{self.question}[/b]"),
-            Static(self.explanation),
+            Static(styled("[b]$question[/b]", question=self.question)),
+            Static(self.explanation, markup=False),
             Horizontal(
                 Button(self.button, id="submit_role_action_btn", variant="error"),
                 Button("Cancel", id="cancel_role_action_btn", variant="primary"),
@@ -221,7 +222,7 @@ class ProjectRolesScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         """Build the roles list with its buttons, and the highlighted role's holders with theirs."""
         yield Header(show_clock=True)
-        yield Static(f"{self.project_name} - Roles", classes="span-3", id="project_roles_title")
+        yield Static(f"{self.project_name} - Roles", classes="span-3", id="project_roles_title", markup=False)
         yield ScrollableContainer(
             Static(f"[b]Roles[/b]  [dim]the roles linked to the {self.OWNER}; leaders: ctrl+n creates one, ctrl+t edits "
                    f"the highlighted one, ctrl+d deletes it (or removes a shared role from the {self.OWNER})[/dim]"),
@@ -294,11 +295,11 @@ class ProjectRolesScreen(ModalScreen):
             return
         for holder in role["holders"]:
             table.add_row(*holder, key=holder[2])
-        self.query_one("#project_role_text", Static).update(
-            f"[b]{role['name']}[/b]: {len(role['holders'])} holder(s), taking part as "
-            f"{role['assignment_type'] or 'no assignment type'}." +
+        self.query_one("#project_role_text", Static).update(styled(
+            f"[b]$name[/b]: {len(role['holders'])} holder(s), taking part as $assignment_type." +
             ("" if self._is_own(role) else "  [dim]This role belongs to other work, so its holders and details are "
-                                           f"managed there; it can only be removed from this {self.OWNER}.[/dim]"))
+                                           f"managed there; it can only be removed from this {self.OWNER}.[/dim]"),
+            name=role["name"], assignment_type=role["assignment_type"] or "no assignment type"))
         self.query_one("#delete_role_btn", Button).label = "Delete Role" if self._is_own(role) else "Remove Role"
 
     def on_descendant_focus(self, event: events.DescendantFocus) -> None:

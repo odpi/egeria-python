@@ -10,12 +10,13 @@
 from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer, Vertical
-from textual.markup import escape
+from textual.content import Content
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Footer, Header, Select, Static
+from textual.widgets import Button, Footer, Header, Select, Static
 
 from CommunityScreen import COMMENTS_HEADING, ElementFeedbackScreen
 from paging_support import heading_count, is_complete, none_words
+from plain_text import DataTable, plain_options, styled
 from profile_utils import set_screen_heading
 from ProjectManageScreens import AddProjectMemberScreen, ChangeAssignmentScreen, ConfirmRemoveMemberScreen
 from ProjectScreen import AddProjectCommentScreen, NewProjectBlogPostScreen
@@ -60,18 +61,18 @@ def joinable_roles(team: dict) -> list[tuple[str, str]]:
         if role["assignment_type"] != LEADER_ASSIGNMENT_TYPE and role["qualified_name"] != shared]
 
 
-def team_columns(team: dict) -> tuple[str, str]:
-    """The Details panel's two columns of Rich text: what the team is, and its description and place in the
+def team_columns(team: dict) -> tuple[Content, Content]:
+    """The Details panel's two columns: what the team is, and its description and place in the
     hierarchy."""
-    def line(label: str, value: str) -> str:
+    def line(label: str, value: str) -> Content:
         """One 'Label: value' line, with an unset value shown dimmed."""
-        return f"[b]{label}:[/b] {escape(str(value))}" if value else f"[b]{label}:[/b] [dim]not set[/dim]"
+        return styled(f"[b]{label}:[/b] $value" if value else f"[b]{label}:[/b] [dim]not set[/dim]", value=value)
 
     about = [line("Kind", team["type"]), line("Team Type", team["teamType"]), line("Identifier", team["identifier"]),
              line("Qualified Name", team["qualifiedName"])]
     place = [line("Description", team["description"]), line("Part of", team["super_team"] or "no other team"),
              line("Sub-teams", ", ".join(team["sub_teams"]) or "none")]
-    return "\n".join(about), "\n".join(place)
+    return Content("\n").join(about), Content("\n").join(place)
 
 
 class TeamScreen(ModalScreen):
@@ -141,7 +142,7 @@ class TeamScreen(ModalScreen):
             Static("[b]Members[/b]  [dim](everyone who holds one of the team's roles; leaders: with this list selected "
                    "ctrl+n adds, Enter changes, ctrl+d removes)[/dim]"),
             DataTable(id="team_members_table", zebra_stripes=True, cursor_type="row"),
-            Static("", id="team_membership_text"),
+            Static("", id="team_membership_text", markup=False),
             Horizontal(
                 Select([("Member", PLAIN_MEMBER)], value=PLAIN_MEMBER, allow_blank=False, id="team_join_role"),
                 Button("Join Team", id="team_join_btn", variant="primary"),
@@ -231,7 +232,7 @@ class TeamScreen(ModalScreen):
                                 role["type"], role["guid"], key=role["guid"])
         self.query_one("#team_membership_text", Static).update(self._membership_text())
         self.query_one("#team_join_controls", Horizontal).display = self._my_row() is None
-        self.query_one("#team_join_role", Select).set_options(joinable_roles(self.team))
+        self.query_one("#team_join_role", Select).set_options(plain_options(joinable_roles(self.team)))
 
     def _my_row(self) -> tuple | None:
         """The user's own members row, or None if they aren't a member."""

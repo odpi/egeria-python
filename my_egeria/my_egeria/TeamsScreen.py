@@ -9,11 +9,11 @@
 from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
-from textual.markup import escape
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Footer, Header, Input, Static
+from textual.widgets import Button, Footer, Header, Input, Static
 
 from paging_support import is_complete, none_words
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 from TeamManageScreens import CreateTeamScreen
 from TeamScreen import TeamScreen
@@ -37,7 +37,7 @@ class ConfirmLeaveTeamScreen(ModalScreen[bool]):
         yield Header(show_clock=True)
         yield Static("Leave Team", classes="span-3", id="confirm_leave_team_title")
         yield ScrollableContainer(
-            Static(f"[b]Leave {escape(self.team_name)}?[/b]"),
+            Static(styled("[b]Leave $name?[/b]", name=self.team_name)),
             Static(f"This ends your part in it through: {self.through}", markup=False),
             Static("The team and its roles are not changed, only your part in them."),
             Horizontal(

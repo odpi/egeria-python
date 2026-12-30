@@ -112,6 +112,9 @@ publishing fixes and `Only Add Missing` are in the 6.3.19 notes.
   its name. Deleting a project also deletes what is anchored to it (its blog, comments and roles). Other members see
   the project as before. `docs/my_egeria_manual.md` has the keys.
 
+- **My Egeria: a blog and comments on teams (#724, Peter Coldicott).** The Team screen shows the team's 20 newest blog
+  posts and the comments on the team, as projects already do. Anyone can read, post, comment and give feedback on a
+  post; `ctrl+n` adds a post or a comment when that list is selected. Deleting a team says how many posts go with it.
 - **My Profile: work with communities directly (#601, Peter Coldicott).**
   - Press `Enter` on a community in the main screen's User Associations to open it.
   - **Find Community** on the Other Functions menu opens the Communities screen ready to search.
@@ -415,6 +418,9 @@ publishing fixes and `Only Add Missing` are in the 6.3.19 notes.
   type names, `generated_format_sets.json` leaves out empty optional fields and is current, and a template generated
   with no Egeria connection says "valid values not read" instead of dropping the line.
 - **Two unparsable deprecated scripts are removed** (PY-36); a test parses every file under `commands/`.
+- **My Egeria: text in square brackets is shown as typed**, in names, posts, comments and messages on every screen.
+- **My Egeria: fewer "at least" pop-ups (#724, Peter Coldicott).** When Egeria doesn't confirm the end of a blog or a
+  comments list, the list's heading says so. The pop-up stays when the read stopped early, so some may be missing.
 
 ## Fixes (drafts)
 

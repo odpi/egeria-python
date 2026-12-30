@@ -10,8 +10,9 @@
 from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal, Vertical
+from textual.content import Content
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
+from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from CommunityScreen import (COMMENTS_HEADING, ElementFeedbackScreen, RateElementScreen, comment_type_label,
                              star_label, STAR_VALUES, COMMENT_TYPES)
@@ -22,6 +23,7 @@ from ProjectManageScreens import (EditProjectScreen, ProjectProgressScreen, AddP
                                   JOIN_ASSIGNMENT_TYPES)
 from ProjectRolesScreen import ProjectRolesScreen
 from ProjectLinksScreen import ProjectLinksScreen
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
 
@@ -54,7 +56,7 @@ class NewProjectBlogPostScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("New Blog Post", classes="span-3", id="new_project_blog_post_title")
         yield ScrollableContainer(
-            Static(f"[b]Post to {self.project_name} Blog[/b]"),
+            Static(styled("[b]Post to $name Blog[/b]", name=self.project_name)),
             Static("Title *"),
             Input(placeholder="Title of the post", id="project_blog_post_title_input"),
             Static("Post *"),
@@ -121,7 +123,7 @@ class AddProjectCommentScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("Add Comment", classes="span-3", id="add_project_comment_title")
         yield ScrollableContainer(
-            Static(f"[b]Comment on {self.project_name}[/b]"),
+            Static(styled("[b]Comment on $name[/b]", name=self.project_name)),
             Static("Comment type"),
             Select([(comment_type_label(t), t) for t in COMMENT_TYPES], value=COMMENT_TYPES[0],
                    allow_blank=False, id="project_comment_type"),
@@ -163,23 +165,23 @@ class AddProjectCommentScreen(ModalScreen):
         self.action_cancel()
 
 
-def details_columns(details: dict) -> tuple[str, str, str]:
-    """The Details panel's three columns of Rich text: kind and progress, dates, and mission/scope."""
-    def line(label: str, value) -> str:
+def details_columns(details: dict) -> tuple[Content, Content, Content]:
+    """The Details panel's three columns: kind and progress, dates, and mission/scope."""
+    def line(label: str, value) -> Content:
         """One 'Label: value' line, with an unset value shown dimmed."""
         text = "" if value is None else str(value)
-        return f"[b]{label}:[/b] {text}" if text else f"[b]{label}:[/b] [dim]not set[/dim]"
+        return styled(f"[b]{label}:[/b] $value" if text else f"[b]{label}:[/b] [dim]not set[/dim]", value=text)
 
-    progress = "\n".join([line("Kind", details.get("kind")), line("Identifier", details.get("identifier")),
-                          line("Status", details.get("projectStatus")), line("Phase", details.get("projectPhase")),
-                          line("Health", details.get("projectHealth")), line("Priority", details.get("priority"))])
-    dates = "\n".join([line("Planned Start", date_text(details.get("plannedStartDate"))),
-                       line("Planned Completion", date_text(details.get("plannedCompletionDate"))),
-                       line("Actual Start", date_text(details.get("actualStartDate"))),
-                       line("Actual Completion", date_text(details.get("actualCompletionDate")))])
-    about = "\n".join([line("Description", details.get("description")), line("Mission", details.get("mission")),
-                       line("Scope", details.get("scope")), line("Success Criteria", details.get("successCriteria"))])
-    return progress, dates, about
+    progress = [line("Kind", details.get("kind")), line("Identifier", details.get("identifier")),
+                line("Status", details.get("projectStatus")), line("Phase", details.get("projectPhase")),
+                line("Health", details.get("projectHealth")), line("Priority", details.get("priority"))]
+    dates = [line("Planned Start", date_text(details.get("plannedStartDate"))),
+             line("Planned Completion", date_text(details.get("plannedCompletionDate"))),
+             line("Actual Start", date_text(details.get("actualStartDate"))),
+             line("Actual Completion", date_text(details.get("actualCompletionDate")))]
+    about = [line("Description", details.get("description")), line("Mission", details.get("mission")),
+             line("Scope", details.get("scope")), line("Success Criteria", details.get("successCriteria"))]
+    return Content("\n").join(progress), Content("\n").join(dates), Content("\n").join(about)
 
 
 class ProjectScreen(ModalScreen):
@@ -244,7 +246,7 @@ class ProjectScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         """Build the details, blog posts, members (with join controls), resources and comments sections."""
         yield Header(show_clock=True)
-        yield Static(self.project_name, classes="span-3", id="project_title")
+        yield Static(self.project_name, classes="span-3", id="project_title", markup=False)
         yield Vertical(
             Static("[b]Details[/b]  [dim]ctrl+t edits them; ctrl+e records progress (project leaders only); "
                    "ctrl+l shows the linked projects[/dim]"),
@@ -267,7 +269,7 @@ class ProjectScreen(ModalScreen):
         yield ScrollableContainer(
             Static(POSTS_HEADING.format(count=""), id="project_posts_heading"),
             DataTable(id="project_posts_table", zebra_stripes=True, cursor_type="row"),
-            Static("", id="project_post_text"),
+            Static("", id="project_post_text", markup=False),
             Horizontal(
                 Button("New Blog Post", id="new_project_blog_post_btn", variant="primary"),
                 Button("Feedback on Post", id="project_post_feedback_btn", variant="primary"),
@@ -280,7 +282,7 @@ class ProjectScreen(ModalScreen):
                    "leaders: with this list selected ctrl+n adds, Enter changes, ctrl+d removes; "
                    "ctrl+a shows the project's roles)[/dim]"),
             DataTable(id="project_members_table", zebra_stripes=True, cursor_type="row"),
-            Static("", id="project_membership_text"),
+            Static("", id="project_membership_text", markup=False),
             Button("Project Roles", id="project_roles_btn", variant="primary"),
             Horizontal(
                 Button("Add Member", id="add_member_btn", variant="primary"),

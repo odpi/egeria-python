@@ -10,10 +10,11 @@ from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
+from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from ProjectScreen import ProjectScreen, JOIN_ASSIGNMENT_TYPES
 from paging_support import is_complete, none_words
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
 # The "Linked Through" value of a membership held by the user's own profile, which they can leave
@@ -126,7 +127,7 @@ class ConfirmLeaveProjectScreen(ModalScreen[bool]):
         yield Header(show_clock=True)
         yield Static("Leave Project", classes="span-3", id="confirm_leave_project_title")
         yield ScrollableContainer(
-            Static(f"[b]Leave {self.project_name}?[/b]"),
+            Static(styled("[b]Leave $name?[/b]", name=self.project_name)),
             Static("The project is not changed, only the link between you and it."),
             Horizontal(
                 Button("Leave", id="submit_leave_project_btn", variant="error"),

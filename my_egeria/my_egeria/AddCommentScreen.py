@@ -10,9 +10,10 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer
 from textual.screen import ModalScreen
-from textual.widgets import Header, Static, Footer, Input, Button, DataTable
+from textual.widgets import Header, Static, Footer, Input, Button
 
 from pyegeria import load_app_config, settings
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
 
@@ -53,7 +54,7 @@ class AddCommentScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(classes="empty")
         yield ScrollableContainer(
-            Static(f"[b]Add Comment[/b] to {self.element_guid}"),
+            Static(styled("[b]Add Comment[/b] to $guid", guid=self.element_guid)),
             Input(placeholder="Enter comment", id="add_comment_input"),
             Static(f"Valid comment types are: Question, Answer, Suggestion and Requirement"),
             Input(placeholder="Comment Type: Question, Suggestion, etc.", id="add_comment_type_input"),

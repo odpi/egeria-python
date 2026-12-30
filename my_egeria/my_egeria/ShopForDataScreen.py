@@ -15,7 +15,8 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer
 from textual.events import Action
 from textual.screen import Screen
-from textual.widgets import DataTable, Header, Static, Footer
+from textual.widgets import Header, Static, Footer
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 

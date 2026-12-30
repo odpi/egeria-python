@@ -43,7 +43,7 @@ class ChangeUserScreen(ModalScreen):
         yield Header(show_clock=True)
         with Vertical(id="change_user_card"):
             yield Label(f"Currently logged in as: {self.user_name}\n"
-                        f"Enter the user id and password to switch to.", id="change_user_text")
+                        f"Enter the user id and password to switch to.", id="change_user_text", markup=False)
             yield Input(placeholder="Enter new user name", id="new_user_name")
             yield Input(placeholder="Enter password for new user", id="new_user_password", password=True)
             yield Horizontal(

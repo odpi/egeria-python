@@ -15,10 +15,11 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Container
 from textual.css.query import NoMatches
 from textual.screen import Screen, ModalScreen
-from textual.widgets import Tree, Header, Static, Placeholder, Footer, TextArea, Markdown
+from textual.widgets import Header, Static, Placeholder, Footer, TextArea, Markdown
 
 from StatusScreen import StatusScreen
 from paging_support import report_empty_words
+from plain_text import Tree
 from profile_utils import set_screen_heading
 
 
@@ -189,7 +190,7 @@ class SelectionOverviewScreen(ModalScreen):
         # if not self.glossary_term_data or self.glossary_term_data == [] or self.glossary_term_data == None or self.glossary_term_data.get("kind") == "empty":
         if not self.glossary_term_data or self.glossary_term_data == [] or self.glossary_term_data == None:
             # self.log(f"No glossary term data returned for GUID: {self.term_GUID}")
-            container.mount(Static(f"No glossary term data returned for GUID: {self.term_GUID}"))
+            container.mount(Static(f"No glossary term data returned for GUID: {self.term_GUID}", markup=False))
         else:
             # self.log(f"Glossary term data returned for term: {self.term_GUID}, content: {self.glossary_term_data} \n")
             markdown = Markdown(self.glossary_term_data)
@@ -221,7 +222,7 @@ class SelectionOverviewScreen(ModalScreen):
 
         if not self.digital_product_data or self.digital_product_data == [] or self.digital_product_data == None:
             # self.log(f"No digital product data returned for: {self.digital_product_GUID}")
-            container.mount(Static(f"No digital product data returned for: {self.digital_product_GUID}"))
+            container.mount(Static(f"No digital product data returned for: {self.digital_product_GUID}", markup=False))
         else:
             # self.log(f"Digital product data returned for: {self.digital_product_GUID}")
             if isinstance(self.digital_product_data, dict) and self.digital_product_data.get("kind") == "empty":
@@ -265,7 +266,7 @@ class SelectionOverviewScreen(ModalScreen):
 
         if not self.data_dictionary_data or self.data_dictionary_data == []:
             # self.log(f"No data dictionary data returned for GUID: {self.data_dictionary_GUID}")
-            container.mount(Static(f"No data dictionary data returned for GUID: {self.data_dictionary_GUID}"))
+            container.mount(Static(f"No data dictionary data returned for GUID: {self.data_dictionary_GUID}", markup=False))
         else:
             # self.log(f"Data dictionary data returned for GUID: {self.data_dictionary_GUID}")
             if isinstance(self.data_dictionary_data, dict) and self.data_dictionary_data.get("kind") == "empty":
@@ -305,10 +306,10 @@ class SelectionOverviewScreen(ModalScreen):
 
         if not self.business_domain_data or self.business_domain_data == []:
             # self.log(f"No business domain data returned for GUID: {self.business_domain_GUID}")
-            container.mount(Static(f"No business domain data returned for GUID: {self.business_domain_GUID}"))
+            container.mount(Static(f"No business domain data returned for GUID: {self.business_domain_GUID}", markup=False))
         elif isinstance(self.business_domain_data, dict) and self.business_domain_data.get("kind") == "empty":
             container.mount(Static(report_empty_words("business domain", self.business_domain_data,
-                                                      self.business_domain_GUID)))
+                                                      self.business_domain_GUID), markup=False))
         else:
             # self.log(f"Business domain data returned for GUID: {self.business_domain_GUID}")
             text_area = TextArea(f"Business domain data returned for GUID: {self.business_domain_GUID}",
@@ -341,10 +342,10 @@ class SelectionOverviewScreen(ModalScreen):
 
         if not self.data_specification_data or self.data_specification_data == []:
             # self.log(f"No data specification data returned for qualified name: {self.data_specification_qualified_name}")
-            container.mount(Static(f"No data specification data returned for qualified name: {self.data_specification_qualified_name}"))
+            container.mount(Static(f"No data specification data returned for qualified name: {self.data_specification_qualified_name}", markup=False))
         elif isinstance(self.data_specification_data, dict) and self.data_specification_data.get("kind") == "empty":
             container.mount(Static(report_empty_words("data specification", self.data_specification_data,
-                                                      self.data_specification_qualified_name)))
+                                                      self.data_specification_qualified_name), markup=False))
         else:
             # self.log(f"Data specification data returned for qualified name: {self.data_specification_qualified_name}")
             text_area = TextArea(f"Data specification data returned for qualified name: {self.data_specification_qualified_name}",
@@ -379,7 +380,7 @@ class SelectionOverviewScreen(ModalScreen):
 
         if not self.root_collection_data or self.root_collection_data == [] or self.root_collection_data == None:
             # self.log(f"No Root collection data returned for GUID: {self.root_collection_GUID}")
-            container.mount(Static(f"No Root collection data returned for GUID: {self.root_collection_GUID}"))
+            container.mount(Static(f"No Root collection data returned for GUID: {self.root_collection_GUID}", markup=False))
         else:
             # self.log(f"Root collection data returned for GUID: {self.root_collection_GUID}")
             if isinstance(self.root_collection_data, dict) and self.root_collection_data.get("kind") == "empty":

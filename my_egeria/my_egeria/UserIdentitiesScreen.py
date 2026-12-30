@@ -10,10 +10,11 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer
 from textual.css.query import NoMatches
 from textual.screen import ModalScreen
-from textual.widgets import Header, Footer, Placeholder, DataTable, Static
+from textual.widgets import Header, Footer, Placeholder, Static
 from typing import Any
 
 from pyegeria import load_app_config, settings
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 
