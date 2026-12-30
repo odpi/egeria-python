@@ -456,3 +456,4 @@ Each was checked against Egeria 6d86090ac4.
 - **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
   `NO_RECOMMENDATION`, which Egeria refuses. The report sort order `CREATION_DATE_OLDEST` was misspelt too. A document
   with either old word gets the right one.
+- **Attach Tag** still accepts the older labels Tag ID, Element Name and Element Id for its two ends.
