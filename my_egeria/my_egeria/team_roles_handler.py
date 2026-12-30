@@ -20,10 +20,11 @@ current_dir = Path(__file__).resolve().parent
 if str(current_dir) not in sys.path:
     sys.path.append(str(current_dir))
 
-from textual.widgets import DataTable, Static
+from textual.widgets import Static
 from textual.containers import ScrollableContainer
 from pyegeria import exec_report_spec, PyegeriaException, print_basic_exception, load_app_config, settings
 from StatusScreen import StatusScreen
+from plain_text import DataTable
 from paging_support import report_empty_words
 
 
@@ -123,5 +124,5 @@ class TeamRolesMixin:
             self.term_details_container: ScrollableContainer = self.screen.query_one(DataTable)
             if isinstance(self.term_details_data, dict):
                 for data_item_key, data_item_value in self.term_details_data.items():
-                    self.term_details_container.mount(Static(f"Field: {data_item_key}, Value: {data_item_value}"))
+                    self.term_details_container.mount(Static(f"Field: {data_item_key}, Value: {data_item_value}", markup=False))
         return 200

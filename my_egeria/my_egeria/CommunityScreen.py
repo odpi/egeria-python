@@ -13,10 +13,11 @@ from textual import events, on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea
+from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from pyegeria import COMMENT_TYPES
 from paging_support import heading_count, is_complete, none_words
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
 
@@ -71,7 +72,7 @@ class NewBlogPostScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("New Blog Post", classes="span-3", id="new_blog_post_title")
         yield ScrollableContainer(
-            Static(f"[b]Post to the {self.community_name} blog[/b]"),
+            Static(styled("[b]Post to the $name blog[/b]", name=self.community_name)),
             Static("Title"),
             Input(placeholder="Title of the post", id="blog_post_title_input"),
             Static("Post"),
@@ -136,7 +137,7 @@ class AddCommunityCommentScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("Add Comment", classes="span-3", id="add_community_comment_title")
         yield ScrollableContainer(
-            Static(f"[b]Comment on {self.community_name}[/b]"),
+            Static(styled("[b]Comment on $name[/b]", name=self.community_name)),
             Static("Comment type"),
             Select([(comment_type_label(t), t) for t in COMMENT_TYPES], value=COMMENT_TYPES[0],
                    allow_blank=False, id="community_comment_type"),
@@ -205,7 +206,7 @@ class RateElementScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("Rate", classes="span-3", id="rate_element_title")
         yield ScrollableContainer(
-            Static(f"[b]Rate {self.element_name}[/b]"),
+            Static(styled("[b]Rate $name[/b]", name=self.element_name)),
             Static("[dim]Rating again replaces your earlier rating[/dim]" if self.my_rating else ""),
             Static("Stars"),
             Select([(star_label(s), s) for s in STAR_VALUES], value=star_rating, allow_blank=False,
@@ -278,7 +279,7 @@ class ElementFeedbackScreen(ModalScreen):
         """Lay out the feedback summary with its Like/Rate/Add Comment buttons, and the ratings and comments tables."""
         heading = f"{self.element_kind}: {self.element_name}" if self.element_kind else self.element_name
         yield Header(show_clock=True)
-        yield Static(f"Feedback - {heading}", classes="span-3", id="element_feedback_title")
+        yield Static(f"Feedback - {heading}", classes="span-3", id="element_feedback_title", markup=False)
         yield ScrollableContainer(
             Static("", id="feedback_summary"),
             Horizontal(
@@ -343,8 +344,8 @@ class ElementFeedbackScreen(ModalScreen):
             rating_text = f"Average rating {average:.1f} of 5 from {at_least}{rating_count} rating(s)"
         summary = f"{like_text}\n{rating_text}\n{at_least}{len(feedback['comments'])} comment(s)"
         if feedback.get("note"):
-            summary += f"\n[dim]{feedback['note']}[/dim]"
-        self.query_one("#feedback_summary", Static).update(summary)
+            summary += "\n[dim]$note[/dim]"
+        self.query_one("#feedback_summary", Static).update(styled(summary, note=feedback.get("note")))
         self.query_one("#toggle_like_btn", Button).label = "Unlike" if feedback["i_like"] else "Like"
         self.query_one("#rate_element_btn", Button).label = "Change Rating" if feedback["my_rating"] else "Rate"
 
@@ -448,7 +449,7 @@ class CommunityScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         """Lay out the blog posts, members (with join controls), resources and comments panels."""
         yield Header(show_clock=True)
-        yield Static(self.community_name, classes="span-3", id="community_title")
+        yield Static(self.community_name, classes="span-3", id="community_title", markup=False)
         yield ScrollableContainer(
             Static(POSTS_HEADING.format(count=""), id="community_posts_heading"),
             DataTable(id="community_posts_table", zebra_stripes=True, cursor_type="row"),
@@ -567,7 +568,7 @@ class CommunityScreen(ModalScreen):
         table = self.query_one("#community_posts_table", DataTable)
         if table.row_count:
             guid = table.get_row_at(table.cursor_row)[3]
-            text = self.post_text.get(guid, "")
+            text = styled("$post", post=self.post_text.get(guid, ""))
         elif getattr(self, "posts_complete", True):
             text = "[dim]No posts yet - be the first to post[/dim]"
         else:

@@ -13,9 +13,10 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal
 from textual.css.query import NoMatches
 from textual.screen import ModalScreen
-from textual.widgets import Header, Footer, DataTable, Static, Placeholder, Input, Button
+from textual.widgets import Header, Footer, Static, Placeholder, Input, Button
 
 from pyegeria import PyegeriaException, Egeria, load_app_config, settings
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 
@@ -42,8 +43,8 @@ class ConfirmDeleteScreen(ModalScreen[bool]):
         yield Static("Confirm Deletion", classes="span-3", id="confirm_delete_title")
         yield ScrollableContainer(
             Static("This will permanently delete the following element from Egeria:"),
-            Static(f"  {self.label}"),
-            Static(f"  GUID: {self.guid}"),
+            Static(f"  {self.label}", markup=False),
+            Static(f"  GUID: {self.guid}", markup=False),
             Static(""),
             Static("This cannot be undone from this screen."),
             Horizontal(

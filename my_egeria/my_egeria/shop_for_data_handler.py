@@ -37,7 +37,6 @@ from pyegeria import (
     load_app_config,
     settings,
 )
-from textual.widgets import DataTable, Tree
 from pyegeria.view.output_formatter import value_names
 from ShopForDataScreen import ShopForDataScreen
 from SearchForTermScreen import SearchForTermScreen
@@ -45,6 +44,7 @@ from SelectionOverviewScreen import SelectionOverviewScreen
 from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
 from StatusScreen import StatusScreen
 from GenericDataViewScreen import GenericDataViewScreen
+from plain_text import DataTable, Tree
 from paging_support import NOT_CONFIRMED, lookup, report_empty_cells, report_empty_words
 
 # An Egeria GUID; anything else (a qualified name, say) is refused by the GUID parameters

@@ -10,10 +10,11 @@
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer
+from textual.widgets import Header, Static, Footer
 
 from pyegeria import Egeria, PyegeriaException, load_app_config, settings, print_basic_exception
 from paging_support import is_complete, none_words, paged_rows, read_all
+from plain_text import DataTable
 from profile_utils import element_summary, set_screen_heading
 
 

@@ -62,8 +62,9 @@ class ConnectionErrorScreen(ModalScreen):
                 "Please start your Egeria instance; my_egeria will keep retrying "
                 "and carry on as soon as it is available.",
                 id="connection_error_text",
+                markup=False,
             )
-            yield Static(self.error_message, id="connection_error_reason")
+            yield Static(self.error_message, id="connection_error_reason", markup=False)
             yield Static(self._status_text(), id="connection_retry_status")
             yield Horizontal(
                 Button("Retry Now", id="retry_now", variant="success"),

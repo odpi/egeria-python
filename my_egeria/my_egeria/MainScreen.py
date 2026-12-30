@@ -12,10 +12,11 @@ from textual.app import ComposeResult
 from textual.containers import Vertical, ScrollableContainer
 from textual.coordinate import Coordinate
 from textual.screen import Screen
-from textual.widgets import DataTable, OptionList, Header, Static, Footer
+from textual.widgets import OptionList, Header, Static, Footer
 from textual.widgets._option_list import Option
 
 from pyegeria import load_app_config, settings
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 

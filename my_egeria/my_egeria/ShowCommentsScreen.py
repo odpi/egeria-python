@@ -13,10 +13,11 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer
 from textual.css.query import NoMatches
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button
+from textual.widgets import Header, Static, Footer, Input, Button
 
 from pyegeria import PyegeriaException, EgeriaTech, exec_report_spec, load_app_config, settings
 from paging_support import none_words, report_empty_words, report_end_complete
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 
@@ -204,7 +205,7 @@ class ShowCommentsScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(classes="empty")
         yield ScrollableContainer(
-            Static(heading, id="show_comments_static"),
+            Static(heading, id="show_comments_static", markup=False),
             id="show_comments_container"
         )
         yield Footer()

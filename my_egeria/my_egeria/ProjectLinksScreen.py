@@ -25,17 +25,20 @@
    Author: Peter Coldicott
 """
 
+from rich.text import Text
 from textual import on
 from textual.binding import Binding
 from textual.app import ComposeResult
 from textual.containers import Horizontal, ScrollableContainer
+from textual.content import Content
 from textual.screen import ModalScreen
-from textual.widgets import Button, DataTable, Footer, Header, Input, Select, Static, Switch, Tree
+from textual.widgets import Button, Footer, Header, Input, Select, Static, Switch
 from textual.widgets.tree import TreeNode
 
 from paging_support import is_complete, none_words
 from ProjectManageScreens import _field
 from ProjectRolesScreen import ConfirmRoleActionScreen
+from plain_text import DataTable, Tree, styled
 from profile_utils import set_screen_heading
 
 # The tree's branches, in the order shown: direction -> label. The directions are project_handler's
@@ -71,29 +74,29 @@ def link_sentence(direction: str, project_name: str, other_name: str, now: bool 
         return f"{child} is {'now' if now else 'no longer'} part of {parent}"
     return f"{child} {'now depends' if now else 'no longer depends'} on {parent}"
 
-def project_label(row: dict) -> str:
+def project_label(row: dict) -> Text:
     """A linked project's tree label: its name, then its kind (unless a plain Project), status and health."""
     facts = [fact for fact in (row.get("kind") if row.get("kind") != "Project" else "", row.get("status"),
                                row.get("health")) if fact]
     name = row.get("name") or row.get("guid") or "(no name)"
-    return f"{name}  [dim]{' · '.join(facts)}[/dim]" if facts else name
+    return Text.assemble(name, (f"  {' · '.join(facts)}", "dim")) if facts else Text(name)
 
 
-def project_text(row: dict, direction: str | None) -> str:
+def project_text(row: dict, direction: str | None) -> Content:
     """The details panel text for a project in the tree."""
-    lines = [f"[b]{row.get('name') or '(no name)'}[/b]"]
+    lines = [styled("[b]$name[/b]", name=row.get("name") or "(no name)")]
     if direction:
-        lines.append(f"[dim]{BRANCHES[direction]}[/dim]")
+        lines.append(styled("[dim]$branch[/dim]", branch=BRANCHES[direction]))
     for label, key in (("Kind", "kind"), ("Status", "status"), ("Health", "health"),
                        ("Link label", "label"), ("Link description", "description")):
         if row.get(key):
-            lines.append(f"{label}: {row[key]}")
+            lines.append(Content(f"{label}: {row[key]}"))
     if row.get("not_permitted"):
-        lines.append(f"\n{NOT_PERMITTED}: Egeria won't let you see this project or anything linked beyond it.")
+        lines.append(Content(f"\n{NOT_PERMITTED}: Egeria won't let you see this project or anything linked beyond it."))
         if row.get("reason"):
-            lines.append(f"[dim]{row['reason']}[/dim]")
-    lines.append(f"\n[dim]GUID: {row.get('guid', '')}[/dim]")
-    return "\n".join(lines)
+            lines.append(styled("[dim]$reason[/dim]", reason=row["reason"]))
+    lines.append(styled("\n[dim]GUID: $guid[/dim]", guid=row.get("guid", "")))
+    return Content("\n").join(lines)
 
 
 class AddProjectLinkScreen(ModalScreen):
@@ -126,7 +129,7 @@ class AddProjectLinkScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         """Build the link type, the search, the projects found, the label and description, and the buttons."""
         yield Header(show_clock=True)
-        yield Static(f"Add Link - {self.project_name}", classes="span-3", id="add_project_link_title")
+        yield Static(f"Add Link - {self.project_name}", classes="span-3", id="add_project_link_title", markup=False)
         yield ScrollableContainer(
             _field(f"How {self.project_name} links to the project", Select(
                 [(f"{BRANCHES[d]} (the project you choose is {LINK_ROLES[d]})", d) for d in BRANCHES],
@@ -159,8 +162,8 @@ class AddProjectLinkScreen(ModalScreen):
         """Say that a new parent replaces the current one, when the link type is Part of and there is one."""
         note = ""
         if self.query_one("#link_direction", Select).value == "parents" and self.parent_names:
-            note = (f"[b]{self.project_name} is already part of {', '.join(self.parent_names)}.[/b] A project "
-                    f"has only one parent, so this replaces it.")
+            note = styled("[b]$name is already part of $parents.[/b] A project has only one parent, so this replaces it.",
+                          name=self.project_name, parents=", ".join(self.parent_names))
         self.query_one("#link_direction_note", Static).update(note)
 
     @on(Select.Changed, "#link_direction")
@@ -281,7 +284,7 @@ class ProjectLinksScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         """Build the switches and tree, and the panel showing the highlighted project."""
         yield Header(show_clock=True)
-        yield Static(f"{self.project_name} - Linked Projects", classes="span-3", id="project_links_title")
+        yield Static(f"{self.project_name} - Linked Projects", classes="span-3", id="project_links_title", markup=False)
         yield ScrollableContainer(
             Static("[b]Linked Projects[/b]  [dim]space expands a project to follow the chain; enter makes the "
                    "highlighted project the current one[/dim]"),
@@ -364,7 +367,7 @@ class ProjectLinksScreen(ModalScreen):
                              and v.get("not_permitted")), None)
         if root_refused:
             self.root_row.update(not_permitted=True, reason=root_refused.get("reason", ""))
-        tree.root.set_label(project_label(self.root_row) + (f"  {NOT_PERMITTED}" if root_refused else ""))
+        tree.root.set_label(Text.assemble(project_label(self.root_row), f"  {NOT_PERMITTED}" if root_refused else ""))
         tree.root.data = {"row": self.root_row, "direction": None, "path": (self.project_guid,)}
         tree.root.expand()
         directions = self._shown_directions()
@@ -379,7 +382,7 @@ class ProjectLinksScreen(ModalScreen):
             stored = self._links.get((self.project_guid, direction))
             branch = tree.root.add(BRANCHES[direction], data={"branch": direction}, expand=True)
             if stored is None:
-                branch.set_label(f"{BRANCHES[direction]}  [dim]could not be read[/dim]")
+                branch.set_label(Text.assemble(BRANCHES[direction], ("  could not be read", "dim")))
                 branch.allow_expand = False
                 continue
             self._add_rows(branch, stored.get("rows", []), direction, (self.project_guid,))
@@ -391,11 +394,11 @@ class ProjectLinksScreen(ModalScreen):
         if not rows:
             parent.allow_expand = False
             if parent.data and "branch" in parent.data:
-                parent.set_label(f"{BRANCHES[direction]}  [dim]none[/dim]")
+                parent.set_label(Text.assemble(BRANCHES[direction], ("  none", "dim")))
             return
         for row in rows:
             if row["guid"] in path:
-                parent.add_leaf(f"{LOOP} {project_label(row)}  [dim](already in this chain)[/dim]",
+                parent.add_leaf(Text.assemble(f"{LOOP} ", project_label(row), ("  (already in this chain)", "dim")),
                                 data={"row": row, "direction": direction, "path": path, "loop": True})
             else:
                 parent.add(project_label(row), data={"row": row, "direction": direction,
@@ -425,7 +428,7 @@ class ProjectLinksScreen(ModalScreen):
             return
         self._add_rows(node, stored["rows"], direction, data["path"])
         if not stored["rows"]:
-            node.set_label(f"{project_label(row)}  [dim]nothing further[/dim]")
+            node.set_label(Text.assemble(project_label(row), ("  nothing further", "dim")))
 
     # --- highlighting and opening -----------------------------------------------
 
@@ -448,9 +451,9 @@ class ProjectLinksScreen(ModalScreen):
             return
         text = project_text(data["row"], data.get("direction"))
         if node is node.tree.root:
-            text += "\n\n[dim]This is the current project[/dim]"
+            text += styled("\n\n[dim]This is the current project[/dim]")
         elif data.get("loop"):
-            text += "\n\n[dim]Already in this chain, nearer the current project; it isn't expanded again[/dim]"
+            text += styled("\n\n[dim]Already in this chain, nearer the current project; it isn't expanded again[/dim]")
         self.query_one("#project_link_text", Static).update(text)
         button.disabled = node is node.tree.root
 

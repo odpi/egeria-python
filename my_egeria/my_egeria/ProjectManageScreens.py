@@ -17,13 +17,15 @@
 """
 from datetime import datetime
 
+from rich.text import Text
 from textual import on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Static, Footer, Input, Button, Select, TextArea, Switch
+from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea, Switch
 
 from paging_support import is_complete, none_words
+from plain_text import DataTable, plain_options, styled
 from profile_utils import set_screen_heading
 
 # The assignment types whose holders lead a project, and so may edit it. ProjectManagement is not one:
@@ -96,16 +98,16 @@ def today() -> str:
 
 def _field(label: str, widget, classes: str = "project_edit_field") -> Vertical:
     """A form field: its label above its widget."""
-    return Vertical(Static(label, classes="project_edit_label"), widget, classes=classes)
+    return Vertical(Static(label, classes="project_edit_label", markup=False), widget, classes=classes)
 
 
-def _value_options(values: list[str], current: str) -> list[tuple[str, str]]:
+def _value_options(values: list[str], current: str) -> list[tuple[Text, str]]:
     """Select options for a valid-values field, with the project's current value added if it isn't one of them,
     so opening the form never changes a value the user didn't touch."""
     options = list(values)
     if current and current not in options:
         options.append(current)
-    return [(v, v) for v in options]
+    return plain_options((v, v) for v in options)
 
 
 class EditProjectScreen(ModalScreen):
@@ -140,7 +142,7 @@ class EditProjectScreen(ModalScreen):
         kinds = EDIT_PROJECT_KINDS + ([kind] if kind not in EDIT_PROJECT_KINDS else [])
         priority = "" if d.get("priority") in (None, "") else str(d.get("priority"))
         yield Header(show_clock=True)
-        yield Static(f"Edit Project - {self.project_name}", classes="span-3", id="edit_project_title")
+        yield Static(f"Edit Project - {self.project_name}", classes="span-3", id="edit_project_title", markup=False)
         yield ScrollableContainer(
             Horizontal(
                 _field("Name *", Input(value=str(d.get("displayName") or ""), id="edit_project_displayName")),
@@ -149,7 +151,7 @@ class EditProjectScreen(ModalScreen):
             _field("Description *", Input(value=str(d.get("description") or ""), id="edit_project_description"),
                    classes="project_edit_field_wide"),
             Horizontal(
-                _field("Kind", Select([(k, k) for k in kinds], value=kind, allow_blank=False,
+                _field("Kind", Select(plain_options((k, k) for k in kinds), value=kind, allow_blank=False,
                                       id="edit_project_kind")),
                 _field("Priority (a whole number)", Input(value=priority, id="edit_project_priority")),
             ),
@@ -270,7 +272,7 @@ class ProjectProgressScreen(ModalScreen):
         d = self.details
         started, completed = date_text(d.get("actualStartDate")), date_text(d.get("actualCompletionDate"))
         yield Header(show_clock=True)
-        yield Static(f"Record Progress - {self.project_name}", classes="span-3", id="project_progress_title")
+        yield Static(f"Record Progress - {self.project_name}", classes="span-3", id="project_progress_title", markup=False)
         yield ScrollableContainer(
             Horizontal(*(
                 _field(label, Select(_value_options(self.valid_values.get(key, []), str(d.get(key) or "")),
@@ -279,10 +281,11 @@ class ProjectProgressScreen(ModalScreen):
                 for key, label in VALUE_FIELDS)),
             Horizontal(
                 Static(f"Started on {started}" if started else "Started today (sets the Actual Start date)",
-                       classes="progress_switch_label"),
+                       classes="progress_switch_label", markup=False),
                 Switch(value=False, id="progress_started", disabled=bool(started)),
                 Static(f"Completed on {completed}" if completed
-                       else "Completed today (sets the Actual Completion date)", classes="progress_switch_label"),
+                       else "Completed today (sets the Actual Completion date)", classes="progress_switch_label",
+                       markup=False),
                 Switch(value=False, id="progress_completed", disabled=bool(completed)),
                 classes="progress_switch_row",
             ),
@@ -367,7 +370,7 @@ class AddProjectMemberScreen(ModalScreen):
     def compose(self) -> ComposeResult:
         """Build the search, the people found, the assignment type and Add/Cancel buttons."""
         yield Header(show_clock=True)
-        yield Static(f"{self.action} - {self.project_name}", classes="span-3", id="add_project_member_title")
+        yield Static(f"{self.action} - {self.project_name}", classes="span-3", id="add_project_member_title", markup=False)
         choose = "choose their assignment type " if self.ask_assignment else ""
         yield ScrollableContainer(
             Static("[b]Find the person[/b]  [dim]enter part of their name ('*' for everyone) and press return; "
@@ -483,10 +486,11 @@ class ChangeAssignmentScreen(ModalScreen):
         start = next((t for t in current if t in self.assignment_types), JOIN_ASSIGNMENT_TYPES[0])
         options = self.assignment_types + [t for t in current if t not in self.assignment_types]
         yield Header(show_clock=True)
-        yield Static(f"Change Assignment - {self.project_name}", classes="span-3", id="change_assignment_title")
+        yield Static(f"Change Assignment - {self.project_name}", classes="span-3", id="change_assignment_title", markup=False)
         yield ScrollableContainer(
-            Static(f"[b]{self.person_name}[/b] is currently: {self.current_types or 'no assignment type'}"),
-            _field("New assignment type", Select([(t, t) for t in options], value=start, allow_blank=False,
+            Static(styled("[b]$name[/b] is currently: $types", name=self.person_name,
+                          types=self.current_types or "no assignment type")),
+            _field("New assignment type", Select(plain_options((t, t) for t in options), value=start, allow_blank=False,
                                                  id="new_assignment_type")),
             Horizontal(
                 Button("Save", id="submit_change_assignment_btn", variant="primary"),
@@ -552,7 +556,7 @@ class ConfirmRemoveMemberScreen(ModalScreen[bool]):
         yield Header(show_clock=True)
         yield Static("Remove Member", classes="span-3", id="confirm_remove_member_title")
         yield ScrollableContainer(
-            Static(f"[b]Remove {who} from {self.project_name}?[/b]"),
+            Static(styled("[b]Remove $who from $name?[/b]", who=who, name=self.project_name)),
             Static(f"Only the link between them and the {what} is removed; their profile is not changed."
                    + (f"\nYou will no longer be a member, so you won't be able to manage the {what}."
                       if self.is_self else "")),
@@ -609,8 +613,8 @@ class ConfirmDeleteProjectScreen(ModalScreen[bool]):
         yield Header(show_clock=True)
         yield Static(f"Delete {self.KIND}", classes="span-3", id="confirm_delete_project_title")
         yield ScrollableContainer(
-            Static(f"[b]Delete {self.project_name}?[/b]  This can't be undone from My Profile."),
-            Static(self._what_goes()),
+            Static(styled("[b]Delete $name?[/b]  This can't be undone from My Profile.", name=self.project_name)),
+            Static(self._what_goes(), markup=False),
             _field(f"Type the {self.KIND.lower()}'s name to confirm", Input(placeholder=self.project_name,
                                                                id="confirm_delete_project_name"),
                    classes="project_edit_field_wide"),

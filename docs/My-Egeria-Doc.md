@@ -44,6 +44,7 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `ProjectLinksScreen.py` | `ProjectLinksScreen` (a tree of the project's hierarchy and dependency links), `LinksTree`, `AddProjectLinkScreen` and `link_sentence` |
 | `serve.py` | Serves the app in a web browser through `textual-serve` (the `serve_my_profile` console script) |
 | `paging_support.py` | Egeria's paging contract as the handlers use it: `read_all`/`PagedRows`, the "at least" and "none" words, and the found / absent / unknown guards that writes check first (see [Paging and write guards](#paging-and-write-guards)) |
+| `plain_text.py` | Shows text from Egeria or a person as typed: the `DataTable` and `Tree` to use instead of Textual's own, `styled` for our own markup with such text in it, and `plain_options` for a Select. Where a Static or Label shows only such text, pass `markup=False` |
 | `UserIdentitiesScreen.py` | Read-only user identity table |
 | `StatusScreen.py` | Result message with copy-GUID |
 | `profile_utils.py` | Environment check, Egeria access check (`check_egeria_access`), the shared screen heading (`set_screen_heading`) and data clean-up helpers |
@@ -1112,6 +1113,8 @@ The suite in `tests/micro-tests/my_profile/` has one module per handler and scre
 - linked projects (`TestProjectLinks`, `TestLinkedProjects`, `TestProjectLinkEditing`): all four directions, a refused read (403) shown as not permitted but a bad token (401) as an error, following chains and loops, opening a linked project on top, and adding and removing links, including a self-link being refused.
 
 **Teams.** `test_team_handler.py` covers `TeamsMixin` and `TeamScreen`: members through roles merged per person, a role without an assignment type, a role or team that can't be read, opening a team from its row or from a role, creating a shared role (and deleting it if it can't be linked), listing, finding, creating, joining and leaving teams, refusing to let the only leader leave, keeping roles shared with other work, and leaders editing the team and adding, changing and removing members. `TestNamedRoles`, `TestTeamRolesScreen` and the two `TestDeletingATeam` classes cover named roles and deleting a team, and `TestTeamHierarchy` and `TestTeamHierarchyScreen` the hierarchy. `TestTeamBlogAndComments` and `TestTeamBlogAndCommentsOnScreen` cover the blog and comments, which were also run against a live server on 2026-12-29, along with their deletion with the team. The rest, except leaving with a role shared with other work, was also run against a live server on 2026-12-28.
+
+**Text as typed.** `test_plain_text.py` shows square brackets and ordinary text on each kind of screen and checks that they appear as typed, that our own headings keep their formatting, and that selecting a row still works.
 
 **Key bindings.** `test_key_bindings.py` guards the app-wide convention on every screen: `escape` goes back one level, `q` is the only plain-letter key (and is left off text-entry forms), and every other action is a `ctrl` key with one meaning.
 

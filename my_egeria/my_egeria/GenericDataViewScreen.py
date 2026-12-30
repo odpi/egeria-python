@@ -15,8 +15,9 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Container
 from textual.screen import ModalScreen
-from textual.widgets import DataTable, Header, Footer, Static, Label, Button
+from textual.widgets import Header, Footer, Static, Label, Button
 from pyegeria import load_app_config, settings
+from plain_text import DataTable
 from profile_utils import set_screen_heading
 
 
@@ -88,11 +89,13 @@ class GenericDataViewScreen(ModalScreen):
         yield Static(
             f"Sample Data View: {self.data_element_name} (Max {self.max_rows} Rows)",
             id="generic_data_view_title",
+            markup=False,
             classes="span-3",
         )
         yield Static(
             f"Qualified Name: {self.data_element_qualified_name}" if self.data_element_qualified_name else "",
             id="generic_data_view_subtitle",
+            markup=False,
         )
         yield ScrollableContainer(
             self.data_table,

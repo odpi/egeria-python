@@ -34,7 +34,7 @@ from pyegeria import (
 from textual import on, constants as textual_constants
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.widgets import DataTable, OptionList, Header, Footer
+from textual.widgets import OptionList, Header, Footer
 
 # Turn off Textual's pixel-precise mouse mode. Terminals that support in-band resize
 # (Ghostty, kitty, WezTerm, ...) get it by default, and on the user's Mac it turned every
@@ -88,6 +88,7 @@ from AddToElementsScreens import (
 from ViewSubscriptionsScreen import ViewSubscriptionsScreen
 from GenericDataViewScreen import GenericDataViewScreen, DataViewScreen
 from AddCommentScreen import AddCommentScreen
+from plain_text import DataTable
 from profile_utils import (
     truncate_at_sequence,
     clean_structure,
@@ -239,6 +240,10 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         if action == "view_feedback_log":
             return self.user_name == FEEDBACK_LOG_OWNER
         return True
+
+    def notify(self, message: str, *, markup: bool = False, **kwargs) -> None:
+        """Show a notification. The message is always shown as typed: it often holds a name or an error."""
+        super().notify(message, markup=False, **kwargs)
 
     async def on_mount(self) -> None:
         """Mount the main screen, start loading profile data in parallel, and display the splash screen."""

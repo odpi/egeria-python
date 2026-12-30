@@ -14,8 +14,9 @@ from textual import on
 from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Horizontal
 from textual.screen import ModalScreen
-from textual.widgets import Header, Static, Footer, Button, DataTable, Select, TextArea
+from textual.widgets import Header, Static, Footer, Button, Select, TextArea
 from paging_support import count_text, is_complete, none_words
+from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
 FEEDBACK_CATEGORIES = ["Bug", "Suggestion", "Question", "Praise", "Other"]
@@ -49,7 +50,7 @@ class FeedbackScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("Leave Feedback", classes="span-3", id="feedback_title")
         yield ScrollableContainer(
-            Static(f"[b]Feedback on:[/b] {context}"),
+            Static(styled("[b]Feedback on:[/b] $context", context=context)),
             Static("Category"),
             Select(
                 [(category, category) for category in FEEDBACK_CATEGORIES],
