@@ -94,3 +94,12 @@ def test_a_required_name_the_command_does_not_have_is_an_issue():
     issues = validate_export({"attribute_definitions": {"End": {"variable_name": "end"}}, "bundles": {},
                               "commands": {"Link X": {"custom_attributes": ["End"], "required_attributes": ["Ned"]}}})
     assert [i for i in issues if re.search("Link X.*'Ned'", i)]
+
+
+@pytest.mark.parametrize("command", ["Attach Tag", "Link Tag", "Detach Tag"])
+@pytest.mark.parametrize("tag, element", [("Tag ID", "Element Name"), ("Tag Id", "Element Id")])
+async def test_the_older_tag_labels_still_name_the_ends(monkeypatch, command, tag, element):
+    wire = await H.run_document(monkeypatch, _document(command, {tag: "QN::T", element: "QN::E"}),
+                                names=("QN::T", "QN::E"))
+    assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+    assert f"elements/{H.guid_of('QN::E')}/tags/{H.guid_of('QN::T')}" in wire.paths()[0]
