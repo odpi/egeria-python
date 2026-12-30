@@ -136,12 +136,16 @@ def expand_command(command: dict, bundles: dict, attr_defs: dict) -> dict:
                          if a not in bundle_attr_names]
     all_attr_names = bundle_attr_names + custom_attr_names
 
-    # Resolve each attribute name to its full definition
+    # Resolve each attribute name to its full definition. Definitions are shared by every command that uses the
+    # name, so a command that needs one the others can leave out lists it in its own `required_attributes`.
+    required = set(command.get("required_attributes") or [])
     all_attributes = []
     missing = []
     for attr_name in all_attr_names:
         if attr_name in attr_defs:
             attr = {"name": attr_name, **attr_defs[attr_name]}
+            if attr_name in required:
+                attr["input_required"] = True
             all_attributes.append(attr)
         else:
             missing.append(attr_name)
@@ -189,6 +193,11 @@ def validate_export(data: dict) -> list[str]:
         for attr_name in cdef.get("custom_attributes", []):
             if attr_name not in attr_defs:
                 issues.append(f"Command '{cname}' references undefined custom attribute '{attr_name}'")
+        if cdef.get("required_attributes") and (not bundle or bundle in bundles):
+            held = {a["name"] for a in expand_command(cdef, bundles, attr_defs)["all_attributes"]}
+            for attr_name in cdef["required_attributes"]:
+                if attr_name not in held:
+                    issues.append(f"Command '{cname}' requires '{attr_name}', which isn't one of its attributes")
 
     # Check for circular inheritance
     for bname in bundles:

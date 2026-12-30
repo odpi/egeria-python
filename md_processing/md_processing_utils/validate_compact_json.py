@@ -3,6 +3,8 @@ import os
 import collections
 from pathlib import Path
 
+from md_processing.md_processing_utils.parse_compact_export import expand_command
+
 def validate_compact_json(compact_dir):
     all_files = list(Path(compact_dir).glob('*.json'))
     
@@ -85,6 +87,17 @@ def validate_compact_json(compact_dir):
                     clean_attr = attr_name.strip('"')
                     if clean_attr not in global_attribute_definitions:
                         all_errors.append(f"[{file_path.name}] Command '{cmd_name}' references unknown attribute '{attr_name}'.")
+
+                if cmd_def.get('required_attributes'):
+                    try:
+                        held = {a['name'] for a in expand_command(cmd_def, global_bundle_definitions,
+                                                                  global_attribute_definitions)['all_attributes']}
+                    except (KeyError, ValueError):
+                        continue  # a broken bundle chain, reported above
+                    for attr_name in cmd_def['required_attributes']:
+                        if attr_name not in held:
+                            all_errors.append(f"[{file_path.name}] Command '{cmd_name}' requires '{attr_name}', "
+                                              f"which isn't one of its attributes.")
 
     # Output results
     if all_errors:

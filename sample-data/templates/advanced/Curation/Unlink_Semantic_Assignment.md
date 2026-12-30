@@ -11,6 +11,16 @@ ___
 >	**Description**: Qualified name of the existing element being classified or linked.
 
 
+### Glossary Term
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Term that provides meaning to this field.
+
+>	**Alternative Labels**: Term
+
+
 ### Label
 >	**Input Required**: False
 
@@ -145,16 +155,6 @@ ___
 >	**Description**: Is the element at end2 an anchor to end1?
 
 >	**Default Value**: false
-
-
-### Glossary Term
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: Term that provides meaning to this field.
-
->	**Alternative Labels**: Term
 
 
 ### Steward

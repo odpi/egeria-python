@@ -23,12 +23,14 @@ ___
 >	**Alternative Labels**: Wire Label
 
 
-### Actor Name
+### Agreement Party Name
 >	**Input Required**: False
 
 >	**Attribute Type**: Simple
 
 >	**Description**: The name of the actor (role or person) associated with this agreement relationship.
+
+>	**Alternative Labels**: Actor Name
 
 
 ### Actors

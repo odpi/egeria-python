@@ -4,11 +4,19 @@ ___
 > Assigns an actor (or actor role) responsibility for a defined scope, where the scope is identified by any Referenceable using the AssignmentScope relationship.
 
 ### Assigned Actor
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
 >	**Description**: Qualified name of the Actor (or ActorRole) being assigned a scope.
+
+
+### Scope Element
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Qualified name of the Referenceable that defines the scope of the assignment.
 
 
 ### Assignment Type
@@ -17,14 +25,6 @@ ___
 >	**Attribute Type**: Simple
 
 >	**Description**: The type of assignment relating an actor to assignmentScoped referenceable.
-
-
-### Scope Element
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: Qualified name of the Referenceable that defines the scope of the assignment.
 
 
 ### Journal Entry

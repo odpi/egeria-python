@@ -86,7 +86,7 @@ def _is_documented_valid_values_completion(defs):
 # name here to silence a new collision without checking it isn't the same
 # hazard: only add it if the duplication is a deliberate, reviewed choice.
 _KNOWN_EXISTING_COLLISIONS = {
-    "Effective Time", "Element Id", "Identifier", "Actor Name", "Organization",
+    "Effective Time", "Element Id", "Identifier", "Organization",
     "Name Patterns", "Planned Completion Date", "Planned Start Date",
 }
 

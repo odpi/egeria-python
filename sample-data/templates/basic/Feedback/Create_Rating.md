@@ -10,7 +10,7 @@ ___
 
 >	**Description**: Star rating for an element.
 
->	**Valid Values**: NO_RECOMMENDATION,ONE_STAR,TWO_STARS,THREE_STARS,FOUR_STARS,FIVE_STARS
+>	**Valid Values**: NOT_RECOMMENDED,ONE_STAR,TWO_STARS,THREE_STARS,FOUR_STARS,FIVE_STARS
 
 
 ### Review

@@ -16,6 +16,14 @@ from md_processing.md_processing_utils.element_status import EXPLICIT_STATUS_ATT
 from .extraction import DrECommand
 from .utils import parse_key_value, parse_line_list, parse_table
 
+# Valid values our specs used to misspell, by variable_name: normalized old value -> Egeria's (StarRating,
+# SequencingOrder). Egeria never had the old ones, so an older document gets the value it meant.
+CORRECTED_VALUES = {
+    "stars": {normalize_value("NO_RECOMMENDATION"): "NOT_RECOMMENDED"},
+    "sort_order": {normalize_value("CREATION_DATA_OLDEST"): "CREATION_DATE_OLDEST"},
+}
+
+
 class AttributeFirstParser:
     """
     Parses a DrECommand by mapping its raw attributes to the canonical command specification.
@@ -133,6 +141,10 @@ class AttributeFirstParser:
         }
         apply_defaults = verb_lower not in skip_defaults_verbs
         
+        # A command's own `required_attributes` (link ends) also need a value: templates have every heading, so a blank
+        # one is an end not filled in. Other required attributes only need to be there, as before.
+        needs_value = set(self.spec.get("required_attributes") or [])
+
         for attr_obj in spec_attrs:
             if not isinstance(attr_obj, dict):
                 continue
@@ -175,6 +187,10 @@ class AttributeFirstParser:
                         if original:
                             msg += f". Check label spelling/casing near: {', '.join(original)}"
                 self.errors.append(msg)
+            elif canonical_name in needs_value and canonical_name in self.parsed_attributes:
+                value = self.parsed_attributes[canonical_name].get("value")
+                if value is None or (isinstance(value, (str, list)) and not value):
+                    self.errors.append(f"Required attribute '{canonical_name}' is blank")
             
             # Apply default value if missing or empty and we are in a creation-like operation
             existing = self.parsed_attributes.get(canonical_name)
@@ -243,6 +259,7 @@ class AttributeFirstParser:
             return None
         value = value.strip()
         style = details.get("style", "Simple")
+        value = CORRECTED_VALUES.get(details.get("variable_name"), {}).get(normalize_value(value), value)
         
         if style == "Simple" or style == "ID" or style == "Reference Name":
             val = value

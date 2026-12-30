@@ -2569,6 +2569,10 @@
         "Collection Id",
         "Element Id"
       ],
+      "required_attributes": [
+        "Collection Id",
+        "Element Id"
+      ],
       "Journal Entry": ""
     },
     "Attach Collection to Resource": {
@@ -3089,6 +3093,10 @@
       "OM_TYPE": "DataDescription",
       "bundle": "Data Description Base",
       "custom_attributes": [
+        "Collection Id",
+        "Element Id"
+      ],
+      "required_attributes": [
         "Collection Id",
         "Element Id"
       ],

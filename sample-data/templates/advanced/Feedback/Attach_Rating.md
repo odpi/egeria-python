@@ -3,6 +3,14 @@ ___
 ## Attach Rating
 > Attach a star rating to a referenceable element via the AttachedRating relationship.
 
+### Reviewed Element
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: The element being rated.
+
+
 ### Label
 >	**Input Required**: False
 
@@ -11,14 +19,6 @@ ___
 >	**Description**: A label used to identify or categorise a relationship link.
 
 >	**Alternative Labels**: Wire Label
-
-
-### Reviewed Element
->	**Input Required**: False
-
->	**Attribute Type**: Reference Name
-
->	**Description**: The element being rated.
 
 
 ### Review
@@ -36,7 +36,7 @@ ___
 
 >	**Description**: Star rating for an element.
 
->	**Valid Values**: NO_RECOMMENDATION,ONE_STAR,TWO_STARS,THREE_STARS,FOUR_STARS,FIVE_STARS
+>	**Valid Values**: NOT_RECOMMENDED,ONE_STAR,TWO_STARS,THREE_STARS,FOUR_STARS,FIVE_STARS
 
 
 ### Journal Entry

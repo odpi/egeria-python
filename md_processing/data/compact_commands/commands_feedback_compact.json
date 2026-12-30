@@ -2451,7 +2451,7 @@
       "examples": "",
       "default_value": "",
       "valid_values": [
-        "NO_RECOMMENDATION",
+        "NOT_RECOMMENDED",
         "ONE_STAR",
         "TWO_STARS",
         "THREE_STARS",
@@ -2776,6 +2776,9 @@
         "Review",
         "Stars"
       ],
+      "required_attributes": [
+        "Reviewed Element"
+      ],
       "Journal Entry": ""
     },
     "Attach Comment": {
@@ -2820,6 +2823,9 @@
         "Emoji",
         "Liked Element"
       ],
+      "required_attributes": [
+        "Liked Element"
+      ],
       "Journal Entry": ""
     },
     "Attach Tag": {
@@ -2839,6 +2845,10 @@
       "OM_TYPE": "AttachedTag",
       "bundle": "Link Command Base",
       "custom_attributes": [
+        "Informal Tag",
+        "Tagged Element"
+      ],
+      "required_attributes": [
         "Informal Tag",
         "Tagged Element"
       ],

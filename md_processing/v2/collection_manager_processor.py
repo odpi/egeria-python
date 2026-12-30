@@ -412,7 +412,7 @@ class CollectionLinkProcessor(AsyncBaseCommandProcessor):
                 body['properties'] = {
                     "class": "AgreementActorProperties",
                     "typeName": "AgreementActor",
-                    "agreementPartyName": attributes.get("Actor Name", {}).get("value"),
+                    "agreementPartyName": attributes.get("Agreement Party Name", {}).get("value"),
                     "effectiveFrom": attributes.get("Effective From", {}).get("value"),
                     "effectiveTo": attributes.get("Effective To", {}).get("value")
                 }

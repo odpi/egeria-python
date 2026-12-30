@@ -3389,7 +3389,7 @@
       ]
     },
     "Solution Role Base": {
-      "inherits": "Authored Referenceable",
+      "inherits": "Referenceable",
       "own_attributes": [
         "Role Domain Identifier",
         "Scope",
@@ -3571,8 +3571,8 @@
       "OM_TYPE": "NestedDesignPattern",
       "bundle": "Link Command Base",
       "custom_attributes": [
-        "Nested Design Pattern",
-        "Parent Design Pattern"
+        "Parent Design Pattern",
+        "Nested Design Pattern"
       ],
       "Journal Entry": ""
     },

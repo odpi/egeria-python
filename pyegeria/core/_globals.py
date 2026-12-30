@@ -118,7 +118,7 @@ COMMENT_TYPES = (
 star_ratings = (
     "FIVE_STARS",
     "FOUR_STARS",
-    "NO_RECOMMENDATION",
+    "NOT_RECOMMENDED",
     "ONE_STAR",
     "THREE_STARS",
     "TWO_STARS",
