@@ -463,3 +463,4 @@ Each was checked against Egeria 6d86090ac4.
   something. A problem with the value itself, such as an unknown key in a dictionary, still shows only in process.
 - **Create Data Field** no longer warns about cardinality, position and coverage when In Data Structure or In Data Field
   is given: they were stored on that link all along.
+- **Attach Tag** still accepts the older labels Tag ID, Element Name and Element Id for its two ends.
