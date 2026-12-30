@@ -1488,10 +1488,10 @@ class RuntimeManager(ServerClient):
         qualified_name: str, default = None
             Unique name of server to act on. If not specified, server_guid or server_name must be.
         ol_event_string : str
-            The user specified Open Lineage event, as a JSON string.
+            The user specified Open Lineage event, as a JSON string. It is sent unchanged.
 
         body : dict, optional
-            Request body to pass directly to the API.
+            The Open Lineage event as a dict, sent instead of ol_event_string.
 
         Returns
         -------
@@ -1505,10 +1505,14 @@ class RuntimeManager(ServerClient):
 
         Notes
         -----
-        Sample body:
+        Sample ol_event_string:
         {
-          "class" : "StringRequestBody",
-          "string" : "add open lineage event JSON string here"
+          "eventType" : "START",
+          "eventTime" : "2026-12-30T10:00:00.000Z",
+          "producer" : "add producer URI here",
+          "schemaURL" : "https://openlineage.io/spec/1-0-5/OpenLineage.json#/$defs/RunEvent",
+          "run" : { "runId" : "add run id here" },
+          "job" : { "namespace" : "add job namespace here", "name" : "add job name here" }
         }
 
         """
@@ -1523,11 +1527,8 @@ class RuntimeManager(ServerClient):
             f"{self.runtime_command_root}/integration-daemons/{server_guid}/open-lineage-events/publish-event-string"
         )
 
-        payload = body if body else {
-            "class": "StringRequestBody",
-            "string": ol_event_string,
-        }
-        await self._async_make_request("POST", url, payload)
+        # Egeria passes the request body to the listeners exactly as it arrives, so the event is not wrapped or quoted.
+        await self._async_make_request("POST", url, body if body else ol_event_string)
 
     def publish_open_lineage_event_string(
         self,
@@ -1552,10 +1553,10 @@ class RuntimeManager(ServerClient):
         qualified_name: str, default = None
             Unique name of server to act on. If not specified, server_guid or server_name must be.
         ol_event_string : str
-            The user specified Open Lineage event, as a JSON string.
+            The user specified Open Lineage event, as a JSON string. It is sent unchanged.
 
         body : dict, optional
-            Request body to pass directly to the API.
+            The Open Lineage event as a dict, sent instead of ol_event_string.
 
         Returns
         -------
@@ -1569,10 +1570,14 @@ class RuntimeManager(ServerClient):
 
         Notes
         -----
-        Sample body:
+        Sample ol_event_string:
         {
-          "class" : "StringRequestBody",
-          "string" : "add open lineage event JSON string here"
+          "eventType" : "START",
+          "eventTime" : "2026-12-30T10:00:00.000Z",
+          "producer" : "add producer URI here",
+          "schemaURL" : "https://openlineage.io/spec/1-0-5/OpenLineage.json#/$defs/RunEvent",
+          "run" : { "runId" : "add run id here" },
+          "job" : { "namespace" : "add job namespace here", "name" : "add job name here" }
         }
 
         """
