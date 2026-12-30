@@ -4,7 +4,7 @@
 A link command with an end missing says which one and sends nothing. For most of these commands the end was optional, so
 the request went out with "None" in its path. (Link and Unlink Accept Answer, and Link Agreement Actor without Actors,
 sent nothing at all and still reported success.) Each names its ends in `required_attributes`, because the attribute
-definitions are shared with commands that can leave them out; Agreement Actor's are checked in its processor.
+definitions are shared with commands that can leave them out.
 """
 import importlib.util
 import re

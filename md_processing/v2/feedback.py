@@ -61,6 +61,9 @@ class FeedbackProcessor(AsyncBaseCommandProcessor):
                 return await self.client._async_get_comment_by_guid(guid, output_format='MD')
             
             elif verb == "Create":
+                if not associated_guid:     # an Update whose comment isn't in Egeria comes here without its element
+                    raise ValueError("The comment is not in Egeria, and a new one needs 'Commented On Element', which "
+                                     "Update Comment doesn't read. Use Create Comment. Nothing was sent to Egeria")
                 body = set_create_body("Comment", attributes)
                 body['class'] = "NewAttachmentRequestBody"
                 body["properties"] = prop_body

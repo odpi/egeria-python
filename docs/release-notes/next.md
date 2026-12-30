@@ -469,8 +469,16 @@ Each was checked against Egeria 6d86090ac4.
 - **Assign Data Value Specification** is recognised. A document that used this heading, as our template does, skipped the
   command. It also reports a failure when Egeria refuses the assignment, or its removal; it used to report success.
 - **Detach First Process Step** works. It always failed with a Python error.
-- **Link Agreement Actor** without Actors, or with Actors left blank, reported success and sent nothing. It now fails and
-  names what is missing. A blank Agreement Name fails too.
+- **Link Agreement Actor** without Actors reported success and sent nothing. Agreement Name and Actors are now required.
+- **A name left blank is refused, and the message says which one.** This covers every command with a required attribute that
+  names an element. Before, about 60 of them went on without it. A Link was refused by Egeria with a message about "guid
+  None". A Detach reported success and removed nothing, and so did both for projects, term relationships and data value
+  specifications, and for classifying a term as a question or an element supplement.
+- **Detach needs only the relationship's GUID**, if you give it, for agreement actors, agreement items, product dependencies,
+  external references, media references and cited documents. The names can be blank or left out.
+- **Update Comment** for a comment that isn't in Egeria says so. It tried to create one attached to nothing.
+- **Templates:** the link commands that need both ends say so. The basic templates of Link and Unlink Semantic Assignment and
+  of Link Associated Skill Set had no heading for one of them.
 - **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
   `NO_RECOMMENDATION`, which Egeria refuses. The report sort order `CREATION_DATE_OLDEST` was misspelt too. A document
   with either old word gets the right one.

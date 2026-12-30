@@ -255,7 +255,7 @@ async def test_detach_agreement_actor_without_actors_fails():
 
     assert client.calls == [], result
     assert result["status"] == "failure", result
-    assert "Actors did not resolve" in result["message"], result
+    assert "Missing required attribute: 'Actors'" in result["message"], result
 
 
 @pytest.mark.asyncio

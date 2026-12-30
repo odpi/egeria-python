@@ -11,6 +11,16 @@ ___
 >	**Description**: Qualified name of the existing element being classified or linked.
 
 
+### Glossary Term
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Term that provides meaning to this field.
+
+>	**Alternative Labels**: Term
+
+
 ### Label
 >	**Input Required**: False
 

@@ -3164,6 +3164,10 @@
         "Agreement Name",
         "Actors"
       ],
+      "required_attributes": [
+        "Agreement Name",
+        "Actors"
+      ],
       "Journal Entry": ""
     },
     "Link Agreement Item": {
