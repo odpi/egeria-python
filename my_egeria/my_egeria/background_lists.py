@@ -52,13 +52,43 @@ async def read_on_daemon_thread(read: Callable[[], Any]) -> Any:
 
 
 class BackgroundLists:
-    """For a screen whose DataTables are read from Egeria in the background."""
+    """For a screen that shows an element, named by ELEMENT, and reads it and its lists from Egeria in the
+    background."""
+
+    ELEMENT = "element"
 
     def __init__(self, *args, **kwargs):
         """Start with no list read."""
         super().__init__(*args, **kwargs)
         # The ids of the tables whose latest read succeeded
         self._lists_read: set[str] = set()
+        # Whether what load_first reads is still to come
+        self._opening = False
+
+    def load_first(self, table_ids: list[str], reads: list[Callable[[], Any]], show: Callable[..., None]) -> None:
+        """Run the reads at the same time, with the tables marked as loading, then show(each one's result) on the
+        screen. For what decides what the user may do: until it is in, still_opening is true. show is called even
+        if a read failed, with that read's None."""
+        tables = [self.query_one(f"#{table_id}", DataTable) for table_id in table_ids]
+        for table in tables:
+            table.loading = True
+        self._opening = True
+
+        async def load() -> None:
+            """Read everything, then show it."""
+            results = await asyncio.gather(*(read_on_daemon_thread(read) for read in reads))
+            for table in tables:
+                table.loading = False
+            self._opening = False
+            show(*results)
+
+        self.run_worker(load(), group="first", exclusive=True)
+
+    def still_opening(self) -> bool:
+        """True, after telling the user, if what load_first reads is still to come."""
+        if self._opening:
+            self.notify(f"The {self.ELEMENT} is still being read; try again in a moment", timeout=5, severity="warning")
+        return self._opening
 
     def load_list(self, table_id: str, read: Callable[[], Any], show: Callable[[Any], None]) -> None:
         """Run read() on a thread, with the table marked as loading, then show(rows) on the screen.

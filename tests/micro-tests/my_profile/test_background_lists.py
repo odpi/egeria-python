@@ -59,6 +59,30 @@ class Host(App):
 Host().run(headless=True)
 print("quit")
 """
+# The same for Shop for Data's catalogs, all five of them
+QUIT_SHOPPING = """
+import threading, time
+from textual.app import App
+import shop_for_data_handler as shop
+
+started = []
+
+class Host(App, shop.ShopForDataMixin):
+    user_name, user_password, view_server, platform_url = "u", "p", "v", "https://127.0.0.1:1"
+    async def on_mount(self):
+        await self.handle_shop_for_data_option()
+
+def read(**kwargs):
+    started.append(kwargs["format_set_name"])
+    if len(started) == 5:
+        app.call_from_thread(app.exit)
+    time.sleep(60)
+
+shop.exec_report_spec = read
+app = Host()
+app.run(headless=True)
+print(len(set(started)), "quit")
+"""
 KINDS = ["team", "project", "community"]
 
 
@@ -67,6 +91,18 @@ class Reads:
 
     def __init__(self):
         self.release, self.rows, self.threads = threading.Event(), {}, []
+        # What decides what the user may do; not held up unless a test clears it
+        self.first = threading.Event()
+        self.first.set()
+
+    def make_first(self, result):
+        """A read of the element or its members, returning result."""
+        def read(guid):
+            """Wait to be released, and return the result."""
+            assert self.first.wait(10)
+            return result
+
+        return MagicMock(side_effect=read)
 
     def make(self, name, rows):
         """A read called name, returning rows unless a test changes them."""
@@ -88,9 +124,9 @@ class HostApp(App):
     def __init__(self, kind):
         super().__init__()
         self.kind, self.user_GUID, self.reads, self.told = kind, "g", Reads(), []
-        self.get_team = MagicMock(return_value=TEAM)
+        self.get_team = self.reads.make_first(TEAM)
         self.get_project_details = MagicMock(return_value=None)
-        self.get_project_members = self.get_community_members = MagicMock(return_value=[LEADER])
+        self.get_project_members = self.get_community_members = self.reads.make_first([LEADER])
         for name in KINDS:
             setattr(self, f"get_{name}_blog_posts", self.reads.make("posts", POSTS))
             setattr(self, f"get_{name}_comments", self.reads.make("comments", COMMENTS))
@@ -130,6 +166,7 @@ def app(request):
     host = HostApp(request.param)
     yield host
     host.reads.release.set()
+    host.reads.first.set()
 
 
 class TestReadOnDaemonThread:
@@ -138,8 +175,9 @@ class TestReadOnDaemonThread:
         with pytest.raises(ZeroDivisionError):
             await read_on_daemon_thread(lambda: 1 / 0)
 
-    def test_quitting_does_not_wait_for_a_read(self):
-        ended = subprocess.run([sys.executable, "-c", QUIT_DURING_A_READ], capture_output=True, text=True, timeout=30,
+    @pytest.mark.parametrize("script", [QUIT_DURING_A_READ, QUIT_SHOPPING])
+    def test_quitting_does_not_wait_for_a_read(self, script):
+        ended = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=30,
                                cwd=Path(background_lists.__file__).parent)
         assert (ended.returncode, ended.stdout.strip()[-4:], ended.stderr) == (0, "quit", "")
 
@@ -161,6 +199,65 @@ class TestReadOnDaemonThread:
         release.set()
         threads[0].join(10)
         assert not threads[0].is_alive()
+
+
+class TestOpening:
+    """Before what decides what the user may do has been read."""
+    ACTIONS = {"team": ["join", "edit_team", "add_member", "remove_member", "change_member", "roles", "hierarchy",
+                        "new_blog_post", "add_comment"],
+               "project": ["join", "edit_project", "record_progress", "add_member", "remove_member",
+                           "change_assignment", "roles", "linked_projects", "delete_project"],
+               "community": ["join"]}
+    CONTROLS = {"team": ["team_member_buttons", "team_join_controls"],
+                "project": ["project_team_buttons", "project_join_controls"], "community": ["community_join_controls"]}
+
+    async def test_actions_wait_for_it(self, app):
+        app.reads.first.clear()
+        async with app.run_test(size=(140, 50)) as pilot:
+            await wait_for_idle(0)
+            screen = app.screen
+            assert all(app.table(name).loading for name in ["members", *app.lists])
+            screen.query_one("#post_feedback_btn" if app.kind == "community" else f"#{app.kind}_post_feedback_btn").press()
+            await until(lambda: app.told)
+            assert app.told.pop() == "The blog posts are still being read; try again in a moment"
+            assert not any(screen.query_one(f"#{name}").display for name in self.CONTROLS[app.kind])
+            assert all(button.disabled for button in screen.query("#edit_team_btn, #delete_team_btn, #team_roles_btn, "
+                                                                  "#edit_project_btn, #record_progress_btn, #delete_project_btn"))
+            for action in self.ACTIONS[app.kind]:
+                getattr(screen, f"action_{action}")()
+                assert app.told.pop() == f"The {app.kind} is still being read; try again in a moment", action
+            await wait_for_idle(0)
+            assert app.screen is screen and not app.told
+            app.reads.first.set()
+            app.reads.release.set()
+            await pilot.pause()
+            assert app.table("members").row_count == 1 and not screen.still_opening()
+            if app.kind != "community":
+                assert not screen.query_one(f"#delete_{app.kind}_btn").disabled
+                assert screen.query_one(f"#{self.CONTROLS[app.kind][0]}").display
+
+    async def test_the_screen_can_be_closed(self, app):
+        app.reads.first.clear()
+        async with app.run_test(size=(140, 50)) as pilot:
+            await wait_for_idle(0)
+            await pilot.press("escape")
+            await until(lambda: len(app.screen_stack) == 1)
+            app.reads.first.set()
+            await pilot.pause()
+
+    @pytest.mark.parametrize("app", ["team"], indirect=True)
+    @pytest.mark.parametrize("moved_to", [None, "team_hierarchy_btn"])
+    async def test_the_members_list_is_selected_unless_the_user_moved(self, app, moved_to):
+        app.reads.first.clear()
+        app.reads.release.set()
+        async with app.run_test(size=(140, 50)) as pilot:
+            await wait_for_idle(0)
+            if moved_to:
+                app.screen.query_one(f"#{moved_to}").focus()
+            await wait_for_idle(0)
+            app.reads.first.set()
+            await pilot.pause()
+            assert app.focused.id == (moved_to or "team_members_table")
 
 
 class TestBackgroundLists:

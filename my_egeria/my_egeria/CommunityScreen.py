@@ -418,7 +418,7 @@ class CommunityScreen(BackgroundLists, ModalScreen):
     The Egeria work is done by the app's CommunitiesMixin (get_community_members,
     get_community_blog_posts, add_community_blog_post, get_community_resources,
     get_community_comments, add_community_comment, join_community); this screen only drives it.
-    The blog, resources and comments are read once the screen is up. Feedback on a blog post or
+    Everything is read once the screen is up. Feedback on a blog post or
     resource opens an ElementFeedbackScreen.
 
     Dismisses with 200 to go back to the communities list, or 210 to go on to the main screen.
@@ -435,6 +435,7 @@ class CommunityScreen(BackgroundLists, ModalScreen):
     ]
 
     CSS_PATH = "my_profile.tcss"
+    ELEMENT = "community"
 
     def __init__(self, community_guid: str, community_name: str, *args, **kwargs):
         """Remember the community to show and reset the per-screen state (post text, membership, joined)."""
@@ -491,7 +492,7 @@ class CommunityScreen(BackgroundLists, ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        """Add the table columns, load the members, and start reading the posts, resources and comments."""
+        """Add the table columns, and start reading the members, posts, resources and comments."""
         set_screen_heading(self, f"Community - {self.community_name}")
         self.query_one("#community_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
         self.query_one("#community_members_table", DataTable).add_columns(
@@ -500,17 +501,23 @@ class CommunityScreen(BackgroundLists, ModalScreen):
             "Name", "Type", "Linked As", "Description", "GUID")
         self.query_one("#community_comments_table", DataTable).add_columns(
             "Comment", "Type", "Author", "Posted", "GUID")
-        self._load_members()
+        # Whether the user can join isn't known until the members are read
+        self.query_one("#community_join_controls", Vertical).display = False
+        self.load_first(["community_members_table"], [lambda: self.app.get_community_members(self.community_guid)],
+                        self._show_members)
         self._load_posts()
         self._load_resources()
         self._load_comments()
 
     def _load_members(self) -> None:
-        """Read the community's members, and show the join controls only if the user is not a member.
+        """Read the community's members again after a change, and show them."""
+        self._show_members(self.app.get_community_members(self.community_guid))
+
+    def _show_members(self, members: list | None) -> None:
+        """Show the community's members, and show the join controls only if the user is not a member.
 
         If the members can't be read, membership stays unknown and joining is not offered.
         """
-        members = self.app.get_community_members(self.community_guid)
         if members is None:
             # Membership is unknown, so neither offer joining nor claim the user is a member
             self.query_one("#community_join_controls", Vertical).display = False
@@ -618,6 +625,8 @@ class CommunityScreen(BackgroundLists, ModalScreen):
 
     def action_join(self) -> None:
         """ The user joins this community, with the chosen assignment type """
+        if self.still_opening():
+            return
         if self.is_member:
             self.notify(f"You are already a member of {self.community_name}", timeout=5)
             return

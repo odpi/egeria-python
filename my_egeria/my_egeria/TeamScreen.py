@@ -83,7 +83,7 @@ class TeamScreen(BackgroundLists, ModalScreen):
 
     The Egeria work is done by the app's TeamsMixin (get_team, join_team, update_team, set_team_member,
     remove_team_member, delete_team, get_team_blog_posts, add_team_blog_post, get_team_comments) and
-    add_element_comment; this screen only drives it. The blog and comments are read once the screen is up. Dismisses with 200 to go back to the teams list,
+    add_element_comment; this screen only drives it. The team is read once the screen is up, then its blog and comments. Dismisses with 200 to go back to the teams list,
     or 210 to go on to the main screen. joined is True once the user has joined the team from this screen, edited
     once they have changed its details, members, roles or links to other teams, and deleted once they have deleted it.
     """
@@ -101,6 +101,9 @@ class TeamScreen(BackgroundLists, ModalScreen):
     ]
 
     CSS_PATH = "my_profile.tcss"
+    ELEMENT = "team"
+    # The members list takes the focus once it is read
+    AUTO_FOCUS = ""
 
     def __init__(self, team_guid: str, team_name: str, *args, **kwargs):
         """Store the GUID and name of the team to show."""
@@ -184,7 +187,7 @@ class TeamScreen(BackgroundLists, ModalScreen):
         yield Footer()
 
     def on_mount(self) -> None:
-        """Set the heading, add each table's columns, load the team, and start reading its blog and comments."""
+        """Set the heading, add each table's columns, and start reading the team."""
         set_screen_heading(self, f"Team - {self.team_name}")
         self.query_one("#team_members_table", DataTable).add_columns(
             "Name", "Assignment Type", "Member Through", "Qualified Name", "GUID")
@@ -192,16 +195,33 @@ class TeamScreen(BackgroundLists, ModalScreen):
             "Role", "Assignment Type", "Held By", "Type", "GUID")
         self.query_one("#team_posts_table", DataTable).add_columns("Title", "Author", "Posted", "GUID")
         self.query_one("#team_comments_table", DataTable).add_columns("Comment", "Type", "Author", "Posted", "GUID")
-        self._load_team()
-        if self.team is not None:
+        # What the user may do isn't known until the team is read
+        self.query_one("#team_details_about", Static).update("[dim]Reading the team...[/dim]")
+        self.query_one("#team_roles_btn", Button).disabled = True
+        self.query_one("#team_member_buttons", Horizontal).display = False
+        self.query_one("#team_join_controls", Horizontal).display = False
+        # The blog and comments are read after the team, but they are on their way too
+        self.load_first(["team_members_table", "team_roles_table", "team_posts_table", "team_comments_table"],
+                        [lambda: self.app.get_team(self.team_guid)], self._show_first)
+
+    def _show_first(self, team: dict | None) -> None:
+        """Show the team, start reading its blog and comments, and select the members list unless the user has
+        already moved to something else."""
+        self._show_team(team)
+        if team is not None:
             self._load_posts()
             self._load_comments()
-        self.query_one("#team_members_table", DataTable).focus()
+        if self.focused is None:
+            self.query_one("#team_members_table", DataTable).focus()
 
     def _load_team(self) -> None:
+        """Read the team again after a change, and show it."""
+        self._show_team(self.app.get_team(self.team_guid))
+
+    def _show_team(self, team: dict | None) -> None:
         """Show the team's details, members and roles, or say it couldn't be read, and offer a leader's controls
         to its leaders."""
-        self.team = self.app.get_team(self.team_guid)
+        self.team = team
         leads = self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID)
         for button in ("#edit_team_btn", "#delete_team_btn"):
             self.query_one(button, Button).disabled = not leads
@@ -260,6 +280,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
 
     def action_join(self) -> None:
         """Join the team in the chosen role (Ctrl+W or the Join Team button), then show its new members."""
+        if self.still_opening():
+            return
         if self.team is None:
             self.notify("The team could not be read, so you can't join it from here", timeout=5, severity="warning")
         elif self._my_row():
@@ -331,6 +353,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
     def action_new_blog_post(self) -> None:
         """Write a post for the team's blog (Ctrl+N in the posts list or the New Blog Post button). Not just for
         members, as with projects."""
+        if self.still_opening():
+            return
         if self.team is None:
             self.notify("The team could not be read, so you can't post to its blog", timeout=5, severity="warning")
             return
@@ -359,6 +383,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
     @on(Button.Pressed, "#add_team_comment_btn")
     def action_add_comment(self) -> None:
         """Comment on the team (Ctrl+N or Enter in the comments list, or the Add Comment button)."""
+        if self.still_opening():
+            return
         if self.team is None:
             self.notify("The team could not be read, so you can't comment on it", timeout=5, severity="warning")
             return
@@ -374,6 +400,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
 
     def _may_manage(self, doing: str) -> bool:
         """True if the user leads the team; otherwise warns them. doing completes "Only the team's leaders can"."""
+        if self.still_opening():
+            return False
         if self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID):
             return True
         self.notify(f"Only the team's leaders can {doing}", timeout=5, severity="warning")
@@ -474,6 +502,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
 
     def _open_roles(self, role_guid: str = "") -> None:
         """Open the Team Roles screen, on the given role if there is one, and reload the team if any changed."""
+        if self.still_opening():
+            return
         if self.team is None:
             self.notify("The team could not be read, so its roles can't be shown", timeout=5, severity="warning")
             return
@@ -506,6 +536,8 @@ class TeamScreen(BackgroundLists, ModalScreen):
     def action_hierarchy(self) -> None:
         """Open the Team Hierarchy screen (Ctrl+L or the Hierarchy button), and reload the team if its links changed.
         A team chosen there opens on top of this one, so escape comes back here; q goes on to the main screen."""
+        if self.still_opening():
+            return
         leads = self.team is not None and can_lead_team(self.team["members"], self.app.user_GUID)
         hierarchy = TeamHierarchyScreen(self.team_guid, self.team_name, leads)
 
