@@ -20,7 +20,7 @@ ___
 
 
 ### Preferred Value
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Simple
 

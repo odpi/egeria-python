@@ -386,7 +386,8 @@ def main():
 
                 attr_level = (value.get("level") or "Basic").strip()
 
-                if not _level_visible(attr_level, usage_level=usage_level):
+                # A required attribute is always shown: without it, a filled-in basic template can't run.
+                if not value.get("input_required") and not _level_visible(attr_level, usage_level=usage_level):
                     continue
 
                 if value.get("input_required", False) is True:

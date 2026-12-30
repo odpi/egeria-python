@@ -22,8 +22,9 @@ uv run my_profile            # or: python -m my_egeria.my_profile
 
 It runs in a terminal with the defaults below; set `EGERIA_USER` /
 `EGERIA_USER_PASSWORD` to sign in as someone else (e.g. `peterprofile`, who has a
-populated profile on the quickstart). For browser mode, see
-`serve_my_profile` in `EGERIA_WORKSPACES_INTEGRATION.md`.
+populated profile on the quickstart). For browser mode, run
+`serve_my_profile` and open `http://localhost:8020` (settings below). In Egeria Workspaces' Quickstart it is already
+running, at `https://localhost:8843/my-egeria/`.
 Use Python 3.13 — Textual fails on Python 3.14.
 
 ## Configuration

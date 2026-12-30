@@ -594,6 +594,9 @@
       "OM_TYPE": "",
       "bundle": "Valid Metadata Clear Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Preferred Value"
+      ],
       "Journal Entry": ""
     },
     "Setup Valid Metadata Map Name": {
@@ -632,6 +635,9 @@
       "OM_TYPE": "",
       "bundle": "Valid Metadata Clear Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Preferred Value"
+      ],
       "Journal Entry": ""
     },
     "Setup Valid Metadata Map Value": {
@@ -670,6 +676,9 @@
       "OM_TYPE": "",
       "bundle": "Valid Metadata Map Clear Base",
       "custom_attributes": [],
+      "required_attributes": [
+        "Preferred Value"
+      ],
       "Journal Entry": ""
     },
     "Set Consistent Metadata Values": {

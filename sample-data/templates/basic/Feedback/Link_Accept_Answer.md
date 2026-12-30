@@ -14,7 +14,7 @@ ___
 
 
 ### Accepted Answer Comment
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 
@@ -22,7 +22,7 @@ ___
 
 
 ### Answering Comment
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 

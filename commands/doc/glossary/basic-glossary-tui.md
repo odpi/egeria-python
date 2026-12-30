@@ -112,8 +112,8 @@ Key options:
 
 ### Export terms to a CSV File
 #### Now we will create a copy of this glossary to a CSV file to use it for further demonstrations.
-![![tui-export-example 2024-11-07 at 09.52.59.png](images/tui-export-example 2024-11-07 at 09.52.59.png)tui-export-glossary 2024-11-06 at 21.02.16.png](tui-export-glossary%202024-11-06%20at%2021.02.16.png)
-![out-export-example 2024-11-07 at 09.54.57.png](images/out-export-example 2024-11-07 at 09.54.57.png)
+![tui-export-example 2024-11-07 at 09.52.59.png](images/tui-export-example%202024-11-07%20at%2009.52.59.png)
+![out-export-example 2024-11-07 at 09.54.57.png](images/out-export-example%202024-11-07%20at%2009.54.57.png)
 
 ![out-exported-terms 2024-11-06 at 21.06.32.png](images/out-exported-terms 2024-11-06 at 21.06.32.png)
 ### Demonstrating upsert capability

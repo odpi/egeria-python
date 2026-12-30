@@ -2801,6 +2801,10 @@
         "Commented On Element",
         "Comment"
       ],
+      "required_attributes": [
+        "Commented On Element",
+        "Comment"
+      ],
       "Journal Entry": ""
     },
     "Attach Like": {
@@ -2871,6 +2875,10 @@
       "OM_TYPE": "AcceptedAnswer",
       "bundle": "Link Command Base",
       "custom_attributes": [
+        "Accepted Answer Comment",
+        "Answering Comment"
+      ],
+      "required_attributes": [
         "Accepted Answer Comment",
         "Answering Comment"
       ],

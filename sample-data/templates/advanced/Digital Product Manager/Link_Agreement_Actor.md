@@ -34,7 +34,7 @@ ___
 
 
 ### Actors
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name List
 

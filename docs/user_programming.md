@@ -344,7 +344,7 @@ async def my_endpoint():
     ...
 ```
 
-See `egeria-workspaces/PyegeriaWebHandler/egeria_auth.py` for the reference implementation.
+See `compose-configs/egeria-quickstart/PyegeriaWebHandler/egeria_auth.py` in egeria-workspaces for the reference implementation.
 
 ### Error Handling
 

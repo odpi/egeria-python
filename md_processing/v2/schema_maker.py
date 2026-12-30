@@ -11,6 +11,8 @@ from typing import Any, Dict, Optional
 from loguru import logger
 
 from md_processing.v2.processors import AsyncBaseCommandProcessor
+from md_processing.md_processing_utils.md_processing_constants import (APPLY_CLASSIFICATION_VERBS, CREATION_LINK_VERBS,
+                                                                       REMOVAL_LINK_VERBS, REMOVE_CLASSIFICATION_VERBS)
 from md_processing.md_processing_utils.common_md_utils import (complete_bundle_properties, is_spec_default,
                                                                update_element_dictionary)
 from md_processing.md_processing_utils.typed_properties import (type_declares_property, classification_map, entity_properties, long_value,
@@ -355,7 +357,7 @@ _CLASSIFICATION_SPECS = {
 
 
 class SchemaClassificationProcessor(AsyncBaseCommandProcessor):
-    """Processor for Add/Remove PrimaryKey, TypeEmbeddedAttribute, and
+    """Processor for Add/Remove (and their synonyms: Link, Attach, Detach, Unlink) PrimaryKey, TypeEmbeddedAttribute, and
     CalculatedValue classifications on a schema attribute/column."""
 
     def supports_target_element_lookup(self) -> bool:
@@ -372,7 +374,10 @@ class SchemaClassificationProcessor(AsyncBaseCommandProcessor):
             raise ValueError(f"SchemaClassificationProcessor: unrecognized classification OM_TYPE {om_type!r}")
         add_method, remove_method, target_attr, prop_map = spec
         target_guid = _guid(attributes, target_attr)
-        is_add = self.command.verb in ("Add", "Classify")
+        verb = self.command.verb
+        is_add = verb in CREATION_LINK_VERBS | APPLY_CLASSIFICATION_VERBS
+        if not is_add and verb not in REMOVAL_LINK_VERBS | REMOVE_CLASSIFICATION_VERBS:
+            raise ValueError(f"{verb} {self.command.object_type}: use Add or Remove. Nothing was sent to Egeria")
 
         if is_add:
             props = {"class": f"{om_type}Properties"}

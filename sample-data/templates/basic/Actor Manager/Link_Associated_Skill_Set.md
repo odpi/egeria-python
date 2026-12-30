@@ -13,6 +13,16 @@ ___
 >	**Alternative Labels**: Actor
 
 
+### SkillSet Name
+>	**Input Required**: True
+
+>	**Attribute Type**: Reference Name
+
+>	**Description**: Skillset to assign.
+
+>	**Alternative Labels**: SkillSet
+
+
 ### Label
 >	**Input Required**: False
 

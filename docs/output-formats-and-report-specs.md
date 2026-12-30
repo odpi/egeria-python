@@ -1697,8 +1697,8 @@ in-memory `report_specs` / `_RUNTIME_REPORT_FORMATS` dicts.  The name used is al
 `base_doc_id` (with any `_executed_<ts>` suffix stripped) — the same name passed to
 `exec_report_spec`.  This ensures the lookup always hits the registration from the same run.
 
-See `docs/user-docs/REPORT_SPEC_GUIDE.md` in the `egeria-advisor` repo for the full user
-guide, and `docs/design/REPORT_SPEC_BUILDER_DESIGN.md` for the design reference.
+See `packages/egeria-advisor/docs/user-docs/REPORT_SPEC_GUIDE.md` in the `egeria-trellis` repo for the full user
+guide, and `packages/egeria-advisor/docs/design/REPORT_SPEC_BUILDER_DESIGN.md` there for the design reference.
 
 ---
 

@@ -24,7 +24,7 @@ ___
 
 
 ### Comment
->	**Input Required**: False
+>	**Input Required**: True
 
 >	**Attribute Type**: Reference Name
 

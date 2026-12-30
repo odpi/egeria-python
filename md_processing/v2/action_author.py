@@ -93,7 +93,7 @@ class ActionProcessStepLinkProcessor(AsyncBaseCommandProcessor):
                 return f"\n\n## {verb} {object_type}\n\nLinked {step_guid} as first process step of {process_guid}"
 
             elif verb in ["Detach", "Unlink", "Remove"]:
-                await self.client._async_remove_first_action_process_step(process_guid)
+                await self.client._async_remove_first_action_process_step(process_guid, step_guid)
                 logger.success(f"Removed first-process-step link from {process_guid}")
                 return f"\n\n## {verb} {object_type}\n\nRemoved first-process-step link from {process_guid}"
 
