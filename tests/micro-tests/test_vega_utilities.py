@@ -65,6 +65,17 @@ def test_line_chart_single_series_string_field():
     assert spec["transform"][0]["fold"] == ["assets"]
 
 
+def test_line_and_area_charts_keep_the_order_of_the_data():
+    records = [{"label": m, "a": n} for n, m in enumerate(("Jul", "Aug", "Sep", "Oct"))]
+    for chart in (generate_vega_line_chart, generate_vega_area_chart):
+        for x_type in ("nominal", "ordinal"):
+            x = chart(records, x_field="label", y_fields="a", title="t", x_type=x_type)["encoding"]["x"]
+            assert "sort" in x and x["sort"] is None    # null is Vega-Lite's "data order"; leaving it out sorts by letter
+        # dates and numbers keep their own order
+        assert "sort" not in chart(records, x_field="label", y_fields="a", title="t",
+                                   x_type="temporal")["encoding"]["x"]
+
+
 def test_line_chart_empty_records_returns_none():
     assert generate_vega_line_chart([], x_field="label", y_fields="assets", title="x") is None
     assert generate_vega_line_chart([{"label": "Jan"}], x_field="label", y_fields=[], title="x") is None

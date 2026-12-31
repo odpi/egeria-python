@@ -149,12 +149,18 @@ def _multiseries_spec(
     """Shared spec builder for line/area charts. Accepts wide-format records
     (one dict per x-value, with one or more numeric y fields) and uses
     Vega-Lite's `fold` transform to plot each y field as its own series —
-    callers don't need to reshape their data into long format first."""
+    callers don't need to reshape their data into long format first.
+    Labels on the x-axis keep the order of the records; Vega-Lite would
+    otherwise sort them by letter, and join the points in that order."""
     if not isinstance(records, list) or not records:
         return None
     fields = [y_fields] if isinstance(y_fields, str) else list(y_fields)
     if not fields:
         return None
+
+    x = {"field": x_field, "type": x_type, "title": x_label or x_field}
+    if x_type in ("nominal", "ordinal"):
+        x["sort"] = None  # data order; dates and numbers keep their own order
 
     return {
         "$schema": "https://vega.github.io/schema/vega-lite/v5.json",
@@ -164,7 +170,7 @@ def _multiseries_spec(
         "transform": [{"fold": fields, "as": ["series", "value"]}],
         "mark": mark,
         "encoding": {
-            "x": {"field": x_field, "type": x_type, "title": x_label or x_field},
+            "x": x,
             "y": {"field": "value", "type": "quantitative", "title": y_label or "Value"},
             "color": {"field": "series", "type": "nominal", "title": "Series"},
             "tooltip": [
@@ -203,7 +209,8 @@ def generate_vega_line_chart(
         Axis titles; default to x_field / "Value".
     x_type : str
         Vega-Lite type for the x field — "temporal" for real dates, "nominal"
-        (default) for pre-formatted labels like asOfTime snapshot labels.
+        (default) for pre-formatted labels like asOfTime snapshot labels, which
+        are drawn in the order of the records.
 
     Returns
     -------
