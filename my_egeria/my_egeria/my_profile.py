@@ -34,7 +34,7 @@ from pyegeria import (
 from textual import on, constants as textual_constants
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.widgets import OptionList, Header, Footer
+from textual.widgets import OptionList, Header, Footer, Static
 
 # Turn off Textual's pixel-precise mouse mode. Terminals that support in-band resize
 # (Ghostty, kitty, WezTerm, ...) get it by default, and on the user's Mac it turned every
@@ -105,7 +105,7 @@ from team_roles_handler import TeamRolesMixin
 from elements_crud_handler import ElementsCrudMixin
 from feedback_handler import FeedbackMixin, FEEDBACK_LOG_OWNER
 from bookmarks_handler import BookmarksMixin, bookmarks_qualified_name
-from paging_support import paged_rows, read_all, report_empty_cells
+from paging_support import early_stop_note, heading_count, paged_rows, read_all, report_empty_cells
 from MyBookMarksScreen import MyBookMarksScreen
 from network_handler import NetworkMixin
 from community_handler import CommunitiesMixin
@@ -636,8 +636,11 @@ class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, Elemen
         for collection in getattr(self, "my_collections", []):
             self.my_collections_table.add_row(
                 collection["name"], collection["description"], collection["guid"])
-        if getattr(getattr(self, "my_collections", None), "note", None):
-            self.notify(self.my_collections.note, timeout=10, severity="warning")
+        collections = getattr(self, "my_collections", [])
+        for heading in self.get_screen("main").query("#my_collections_heading").results(Static):
+            heading.update(f"My Collections{heading_count(collections)}")
+        if early_stop_note(collections):
+            self.notify(collections.note, timeout=10, severity="warning")
 
         # Populate rows
         if self.projects_table:

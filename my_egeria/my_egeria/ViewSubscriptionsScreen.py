@@ -13,9 +13,13 @@ from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer
 
 from pyegeria import Egeria, PyegeriaException, load_app_config, settings, print_basic_exception
-from paging_support import is_complete, none_words, paged_rows, read_all
+from paging_support import early_stop_note, heading_count, is_complete, none_words, paged_rows, read_all
 from plain_text import DataTable
 from profile_utils import element_summary, set_screen_heading
+
+
+# The heading of the subscriptions; count is heading_count's words
+HEADING = "Your digital subscriptions{count}. Press Escape to go back."
 
 
 class ViewSubscriptionsScreen(ModalScreen):
@@ -43,7 +47,7 @@ class ViewSubscriptionsScreen(ModalScreen):
         """Lay out the subscriptions table."""
         yield Header(show_clock=True)
         yield ScrollableContainer(
-            Static("Your digital subscriptions. Press Escape to go back.", id="view_subsciptions_static"),
+            Static(HEADING.format(count=""), id="view_subsciptions_static"),
             DataTable(id="subscriptions_table", zebra_stripes=True, cursor_type="row"),
             id="view-subscriptions_container",
         )
@@ -60,13 +64,15 @@ class ViewSubscriptionsScreen(ModalScreen):
             return
         for row in rows:
             table.add_row(*row)
+        self.query_one("#view_subsciptions_static", Static).update(
+            HEADING.format(count=heading_count(rows, table.row_count)))
         if table.row_count == 0:
             if is_complete(rows):
                 self.notify("You have no digital subscriptions", timeout=5)
             else:
                 self.notify(none_words("digital subscriptions of yours", complete=False), timeout=10,
                             severity="warning")
-        elif getattr(rows, "note", None):
+        elif early_stop_note(rows):
             self.notify(rows.note, timeout=10, severity="warning")
 
     def get_my_subscriptions(self) -> list[tuple[str, str, str, str]] | None:

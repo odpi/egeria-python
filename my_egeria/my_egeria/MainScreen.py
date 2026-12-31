@@ -65,7 +65,7 @@ class MainScreen(Screen):
             id="main_associations_container"
         )
         yield Vertical(
-            Static(f"My Collections"),
+            Static("My Collections", id="my_collections_heading"),
             DataTable(id=("my_collections_table")),
             id="my_collections_container"
         )

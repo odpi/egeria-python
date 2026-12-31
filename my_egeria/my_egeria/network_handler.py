@@ -25,7 +25,7 @@ if str(current_dir) not in sys.path:
     sys.path.append(str(current_dir))
 
 from pyegeria import Egeria, PyegeriaException
-from paging_support import element_guid, lookup, paged_rows, read_all, refusal
+from paging_support import early_stop_note, element_guid, lookup, paged_rows, read_all, refusal
 from MyNetworkScreen import MyNetworkScreen
 
 PEER_RELATIONSHIP = "Peer"
@@ -85,7 +85,7 @@ class NetworkMixin:
                          guid,
                          relationship_properties.get("description") or ""))
         result = paged_rows(rows, read, "people in your network")
-        if result.note:
+        if early_stop_note(result):
             self.notify(result.note, timeout=10, severity="warning")
         return result
 

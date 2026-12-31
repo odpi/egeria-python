@@ -31,8 +31,8 @@ from pyegeria.core._exceptions import PyegeriaNotFoundException
 from pyegeria.core._globals import NO_ELEMENTS_FOUND
 from pyegeria.core.paging import Exists
 from MyBookMarksScreen import MyBookMarksScreen
-from paging_support import (LookupUnconfirmed, PagedRows, UniqueName, by_unique_name, lookup, paged_rows, read_all,
-                            refusal, unique_refusal)
+from paging_support import (LookupUnconfirmed, PagedRows, UniqueName, by_unique_name, early_stop_note, lookup,
+                            paged_rows, read_all, refusal, unique_refusal)
 from profile_utils import element_summary, row_identity
 
 BOOKMARKS_DISPLAY_NAME = "My Bookmarks"
@@ -150,7 +150,7 @@ class BookmarksMixin:
                             severity="error")
                 return None
             rows = self._bookmark_rows(client, found.guid)
-            if rows.note:
+            if early_stop_note(rows):
                 self.notify(rows.note, timeout=10, severity="warning")
             return rows
         except PyegeriaException as e:

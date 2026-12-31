@@ -13,7 +13,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from ProjectScreen import ProjectScreen, JOIN_ASSIGNMENT_TYPES
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 
@@ -29,6 +29,11 @@ NOT_JOINING = ""
 def is_direct_membership(row) -> bool:
     """True if a my-projects row includes a link from the user's own profile."""
     return DIRECT_LINK in row[2].split("; ")
+
+
+# The heading of the projects found; count is heading_count's words
+FIND_HEADING = ("[b]Find other projects[/b]{count}  [dim]enter a search term ('*' for all) and press return; ctrl+n joins the "
+                "highlighted project; Enter or ctrl+o opens it[/dim]")
 
 
 class CreateProjectScreen(ModalScreen):
@@ -207,8 +212,7 @@ class ProjectsScreen(ModalScreen):
             id="my_projects_container",
         )
         yield ScrollableContainer(
-            Static("[b]Find other projects[/b]  [dim]enter a search term ('*' for all) and press return; "
-                   "ctrl+n joins the highlighted project; Enter or ctrl+o opens it[/dim]"),
+            Static(FIND_HEADING.format(count=""), id="projects_found_heading"),
             Input(placeholder="Search term or *", id="project_search_input"),
             DataTable(id="projects_found_table", zebra_stripes=True, cursor_type="row"),
             Vertical(
@@ -257,6 +261,7 @@ class ProjectsScreen(ModalScreen):
         for row in found:
             if row[3] not in mine:
                 table.add_row(*row, key=row[3])
+        self.query_one("#projects_found_heading", Static).update(FIND_HEADING.format(count=heading_count(found, table.row_count)))
         if table.row_count == 0:
             if is_complete(found):
                 self.notify(f"No other projects found matching {self.search_string}", timeout=5,
@@ -264,7 +269,7 @@ class ProjectsScreen(ModalScreen):
             else:
                 self.notify(none_words("other projects", complete=False, matching=self.search_string),
                             timeout=10, severity="warning")
-        elif getattr(found, "note", None):
+        elif early_stop_note(found):
             self.notify(found.note, timeout=10, severity="warning")
 
     def _reload(self) -> None:

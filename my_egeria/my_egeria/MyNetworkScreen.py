@@ -11,9 +11,14 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Container, Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
+
+
+# The headings of the people in the network and of those found; count is heading_count's words
+NETWORK_HEADING = "The people in your network{count}. ctrl+o shows the highlighted person's details; ctrl+d removes them."
+FIND_HEADING = "Add to your network{count}: enter a (partial) name and press return"
 
 
 class ConfirmRemovePeerScreen(ModalScreen[bool]):
@@ -100,7 +105,7 @@ class MyNetworkScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static("My Network", classes="span-3", id="my_network_title")
         yield ScrollableContainer(
-            Static("The people in your network. ctrl+o shows the highlighted person's details; ctrl+d removes them."),
+            Static(NETWORK_HEADING.format(count=""), id="my_network_heading"),
             DataTable(id="my_network_table", zebra_stripes=True, cursor_type="row"),
             Horizontal(
                 Button("Person Details", id="peer_details_btn", variant="primary"),
@@ -110,7 +115,7 @@ class MyNetworkScreen(ModalScreen):
             id="my_network_container",
         )
         yield ScrollableContainer(
-            Static("Add to your network: enter a (partial) name and press return"),
+            Static(FIND_HEADING.format(count=""), id="people_found_heading"),
             Input(placeholder="Name", id="people_search_input"),
             DataTable(id="people_found_table", zebra_stripes=True, cursor_type="row"),
             Container(id="add_peer_container"),
@@ -145,6 +150,8 @@ class MyNetworkScreen(ModalScreen):
         table.clear()
         for row in self.my_peers_data:
             table.add_row(*row, key=row[4])
+        self.query_one("#my_network_heading", Static).update(
+            NETWORK_HEADING.format(count=heading_count(self.my_peers_data, table.row_count)))
         if not self.my_peers_data:
             if is_complete(self.my_peers_data):
                 self.notify("There is no-one in your network yet - search for someone to add them", timeout=5)
@@ -252,6 +259,7 @@ class MyNetworkScreen(ModalScreen):
         for name, guid, qualified_name in found:
             if guid not in in_network:
                 table.add_row(name, guid, qualified_name, key=guid)
+        self.query_one("#people_found_heading", Static).update(FIND_HEADING.format(count=heading_count(found, table.row_count)))
         if table.row_count == 0:
             if is_complete(found):
                 self.notify(f"No-one new found matching {search_string}", timeout=5, severity="warning")
@@ -259,7 +267,7 @@ class MyNetworkScreen(ModalScreen):
                 self.notify(none_words("new people", complete=False, matching=search_string), timeout=10,
                             severity="warning")
         else:
-            if getattr(found, "note", None):
+            if early_stop_note(found):
                 self.notify(found.note, timeout=10, severity="warning")
             self.notify("Select a person to add them to your network", timeout=5)
             table.focus()
@@ -304,5 +312,6 @@ class MyNetworkScreen(ModalScreen):
         """Clear the add panel, the search results and the search box."""
         self.query_one("#add_peer_container", Container).remove_children()
         self.query_one("#people_found_table", DataTable).clear()
+        self.query_one("#people_found_heading", Static).update(FIND_HEADING.format(count=""))
         self.query_one("#people_search_input", Input).clear()
         self.selected_person = None
