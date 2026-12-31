@@ -70,15 +70,19 @@ SCENES: Dict[int, SceneSpec] = {
         dialogue=(
             "Hi, I'm Callie Quartile, a data scientist at Coco Pharmaceuticals. "
             "I build treatment response models for our clinical trials and AI pilot teams. "
-            "A little while ago I showed you My Profile, my personal window onto Egeria. "
-            "Since then it has grown: communities and projects I can join and contribute to, "
-            "a network of colleagues, feedback on each other's work, and a lot of polish. "
+            "You may have seen My Profile before: it's my personal window onto Egeria. "
+            "It has come a long way since then. "
+            "I can now run a project from start to finish, work with my teams, and see how it all fits together, "
+            "and every screen opens in a moment. "
             "So let me take you round the latest version."
         ),
         scene_type="camera",
         slide_title="Coco Pharmaceuticals",
         slide_subtitle="Better Data for Everyone — Powered by Egeria\nMeeting Egeria Through My Profile: What's New",
-        callouts=["Callie Quartile — Data Scientist", "Clinical Trials & AI Pilot Teams"],
+        callouts=[
+            "Callie Quartile — Data Scientist",
+            "Clinical Trials & AI Pilot Teams",
+        ],
     ),
     1: SceneSpec(
         number=1,
@@ -122,20 +126,28 @@ SCENES: Dict[int, SceneSpec] = {
     ),
     3: SceneSpec(
         number=3,
-        title="The Main Screen",
+        title="The Main Screen & Getting Around",
         dialogue=(
             "This is my home screen, and every panel comes live from Egeria. "
             "Along the top are my communities, my collections, and the menu of everything else My Profile can do. "
-            "Below are the roles I've been appointed to and the teams I belong to. "
-            "Pressing Enter on a team role opens My Team: here's the Clinical Trials Team, led by Tessa Tube. "
-            "On the right are my blog, my journal and my to-dos, "
+            "Below are my roles and my teams, then my blog, my journal and my to-dos, "
             "and at the bottom, my user identity and my projects. "
-            "The header shows my Karma Points, which Egeria awards as I contribute."
+            "Getting around is simple. Tab moves from panel to panel, and the arrow keys move within one. "
+            "Enter opens whatever is highlighted: a community, a team, a project, or the team behind one of my roles. "
+            "Escape takes me back a step, and Q brings me straight home from almost anywhere. "
+            "The keys I can use are always listed along the bottom, "
+            "and the header shows my Karma Points, which Egeria awards as I contribute."
         ),
         scene_type="terminal",
         video_file="scene3_main_dashboard.mp4",
-        slide_title="The Main Screen",
-        callouts=["Live panels from Egeria", "Role to team drill-down", "Karma Points"],
+        slide_title="The Main Screen & Getting Around",
+        callouts=[
+            "Live panels from Egeria",
+            "Tab and arrows to move, Enter to open",
+            "Escape goes back, Q goes home",
+            "Keys for each screen along the bottom",
+            "Karma Points",
+        ],
     ),
     4: SceneSpec(
         number=4,
@@ -162,7 +174,8 @@ SCENES: Dict[int, SceneSpec] = {
             "When I need data, I go shopping. "
             "Catalogs and Shop for Data brings together Egeria's glossaries, digital product catalogs, "
             "data dictionaries, business domains and root collections, each loading in the background. "
-            "Control G searches the glossary terms; let's look for patient. "
+            "Pressing Enter on any of them explores what's inside. "
+            "Control G searches the glossary terms; let's look for hospital. "
             "When I find what I need, Control U opens a subscription request, "
             "which Egeria links to what I chose and to me as the subscriber. "
             "Where a product publishes sample data, Control L previews it first. "
@@ -171,8 +184,12 @@ SCENES: Dict[int, SceneSpec] = {
         scene_type="terminal",
         video_file="scene5_shop_for_data.mp4",
         slide_title="Shop for Data",
-        callouts=["Five catalogs in one marketplace", "Ctrl+G Glossary search",
-                  "Ctrl+U Subscribe / Ctrl+L Sample data", "Subscriptions"],
+        callouts=[
+            "Five catalogs in one marketplace",
+            "Ctrl+G Glossary search",
+            "Ctrl+U Subscribe / Ctrl+L Sample data",
+            "Subscriptions",
+        ],
     ),
     6: SceneSpec(
         number=6,
@@ -196,23 +213,76 @@ SCENES: Dict[int, SceneSpec] = {
         number=7,
         title="Working with Projects",
         dialogue=(
-            "Projects work the same way. Work with Projects shows the projects I'm involved in, "
-            "like the GHG calculators I manage. "
-            "Opening one shows its team, its blog and notes, its resources and dependencies, and its comments. "
-            "Tessa has asked us to include laboratory energy use. "
+            "Work with Projects lists the projects I belong to, and helps me find others to join. "
+            "This is the GHG calculators project, which I manage. "
+            "It opens straight away, and each list fills in as Egeria answers. "
+            "At the top are its details, such as its status, its dates and its mission. "
+            "Below are its blog, its team, its resources and its comments, "
+            "where Tessa has asked us to include laboratory energy use. "
+            "Control L shows the linked projects: what this one is part of, any sub-projects, "
+            "and the projects that depend on it. I can follow the chain as far as it goes, and open any of them. "
             "To start something new, Control T creates a project. "
-            "I'll set up a study project for the oncology treatment response model, with me as leader, "
-            "and it's ready straight away. "
-            "Find Project helps me discover and join projects across the company."
+            "Here's a study for our oncology treatment response model, with me as its leader."
         ),
         scene_type="terminal",
         video_file="scene7_projects.mp4",
         slide_title="Working with Projects",
-        callouts=["Team, blog and notes, resources and dependencies", "Comments and feedback",
-                  "Ctrl+T Create a project", "Find and join projects"],
+        callouts=[
+            "Details, blog, team, resources and comments",
+            "Ctrl+L Linked projects: hierarchy and dependencies",
+            "Ctrl+T Create a project",
+            "Find and join projects",
+        ],
     ),
     8: SceneSpec(
         number=8,
+        title="Leading a Project",
+        dialogue=(
+            "Because I lead this study, I can run it from right here. "
+            "Control E records progress. I'll make it active, say it's on track, "
+            "switch on started today, and add a note. "
+            "The details change, and the same update is posted to the project's blog, so everyone can follow along. "
+            "With the members list selected, Control N adds someone to the team. "
+            "I'll find Tessa Tube, and add her as a contributor. "
+            "Control A opens the project's roles, where I can define a role, like model reviewer, and appoint people to it. "
+            "And Control T edits any of the details. "
+            "Only a project's leaders can make these changes, and it always keeps at least one."
+        ),
+        scene_type="terminal",
+        video_file="scene8_leading_a_project.mp4",
+        slide_title="Leading a Project",
+        callouts=[
+            "Ctrl+E Record progress, posted to the blog",
+            "Ctrl+N Add members / Ctrl+A Project roles",
+            "Ctrl+T Edit the details",
+            "Leaders only, and always at least one",
+        ],
+    ),
+    9: SceneSpec(
+        number=9,
+        title="Working with Teams",
+        dialogue=(
+            "Teams work the same way. Here's the Clinical Trials Team, led by Tessa Tube, "
+            "with its members, its roles, its blog and its comments. "
+            "Tessa has posted that the week twelve results are in, and anyone can post, comment or give feedback. "
+            "Control L shows where the team sits, from the top of Coco Pharmaceuticals right down to us. "
+            "I can find other teams and join them, or start one of my own. "
+            "Control T creates the Oncology Modelling Team, and I'm its leader. "
+            "So now I can add Peter Profile as a member, "
+            "give the team its own named roles, and choose which team it's part of: the Salk Lab Team."
+        ),
+        scene_type="terminal",
+        video_file="scene9_teams.mp4",
+        slide_title="Working with Teams",
+        callouts=[
+            "Members, roles, blog and comments",
+            "Ctrl+L Hierarchy, from the top of the company down",
+            "Ctrl+T Create a team and lead it",
+            "Members, named roles and parent team",
+        ],
+    ),
+    10: SceneSpec(
+        number=10,
         title="My Network & Feedback",
         dialogue=(
             "My Network is the people I work with most. "
@@ -223,12 +293,12 @@ SCENES: Dict[int, SceneSpec] = {
             "stored in Egeria along with the screen I was on."
         ),
         scene_type="terminal",
-        video_file="scene8_network_feedback.mp4",
+        video_file="scene10_network_feedback.mp4",
         slide_title="My Network & Feedback",
         callouts=["Peers with nicknames and notes", "Ctrl+O Person details", "Ctrl+F Feedback from any screen"],
     ),
-    9: SceneSpec(
-        number=9,
+    11: SceneSpec(
+        number=11,
         title="Technology Types, Profile & Browser",
         dialogue=(
             "For more technical colleagues, Technology Types browses every kind of technology Egeria understands. "
@@ -238,16 +308,17 @@ SCENES: Dict[int, SceneSpec] = {
             "And My Profile also runs in a web browser, with serve my profile."
         ),
         scene_type="terminal",
-        video_file="scene9_tech_types_profile.mp4",
+        video_file="scene11_tech_types_profile.mp4",
         slide_title="Technology Types, Profile & Browser",
         callouts=["Templates and governance action processes", "Edit Profile", "serve_my_profile in a browser"],
     ),
-    10: SceneSpec(
-        number=10,
+    12: SceneSpec(
+        number=12,
         title="Wrap-Up & Call to Action",
         dialogue=(
             "That's the latest My Profile: my roles, teams, communities, projects and colleagues, "
-            "my data shopping and my everyday curation, all in one place and all kept in Egeria. "
+            "my data shopping and my everyday curation, all in one place, all kept in Egeria, "
+            "and all just a few keystrokes away. "
             "It's open source, in the egeria-python project. "
             "Run my profile, connect it to the Coco Pharmaceuticals demo, and try it for yourself. "
             "Thanks for watching!"

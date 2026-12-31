@@ -6,7 +6,7 @@
 # Automated Terminal Recording Runner for My Profile Video
 # Series: Coco Pharmaceuticals Data Governance Journey (Callie Quartile)
 #
-# Each scene tape (scenes/scene2..9_*.tape) resets the on-camera changes itself
+# Each scene tape (scenes/scene2..11_*.tape) resets the on-camera changes itself
 # (seed_demo_data.py --reset) and launches My Profile as calliequartile, so any
 # scene can be re-recorded on its own. Seed the demo content once beforehand:
 #   EGERIA_USER=calliequartile .venv/bin/python my_egeria/my_egeria/recording/seed_demo_data.py
@@ -60,7 +60,7 @@ reset_demo_state() {
 
 run_scenes_all() {
     check_vhs
-    echo "Recording all scene tapes (Scenes 2 to 9)..."
+    echo "Recording all scene tapes (Scenes 2 to 11)..."
     for scene_tape in "${SCRIPT_DIR}/scenes"/scene*.tape; do
         run_tape "${scene_tape}"
     done
@@ -90,13 +90,13 @@ usage() {
     echo "Usage: $0 [OPTION]"
     echo ""
     echo "Recording Options:"
-    echo "  --scenes              Record every scene tape (Scenes 2 to 9)"
-    echo "  --scene <2-9>         Record one scene tape (e.g. $0 --scene 5)"
-    echo "  --reset               Undo the on-camera changes (to-do, joined community, project, ...)"
+    echo "  --scenes              Record every scene tape (Scenes 2 to 11)"
+    echo "  --scene <2-11>        Record one scene tape (e.g. $0 --scene 5)"
+    echo "  --reset               Undo the on-camera changes (to-do, joined community, project, team, ...)"
     echo ""
     echo "Voiceover & Assembly Options:"
     echo "  --narrate             Generate the voiceover and merge it with the scene videos"
-    echo "  --assemble            As --narrate, then assemble the complete episode (Scenes 0-10)"
+    echo "  --assemble            As --narrate, then assemble the complete episode (Scenes 0-12)"
     echo "  --merge-only          Re-merge and assemble using the existing audio (no new speech)"
     echo "  --audio-only          Generate the spoken MP3 tracks only"
     echo "  --export-vault [PATH] Also export the master videos to pdr-vault"
@@ -141,7 +141,7 @@ case "${COMMAND}" in
     --scenes)     run_scenes_all ;;
     --scene)
         if [[ -z "${SCENE_NUM}" ]]; then
-            echo "[ERROR] --scene requires a scene number (2 to 9)"; exit 1
+            echo "[ERROR] --scene requires a scene number (2 to 11)"; exit 1
         fi
         run_scene "${SCENE_NUM}"
         ;;

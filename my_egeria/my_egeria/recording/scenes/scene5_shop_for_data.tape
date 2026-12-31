@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 #
 # VHS tape: Shop for Data & Subscriptions
-# Narration: generate_voiceover.py scene "Shop for Data & Subscriptions" (~35s); keep this tape about that long.
+# Narration: generate_voiceover.py scene "Shop for Data & Subscriptions" (~43s); keep this tape about that long.
 # Run from the recording folder (run_recordings.sh does): vhs scenes/scene5_shop_for_data.tape
 #
 # Author: Peter Coldicott
@@ -32,68 +32,89 @@ Sleep 7s
 Show
 
 # "When I need data, I go shopping. Catalogs and Shop for Data ..."
+Sleep 607ms
 Tab
-Sleep 200ms
+Sleep 165ms
 Tab
-Sleep 300ms
+Sleep 165ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
-Sleep 400ms
+Sleep 65ms
+Down
+Sleep 65ms
+Down
+Sleep 65ms
+Sleep 929ms
 Enter
-Sleep 9s
+Sleep 10.09s
 Screenshot output/captures/scene5_shop.png
-# "Control G searches the glossary terms; let's look for patient"
+# "Pressing Enter on any of them explores what's inside"
+Sleep 1.62s
+Tab
+Sleep 775ms
+Down
+Sleep 673ms
+Down
+Sleep 673ms
+Down
+# "Control G searches the glossary terms; let's look for hospital"
+Sleep 2.39s
 Ctrl+G
-Sleep 1s
+Sleep 977ms
 Tab
-Type "patient"
+Sleep 1.38s
+Type "hospital"
+Sleep 330ms
 Enter
-Sleep 4s
+Sleep 2.19s
 Screenshot output/captures/scene5_glossary_search.png
+Sleep 405ms
 Escape
-Sleep 1s
 # "Control U opens a subscription request ..."
+Sleep 471ms
 Tab
-Sleep 200ms
+Sleep 115ms
 Tab
-Sleep 200ms
+Sleep 115ms
 Tab
-Sleep 1s
+Sleep 115ms
+Sleep 663ms
 Ctrl+U
-Sleep 1.5s
+Sleep 572ms
 Tab
+Sleep 370ms
 Ctrl+U
-Type@40ms "Clinical trial data products"
+Sleep 370ms
+Type@45ms "Clinical trial data products"
 Tab
-Type@40ms "Trial data for the oncology model"
+Type@45ms "Trial data for the oncology model"
 Tab
 Type "SUB-ONC-1"
-Sleep 800ms
+Sleep 3.22s
 Ctrl+S
-Sleep 2.5s
 # "And my subscriptions are listed under Subscriptions in the menu"
+Sleep 3.51s
 Up
-Sleep 600ms
+Sleep 775ms
 Enter
-Sleep 5s
+Sleep 3.2s
 Screenshot output/captures/scene5_subscriptions.png
-Sleep 2s
+Sleep 810ms
 
 # Off camera: quit
 Hide

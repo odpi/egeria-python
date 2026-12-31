@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 #
-# VHS tape: The Main Screen
-# Narration: generate_voiceover.py scene "The Main Screen" (~34s); keep this tape about that long.
+# VHS tape: The Main Screen & Getting Around
+# Narration: generate_voiceover.py scene "The Main Screen & Getting Around" (~50s); keep this tape about that long.
 # Run from the recording folder (run_recordings.sh does): vhs scenes/scene3_main_dashboard.tape
 #
 # Author: Peter Coldicott
@@ -31,52 +31,69 @@ Enter
 Sleep 7s
 Show
 
-# "This is my home screen ... communities, collections, and the menu"
-Sleep 3s
-Screenshot output/captures/scene3_main_screen.png
+# "Along the top are my communities, my collections, and the menu"
+Sleep 7.39s
 Tab
-Sleep 1.5s
+Sleep 1.48s
 Tab
-Sleep 1.5s
+Sleep 775ms
 Down
-Sleep 350ms
+Sleep 265ms
 Down
-Sleep 350ms
+Sleep 265ms
 Down
-Sleep 350ms
+Sleep 265ms
 Down
-Sleep 350ms
-Sleep 500ms
-# "Below are the roles ... and the teams"
+Sleep 265ms
+# "Below are my roles and my teams, then my blog, my journal and my to-dos"
+Sleep 1.63s
 Tab
-Sleep 1.5s
-Down
-Sleep 500ms
-Down
-Sleep 500ms
-Sleep 500ms
-# "Pressing Enter on a team role opens My Team ... led by Tessa Tube"
-Enter
-Sleep 4.5s
-Screenshot output/captures/scene3_my_team.png
-Escape
-Sleep 1s
-# "On the right are my blog, my journal and my to-dos"
+Sleep 977ms
 Tab
-Sleep 800ms
+Sleep 977ms
 Tab
-Sleep 1.2s
+Sleep 876ms
 Tab
-Sleep 1.2s
+Sleep 775ms
 Tab
-Sleep 1.5s
 # "at the bottom, my user identity and my projects"
+Sleep 1.89s
 Tab
-Sleep 1.5s
+Sleep 1.58s
 Tab
-Sleep 1.5s
-# "The header shows my Karma Points"
-Sleep 4s
+Screenshot output/captures/scene3_main_screen.png
+# "Tab moves from panel to panel, and the arrow keys move within one"
+Sleep 3.2s
+Shift+Tab
+Sleep 315ms
+Shift+Tab
+Sleep 315ms
+Shift+Tab
+Sleep 315ms
+Shift+Tab
+Sleep 315ms
+Shift+Tab
+Sleep 315ms
+Shift+Tab
+Sleep 315ms
+Sleep 1.14s
+Down
+Sleep 876ms
+Down
+# "Enter opens whatever is highlighted ... the team behind one of my roles"
+Sleep 2.09s
+Enter
+Sleep 4.52s
+Screenshot output/captures/scene3_team.png
+Sleep 101ms
+Ctrl+L
+# "Escape takes me back a step, and Q brings me straight home"
+Sleep 2.8s
+Escape
+Sleep 2.5s
+Type "q"
+# "The keys I can use are always listed along the bottom ... Karma Points"
+Sleep 11.68s
 
 # Off camera: quit
 Hide
