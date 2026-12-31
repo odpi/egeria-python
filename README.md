@@ -130,8 +130,8 @@ print(cfg.Logging.enable_logging)
 ### CLI quick checks
 
 - Validate your env file:
-  python scripts/validate_env.py --env config/env
-  python scripts/validate_env.py               # auto-detects ./config/env or ./.env
+  python tests/micro-tests/validate_env.py --env config/env
+  python tests/micro-tests/validate_env.py               # auto-detects ./config/env or ./.env
 
 - Sync Report Specs with Dr.Egeria Commands:
   hey_egeria tech gen-report-specs md_processing/data/compact_commands --merge

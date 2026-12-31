@@ -25,6 +25,11 @@ class FeedbackProcessor(AsyncBaseCommandProcessor):
     Processor for Comments, Journal Entries, and Notes.
     """
 
+    async def execute(self) -> Dict[str, Any]:
+        if self.command.verb == "Add":      # Add Comment is another name of Create Comment
+            self.command.verb = "Create"
+        return await super().execute()
+
     async def apply_changes(self) -> str:
         verb = self.command.verb
         object_type = getattr(self, 'canonical_object_type', self.command.object_type)
@@ -61,6 +66,9 @@ class FeedbackProcessor(AsyncBaseCommandProcessor):
                 return await self.client._async_get_comment_by_guid(guid, output_format='MD')
             
             elif verb == "Create":
+                if not associated_guid:     # an Update whose comment isn't in Egeria comes here without its element
+                    raise ValueError("The comment is not in Egeria, and a new one needs 'Commented On Element', which "
+                                     "Update Comment doesn't read. Use Create Comment. Nothing was sent to Egeria")
                 body = set_create_body("Comment", attributes)
                 body['class'] = "NewAttachmentRequestBody"
                 body["properties"] = prop_body
@@ -464,11 +472,16 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                     await self.client._async_detach_cited_document(elem_guid, ref_guid, body)
             logger.success(f"Updated Cited Document link")
 
-        elif "Comment" in object_type or "Accepted Answer" in object_type:
+        elif "Comment" in object_type or "Accept Answer" in object_type or "Accepted Answer" in object_type:
             if "Accept Answer" in object_type or "Accepted Answer" in object_type:
                 # Link Accept Answer case
                 question_guid = attributes.get('Accepted Answer Comment', {}).get('guid')
                 answer_guid = attributes.get('Answering Comment', {}).get('guid')
+                missing = [name for name, guid in (('Accepted Answer Comment', question_guid),
+                                                   ('Answering Comment', answer_guid)) if not guid]
+                if missing:
+                    raise ValueError(f"{verb} {object_type}: {' and '.join(missing)} did not resolve to a comment; "
+                                     "nothing was sent to Egeria")
                 if verb in ["Link", "Attach", "Add"]:
                     await self.client._async_setup_accepted_answer(question_guid, answer_guid)
                 else:
@@ -480,26 +493,14 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
                 comment_guid = attributes.get('Comment', {}).get('guid')
                 
                 if verb in ["Link", "Attach", "Add"]:
-                    # Since the View Service often doesn't have a direct "Link Existing Comment" method,
-                    # and comments are usually specific to their elements, we create a new comment
-                    # with the same content as the existing one if needed.
-                    # HOWEVER, FB-10 says "Attach". Let's check if we have text directly.
-                    comment_text = attributes.get('Comment Text', {}).get('value')
-                    comment_type = attributes.get('Comment Type', {}).get('value', 'STANDARD_COMMENT').strip()
-                    
-                    if not comment_text and comment_guid:
-                        # Fetch the existing comment to get its text
-                        try:
-                            comment_element = await self.client._async_get_comment_by_guid(comment_guid)
-                            comment_text = comment_element.get('description') or comment_element.get('commentText')
-                            comment_type = comment_element.get('commentType') or comment_type
-                        except PyegeriaException as e:
-                            logger.warning(f"Could not fetch existing comment {comment_guid}: {e}")
-                    
-                    if comment_text:
-                        await self.client._async_add_comment_to_element(elem_guid, comment_text, comment_type)
-                    else:
-                        logger.error(f"No comment text found to attach for {object_type}")
+                    # Egeria has no request that links an existing comment, so its text is added as a new comment.
+                    existing = await self.client._async_get_comment_by_guid(comment_guid)
+                    props = (existing.get('properties') if isinstance(existing, dict) else None) or {}
+                    if not props.get('description'):
+                        raise ValueError(f"{verb} {object_type}: the comment to attach has no text to copy; "
+                                         "nothing was sent to Egeria")
+                    await self.client._async_add_comment_to_element(
+                        elem_guid, props['description'], props.get('commentType') or 'STANDARD_COMMENT')
                 else:
                     # Detach Comment
                     await self.client._async_remove_comment_from_element(comment_guid)
@@ -536,6 +537,9 @@ class FeedbackLinkProcessor(AsyncBaseCommandProcessor):
             else:
                 await self.client._async_remove_like_from_element(elem_guid)
             logger.success(f"Updated Like attachment")
+
+        else:      # never "Operation completed" for a command that no branch above handled
+            raise ValueError(f"{verb} {object_type}: Dr.Egeria has no code for this link; nothing was sent to Egeria")
 
         rel_guid = self.parsed_output.get("guid")
         if rel_guid:

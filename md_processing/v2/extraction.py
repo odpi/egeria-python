@@ -43,6 +43,10 @@ STANDARD_VERBS = {
     "Count",
 }
 
+# Verbs that start one command only. As a standard verb, "Assign" would turn any line of text that starts with it into a
+# command.
+ONE_COMMAND_VERBS = (("Assign", "Data Value Specification"),)
+
 # Commands that appear as a single word (no separate verb) and map to canonical verb+object
 VERBLESS_COMMAND_ALIASES = {
     "report": ("View", "Report"),
@@ -70,7 +74,7 @@ class UniversalExtractor:
     def __init__(self, text: str):
         self.text = text
         # Regex for a command header line: ## <Verb> <Object> or headless <Verb> <Object>
-        verbs_pattern = "|".join(STANDARD_VERBS)
+        verbs_pattern = "|".join([*STANDARD_VERBS, *(rf"{verb}(?=\s+{noun}[\s*-]*$)" for verb, noun in ONE_COMMAND_VERBS)])
         self.cmd_header_rx = re.compile(
             rf"^\s*(?P<header>##\s+)?(?P<verb>{verbs_pattern})\s+(?P<object>[^#\n_]+)\s*$",
             re.IGNORECASE,

@@ -185,6 +185,17 @@ def _parse_alternate_names(spec: dict) -> list[str]:
     return [_normalize_command(item) for item in alt.split(";") if item.strip()]
 
 
+def listed_name_owner(command: str) -> str | None:
+    """The command whose alternate names list exactly this name, verb and all, or None."""
+    name = _normalize_command(command)
+    if _split_command(name)[0] not in ALL_VERBS or name in COMMAND_DEFINITIONS.get("Command Specifications", {}):
+        return None
+    noun = name.split()[-1]     # a quick test first: this runs for every name when the commands are registered
+    return next((key for key, spec in COMMAND_DEFINITIONS.get("Command Specifications", {}).items()
+                 if isinstance(spec, dict) and noun in str(spec.get("alternate_names", ""))
+                 and name in _parse_alternate_names(spec)), None)
+
+
 def _expand_command_phrase(verb: str, noun: str, allow_update: bool) -> set[str]:
     if verb in LINK_VERBS:
         phrases = set()
@@ -280,10 +291,14 @@ debug_level = DEBUG_LEVEL
 #         print(ERROR, msg, debug_level)
 
 def load_commands(filename: str = "commands.json") -> None:
+    """Read the command specifications and put them in place of the current ones.
+
+    The new list is built complete before it replaces COMMAND_DEFINITIONS, so documents running in other threads
+    always see a whole list. Don't change COMMAND_DEFINITIONS in place here.
+    """
     global COMMAND_DEFINITIONS, command_list
 
-    # Initialize empty base
-    COMMAND_DEFINITIONS = {"Command Specifications": {}}
+    definitions = {"Command Specifications": {}}
 
     # Try loading the provided filename (e.g. commands.json)
     try:
@@ -292,7 +307,7 @@ def load_commands(filename: str = "commands.json") -> None:
             config_str = config_path.read_text(encoding="utf-8")
             try:
                 base_data = json.loads(config_str)
-                COMMAND_DEFINITIONS.update(base_data)
+                definitions.update(base_data)
                 logger.debug(f"Loaded base commands from {filename}")
             except json.JSONDecodeError as json_err:
                 logger.error(f"Invalid JSON in {filename}: {json_err.msg}")
@@ -313,16 +328,15 @@ def load_commands(filename: str = "commands.json") -> None:
                 )
                 if overlay_specs:
                     # Merge/overlay into base specs
-                    COMMAND_DEFINITIONS["Command Specifications"].update(overlay_specs)
+                    definitions["Command Specifications"].update(overlay_specs)
                     logger.debug(
                         f"Loaded {len(overlay_specs)} compact commands from {COMPACT_RESOURCE_DIR}"
                     )
         except Exception as merge_err:
             logger.warning(f"Compact commands merge skipped due to error: {merge_err}")
 
-    command_list = build_command_list_from_specs(
-        COMMAND_DEFINITIONS.get("Command Specifications", {})
-    )
+    new_list = build_command_list_from_specs(definitions.get("Command Specifications", {}))
+    COMMAND_DEFINITIONS, command_list = definitions, new_list
     msg = f"Command loading complete. Total commands: {len(command_list)}"
     logger.debug(msg)
 
@@ -469,6 +483,11 @@ def find_alternate_names(command: str) -> str | None:
         return None
 
     cmd_family = get_verb_family(command_verb)
+
+    # A name that a command lists, verb and all, is that command, whatever its verb: "Add Comment" is Create Comment.
+    owner = listed_name_owner(normalized_command)
+    if owner:
+        return owner
 
     # Pass 1 & 2: Match alternate names, respecting verb family
     for key, value in comm_spec.items():

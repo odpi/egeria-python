@@ -23,6 +23,7 @@ from pyegeria.omvs.project_manager import ProjectManager
 from pyegeria.omvs.schema_maker import SchemaMaker
 
 from md_processing.dr_egeria import setup_dispatcher
+from md_processing.md_processing_utils.common_md_utils import get_element_dictionary
 from md_processing.v2.extraction import UniversalExtractor
 
 PLATFORM = "https://localhost:1"
@@ -97,8 +98,24 @@ class FakeEgeria:
         return [c for c in self.calls if path_part in c["path"]]
 
 
-async def run_doc(fake: FakeEgeria, text: str, directive: str = "process") -> List[Dict[str, Any]]:
-    """Run a Dr.Egeria document through the real extractor and dispatcher; the command results, in order."""
+async def run_doc(fake: FakeEgeria, text: str, directive: str = "process",
+                  remembered: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+    """Run a Dr.Egeria document through the real extractor and dispatcher; the command results, in order.
+
+    `remembered`: elements put in the run's own list before its first command, as if an earlier command of the
+    document had made them. Afterwards it holds what the run remembers at its end."""
     commands = [c for c in UniversalExtractor(text).extract_commands() if c.is_command]
     assert commands, "the document has no command"
-    return await setup_dispatcher(fake).dispatch_batch(commands, {"directive": directive})
+    dispatcher = setup_dispatcher(fake)
+    if remembered is not None:
+        dispatch, waiting = dispatcher.dispatch, dict(remembered)
+
+        async def dispatch_remembering(command, context=None):
+            get_element_dictionary().update(waiting)
+            waiting.clear()
+            result = await dispatch(command, context)
+            remembered.clear()
+            remembered.update(get_element_dictionary())
+            return result
+        dispatcher.dispatch = dispatch_remembering
+    return await dispatcher.dispatch_batch(commands, {"directive": directive})

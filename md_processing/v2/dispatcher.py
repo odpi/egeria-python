@@ -9,6 +9,7 @@ from loguru import logger
 from pyegeria import EgeriaTech, PyegeriaException, print_basic_exception
 from md_processing.v2.extraction import DrECommand
 from md_processing.v2.processors import AsyncBaseCommandProcessor, describe_exception
+from md_processing.md_processing_utils.common_md_utils import run_elements
 from md_processing.md_processing_utils.md_processing_constants import COLLECTION_SUBTYPES, PROJECT_SUBTYPES, find_alternate_names
 from md_processing.v2.collection_manager_processor import CollectionManagerProcessor
 from md_processing.v2.project import ProjectProcessor
@@ -198,7 +199,13 @@ class V2Dispatcher:
         entry stays at its original index regardless of which round it actually
         completed in - dr_egeria.py rebuilds the output file and summary table
         by iterating this list in order, with no other alignment check.
+
+        Each batch remembers only the elements its own commands made or found.
         """
+        with run_elements():
+            return await self._dispatch_rounds(commands, context)
+
+    async def _dispatch_rounds(self, commands: List[DrECommand], context: Optional[Dict[str, Any]]) -> List[Dict[str, Any]]:
         if context is None:
             context = {}
 

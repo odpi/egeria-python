@@ -298,7 +298,6 @@ class CollectionLinkProcessor(AsyncBaseCommandProcessor):
     Processor for Agreement Items, Collection Membership, product dependencies, etc.
     """
 
-
     async def fetch_as_is(self) -> Optional[Dict[str, Any]]:
         return None
 

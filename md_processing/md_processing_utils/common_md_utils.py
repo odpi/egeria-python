@@ -3,6 +3,8 @@ This file contains general utility functions for processing Egeria Markdown
 """
 import os
 import re
+from contextlib import contextmanager
+from contextvars import ContextVar
 from datetime import datetime
 from typing import Any
 from loguru import logger
@@ -263,54 +265,66 @@ def process_provenance_command(file_path: str, txt: [str]) -> str:
     return provenance
 
 
-# Dictionary to store element information to avoid redundant API calls
+# The elements remembered outside a run, to avoid redundant API calls.
 element_dictionary = {}
+
+# The elements the current run remembers. Each run has its own (`run_elements`), so it looks up for itself every name
+# it did not make or find; None outside a run.
+_run_elements: ContextVar[dict | None] = ContextVar("dr_egeria_run_elements", default=None)
+
+
+@contextmanager
+def run_elements():
+    """Give the code inside its own, empty element dictionary, and drop it at the end, also after an error."""
+    token = _run_elements.set({})
+    try:
+        yield
+    finally:
+        _run_elements.reset(token)
 
 
 def get_element_dictionary():
     """
-    Get the shared element dictionary.
+    Get the element dictionary: the current run's own, or the shared one outside a run.
 
     Returns:
-        dict: The shared element dictionary
+        dict: The element dictionary
     """
-    global element_dictionary
-    return element_dictionary
+    own = _run_elements.get()
+    return element_dictionary if own is None else own
 
 
 def update_element_dictionary(key, value):
     """
-    Update the shared element dictionary with a new key-value pair.
+    Update the element dictionary with a new key-value pair.
 
     Args:
         key (str): The key to update
         value (dict): The value to associate with the key
     """
-    global element_dictionary
     if (key is None or value is None):
         print(f"===>ERROR Key is {key} and value is {value}")
         return
-    element_dictionary[key] = value
+    get_element_dictionary()[key] = value
 
 
 def clear_element_dictionary():
     """
-    Clear the shared element dictionary.
+    Clear the element dictionary.
     """
-    global element_dictionary
-    element_dictionary.clear()
+    get_element_dictionary().clear()
 
 
 def forget_element(guid: str) -> dict:
     """Remove every entry that remembers this GUID, and return them, so the caller can put them back."""
-    keys = [k for k, v in element_dictionary.items() if isinstance(v, dict) and v.get("guid") == guid]
-    return {key: element_dictionary.pop(key) for key in keys}
+    elements = get_element_dictionary()
+    keys = [k for k, v in elements.items() if isinstance(v, dict) and v.get("guid") == guid]
+    return {key: elements.pop(key) for key in keys}
 
 
 def is_present(value: str) -> bool:
-    global element_dictionary
-    present = value in element_dictionary.keys() or any(
-        value in inner_dict.values() for inner_dict in element_dictionary.values())
+    elements = get_element_dictionary()
+    present = value in elements.keys() or any(value in inner_dict.values() for inner_dict in elements.values())
     return present
 
 
@@ -325,13 +339,13 @@ def find_key_with_value(value: str) -> str | None:
     Returns:
         str | None: The top-level key that contains the value, or None if not found.
     """
-    global element_dictionary
+    elements = get_element_dictionary()
     # Check if the value matches a top-level key
-    if value in element_dictionary.keys():
+    if value in elements.keys():
         return value
 
     # Check if the value exists in any of the nested dictionaries
-    for key, inner_dict in element_dictionary.items():
+    for key, inner_dict in elements.items():
         if value in inner_dict.values():
             return key
 

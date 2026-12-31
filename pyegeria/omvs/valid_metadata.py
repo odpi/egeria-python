@@ -14,6 +14,7 @@ from loguru import logger
 from typing import Unpack
 from pyegeria.core.request_filters import GetFilters, ListFilters, SearchFilters
 from pyegeria.core._server_client import ServerClient
+from pyegeria.core._exceptions import PyegeriaInvalidParameterException
 from pyegeria.core._validators import validate_guid
 from pyegeria.models import SearchStringRequestBody, ResultsRequestBody, FilterRequestBody, GetRequestBody, \
     DeleteElementRequestBody, NewRelationshipRequestBody, DeleteRelationshipRequestBody
@@ -26,6 +27,13 @@ from pyegeria.view.output_formatter import (
     get_required_relationships,
 )
 from pyegeria.core.async_runner import run_sync
+
+
+def _require(**values) -> None:
+    """Refuse a missing value before it is sent: in a URL, None becomes the text "None"."""
+    for name, value in values.items():
+        if value is None or not str(value).strip():
+            raise PyegeriaInvalidParameterException(additional_info={"reason": f"{name} is missing - please provide."})
 
 
 class ValidMetadataManager(ServerClient):
@@ -642,6 +650,7 @@ class ValidMetadataManager(ServerClient):
 
 
         """
+        _require(preferred_value=preferred_value)
         url = (
             f"{self.platform_url}/servers/{self.view_server}/api/open-metadata/valid-metadata/clear-value/"
             f"{property_name}?preferredValue={preferred_value}"
@@ -720,6 +729,7 @@ class ValidMetadataManager(ServerClient):
 
         """
 
+        _require(map_name=map_name)
         url = (
             f"{self.platform_url}/servers/{self.view_server}/api/open-metadata/valid-metadata/clear-map-name/"
             f"{property_name}?mapName={map_name}"
@@ -795,6 +805,7 @@ class ValidMetadataManager(ServerClient):
 
         """
 
+        _require(map_name=map_name, preferred_value=preferred_value)
         url = (
             f"{self.platform_url}/servers/{self.view_server}/api/open-metadata/valid-metadata/clear-map-value/"
             f"{property_name}/{map_name}?preferredValue={preferred_value}"

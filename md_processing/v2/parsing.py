@@ -23,6 +23,13 @@ CORRECTED_VALUES = {
     "sort_order": {normalize_value("CREATION_DATA_OLDEST"): "CREATION_DATE_OLDEST"},
 }
 
+# Attribute styles whose value names an element in Egeria.
+REFERENCE_STYLES = {"Reference Name", "Reference Name List", "GUID"}
+
+# Relationship types with more than one link allowed between two elements, that Detach can name by the link's own GUID.
+DETACHED_BY_LINK_GUID = {"AgreementActor", "AgreementItem", "CitedDocumentLink", "DigitalProductDependency",
+                         "ExternalReferenceLink", "MediaReference"}
+
 
 class AttributeFirstParser:
     """
@@ -141,9 +148,11 @@ class AttributeFirstParser:
         }
         apply_defaults = verb_lower not in skip_defaults_verbs
         
-        # A command's own `required_attributes` (link ends) also need a value: templates have every heading, so a blank
-        # one is an end not filled in. Other required attributes only need to be there, as before.
+        # Templates have every heading, so a blank one is a value not filled in. These need a value: a required attribute
+        # that names an element, and the command's own `required_attributes` (link ends). Without it the request would go
+        # out with "None" in its path, or not at all. Other required attributes only need to be there, as before.
         needs_value = set(self.spec.get("required_attributes") or [])
+        by_link_guid = self._detaches_by_link_guid()
 
         for attr_obj in spec_attrs:
             if not isinstance(attr_obj, dict):
@@ -176,7 +185,10 @@ class AttributeFirstParser:
                         del self.parsed_attributes[canonical_name]
                     continue
             
-            if input_required and canonical_name not in self.parsed_attributes:
+            names_element = details.get("style") in REFERENCE_STYLES or bool(details.get("existing_element"))
+            if by_link_guid and names_element:
+                pass        # the relationship's GUID says which link; its ends may be blank or left out
+            elif input_required and canonical_name not in self.parsed_attributes:
                 provided_labels = list(self.command.attributes.keys())
                 msg = f"Missing required attribute: '{canonical_name}'"
                 if provided_labels:
@@ -187,7 +199,8 @@ class AttributeFirstParser:
                         if original:
                             msg += f". Check label spelling/casing near: {', '.join(original)}"
                 self.errors.append(msg)
-            elif canonical_name in needs_value and canonical_name in self.parsed_attributes:
+            elif canonical_name in self.parsed_attributes and (
+                    canonical_name in needs_value or (input_required and names_element)):
                 value = self.parsed_attributes[canonical_name].get("value")
                 if value is None or (isinstance(value, (str, list)) and not value):
                     self.errors.append(f"Required attribute '{canonical_name}' is blank")
@@ -227,6 +240,12 @@ class AttributeFirstParser:
             "warnings": self.warnings,
             "qualified_name": qn_value
         }
+
+    def _detaches_by_link_guid(self) -> bool:
+        """True for a Detach that gives the relationship's own GUID, for a type of link that Dr.Egeria detaches by it."""
+        guid = (self.parsed_attributes.get("GUID") or {}).get("value")
+        return bool(guid) and self.command.verb.lower() in ("detach", "unlink", "remove") \
+            and self.spec.get("OM_TYPE") in DETACHED_BY_LINK_GUID
 
     def _add_to_label_map(self, label_map: Dict[str, Any], canonical_name: str, details: Dict[str, Any]):
         """Helper to index an attribute by its canonical name and all alternate labels."""

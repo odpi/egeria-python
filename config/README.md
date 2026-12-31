@@ -18,7 +18,7 @@ pyegeria provides helpers in `pyegeria.core.config` (re-exported in `pyegeria.__
 - `config_logging(verbose: bool = False)`: initializes logging from the loaded configuration
 
 Load order and precedence (last-wins):
-1. Built-in defaults (Pydantic models in `pyegeria/config.py`)
+1. Built-in defaults (Pydantic models in `pyegeria/core/config.py`)
 2. JSON config file (pointed to by environment variables)
 3. Environment variables (process env and optional `.env` file)
 
@@ -110,7 +110,7 @@ if __name__ == "__main__":
 Relevant fields in `config/config.json` (examples):
 - Environment
   - "Egeria Platform URL": `https://localhost:9443`
-  - "Egeria View Server": `qs-view-server2`
+  - "Egeria View Server": `qs-view-server`
   - "Egeria Jupyter": `true` or `false` depending on terminal rendering
   - "Egeria Normalize Mermaid": `true` (default) to normalize Mermaid for broad renderer compatibility
   - "Pyegeria Root": base path used for inbox/outbox/mermaid graphs

@@ -54,6 +54,15 @@ Egeria 6.4, are in the 6.3.20 notes.
     with 0583, the refusal of the template commands (Create/Update Directory Schema Type, Create/Update Path
     Segment) now names Publish Layout Specification. Without 0583 they work as before.
 
+- **Dr.Egeria documents can be run at the same time** (#734).
+
+- **Each Dr.Egeria document looks up the items it names for itself.**
+
+- **A blank classification heading leaves the existing value unchanged.**
+
+- **Line and area charts keep the order of the data** (`generate_vega_line_chart`, `generate_vega_area_chart`). Labels
+  such as month names were sorted by letter, and the line joined the points in that order.
+
 - **One list of layouts** (`pyegeria.layout.listing.list_layouts`). It joins the layouts in files, shipped or your own,
   with the ones published in Egeria that you pass in. Each entry says what the layout is for, where it comes from,
   whether it checks folders or only recognises them, and which versions are published.
@@ -422,11 +431,15 @@ Egeria 6.4, are in the 6.3.20 notes.
 - **My Egeria: text in square brackets is shown as typed**, in names, posts, comments and messages on every screen.
 - **My Egeria: fewer "at least" pop-ups (#724, Peter Coldicott).** When Egeria doesn't confirm the end of a blog or a
   comments list, the list's heading says so. The pop-up stays when the read stopped early, so some may be missing.
-- **My Egeria: teams, projects and communities open at once (#730, Peter Coldicott).** The screen shows straight away and
+- **My Egeria: teams, projects and communities open at once (#730, #731, Peter Coldicott).** The screen shows straight away and
   its lists are read in the background, with moving dots until each is in. What only leaders can do, and joining, are off
   until the members are read. If a list couldn't be read, giving feedback from it says so, and the delete prompt says the
   posts aren't counted.
-- **My Egeria: quitting doesn't wait for a slow read** of a team, project, community or Shop for Data's catalogs.
+- **My Egeria: quitting doesn't wait for a slow read** of a team, project, community or Shop for Data's catalogs (#731,
+  Peter Coldicott). It still waits for a change that is being saved.
+- **`publish_open_lineage_event_string` sends the event as you give it.** It used to put the string inside another object,
+  so Egeria's lineage connectors received something that wasn't an Open Lineage event. If you pass `body`, it is now the
+  event itself, as a dict.
 
 ## Fixes (drafts)
 
@@ -465,6 +478,37 @@ Each was checked against Egeria 6d86090ac4.
   Team Structure, Link Digital Subscriber, and Link and Unlink Semantic Assignment. An end left blank counts as missing.
   In a compact spec, a command can now list `required_attributes`: attributes this command needs, though their shared
   definition is optional.
+- **Link and Unlink Accept Answer** work. They reported success and sent nothing to Egeria, so no answer was ever accepted
+  this way: run the document again. Both comments are now required, and a missing one is named.
+- **Attach Comment** works. It reported success and attached nothing. It adds a new comment with the text and type of the
+  comment you name, because Egeria can't attach an existing one a second time. Comment is now required.
+- **Assign Data Value Specification** is recognised. A document that used this heading, as our template does, skipped the
+  command. It also reports a failure when Egeria refuses the assignment, or its removal; it used to report success.
+- **Link and Attach Calculated Value, Primary Key Classification and Type Embedded Attribute** add the classification, as
+  Add does. They removed it instead. If you ran one of these, check the column or attribute, and run the document again.
+- **Declassify Ownership** works. pyegeria refused its request every time, so the owner stayed.
+  `clear_ownership_from_element` now also accepts a request `body`, as the other clear methods do.
+- **Classify Ownership** stores the owner you asked for. It always stored the owner's GUID. Now it stores the value of the
+  property that Owner Property Name names, such as `qualifiedName`, or Owner as you wrote it if you don't name one. If the
+  owner doesn't have that property, the command fails and changes nothing. Ownership set earlier may hold a GUID beside
+  another property name; run Classify Ownership again to correct it.
+- **Classify Digital Resource Origin** stores the qualified names of the organization and the business capability, as its
+  help says. It stored the capability's GUID, and the organization as you wrote it. An organization Egeria doesn't know is
+  still stored as you wrote it. Run the command again to correct an origin set earlier.
+- **Clear Valid Metadata Value, Map Name and Map Value** without a Preferred Value asked Egeria to clear a value called
+  "None". Preferred Value is now required, and pyegeria's three `clear_valid_metadata_...` methods refuse a missing value.
+- **Add Comment** is another name of Create Comment, as its description says. It ran Attach Comment instead.
+- **Detach First Process Step** works. It always failed with a Python error.
+- **Link Agreement Actor** without Actors reported success and sent nothing. Agreement Name and Actors are now required.
+- **A name left blank is refused, and the message says which one.** This covers every command with a required attribute that
+  names an element. Before, about 60 of them went on without it. A Link was refused by Egeria with a message about "guid
+  None". A Detach reported success and removed nothing, and so did both for projects, term relationships and data value
+  specifications, and for classifying a term as a question or an element supplement.
+- **Detach needs only the relationship's GUID**, if you give it, for agreement actors, agreement items, product dependencies,
+  external references, media references and cited documents. The names can be blank or left out.
+- **Update Comment** for a comment that isn't in Egeria says so. It tried to create one attached to nothing.
+- **Templates:** the link commands that need both ends say so. The basic templates of Link and Unlink Semantic Assignment and
+  of Link Associated Skill Set had no heading for one of them.
 - **The lowest star rating is `NOT_RECOMMENDED`**, Egeria's name for it, in Dr.Egeria's Stars and in My Egeria. We said
   `NO_RECOMMENDATION`, which Egeria refuses. The report sort order `CREATION_DATE_OLDEST` was misspelt too. A document
   with either old word gets the right one.

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright Contributors to the ODPi Egeria project.
 """
-A link command with an end missing says which one and sends nothing. For these 16 commands the end was optional, so
-the request went out with "None" in its path. Each names its ends in `required_attributes`, because the attribute
+A link command with an end missing says which one and sends nothing. For most of these commands the end was optional, so
+the request went out with "None" in its path. (Link and Unlink Accept Answer, and Link Agreement Actor without Actors,
+sent nothing at all and still reported success.) Each names its ends in `required_attributes`, because the attribute
 definitions are shared with commands that can leave them out.
 """
 import importlib.util
@@ -40,6 +41,10 @@ LINKS = {
                                  "elements/{0}/semantic-assignment/terms/{1}/attach"),
     "Unlink Semantic Assignment": (("Target Element", "Glossary Term"),
                                    "elements/{0}/semantic-assignment/terms/{1}/detach"),
+    "Link Accept Answer": (("Accepted Answer Comment", "Answering Comment"), "comments/questions/{0}/answers/{1}"),
+    "Unlink Accept Answer": (("Accepted Answer Comment", "Answering Comment"),
+                             "comments/questions/{0}/answers/{1}/remove"),
+    "Link Agreement Actor": (("Agreement Name", "Actors"), "agreements/{0}/agreement-actors/{1}/attach"),
 }
 CASES = [(command, end) for command, (ends, _) in LINKS.items() for end in ends]
 
@@ -103,3 +108,29 @@ async def test_the_older_tag_labels_still_name_the_ends(monkeypatch, command, ta
                                 names=("QN::T", "QN::E"))
     assert wire.results[0]["status"] == "success", wire.results[0]["message"]
     assert f"elements/{H.guid_of('QN::E')}/tags/{H.guid_of('QN::T')}" in wire.paths()[0]
+
+
+@pytest.mark.parametrize("verb", ["Link", "Attach", "Add", "Unlink", "Detach", "Remove"])
+async def test_accept_answer_sends_one_request_under_every_verb(monkeypatch, verb):
+    """The processor looked for "Accepted Answer", which is not this command's type, so nothing was sent."""
+    ends = {"Accepted Answer Comment": "Comment::Question", "Answering Comment": "Comment::Answer"}
+    wire = await H.run_document(monkeypatch, _document(f"{verb} Accept Answer", ends), names=tuple(ends.values()))
+    assert wire.results[0]["status"] == "success", wire.results[0]["message"]
+    path = "feedback-manager/comments/questions/{}/answers/{}".format(*map(H.guid_of, ends.values()))
+    assert [(w["method"], w["path"]) for w in wire.writes] == \
+        [("POST", path + ("" if verb in ("Link", "Attach", "Add") else "/remove"))]
+
+
+async def test_a_feedback_link_that_no_code_handles_fails(monkeypatch):
+    from md_processing.v2 import feedback
+    monkeypatch.setattr(feedback.FeedbackLinkProcessor, "_derive_canonical_object_type", lambda self: "Something New")
+    wire = await H.run_document(monkeypatch, _document("Attach Like", {"Liked Element": "QN::x"}), names=("QN::x",))
+    assert wire.results[0]["status"] == "failure" and "nothing was sent" in wire.results[0]["message"]
+    assert wire.writes == []
+
+
+async def test_an_answer_that_is_not_in_egeria_is_refused(monkeypatch):
+    ends = {"Accepted Answer Comment": "Comment::Question", "Answering Comment": "Comment::NotThere"}
+    wire = await H.run_document(monkeypatch, _document("Link Accept Answer", ends), names=("Comment::Question",))
+    assert wire.results[0]["status"] == "failure" and "Comment::NotThere" in wire.results[0]["message"]
+    assert wire.writes == []

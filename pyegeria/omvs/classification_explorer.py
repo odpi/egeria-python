@@ -8589,6 +8589,7 @@ class ClassificationExplorer(ServerClient):
             for_duplicate_processing: bool = False,
             effective_time: Optional[str] = None,
             timeout: int = default_timeout,
+            body: Optional[dict | DeleteClassificationRequestBody] = None,
     ) -> None:
         """
         Remove the ownership classification from an element. Async version.
@@ -8609,6 +8610,8 @@ class ClassificationExplorer(ServerClient):
 
         timeout: int, default = default_timeout
             - http request timeout for this request
+        body: dict | DeleteClassificationRequestBody, optional
+            - the full request. If given, it replaces for_lineage, for_duplicate_processing and effective_time.
 
         Returns
         -------
@@ -8626,8 +8629,9 @@ class ClassificationExplorer(ServerClient):
             f""
         )
 
-        body = {"class": "DeleteClassificationRequestBody", "effectiveTime": effective_time, "forLineage": for_lineage,
-                "forDuplicateProcessing": for_duplicate_processing}
+        if body is None:
+            body = {"class": "DeleteClassificationRequestBody", "effectiveTime": effective_time,
+                    "forLineage": for_lineage, "forDuplicateProcessing": for_duplicate_processing}
 
         await self._async_delete_classification_request(url, body)
 
@@ -8638,6 +8642,7 @@ class ClassificationExplorer(ServerClient):
             for_duplicate_processing: bool = False,
             effective_time: Optional[str] = None,
             timeout: int = default_timeout,
+            body: Optional[dict | DeleteClassificationRequestBody] = None,
     ) -> None:
         """
         Remove the ownership classification from an element.
@@ -8658,6 +8663,8 @@ class ClassificationExplorer(ServerClient):
 
         timeout: int, default = default_timeout
             - http request timeout for this request
+        body: dict | DeleteClassificationRequestBody, optional
+            - the full request. If given, it replaces for_lineage, for_duplicate_processing and effective_time.
 
         Returns
         -------
@@ -8672,7 +8679,7 @@ class ClassificationExplorer(ServerClient):
 
         run_sync(
             self._async_clear_ownership_from_element(element_guid, for_lineage, for_duplicate_processing,
-                                                                  effective_time, timeout)
+                                                     effective_time, timeout, body)
         )
 
     @dynamic_catch

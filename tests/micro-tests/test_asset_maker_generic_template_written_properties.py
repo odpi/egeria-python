@@ -61,7 +61,7 @@ class Store:
     template's values are its name placeholder and the ones in fixed(); the qualified name is never updated."""
 
     def __init__(self, monkeypatch, *elements):
-        self.elements, self.deleted = {}, 0
+        self.elements, self.deleted, self.remembered = {}, 0, {}
         for om_type, properties in elements:
             self.add(om_type, properties)
         self.egeria = h.FakeEgeria(monkeypatch, names={}, respond=self.respond)
@@ -132,11 +132,12 @@ class Store:
             return {"relatedHTTPCode": 200, "elementList": []}
         return None
 
-    async def run(self, command, values, directive="process", same_process=False):
+    async def run(self, command, values, directive="process", remembering=False):
+        """remembering: the run already holds the names the last one did, as if its commands had come first."""
         doc = f"## {command}\n" + "".join(f"### {a}\n{v}\n\n" for a, v in values.items())
-        if not same_process:
-            clear_element_dictionary()      # each run is a new process
-        [result] = await h.run_doc(self.egeria, doc, directive=directive)
+        if not remembering:
+            self.remembered = {}
+        [result] = await h.run_doc(self.egeria, doc, directive=directive, remembered=self.remembered)
         return result
 
     creates = property(lambda self: [c["body"] for c in self.egeria.writes("catalog-templates/new-element")])
@@ -354,16 +355,16 @@ DELETED = pytest.mark.parametrize("values", [{}, WRITTEN], ids=["without a quali
 
 @pytest.mark.asyncio
 @DELETED
-async def test_a_deleted_element_is_created_again_in_the_same_process(monkeypatch, values):
-    """The names a process remembers outlive the element (the Portal runs many documents in one process)."""
+async def test_a_remembered_element_that_was_deleted_is_created_again(monkeypatch, values):
+    """The names a run remembers can outlive the element: someone else may delete it while the document runs."""
     store = Store(monkeypatch)
     doc = {**_required(SERVER_ROW), **values}
     await store.run(SERVER_ROW.command, doc)
     store.delete_all()
-    result = await store.run(SERVER_ROW.command, doc, same_process=True)
+    result = await store.run(SERVER_ROW.command, doc, remembering=True)
     assert result["status"] == "success", result
     assert len(store.creates) == 2 and store.updates == []
-    result = await store.run(SERVER_ROW.command, doc, same_process=True)     # the new one is remembered instead
+    result = await store.run(SERVER_ROW.command, doc, remembering=True)     # the new one is remembered instead
     assert result["status"] == "success", result
     assert len(store.creates) == 2 and len(store.updates) == 1
 
@@ -375,7 +376,7 @@ async def test_a_remembered_element_egeria_still_finds_is_not_created_again(monk
     doc = {**_required(SERVER_ROW), **values}
     await store.run(SERVER_ROW.command, doc)
     _unreadable(monkeypatch, store)
-    result = await store.run(SERVER_ROW.command, doc, same_process=True)
+    result = await store.run(SERVER_ROW.command, doc, remembering=True)
     assert result["status"] == "failure" and "could not be read" in json.dumps(result)
     assert len(store.creates) == 1 and store.updates == []
 
@@ -394,7 +395,7 @@ async def test_a_remembered_element_and_a_lookup_that_cannot_tell_creates_nothin
         raise PyegeriaException(response=error)
     store.egeria.__async_get_guid__ = cannot_tell
     for _ in range(2):      # nor on a second try
-        result = await store.run(SERVER_ROW.command, doc, same_process=True)
+        result = await store.run(SERVER_ROW.command, doc, remembering=True)
         assert result["status"] == "failure", result
     assert len(store.creates) == 1 and store.updates == []
 
