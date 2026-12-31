@@ -245,9 +245,10 @@ async def test_a_server_name_of_another_type_stops(monkeypatch):
 @pytest.mark.asyncio
 async def test_a_later_command_finds_a_server_by_its_written_name(monkeypatch):
     store, values = Store(monkeypatch), _values("UC Server Element", **{"Qualified Name": "Trial::one"})
-    await store.run("Create UC Server Element", values)
-    store.egeria.names.clear()      # only what this process remembers
-    await store.run("Create UC Server Element", values, same_process=True)
+    monkeypatch.setattr(store, "_name", lambda: None)       # Egeria's lookup finds nothing: only what the run remembers
+    doc = "## Create UC Server Element\n" + "".join(f"### {a}\n{v}\n\n" for a, v in values.items()) + "___\n\n"
+    results = await generic.h.run_doc(store.egeria, doc * 2)
+    assert [r["status"] for r in results] == ["success", "success"], results
     assert len(store.creates) == 1 and len(store.updates) == 1
 
 

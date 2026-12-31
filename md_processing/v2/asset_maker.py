@@ -999,7 +999,7 @@ class AssetMakerProcessor(AsyncBaseCommandProcessor):
         """The GUID a name or qualified name resolves to, and that element; (None, None) when there is none yet.
         (guid, None) means Egeria's own lookup found the element but it could not be read.
 
-        The names this process remembers outlive a deleted element. So when a remembered one cannot be read, Egeria
+        The names this run remembers can outlive a deleted element. So when a remembered one cannot be read, Egeria
         is asked, not this batch's own records of what it looked up or plans to create. The name is forgotten only
         when Egeria answers that there is no such element; the command looks it up again when it runs, and must then
         get the same answer."""
