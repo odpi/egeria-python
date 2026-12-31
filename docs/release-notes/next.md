@@ -11,7 +11,7 @@ notes. The Lakehouse and BIDS layout corrections, the refusal of a name that two
 reads and My Egeria's linked projects are in the 6.3.17 notes. The list of rules a layout check can't check, and the failed
 sign-in fixes, are in the 6.3.18 notes. The eCTD layout, the definition of the layout format, the list of layouts, the layout
 publishing fixes and `Only Add Missing` are in the 6.3.19 notes. My Egeria's teams, and the Dr.Egeria command fixes for
-Egeria 6.4, are in the 6.3.20 notes.
+Egeria 6.4, are in the 6.3.20 notes. Everything in this file ships in 6.4.0.
 
 ## New
 
