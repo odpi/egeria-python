@@ -216,9 +216,12 @@ ProjectsScreen, TeamsScreen {
     margin-top: 1;
 }
 
+/* The screen's row for the details is sized as if it had a third of the width, where this note would wrap over
+   many lines and leave a gap; max-height keeps it to the lines it needs */
 #team_edit_text {
     width: 1fr;
     padding: 1 2;
+    max-height: 4;
 }
 
 #team_join_role {
@@ -319,9 +322,11 @@ TeamScreen {
     margin-top: 1;
 }
 
+/* max-height for the same reason as the team's note */
 #project_edit_text {
     width: 1fr;
     padding: 1 2;
+    max-height: 5;
 }
 
 #community_blog_container,
