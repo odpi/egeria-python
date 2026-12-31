@@ -69,12 +69,12 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 ## 5. Shop for Data & Subscriptions
 
 **Recording:** `scenes/scene5_shop_for_data.tape`  
-**On screen:** Other Functions → Catalogs/Shop for Data: glossaries, digital product catalogs, data dictionaries, business domains, root collections. Ctrl+G, search "hospital". Ctrl+U on a digital product catalog: subscription "Clinical trial data products", Ctrl+S. Other Functions → Subscriptions. (Opening an item is only described: its overview screen isn't shown.)
+**On screen:** Other Functions → Catalogs/Shop for Data: glossaries, digital product catalogs, data dictionaries, business domains, root collections. Enter on Digital Products derived from Open Metadata, then on Actor, Places and Product Master Data; List of Locations shows its details and the first rows of its data. Ctrl+U: subscription "Trial site locations", Ctrl+S. Escape to the shop; Ctrl+G, search "hospital". Other Functions → Subscriptions.
 
-**Callouts:** Five catalogs in one marketplace · Ctrl+G Glossary search · Ctrl+U Subscribe / Ctrl+L Sample data · Subscriptions
+**Callouts:** Five catalogs in one marketplace · Products, with their details and sample data · Ctrl+U Subscribe · Ctrl+G Glossary search · Subscriptions
 
 **CALLIE:**
-> When I need data, I go shopping. Catalogs and Shop for Data brings together Egeria's glossaries, digital product catalogs, data dictionaries, business domains and root collections, each loading in the background. Pressing Enter on any of them explores what's inside. Control G searches the glossary terms; let's look for hospital. When I find what I need, Control U opens a subscription request, which Egeria links to what I chose and to me as the subscriber. Where a product publishes sample data, Control L previews it first. And my subscriptions are listed under Subscriptions in the menu.
+> When I need data, I go shopping. Catalogs and Shop for Data brings together Egeria's glossaries, digital product catalogs, data dictionaries, business domains and root collections. Pressing Enter on a catalog shows what's inside it: families of products, and the products in each. Here's the list of our locations, with everything I need to know about it, and the first rows of its data, so I can see what I'd be getting. It's just what I need to map our trial sites, so Control U subscribes to it, and Egeria links the subscription to the product, and to me. Back in the shop, Control G searches the glossary terms; let's look for hospital. And my subscriptions are always listed under Subscriptions in the menu.
 
 ---
 

@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 #
 # VHS tape: Shop for Data & Subscriptions
-# Narration: generate_voiceover.py scene "Shop for Data & Subscriptions" (~43s); keep this tape about that long.
+# Narration: generate_voiceover.py scene "Shop for Data & Subscriptions" (~50s); keep this tape about that long.
 # Run from the recording folder (run_recordings.sh does): vhs scenes/scene5_shop_for_data.tape
 #
 # Author: Peter Coldicott
@@ -61,58 +61,77 @@ Down
 Sleep 65ms
 Sleep 929ms
 Enter
-Sleep 10.09s
+Sleep 8.57s
 Screenshot output/captures/scene5_shop.png
-# "Pressing Enter on any of them explores what's inside"
-Sleep 1.62s
+# "Pressing Enter on a catalog shows what's inside it: families of products, and the products in each"
+Sleep 708ms
 Tab
-Sleep 775ms
+Sleep 115ms
+Tab
+Sleep 115ms
+Tab
+Sleep 115ms
+Sleep 562ms
 Down
-Sleep 673ms
-Down
-Sleep 673ms
-Down
-# "Control G searches the glossary terms; let's look for hospital"
-Sleep 2.39s
-Ctrl+G
 Sleep 977ms
-Tab
-Sleep 1.38s
-Type "hospital"
-Sleep 330ms
 Enter
-Sleep 2.19s
-Screenshot output/captures/scene5_glossary_search.png
-Sleep 405ms
-Escape
-# "Control U opens a subscription request ..."
-Sleep 471ms
-Tab
-Sleep 115ms
-Tab
-Sleep 115ms
-Tab
-Sleep 115ms
-Sleep 663ms
+Sleep 1.99s
+Down
+Sleep 977ms
+Enter
+Sleep 1.79s
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+# "Here's the list of our locations ... and the first rows of its data"
+Sleep 7.61s
+Screenshot output/captures/scene5_product.png
+# "Control U subscribes to it, and Egeria links the subscription to the product, and to me"
+Sleep 4.05s
 Ctrl+U
-Sleep 572ms
+Sleep 876ms
 Tab
-Sleep 370ms
+Sleep 269ms
 Ctrl+U
 Sleep 370ms
-Type@45ms "Clinical trial data products"
+Type@45ms "Trial site locations"
 Tab
-Type@45ms "Trial data for the oncology model"
+Type@40ms "Where our trial sites are"
 Tab
 Type "SUB-ONC-1"
-Sleep 3.22s
+Sleep 728ms
 Ctrl+S
-# "And my subscriptions are listed under Subscriptions in the menu"
-Sleep 3.51s
-Up
-Sleep 775ms
+# "Back in the shop, Control G searches the glossary terms; let's look for hospital"
+Sleep 1.58s
+Escape
+Sleep 1.18s
+Ctrl+G
+Sleep 1.18s
+Tab
+Sleep 1.28s
+Type "hospital"
 Enter
-Sleep 3.2s
+Sleep 2.02s
+Screenshot output/captures/scene5_glossary_search.png
+# "And my subscriptions are always listed under Subscriptions in the menu"
+Sleep 202ms
+Escape
+Sleep 775ms
+Escape
+Sleep 572ms
+Up
+Sleep 471ms
+Enter
+Sleep 2.9s
 Screenshot output/captures/scene5_subscriptions.png
 Sleep 810ms
 

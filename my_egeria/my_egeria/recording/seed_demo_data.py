@@ -120,7 +120,7 @@ VIDEO_PROJECT_ABOUT = "Model how patients respond to treatment"
 VIDEO_PROJECT_MISSION = "Build and validate the response model"
 VIDEO_TEAM = "Oncology Modelling Team"
 VIDEO_PEER = "Faith Broker"
-VIDEO_SUBSCRIPTION = "Clinical trial data products"
+VIDEO_SUBSCRIPTION = "Trial site locations"
 
 PROJECT_COMMENTS = [
     ("tessatube", "Please add the laboratory energy usage to the next calculator run.", "REQUIREMENT"),
