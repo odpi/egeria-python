@@ -110,13 +110,13 @@ async def test_security_tags_set_when_present():
 
 
 @pytest.mark.asyncio
-async def test_security_tags_cleared_when_falsy():
+async def test_security_tags_untouched_when_blank():
     client = _FakeClient()
     p = _processor(client)
 
-    await p._sync_referenceable_classifications("elem-guid", {"Security Tags": {"value": []}})
+    await p._sync_referenceable_classifications("elem-guid", {"Security Tags": {"value": [], "raw_value": ""}})
 
-    assert client.classification_manager.clear_calls == ["elem-guid"]
+    assert client.classification_manager.clear_calls == []
     assert client.classification_manager.set_calls == []
 
 

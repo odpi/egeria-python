@@ -58,6 +58,8 @@ Egeria 6.4, are in the 6.3.20 notes.
 
 - **Each Dr.Egeria document looks up the items it names for itself.**
 
+- **A blank classification heading leaves the existing value unchanged.**
+
 - **Line and area charts keep the order of the data** (`generate_vega_line_chart`, `generate_vega_area_chart`). Labels
   such as month names were sorted by letter, and the line joined the points in that order.
 

@@ -268,9 +268,9 @@ class AsyncBaseCommandProcessor(ABC):
 
     # Egeria's "0422 Governed Data Classifications" - Confidentiality/Confidence/
     # Criticality/Retention/Impact. Maps Dr.Egeria attribute name -> (classification
-    # short name used in classification_manager's _async_set_X_classification/
-    # _async_clear_X_classification method names, the Properties "class" value, the
-    # real Java property field for the enum level, and the enum-string -> int map).
+    # short name used in classification_manager's _async_set_X_classification
+    # method names, the Properties "class" value, the real Java property field
+    # for the enum level, and the enum-string -> int map).
     #
     # The "real Java property field" column matters: both pyegeria's own docstrings
     # and the compact spec's attribute descriptions document this uniformly (and
@@ -324,6 +324,17 @@ class AsyncBaseCommandProcessor(ABC):
         "OTHER": 99
     }
 
+    @staticmethod
+    def _classification_written(attributes: Dict[str, Any], attr_name: str) -> bool:
+        """True when the document gives this classification heading a value. A blank heading, or a default filled in
+        for one left out, leaves the existing value unchanged. (A blank yes/no heading parses to False, as a written
+        False does, so this looks at what was written.)"""
+        entry = attributes.get(attr_name) or {}
+        if "value" not in entry or entry.get("is_default"):
+            return False
+        raw = entry.get("raw_value")
+        return raw is None or bool(str(raw).strip())
+
     async def _sync_governance_classifications(self, guid: str, attributes: Dict[str, Any]) -> None:
         """
         Apply Confidentiality/Confidence/Criticality/Retention/Impact classifications
@@ -333,6 +344,9 @@ class AsyncBaseCommandProcessor(ABC):
         membership, Egeria's classification handler reclassifies in place, so
         calling set_X_classification again with a new value is a safe update, not a
         duplicate-classification error (confirmed live).
+
+        A blank classification heading leaves the existing value unchanged, on
+        Create and on Update. To remove a classification, use its Declassify command.
         """
         status_attr = attributes.get("Status", {})
         status_value = status_attr.get("value")
@@ -341,17 +355,11 @@ class AsyncBaseCommandProcessor(ABC):
             status_ordinal = self._GOVERNANCE_STATUS_MAP.get(str(status_value).strip().upper())
 
         for attr_name, (short_name, prop_class, field_name, enum_map) in self._GOVERNANCE_CLASSIFICATION_MAP.items():
-            attr_data = attributes.get(attr_name, {})
-            if "value" not in attr_data:
+            value = attributes.get(attr_name, {}).get("value")
+            if not value or not self._classification_written(attributes, attr_name):
                 continue
-            value = attr_data.get("value")
             set_method = getattr(self.client.classification_manager, f"_async_set_{short_name}_classification")
-            clear_method = getattr(self.client.classification_manager, f"_async_clear_{short_name}_classification")
             try:
-                if not value:
-                    await clear_method(guid)
-                    self.add_related_result(attr_name, guid=guid, message="Cleared")
-                    continue
                 level = enum_map.get(str(value).strip().upper())
                 if level is None:
                     logger.warning(f"Unrecognized value '{value}' for '{attr_name}'; skipping classification sync.")
@@ -501,6 +509,9 @@ class AsyncBaseCommandProcessor(ABC):
         docstring on _REFERENCEABLE_CLASSIFICATION_MAP above for why these two
         (and not the other 3 dead classification attributes on the same
         bundle) are handled generically here.
+
+        A blank classification heading leaves the existing value unchanged, on
+        Create and on Update. To remove a classification, use its Declassify command.
         """
         # Deferred import: curation.py imports AsyncBaseCommandProcessor from
         # this module, so importing curation.py's symbols at module load time
@@ -509,23 +520,16 @@ class AsyncBaseCommandProcessor(ABC):
         from md_processing.v2.curation import CLASSIFICATION_METHODS, CURATION_CLASSIFICATION_CLIENTS
 
         for attr_name, om_type in self._REFERENCEABLE_CLASSIFICATION_MAP.items():
-            attr_data = attributes.get(attr_name, {})
-            if "value" not in attr_data:
+            value = attributes.get(attr_name, {}).get("value")
+            if not value or not self._classification_written(attributes, attr_name):
                 continue
-            value = attr_data.get("value")
 
             spec = CLASSIFICATION_METHODS[om_type]
             client_attr = CURATION_CLASSIFICATION_CLIENTS.get(om_type)
             client = getattr(self.client, client_attr) if client_attr else self.client.classification_manager
             set_method = getattr(client, spec.set_method)
-            clear_method = getattr(client, spec.clear_method)
 
             try:
-                if not value:
-                    await clear_method(guid)
-                    self.add_related_result(attr_name, guid=guid, message="Cleared")
-                    continue
-
                 if om_type == "PolicyManagementPoint":
                     # Dictionary-style attribute {point_type, name, description} ->
                     # PolicyManagementPointProperties {pointType, label, description}
@@ -574,15 +578,16 @@ class AsyncBaseCommandProcessor(ABC):
     async def _sync_term_naming_classifications(self, term_guid: str, attributes: Dict[str, Any]) -> None:
         """Apply the Class Word / Modifier / Prime Word naming-standard marker
         classifications when the corresponding embedded Dr.Egeria attribute is
-        present. Only call this with a GUID known to be a GlossaryTerm -- see
-        the docstring on _TERM_NAMING_CLASSIFICATION_MAP above."""
+        present: True sets it and a written False clears it. A blank
+        classification heading leaves the existing value unchanged. Only call
+        this with a GUID known to be a GlossaryTerm -- see the docstring on
+        _TERM_NAMING_CLASSIFICATION_MAP above."""
         from md_processing.v2.curation import CLASSIFICATION_METHODS, CURATION_CLASSIFICATION_CLIENTS
 
         for attr_name, om_type in self._TERM_NAMING_CLASSIFICATION_MAP.items():
-            attr_data = attributes.get(attr_name, {})
-            if "value" not in attr_data:
+            if not self._classification_written(attributes, attr_name):
                 continue
-            value = attr_data.get("value")
+            value = attributes[attr_name]["value"]
 
             spec = CLASSIFICATION_METHODS[om_type]
             client_attr = CURATION_CLASSIFICATION_CLIENTS.get(om_type)
