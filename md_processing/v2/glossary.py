@@ -301,7 +301,7 @@ class TermProcessor(AsyncBaseCommandProcessor):
             if await self._sync_term_memberships(guid, to_be_collection_guids, not merge_update):
                 changed = True
             # These write only when their attributes are given; a command that gives any is not "unchanged".
-            naming = [a for a in self._TERM_NAMING_CLASSIFICATION_MAP if "value" in attributes.get(a, {})]
+            naming = [a for a in self._TERM_NAMING_CLASSIFICATION_MAP if self._classification_written(attributes, a)]
             if naming or term_classifications or journal_entry:
                 changed = True
             await self._sync_term_naming_classifications(guid, attributes)

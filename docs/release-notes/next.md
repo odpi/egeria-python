@@ -56,6 +56,13 @@ Egeria 6.4, are in the 6.3.20 notes.
 
 - **Dr.Egeria documents can be run at the same time** (#734).
 
+- **Each Dr.Egeria document looks up the items it names for itself.**
+
+- **A blank classification heading leaves the existing value unchanged.**
+
+- **Line and area charts keep the order of the data** (`generate_vega_line_chart`, `generate_vega_area_chart`). Labels
+  such as month names were sorted by letter, and the line joined the points in that order.
+
 - **One list of layouts** (`pyegeria.layout.listing.list_layouts`). It joins the layouts in files, shipped or your own,
   with the ones published in Egeria that you pass in. Each entry says what the layout is for, where it comes from,
   whether it checks folders or only recognises them, and which versions are published.

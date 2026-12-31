@@ -134,14 +134,14 @@ async def test_a_first_create_still_creates(monkeypatch, row):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("row", TYPE_SPECIFIC_TEMPLATES, ids=[t.object_type for t in TYPE_SPECIFIC_TEMPLATES])
-async def test_a_deleted_element_is_created_again_in_the_same_process(monkeypatch, row):
+async def test_a_remembered_element_that_was_deleted_is_created_again(monkeypatch, row):
     """A remembered name whose element is gone is looked up in Egeria, not taken as an element that can't be read."""
-    from md_processing.md_processing_utils.common_md_utils import update_element_dictionary
-    update_element_dictionary("trial element", {"guid": ELEMENT_GUID, "display_name": "trial element"})
+    remembered = {"trial element": {"guid": ELEMENT_GUID, "display_name": "trial element"}}
     fake = _fake(monkeypatch, element_type=None)
-    [result] = await h.run_doc(fake, _doc(row.command, _required(row)))
+    [result] = await h.run_doc(fake, _doc(row.command, _required(row)), remembered=remembered)
     assert result["status"] == "success", result
     assert len(_creates(fake)) == 1 and not _updates(fake)
+    assert ELEMENT_GUID not in json.dumps(remembered)
 
 
 @pytest.mark.asyncio
