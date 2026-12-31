@@ -433,6 +433,10 @@ Egeria 6.4, are in the 6.3.20 notes.
   comments list, the list's heading says so. The pop-up stays when the read stopped early, so some may be missing.
 - **My Egeria: the same for every other list (Peter Coldicott).** Searches, My Network, bookmarks, subscriptions, My
   Collections and the feedback log now show "at least" in the heading too, with a pop-up only if the read stopped early.
+- **My Egeria: Shop for Data shows what is inside each item (Peter Coldicott).** Opening a catalog, glossary, dictionary,
+  business domain or root collection now shows its folders, products and terms, which could not be reached before. The
+  highlighted item's details are shown beside the tree, with the first rows of a digital product's data. Going back
+  returns to Shop for Data.
 - **My Egeria: no gap on the Team screen for people who don't lead the team (Peter Coldicott).** At common window sizes
   the gap could push the members, roles, blog and comments off the screen.
 - **My Egeria: teams, projects and communities open at once (#730, #731, Peter Coldicott).** The screen shows straight away and

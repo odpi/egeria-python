@@ -17,9 +17,7 @@ from textual.app import App
 from shop_for_data_handler import ShopForDataMixin
 from ShopForDataScreen import ShopForDataScreen
 from SearchForTermScreen import SearchForTermScreen
-from SelectionOverviewScreen import SelectionOverviewScreen
 from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
-from StatusScreen import StatusScreen
 from pyegeria import PyegeriaException
 
 
@@ -210,131 +208,6 @@ class TestShopForDataMixin:
 
         res = await app.shop_for_data_callback([212, "row1", 0, "glossary_table"])
         assert res == 200
-
-    @pytest.mark.live_capable
-    @pytest.mark.asyncio
-    async def test_shop_for_data_callback_glossary_selection(self, backend):
-        backend.patch(
-            "shop_for_data_handler.exec_report_spec",
-            returns={
-                "kind": "data",
-                "data": [
-                    {
-                        "Display Name": "Term 1",
-                        "Description": "Term 1 description",
-                        "Qualified Name": "GlossaryTerm::T1",
-                    }
-                ],
-            },
-        )
-
-        app = DummyShopApp(backend)
-        await app.shop_for_data_callback(["glossary", "Clinical Glossary", "Glossary::Clinical"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, SelectionOverviewScreen)
-        assert cb == app.overview_callback
-
-    @pytest.mark.live_capable
-    @pytest.mark.asyncio
-    async def test_shop_for_data_callback_dictionary_selection(self, backend):
-        backend.patch(
-            "shop_for_data_handler.exec_report_spec",
-            returns={
-                "kind": "data",
-                "data": [
-                    {
-                        "Display Name": "Dict 1",
-                        "Description": "Dict 1 desc",
-                        "Qualified Name": "Dictionary::D1",
-                    }
-                ],
-            },
-        )
-
-        app = DummyShopApp(backend)
-        await app.shop_for_data_callback(["dictionary", "DataDict", "Dict::QN"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, SelectionOverviewScreen)
-
-    @pytest.mark.live_capable
-    @pytest.mark.asyncio
-    async def test_shop_for_data_callback_domain_selection(self, backend):
-        backend.patch(
-            "shop_for_data_handler.exec_report_spec",
-            returns={
-                "kind": "data",
-                "data": [
-                    {
-                        "Display Name": "Domain 1",
-                        "Description": "Domain 1 desc",
-                        "Qualified Name": "Domain::Dom1",
-                    }
-                ],
-            },
-        )
-
-        app = DummyShopApp(backend)
-        await app.shop_for_data_callback(["domain", "FinanceDomain", "Domain::Finance"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, SelectionOverviewScreen)
-
-    @pytest.mark.live_capable
-    @pytest.mark.asyncio
-    async def test_shop_for_data_callback_catalog_selection(self, backend):
-        backend.patch(
-            "shop_for_data_handler.exec_report_spec",
-            returns={
-                "kind": "data",
-                "data": [
-                    {
-                        "Display Name": "Cat 1",
-                        "Description": "Cat 1 desc",
-                        "Qualified Name": "Catalog::C1",
-                    }
-                ],
-            },
-        )
-
-        app = DummyShopApp(backend)
-        await app.shop_for_data_callback(["catalog", "ProductCat", "Catalog::Prod"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, SelectionOverviewScreen)
-
-    @pytest.mark.asyncio
-    async def test_shop_for_data_callback_collection_selection(self, backend):
-        app = DummyShopApp(backend)
-        app.collections = [{"Qualified Name": "Coll::Root", "Containing Members": "Folder1, Folder2"}]
-        await app.shop_for_data_callback(["collection", "Coll::Root", "Root Collection"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, SelectionOverviewScreen)
-
-    def test_overview_callback_error_codes(self):
-        for err_code in [410, 411, 412, 413, 414, 415]:
-            app = DummyShopApp()
-            app.overview_callback(err_code)
-            if err_code in [410, 411, 412, 413]:
-                assert len(app.pushed_screens) == 1
-                assert isinstance(app.pushed_screens[0][0], StatusScreen)
-
-    def test_overview_callback_subscribe_success(self):
-        app = DummyShopApp()
-        app.overview_callback([211, "Item1", "Tree1"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, CreateSubscriptionRequestScreen)
-        assert cb == app.create_subscription_callback
-
-    def test_overview_callback_subscribe_failure(self):
-        app = DummyShopApp()
-        app.overview_callback([211, "Item1", "Tree1"])
-        assert len(app.pushed_screens) == 1
-        screen, cb = app.pushed_screens[0]
-        assert isinstance(screen, CreateSubscriptionRequestScreen)
 
     @staticmethod
     def _fake_product_manager():

@@ -17,7 +17,7 @@ from pathlib import Path
 from textual.app import App, ComposeResult
 from textual.widgets import Input, Button, Markdown, Static, Switch
 
-from plain_text import DataTable, Tree
+from plain_text import DataTable
 from StatusScreen import StatusScreen
 from UserIdentitiesScreen import UserIdentitiesScreen
 from SearchForTermScreen import SearchForTermScreen
@@ -56,7 +56,6 @@ from TechnologyTypeScreens import (
     TechnologyTypeProcessesScreen,
     field_id_base,
 )
-from SelectionOverviewScreen import SelectionOverviewScreen
 from ShopForDataScreen import ShopForDataScreen
 from ViewSubscriptionsScreen import ViewSubscriptionsScreen
 
@@ -790,25 +789,8 @@ class TestFieldIdBase:
         assert ids == ["server_name", "host_port", "Server_Name", "dup", "dup_2", "p_1st", "parameter", "parameter_2"]
         assert all(re.fullmatch(r"[A-Za-z_-][A-Za-z0-9_-]*", i) for i in ids)
 
-class TestShopForDataAndOverviewScreens:
-    """Tests for ShopForDataScreen and SelectionOverviewScreen."""
-
-    @pytest.mark.asyncio
-    async def test_selection_overview_screen(self):
-        tree = Tree("Glossary Tree")
-        app = ScreenTestHostApp(lambda: SelectionOverviewScreen("glossary", "view-server", "https://url", "user", "pwd", data_tree=tree))
-        async with app.run_test() as pilot:
-            app.target_screen.action_quit()
-            await pilot.pause()
-            assert app.dismissed_result == 210
-
-    @pytest.mark.asyncio
-    async def test_selection_overview_screen_default_config(self):
-        app = ScreenTestHostApp(lambda: SelectionOverviewScreen())
-        async with app.run_test() as pilot:
-            app.target_screen.action_quit()
-            await pilot.pause()
-            assert app.dismissed_result == 210
+class TestShopForDataScreen:
+    """Tests for ShopForDataScreen; test_catalog_overview.py tests what it opens."""
 
     @pytest.mark.asyncio
     async def test_shop_for_data_screen(self):
@@ -822,22 +804,6 @@ class TestShopForDataAndOverviewScreens:
             app.target_screen.action_quit()
             await pilot.pause()
             assert app.dismissed_result == [210]
-
-    @pytest.mark.asyncio
-    async def test_shop_for_data_screen_catalog_selection(self):
-        t2 = DataTable(id="digital_product_catalog_table")
-        app = ScreenTestHostApp(lambda: ShopForDataScreen(digital_product_catalog_table=t2))
-        async with app.run_test() as pilot:
-            target = app.target_screen.query_one("#digital_product_catalog_table", DataTable)
-            target.add_columns("Name", "Desc", "QN", "GUID")
-            row_key = target.add_row("Prod1", "Desc1", "Cat::Prod1", "guid-prod-999")
-            target.move_cursor(row=0)
-            await pilot.pause()
-            app.target_screen.handle_digital_product_catalog_table_selection(
-                DataTable.RowSelected(target, row_key=row_key, cursor_row=0)
-            )
-            await pilot.pause()
-            assert app.dismissed_result == ["catalog", "Cat::Prod1", "Prod1", "guid-prod-999"]
 
     @pytest.mark.asyncio
     async def test_shop_for_data_screen_bookmark_highlighted_row(self):

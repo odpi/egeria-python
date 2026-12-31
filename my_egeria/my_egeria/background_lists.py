@@ -66,10 +66,10 @@ class BackgroundLists:
         self._opening = False
 
     def load_first(self, table_ids: list[str], reads: list[Callable[[], Any]], show: Callable[..., None]) -> None:
-        """Run the reads at the same time, with the tables marked as loading, then show(each one's result) on the
+        """Run the reads at the same time, with the tables (or other widgets) marked as loading, then show(each one's result) on the
         screen. For what decides what the user may do: until it is in, still_opening is true. show is called even
         if a read failed, with that read's None."""
-        tables = [self.query_one(f"#{table_id}", DataTable) for table_id in table_ids]
+        tables = [self.query_one(f"#{table_id}") for table_id in table_ids]
         for table in tables:
             table.loading = True
         self._opening = True

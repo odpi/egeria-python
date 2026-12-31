@@ -111,10 +111,11 @@ from network_handler import NetworkMixin
 from community_handler import CommunitiesMixin
 from project_handler import ProjectsMixin
 from team_handler import TeamsMixin
+from catalog_handler import CatalogMixin
 
 
 class MyProfileApp(App, TechTypesMixin, ShopForDataMixin, TeamRolesMixin, ElementsCrudMixin, FeedbackMixin,
-                   BookmarksMixin, NetworkMixin, CommunitiesMixin, ProjectsMixin, TeamsMixin):
+                   BookmarksMixin, NetworkMixin, CommunitiesMixin, ProjectsMixin, TeamsMixin, CatalogMixin):
     """My Profile / My Egeria App.
 
     Retrieves a user's profile from Egeria and displays current work items.

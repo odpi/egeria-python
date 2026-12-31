@@ -24,7 +24,8 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `EditElementsScreens.py` | `BaseEditScreen`, `ConfirmDeleteScreen`, per-table edit screens, `EditProfileScreen` |
 | `AddCommentScreen.py`, `ShowCommentsScreen.py` | Commenting on a row; viewing and replying to comment threads |
 | `feedback_handler.py`, `FeedbackScreens.py` | `FeedbackMixin`, `FeedbackScreen`, `FeedbackLogScreen` |
-| `shop_for_data_handler.py` | `ShopForDataMixin`: catalog loading, overview trees, sampling, subscriptions |
+| `shop_for_data_handler.py` | `ShopForDataMixin`: catalog loading, sampling, subscriptions |
+| `catalog_handler.py` | `CatalogMixin`: what is inside a glossary, catalog, dictionary, business domain or root collection, and a product's sample data, for the overview |
 | `ShopForDataScreen.py`, `SelectionOverviewScreen.py`, `GenericDataViewScreen.py`, `CreateSubscriptionRequestScreen.py`, `SearchForTermScreen.py` | Shop for Data screens |
 | `ViewSubscriptionsScreen.py` | Subscriptions menu entry |
 | `tech_types_handler.py`, `TechnologyTypeScreens.py` | `TechTypesMixin` and the technology type screens |
@@ -512,43 +513,32 @@ flowchart TD
     HSO --> SFDS["push ShopForDataScreen<br/>(5 tables, loading spinners)"]
     HSO --> W["5 thread workers → exec_report_spec:<br/>• Glossaries<br/>• Digital-Product-Catalog-MyE<br/>• Data-Dictionaries<br/>• BusinessCapabilities<br/>• BasicCollections ('RootCollection')"]
     W --> WSC["on_worker_state_changed() fills tables"]
-    SFDS -- "Enter on row:<br/>[category, qname, ...]" --> CB["shop_for_data_callback"]
-    SFDS -- "ctrl+l: [212, ...]" --> CB
+    SFDS -- "Enter on row: pushed on top" --> SOS["SelectionOverviewScreen"]
+    SOS --> CAT["CatalogMixin<br/>get_catalog_item / get_catalog_members / get_catalog_sample"]
+    SFDS -- "ctrl+l: [212, ...]" --> CB["shop_for_data_callback"]
     SFDS -- "ctrl+u: [211, ...]" --> CB
-    CB -- "category" --> BUILD["build_*_details() → tree"]
-    BUILD --> SOS["SelectionOverviewScreen"]
     CB -- "212" --> SAMPLE["request_to_sample_data_source()"] --> GDV["GenericDataViewScreen"]
     CB -- "211" --> SUB["request_to_subscribe_data_source()"] --> CSRS["CreateSubscriptionRequestScreen"]
     SFDS -- "ctrl+g: [201]" --> CB
     CB -- "201" --> SFT["SearchForTermScreen"]
-    SOS -- "ctrl+u: [211, node, parent]" --> OC["overview_callback"] --> CSRS
+    SOS -- "ctrl+u: pushed on top" --> CSRS
     GDV -- "ctrl+u: [211, name, qname]" --> GDVC["generic_data_view_callback"] --> CSRS
     CSRS -- "dict" --> CSC["create_subscription_callback → _create_subscription()<br/>• create_digital_subscription(body)<br/>• link_agreement_item(sub, item)<br/>• link_subscriber(profile, sub)"]
 ```
 
-### Detail builders
-
-| Category | Data used | Tree |
-| :--- | :--- | :--- |
-| dictionary | `Data-Dictionaries` | Grouped by subject area |
-| domain | `BusinessCapabilities` | Containing members / member of |
-| catalog | `Digital-Product-Catalog` | Products. For each digital product it also finds the product's data set by qualified name with `find_tabular_data_sets(page_size=25, graph_query_depth=0, output_format="DICT")`, paged through `lookup`, and calls `get_tabular_data_set(max_row_count=10, output_format="MD")` to get sample data. |
-| glossary | Pre-fetched "Folders" | Folders |
-| collection | Pre-fetched root collections | First collection only |
-
 ### Selection overview
 
-`SelectionOverviewScreen` shows details for the selected tree node:
+`SelectionOverviewScreen(category, guid, name, qualified_name)` opens on top of Shop for Data (`OPENS` says which columns of each table hold these), so `Escape` (`200`) comes back to the same row; `q` returns `210`. It uses `CatalogMixin`, whose methods all run on background threads:
 
-| Node type | Report spec | Output format |
-| :--- | :--- | :--- |
-| glossary | `Glossary-Terms` | MD |
-| catalog | `Digital-Products-MyE` | MD, plus sample data |
-| dictionary | `Data-Dictionaries` | MD |
-| domain | `BusinessCapabilities` | DICT, shown in a text area |
-| collection | `Collections` | MD |
+| Method | Does |
+| :--- | :--- |
+| `get_catalog_item(guid, qualified_name)` | The element at the top of the tree, by GUID (`get_element_by_guid`), or by Egeria's unique-name read for a glossary, whose table lists no GUID |
+| `get_catalog_members(guid)` | What is directly inside: pages `get_collection_members(guid, graph_query_depth=0)`, which works for all five kinds. Items that open (`Collection`s and `BusinessCapability`s) come first |
+| `get_catalog_sample(item)` | The first 10 rows of a digital product's data: its `TabularDataSet` or `TabularDataSetCollection` member, read with `get_tabular_data_set`. Columns with nothing in them are left out, GUID columns come last and long values are cut short (`sample_table`). Returns `{"message": ...}` when the product publishes none, there is no data yet, or Egeria can't read it |
 
-`q` returns `210`, `Escape` returns `200` and `ctrl+u` returns `[211, node, parent]`.
+- **Tree.** Each folder is read the first time it is opened. Digital products aren't opened: what is inside them is how they are built. A `DigitalProductFamily` is, although Egeria makes it a kind of product. A folder that couldn't be read is tried again the next time it is opened.
+- **Details.** The highlighted item's properties came with the tree, so moving through it reads nothing more. A product's sample data is read once it has been highlighted for `SAMPLE_DELAY`.
+- **Subscribing.** `ctrl+u` opens `CreateSubscriptionRequestScreen` on top, so the tree is still there afterwards.
 
 ### Sampling
 
@@ -1038,8 +1028,7 @@ The app's `status_callback` then returns to the main screen.
 | `Comment-by-Element` | Comments screen |
 | `Team-Members` | Team roster |
 | `Glossaries`, `Digital-Product-Catalog-MyE`, `Data-Dictionaries`, `BusinessCapabilities`, `BasicCollections` | Shop for Data tables |
-| `Digital-Product-Catalog` | Catalog tree |
-| `Digital-Products-MyE`, `Collections`, `Glossary-Terms` | Overview details and term search |
+| `Glossary-Terms` | Term search |
 
 | Client | Used for |
 | :--- | :--- |

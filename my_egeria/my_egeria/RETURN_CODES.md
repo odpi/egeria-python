@@ -35,12 +35,11 @@ In accordance with application conventions:
 | **`407`** | `TECH_TYPE_PROCESS_FALLBACK_FAIL` | Error creating technology type governance action processes option list widget during NoMatches fallback recovery. | `TechnologyTypeScreens.py` |
 | **`408`** | `TECH_TYPE_NO_TEMPLATE_FALLBACK_FAIL` | Failed to mount empty templates option list when fallback handler encountered an unexpected error. | `TechnologyTypeScreens.py` |
 | **`409`** | `TECH_TYPE_NO_TEMPLATE_CREATE_FAIL` | Failed to create empty templates option list during initial widget mount. | `TechnologyTypeScreens.py` |
-| **`410`** | `TECH_TYPE_TEMPLATE_FALLBACK_FAIL` / `COLLECTION_CATEGORY_ERROR` | Error mounting template option list during NoMatches fallback recovery in technology type screens; or unknown collection category returned in selection overview processing. | `TechnologyTypeScreens.py`, `shop_for_data_handler.py` |
-| **`411`** | `TECH_TYPE_TEMPLATE_CREATE_FAIL` / `GLOSSARY_TREE_MISSING` | Error creating template option list widget in technology type screens; or query_one found no matches for glossary tree in overview processing. | `TechnologyTypeScreens.py`, `shop_for_data_handler.py` |
-| **`412`** | `CATALOG_TREE_MISSING` / `NEW_PROFILE_UNREADABLE` | Query_one found no matches for digital product catalog tree in selection overview processing; or, at startup, a newly created profile could not be read back (the app exits). | `shop_for_data_handler.py`, `my_profile.py` |
-| **`413`** | `DATA_DICTIONARY_TREE_MISSING` / `NEW_PROFILE_EMPTY` | Query_one found no matches for data dictionary tree in selection overview processing; or, at startup, a newly created profile was read back empty (the app exits). | `shop_for_data_handler.py`, `my_profile.py` |
-| **`414`** | `BUSINESS_DOMAIN_TREE_MISSING` | Query_one found no matches for business domain tree in selection overview processing. | `shop_for_data_handler.py` |
-| **`415`** | `ROOT_COLLECTION_TREE_MISSING` / `TECH_TYPE_OPTION_INVALID_RC` | Query_one found no matches for root collections tree in selection overview processing; or technology type options screen returned non-200 error code. | `shop_for_data_handler.py`, `tech_types_handler.py` |
+| **`410`** | `TECH_TYPE_TEMPLATE_FALLBACK_FAIL` | Error mounting template option list during NoMatches fallback recovery in technology type screens. | `TechnologyTypeScreens.py`, `shop_for_data_handler.py` |
+| **`411`** | `TECH_TYPE_TEMPLATE_CREATE_FAIL` | Error creating template option list widget in technology type screens. | `TechnologyTypeScreens.py`, `shop_for_data_handler.py` |
+| **`412`** | `NEW_PROFILE_UNREADABLE` | At startup, a newly created profile could not be read back (the app exits). | `shop_for_data_handler.py`, `my_profile.py` |
+| **`413`** | `NEW_PROFILE_EMPTY` | At startup, a newly created profile was read back empty (the app exits). | `shop_for_data_handler.py`, `my_profile.py` |
+| **`415`** | `TECH_TYPE_OPTION_INVALID_RC` | Technology type options screen returned non-200 error code. | `shop_for_data_handler.py`, `tech_types_handler.py` |
 | **`416`** | `TECH_TYPE_FETCH_FAIL` | Failed to retrieve technology type hierarchy or details from Egeria Automated Curation service, or invalid option type passed. | `TechnologyTypeScreens.py`, `tech_types_handler.py` |
 | **`417`** | `TECH_TYPE_UNPACK_DATA_ERROR` | Unexpected or unparseable data structure received from Egeria when unpacking technology type data. | `tech_types_handler.py` |
 | **`418`** | `TECH_TYPE_TEMPLATE_CALLBACK_INVALID` / `SHOP_DATA_PAYLOAD_INVALID` | Invalid payload or missing required arguments received in technology type templates/processes callback; or invalid data payload returned from Shop for Data screen. | `tech_types_handler.py`, `shop_for_data_handler.py` |
@@ -58,7 +57,7 @@ In accordance with application conventions:
 - **200–219**: Normal flow, successful callbacks, dismiss codes, and user navigation/interaction actions.
 - **250**: Show the responses to a comment.
 - **400–409**: Generic and profile errors (400–403), and screen UI widget creation, mount, and fallback recovery errors.
-- **410–419**: Tree resolution errors in selection overview, a newly created profile that can't be read back (412, 413), and technology type data extraction / callback payload errors.
+- **410–419**: A newly created profile that can't be read back (412, 413), and technology type data extraction / callback payload errors.
 - **420–429**: Data retrieval exceptions, report specification execution failures, and template instantiation failures across Shop for Data and Technology Types.
 - **430**: Incompatible Python environment detected at startup.
 - **440**: Glossary term query communication errors.

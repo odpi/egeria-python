@@ -256,14 +256,14 @@ The **feedback log** (`F3`, or **Feedback Log** in the menu) lists all feedback,
 ### Catalogs/Shop for Data
 Opens a screen with five tables, each loading in the background: **Glossaries**, **Digital Product Catalog**, **Data Dictionaries**, **Business Domains** and **Root Collections**.
 
-- **Enter** (or click) on a row opens an **overview** screen: a tree on the left and details on the right. Selecting a tree node shows its details – glossary terms, digital products (including sample data), dictionaries, business capabilities or collections.
+- **Enter** (or click) on a row opens an **overview** of what is inside it, as a tree: a glossary's folders and terms, a catalog's folders, product families and products, a dictionary's fields, a business domain's teams, or what a collection holds. Press `Enter` on a folder to open or close it. The highlighted item's description and other details are shown beside the tree and, for a digital product, the first rows of its data below them. Columns with nothing in them are left out. If a product doesn't publish sample data, has none yet, or Egeria can't read it, the screen says so.
 - `ctrl+l` – show sample data for the highlighted row.
 - `ctrl+u` – subscribe to the highlighted item.
 - `ctrl+g` – search glossary terms. Terms that start with what you typed are shown in full, followed by a list of the others that mention it. `Escape` from the search returns to Shop for Data.
 - `ctrl+k` – bookmark the highlighted item; `ctrl+b` – open bookmarks with its GUID ready to add.
 - `Escape` or `q` – back to the main screen.
 
-On the overview screen, `ctrl+u` subscribes to the selected node, `Escape` goes back and `q` returns to the main screen. On a sample-data view, `ctrl+u` subscribes, `Escape` goes back to Shop for Data and `q` returns to the main screen.
+On the overview screen, `ctrl+u` (or **Subscribe**) subscribes to the highlighted item, `Escape` goes back to Shop for Data and `q` returns to the main screen. On a sample-data view, `ctrl+u` subscribes, `Escape` goes back to Shop for Data and `q` returns to the main screen.
 
 **Subscribing**, from any of these screens, opens the **Create Subscription Request** form. It has Display Name, Description, Identifier and Status (`DRAFT`, `PROPOSED` or `ACTIVE`; an invalid value becomes `DRAFT`). Press `ctrl+s` to create the digital subscription in Egeria (`Escape` cancels). The subscription is linked to the item you chose and to you as its subscriber. If either link can't be made, a warning says so; the subscription itself is still created.
 
