@@ -122,7 +122,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             server_name,
             "resourceName",
@@ -268,7 +268,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -393,7 +393,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, display_name, "qualifiedName", qualified_name, "Connection"
         )
         url = (
@@ -512,7 +512,7 @@ class RuntimeManager(ServerClient):
         }
         ```
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, display_name, "qualifiedName", qualified_name, "Connection"
         )
         url = (
@@ -614,7 +614,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -713,7 +713,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, server_name, "resourceName", tech_type="OMAG Server",
             organization_name=organization_name
         )
@@ -787,7 +787,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, server_name, "resourceName", tech_type="OMAG Server",
             organization_name=organization_name
         )
@@ -861,7 +861,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, server_name, "resourceName", tech_type="OMAG Server",
             organization_name=organization_name
         )
@@ -905,21 +905,6 @@ class RuntimeManager(ServerClient):
             self._async_unregister_from_cohort(cohort_name, server_guid, server_name, organization_name, body)
         )
         return
-
-    def _resolved_server_guid(self, server_guid: Optional[str], display_name: Optional[str],
-                              qualified_name: Optional[str], organization_name: Optional[str]) -> str:
-        """The GUID of the server to act on: `server_guid` as given, else its `qualified_name`, else its
-        `display_name` as the server's resourceName (`<organization_name>.<display_name>`, the organization
-        defaulting to the client's). Raises PyegeriaInvalidParameterException when nothing matches, so a
-        server command never goes to Egeria with "No elements found" in place of a GUID."""
-        guid = self.__get_guid__(server_guid, display_name, "resourceName", qualified_name,
-                                 organization_name=organization_name)
-        if not guid or guid == NO_ELEMENTS_FOUND:
-            raise PyegeriaInvalidParameterException(additional_info={
-                "reason": f"No server found for display_name={display_name!r}, qualified_name={qualified_name!r} "
-                          f"(looked up as resourceName "
-                          f"'{organization_name or self.organization_name}.{display_name}')."})
-        return guid
 
     async def _async_refresh_gov_eng_config(
         self,
@@ -965,7 +950,8 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self._resolved_server_guid(server_guid, display_name, qualified_name, organization_name)
+        server_guid = self._resolved_server_guid(
+            server_guid, display_name, "resourceName", qualified_name, organization_name=organization_name)
 
         if gov_engine_name is None:
             url = (
@@ -1072,7 +1058,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -1177,7 +1163,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -1290,7 +1276,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -1408,7 +1394,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -1516,7 +1502,7 @@ class RuntimeManager(ServerClient):
         }
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -1630,7 +1616,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "qualifiedName",
@@ -1740,7 +1726,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
@@ -1841,7 +1827,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, property_name="qualifiedName", qualified_name=qualified_name
         )
         url = f"{self.runtime_command_root}/omag-servers/{server_guid}"
@@ -1920,7 +1906,8 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self._resolved_server_guid(server_guid, display_name, qualified_name, organization_name)
+        server_guid = self._resolved_server_guid(
+            server_guid, display_name, "resourceName", qualified_name, organization_name=organization_name)
 
         url = f"{self.runtime_command_root}/omag-servers/{server_guid}/instance"
 
@@ -2003,7 +1990,8 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self._resolved_server_guid(server_guid, display_name, qualified_name, organization_name)
+        server_guid = self._resolved_server_guid(
+            server_guid, display_name, "resourceName", qualified_name, organization_name=organization_name)
         url = f"{self.runtime_command_root}/omag-servers/{server_guid}/instance"
 
         await self._async_make_request("DELETE", url, payload=body)
@@ -2433,6 +2421,9 @@ class RuntimeManager(ServerClient):
 
         """
         platform_guid = await self.__async_get_guid__(guid=platform_guid, display_name= platform_name, property_name="displayName")
+        if not platform_guid or platform_guid == NO_ELEMENTS_FOUND:
+            raise PyegeriaInvalidParameterException(additional_info={
+                "reason": f"No platform found for platform_name={platform_name!r}."})
         url = f"{self.runtime_command_root}/platforms/{platform_guid}/report"
 
         response =  await self._async_make_request("GET",url)
@@ -3052,7 +3043,7 @@ class RuntimeManager(ServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid, server_name, "resourceName", tech_type="Integration Daemon",
             organization_name=organization_name
         )

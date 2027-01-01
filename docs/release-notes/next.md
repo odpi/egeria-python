@@ -442,6 +442,9 @@ Egeria 6.4, are in the 6.3.20 notes. Everything in this file ships in 6.4.0.
 - **My Egeria opens as the person picked in a portal.** With `MY_EGERIA_HANDOVER_URL` set, a portal can open it with a
   one-time ticket, and it runs as the person that visitor picked. With `MY_EGERIA_SIGN_IN_URL` set too, it opens only
   that way. It closes when the person signs out of the portal. Without these settings nothing changes.
+- **A server command says when it can't find the server by name.** `add_archive_file`, and the other commands in the
+  Runtime Manager that take a server's name, sent "No elements found" to Egeria as the server's id. They now raise
+  `PyegeriaInvalidParameterException` with the name they looked for. The platform report does the same.
 - **My Egeria: teams, projects and communities open at once (#730, #731, Peter Coldicott).** The screen shows straight away and
   its lists are read in the background, with moving dots until each is in. What only leaders can do, and joining, are off
   until the members are read. If a list couldn't be read, giving feedback from it says so, and the delete prompt says the

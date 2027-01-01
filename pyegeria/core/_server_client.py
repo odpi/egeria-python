@@ -404,6 +404,28 @@ class ServerClient(BaseServerClient):
         )
         return result
 
+    def _resolved_server_guid(
+            self,
+            server_guid: Optional[str] = None,
+            display_name: Optional[str] = None,
+            property_name: str = "resourceName",
+            qualified_name: Optional[str] = None,
+            tech_type: Optional[str] = None,
+            organization_name: Optional[str] = None,
+    ) -> str:
+        """The GUID of the server to act on, found as `__get_guid__` does. Raises PyegeriaInvalidParameterException
+        when nothing matches, so a server command never goes to Egeria with "No elements found" in place of a GUID."""
+        guid = self.__get_guid__(server_guid, display_name, property_name, qualified_name, tech_type, organization_name)
+        if not guid or guid == NO_ELEMENTS_FOUND:
+            looked_up = f"{property_name} {display_name!r}"
+            org = organization_name or self.organization_name
+            if property_name == "resourceName" and org and not (display_name or "").startswith(f"{org}."):
+                looked_up = f"resourceName '{org}.{display_name}'"
+            raise PyegeriaInvalidParameterException(additional_info={
+                "reason": f"No server found for display_name={display_name!r}, qualified_name={qualified_name!r} "
+                          f"(looked up as {looked_up})."})
+        return guid
+
     async def _async_get_valid_metadata_values(
         self,
         property_name: str,
@@ -1123,7 +1145,7 @@ class ServerClient(BaseServerClient):
         PyegeriaUnauthorizedException
 
         """
-        server_guid = self.__get_guid__(
+        server_guid = self._resolved_server_guid(
             server_guid,
             display_name,
             "resourceName",
