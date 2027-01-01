@@ -227,6 +227,20 @@ async def test_a_portal_that_cannot_be_asked_ends_a_sign_in_only_after_a_while(s
 
 
 @pytest.mark.asyncio
+async def test_a_sign_in_check_that_fails_unexpectedly_closes_the_app(site, quick, monkeypatch):
+    client, _, _ = site
+    client.sessions["t-erin"] = "s-erin"
+    await client.get("/?handover=t-erin")
+    async with client.ws_connect("/ws") as ws:
+        await ws.receive(timeout=10)
+
+        async def broken(*_):
+            raise RuntimeError("unexpected")
+        monkeypatch.setattr("my_egeria.serve._ask_portal", broken)
+        assert (await ws.receive(timeout=5)).type in (WSMsgType.CLOSE, WSMsgType.CLOSED)
+
+
+@pytest.mark.asyncio
 async def test_an_app_that_does_not_quit_at_sign_out_is_killed(site, quick, tmp_path):
     client, _, server = site
     pid_file = tmp_path / "pid"

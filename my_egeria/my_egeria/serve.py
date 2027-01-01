@@ -284,9 +284,17 @@ def _server_class():
             return response
 
         async def _close_at_sign_out(self, person: _Person, serving: asyncio.Task) -> None:
-            """Stop serving a connection once its person's time is up or their portal sign-in has ended."""
-            while await self._still_signed_in(person):
-                await asyncio.sleep(SESSION_CHECK_SECONDS)
+            """Stop serving a connection once its person's time is up or their portal sign-in has ended.
+
+            A check that fails in a way nobody expected stops it too: without checks, the app would stay open.
+            """
+            try:
+                while await self._still_signed_in(person):
+                    await asyncio.sleep(SESSION_CHECK_SECONDS)
+            except asyncio.CancelledError:  # the connection ended by itself
+                raise
+            except Exception as error:  # the type only, as in _ask_portal
+                logging.getLogger(__name__).error("the sign-in check failed: %s", type(error).__name__)
             serving.cancel()
 
         async def handle_websocket(self, request):
