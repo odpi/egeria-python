@@ -92,6 +92,10 @@ serve_my_profile          # textual-serve on $MY_EGERIA_HOST:$MY_PROFILE_PORT (d
 
 Behind a reverse proxy, set `MY_PROFILE_PUBLIC_URL` (or `MY_EGERIA_PUBLIC_URL`) to where the app is published, e.g. `https://localhost:8843/my-egeria`. Only its path (and default scheme) is used: the host in the page's asset and WebSocket URLs follows the address each browser actually used, so the same setting works from `localhost`, the machine's name or a demo hostname.
 
+A portal can open My Egeria as the person its visitor picked there, if `MY_EGERIA_HANDOVER_URL` is set. My Egeria remembers that person for 12 hours, or until its server restarts. After that it asks you to open it from the portal again. Without a handover, it starts as `EGERIA_USER`.
+
+With `MY_EGERIA_SIGN_IN_URL` set as well, My Egeria opens only from the portal: anyone else is sent to that sign-in page, and `EGERIA_USER` isn't used. If the portal has sign-ins, My Egeria closes within about half a minute after you sign out there, or when your sign-in ends. Anything you hadn't saved is lost.
+
 ## The Splash Screen and Changing User
 
 When the app starts it shows a welcome card ("Welcome to My_Profile for Egeria Users, *user*!") while your profile loads from Egeria in the background.

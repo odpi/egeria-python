@@ -158,6 +158,12 @@ class TestCatalogReads:
         reader = Reader()
         assert says in reader.get_catalog_sample(catalog_item(PRODUCT))["message"] and not reader.told
 
+    def test_a_data_set_after_the_first_page_is_found(self, client):
+        pages = {0: [], 100: [DATA_SET]}   # the first page is filtered empty, which isn't the end
+        client.get_collection_members.side_effect = \
+            lambda guid, start_from=0, **kwargs: pages.get(start_from, NO_ELEMENTS_FOUND)
+        assert Reader().get_catalog_sample(catalog_item(PRODUCT))["count"] == 39
+
 
 class HostApp(Reader, App):
     """Opens Shop for Data with one catalog in it."""
