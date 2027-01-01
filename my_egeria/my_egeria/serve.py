@@ -21,6 +21,16 @@ the person under a random cookie. The browser never sees the password. A ticket 
 cookie that isn't valid is refused, never treated as the default user. ?handover= with
 no ticket goes back to the default user (EGERIA_USER).
 
+If the portal's answer also names a "session", the person is known only as long as that
+sign-in lasts: this server asks the portal about it (POST {"session": ...} to the same
+address, 200 while it lasts) and, once it has ended, closes the app and refuses the browser.
+
+  MY_EGERIA_SIGN_IN_URL (optional) -- the portal's sign-in page, e.g. /login
+
+With MY_EGERIA_SIGN_IN_URL set, nobody gets in without a handover: every address here,
+the WebSocket included, needs a valid cookie, and the default user is never used. A
+browser that opens the page without one is sent to the sign-in page.
+
 The page's asset and WebSocket URLs follow the address each browser actually used, so
 the same container works whatever hostname it is reached by (localhost, the machine's
 name, a demo site). Behind a proxy (X-Forwarded-Host present) only the *path* and the
@@ -31,6 +41,7 @@ wherever pyegeria is installed (no `textual` CLI from textual-dev needed).
 
 Author: Dan Wolfson
 """
+import asyncio
 import contextvars
 import logging
 import os
@@ -38,6 +49,8 @@ import re
 import secrets
 import sys
 import time
+from contextlib import suppress
+from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 # host[:port] or [ipv6][:port]
@@ -50,8 +63,11 @@ APPS = {
 
 
 def _command(module: str) -> str:
-    """Shell command that runs the given module with this interpreter (`python -m module`)."""
-    return f'"{sys.executable}" -m {module}'
+    """Shell command that runs the given module with this interpreter (`python -m module`).
+
+    exec: the app replaces the shell, so killing the process kills the app and not only its shell.
+    """
+    return f'{"" if sys.platform == "win32" else "exec "}"{sys.executable}" -m {module}'
 
 
 def public_url_for_request(scheme: str, host: str, headers, configured_public_url: str | None) -> str:
@@ -83,6 +99,9 @@ def public_url_for_request(scheme: str, host: str, headers, configured_public_ur
 
 HANDOVER_COOKIE = "my_egeria_person"
 HANDOVER_HOURS = 12  # how long a handed-over person is remembered
+SESSION_CHECK_SECONDS = 15  # how often a portal is asked whether a person is still signed in
+SESSION_GRACE_SECONDS = 120  # how long a person is still let in while the portal can't be asked
+STOP_SECONDS = 5  # how long an app gets to quit by itself
 
 # The EGERIA_USER settings of the browser connection being served; None: the server's own
 _person_env: contextvars.ContextVar[dict | None] = contextvars.ContextVar("my_egeria_person_env", default=None)
@@ -93,28 +112,44 @@ _REOPEN_PAGE = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><ti
 </body></html>"""
 
 
-async def redeem_ticket(url: str, ticket: str) -> dict | None:
-    """Exchange a portal's one-time ticket for the person it stands for.
-
-    Returns {"EGERIA_USER": ..., "EGERIA_USER_PASSWORD": ...}, or None if the portal refuses
-    the ticket, can't be reached or answers with something else.
-    """
+async def _ask_portal(url: str, question: dict) -> tuple[int, dict]:
+    """POST question to the portal; (status, answer), with status 0 if it can't be reached or doesn't answer in JSON."""
     import aiohttp
 
     try:
         async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-            async with session.post(url, json={"ticket": ticket}) as response:
-                if response.status != 200:
-                    return None
-                person = await response.json()
-        user_id, password = person["user_id"], person["password"]
-    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as error:
+            async with session.post(url, json=question) as response:
+                answer = await response.json() if response.status == 200 else {}
+                return response.status, answer if isinstance(answer, dict) else {}
+    except (aiohttp.ClientError, TimeoutError, ValueError) as error:
         # The type only: an error's text could repeat what was sent
-        logging.getLogger(__name__).warning("handover ticket not redeemed: %s", type(error).__name__)
+        logging.getLogger(__name__).warning("the portal couldn't be asked: %s", type(error).__name__)
+        return 0, {}
+
+
+@dataclass
+class _Person:
+    """Someone a portal handed over: who they are, until when, and the portal sign-in they depend on, if any."""
+
+    env: dict[str, str]
+    expires: float
+    session: str | None = None
+    checked: float = 0.0  # when the portal last said the sign-in still lasts
+
+
+async def redeem_ticket(url: str, ticket: str) -> _Person | None:
+    """Exchange a portal's one-time ticket for the person it stands for.
+
+    Returns None if the portal refuses the ticket, can't be reached or answers with something else.
+    """
+    _, answer = await _ask_portal(url, {"ticket": ticket})
+    user_id, password, session = (answer.get(key) for key in ("user_id", "password", "session"))
+    if not (isinstance(user_id, str) and user_id and isinstance(password, str) and password
+            and (session is None or isinstance(session, str) and session)):
         return None
-    if not (isinstance(user_id, str) and user_id and isinstance(password, str) and password):
-        return None
-    return {"EGERIA_USER": user_id, "EGERIA_USER_PASSWORD": password}
+    now = time.monotonic()
+    return _Person({"EGERIA_USER": user_id, "EGERIA_USER_PASSWORD": password},
+                   expires=now + HANDOVER_HOURS * 3600, session=session, checked=now)
 
 
 def _server_class():
@@ -134,6 +169,17 @@ def _server_class():
             """The usual environment, with the handed-over person's user and password, if there is one."""
             return {**super()._build_environment(width=width, height=height), **(_person_env.get() or {})}
 
+        async def stop(self) -> None:
+            """Stop the app; one that doesn't quit in time is killed, so a sign-out always ends it."""
+            # On a timeout AppService.stop() just returns, so ask the process itself whether it is gone
+            with suppress(TimeoutError):
+                await asyncio.wait_for(super().stop(), STOP_SECONDS)
+            if self._process is not None and self._process.returncode is None:
+                try:
+                    await asyncio.wait_for(self._process.wait(), 1)
+                except TimeoutError:
+                    self._process.kill()
+
     # Server.handle_websocket builds AppService by this name and offers no other way to choose the class
     serve_module.AppService = _PersonAppService
 
@@ -145,55 +191,123 @@ def _server_class():
             super().__init__(*args, **kwargs)
             self._configured_public_url = kwargs.get("public_url")
             self._handover_url = os.getenv("MY_EGERIA_HANDOVER_URL") or None
-            self._people: dict[str, tuple[float, dict]] = {}  # cookie value: (expires, person's environment)
+            self._sign_in_url = os.getenv("MY_EGERIA_SIGN_IN_URL") or None
+            self._people: dict[str, _Person] = {}  # by cookie value
 
-        def _person(self, request) -> dict | None:
-            """The person this browser was handed over as; None without a cookie. Raises 403 for an unknown cookie."""
+        async def _make_app(self):
+            """The usual web application, with the sign-in check in front of every address."""
+            app = await super()._make_app()
+            app.middlewares.append(self._check_sign_in)
+            return app
+
+        @web.middleware
+        async def _check_sign_in(self, request, handler):
+            """With a sign-in page set, let only handed-over people in; a browser opening the page is sent there."""
+            taking_handover = self._handover_url and request.path == "/" and "handover" in request.query
+            if self._sign_in_url and not taking_handover:
+                try:
+                    await self._person(request, max_age=SESSION_CHECK_SECONDS)
+                except web.HTTPForbidden:
+                    if request.path != "/":
+                        raise
+                    return self._refuse(request)
+            return await handler(request)
+
+        def _cookie_path(self, request) -> str:
+            """The path this app is published under, which its cookie is kept to."""
+            return urlsplit(public_url_for_request(
+                request.scheme, request.host, request.headers, self._configured_public_url)).path + "/"
+
+        def _refuse(self, request):
+            """Send the browser to the portal's sign-in page, or say that it must come from the portal again."""
+            response = web.HTTPFound(self._sign_in_url) if self._sign_in_url else \
+                web.Response(status=403, text=_REOPEN_PAGE, content_type="text/html")
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
+            response.del_cookie(HANDOVER_COOKIE, path=self._cookie_path(request))
+            return response
+
+        async def _still_signed_in(self, person: _Person, max_age: float = 0.0) -> bool:
+            """Whether the person's time isn't up and the portal still knows their sign-in, if they depend on one.
+
+            An answer less than max_age seconds old is used again. While the portal can't be asked, its last
+            answer counts for SESSION_GRACE_SECONDS.
+            """
+            now = time.monotonic()
+            if person.expires < now:
+                return False
+            if person.session is None or now - person.checked < max_age:
+                return True
+            status, _ = await _ask_portal(self._handover_url, {"session": person.session})
+            if status == 200:
+                person.checked = now
+            elif status and status < 500:
+                person.expires = 0.0  # ended: nobody needs to ask again
+            return status == 200 or (person.expires > 0 and now - person.checked < SESSION_GRACE_SECONDS)
+
+        async def _person(self, request, max_age: float = 0.0) -> _Person | None:
+            """The person this browser was handed over as, or None for the default user.
+
+            Raises 403 for a cookie that isn't (or is no longer) valid and, with a sign-in page set, without one.
+            """
             cookie = request.cookies.get(HANDOVER_COOKIE) if self._handover_url else None
-            if not cookie:
+            if not cookie and not self._sign_in_url:
                 return None
-            expires, person = self._people.get(cookie, (0.0, {}))
-            if expires < time.monotonic():
+            person = self._people.get(cookie or "")
+            if person is None or not await self._still_signed_in(person, max_age):
                 raise web.HTTPForbidden(text=_REOPEN_PAGE, content_type="text/html")
             return person
 
         async def _take_handover(self, request):
             """Redeem the ticket in ?handover=, set the cookie and redirect to the address without the ticket."""
             self._people.pop(request.cookies.get(HANDOVER_COOKIE, ""), None)
-            base = urlsplit(public_url_for_request(
-                request.scheme, request.host, request.headers, self._configured_public_url))
-            path = f"{base.path}/"
             ticket = request.query["handover"]
             person = await redeem_ticket(self._handover_url, ticket) if ticket else None
-            if ticket and person is None:
-                response = web.Response(status=403, text=_REOPEN_PAGE, content_type="text/html")
-            else:
-                response = web.HTTPFound("./")
+            if person is None and (ticket or self._sign_in_url):
+                return self._refuse(request)
+            path = self._cookie_path(request)
+            response = web.HTTPFound("./")
             response.headers["Cache-Control"] = "no-store"
             response.headers["Referrer-Policy"] = "no-referrer"
             if person is None:
                 response.del_cookie(HANDOVER_COOKIE, path=path)
                 return response
             now = time.monotonic()
-            self._people = {k: v for k, v in self._people.items() if v[0] >= now}
+            self._people = {k: v for k, v in self._people.items() if v.expires >= now}
             cookie = secrets.token_urlsafe(32)
-            self._people[cookie] = (now + HANDOVER_HOURS * 3600, person)
+            self._people[cookie] = person
+            public_url = public_url_for_request(
+                request.scheme, request.host, request.headers, self._configured_public_url)
             # Lax: another site's page can't open the app's WebSocket as this person
             response.set_cookie(HANDOVER_COOKIE, cookie, path=path, httponly=True, samesite="Lax",
-                                secure=base.scheme == "https")
+                                secure=public_url.startswith("https:"))
             return response
+
+        async def _close_at_sign_out(self, person: _Person, serving: asyncio.Task) -> None:
+            """Stop serving a connection once its person's time is up or their portal sign-in has ended."""
+            while await self._still_signed_in(person):
+                await asyncio.sleep(SESSION_CHECK_SECONDS)
+            serving.cancel()
 
         async def handle_websocket(self, request):
             """Start the app for this browser connection, as the person the portal handed over, if any."""
-            _person_env.set(self._person(request))
-            return await super().handle_websocket(request)
+            person = await self._person(request)
+            _person_env.set(person.env if person else None)
+            if person is None:
+                return await super().handle_websocket(request)
+            # Server.handle_websocket answers a cancel by stopping the app and closing the connection
+            watch = asyncio.create_task(self._close_at_sign_out(person, asyncio.current_task()))
+            try:
+                return await super().handle_websocket(request)
+            finally:
+                watch.cancel()
 
         async def handle_index(self, request):
             """Serve the index page with public_url temporarily set from the request's scheme, host and proxy headers."""
             if self._handover_url:
                 if "handover" in request.query:
                     return await self._take_handover(request)
-                self._person(request)  # refuse an unknown cookie here, where the page can say so
+                await self._person(request)  # refuse an unknown cookie here, where the page can say so
             # Server.handle_index builds every URL from self.public_url synchronously
             # (no await while building), so swapping it per request can't interleave
             # with another request.
