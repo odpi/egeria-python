@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 #
 # VHS tape: Everyday Curation: To-Dos, Comments & Bookmarks
-# Narration: generate_voiceover.py scene "Everyday Curation: To-Dos, Comments & Bookmarks" (~30s); keep this tape about that long.
+# Narration: generate_voiceover.py scene "Everyday Curation: To-Dos, Comments & Bookmarks" (~34s); keep this tape about that long.
 # Run from the recording folder (run_recordings.sh does): vhs scenes/scene4_curation_todos_comments.tape
 #
 # Author: Peter Coldicott
@@ -32,61 +32,63 @@ Sleep 7s
 Show
 
 # Go to the To-Dos table
+Sleep 1.01s
 Tab
-Sleep 120ms
+Sleep 165ms
 Tab
-Sleep 120ms
+Sleep 165ms
 Tab
-Sleep 120ms
+Sleep 165ms
 Tab
-Sleep 120ms
+Sleep 165ms
 Tab
-Sleep 120ms
+Sleep 165ms
 Tab
-Sleep 120ms
+Sleep 165ms
 Tab
-Sleep 120ms
-Sleep 1.5s
+Sleep 165ms
 # "Control T opens the highlighted table for editing, and Control N adds a row"
+Sleep 2.45s
 Ctrl+T
-Sleep 2s
+Sleep 2.6s
 Ctrl+N
-Sleep 1.2s
-Tab
-Sleep 300ms
 # "Here I'll add a to-do to book the patient cohort review"
-Type "Book the patient cohort review"
+Sleep 977ms
 Tab
-Type@40ms "Agree the week 12 cohort with Tessa"
+Type@38ms "Book the patient cohort review"
+Tab
+Type@22ms "Agree the week 12 cohort with Tessa"
 Tab
 Type "1"
-Sleep 400ms
+Sleep 860ms
 Ctrl+S
-Sleep 2s
+# "and back on the main screen it's already there"
+Sleep 977ms
 Escape
-Sleep 4s
+Sleep 4.32s
 Screenshot output/captures/scene4_todo_added.png
 # "Control O shows the comments on any row, and Control N adds one"
+Sleep 607ms
 Ctrl+O
-Sleep 3s
+Sleep 2.09s
 Escape
-Sleep 500ms
+Sleep 471ms
 Ctrl+N
-Sleep 1s
+Sleep 775ms
 Tab
-Type@40ms "Can Tessa join on Thursday?"
+Type@35ms "Can Tessa join on Thursday?"
 Tab
 Type "Question"
-Sleep 400ms
+Sleep 1.34s
 Ctrl+S
-Sleep 2.5s
 # "Control K bookmarks a row, and Control B opens my bookmarks"
+Sleep 2.19s
 Ctrl+K
-Sleep 2s
+Sleep 1.99s
 Ctrl+B
-Sleep 3.5s
+Sleep 3.91s
 Screenshot output/captures/scene4_bookmarks.png
-Sleep 1s
+Sleep 2.02s
 
 # Off camera: quit
 Hide

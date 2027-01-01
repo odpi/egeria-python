@@ -35,7 +35,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Header, Input, Select, Static, Switch
 from textual.widgets.tree import TreeNode
 
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from ProjectManageScreens import _field
 from ProjectRolesScreen import ConfirmRoleActionScreen
 from plain_text import DataTable, Tree, styled
@@ -99,6 +99,11 @@ def project_text(row: dict, direction: str | None) -> Content:
     return Content("\n").join(lines)
 
 
+# The heading of the projects found; count is heading_count's words
+FIND_HEADING = ("[b]Find the project[/b]{count}  [dim]enter part of its name ('*' for all) and press return; highlight it and press "
+                "ctrl+s[/dim]")
+
+
 class AddProjectLinkScreen(ModalScreen):
     """Find a project and choose how to link the current project to it, with the link's optional label and
     description.
@@ -135,8 +140,7 @@ class AddProjectLinkScreen(ModalScreen):
                 [(f"{BRANCHES[d]} (the project you choose is {LINK_ROLES[d]})", d) for d in BRANCHES],
                 value=self.direction, allow_blank=False, id="link_direction")),
             Static("", id="link_direction_note"),
-            Static("[b]Find the project[/b]  [dim]enter part of its name ('*' for all) and press return; "
-                   "highlight it and press ctrl+s[/dim]"),
+            Static(FIND_HEADING.format(count=""), id="link_projects_heading"),
             Input(placeholder="Search term or *", id="link_search_input"),
             DataTable(id="link_projects_table", zebra_stripes=True, cursor_type="row"),
             Horizontal(
@@ -181,6 +185,7 @@ class AddProjectLinkScreen(ModalScreen):
         for name, description, _, guid in found:
             if guid != self.project_guid:
                 table.add_row(name, description, guid, key=guid)
+        self.query_one("#link_projects_heading", Static).update(FIND_HEADING.format(count=heading_count(found, table.row_count)))
         if table.row_count == 0:
             if is_complete(found):
                 self.notify(f"No other project matches {search_string}", timeout=5, severity="warning")
@@ -188,7 +193,7 @@ class AddProjectLinkScreen(ModalScreen):
                 self.notify(none_words("projects", complete=False, matching=search_string), timeout=10,
                             severity="warning")
         else:
-            if getattr(found, "note", None):
+            if early_stop_note(found):
                 self.notify(found.note, timeout=10, severity="warning")
             table.focus()
 

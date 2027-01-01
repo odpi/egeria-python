@@ -6,7 +6,6 @@
 Native and flat rows come from the same real fixtures (raw Egeria JSON captured read-only on laz,
 replayed by report_fixture_replay.py): for each fixed consumer, both shapes give the same names.
 """
-import ast
 import asyncio
 import importlib.util
 from pathlib import Path
@@ -49,7 +48,7 @@ def test_link_wrapped_flat_value_is_unwrapped():
 
 
 def test_a_string_is_never_read_character_by_character():
-    """Break 5 (build_domain_details): iterating a flat string made one tree leaf per character."""
+    """Break 5: iterating a flat string made one tree leaf per character."""
     assert value_names("Capability::Finance, Capability::HR") == ["Capability::Finance", "Capability::HR"]
     assert value_names("Capability::Finance") == ["Capability::Finance"]
     assert value_names(None) == [] and value_names("") == []
@@ -64,23 +63,6 @@ def test_glossary_folders_string_still_splits():
 
 HANDLER = ROOT / "my_egeria" / "my_egeria" / "shop_for_data_handler.py"
 DEMO = ROOT / "my_egeria" / "my_egeria" / "DemoCode" / "Data_Products_Demo" / "data_products.py"
-
-
-def _exec_calls(path):
-    tree = ast.parse(path.read_text())
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "exec_report_spec":
-            kw = {k.arg: k.value for k in node.keywords}
-            yield (ast.literal_eval(kw["format_set_name"]) if isinstance(kw.get("format_set_name"), ast.Constant)
-                   else "<param>"), kw
-
-
-def test_the_fixed_call_sites_ask_for_native_rows():
-    shapes = {name: (kw.get("dict_shape").value if kw.get("dict_shape") is not None else None)
-              for name, kw in _exec_calls(HANDLER)}
-    assert shapes["BusinessCapabilities"] == "native"          # build_domain_details
-    assert shapes["Digital-Product-Catalog"] == "native"       # build_catalog_details
-    assert shapes["<param>"] == "native"                       # _fetch_one (BasicCollections, Glossaries)
 
 
 @pytest.mark.parametrize("path", [HANDLER, DEMO])

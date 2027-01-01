@@ -23,59 +23,22 @@ All five calls use `output_format="DICT"` and `graph_query_depth=0`, and share t
 
 ---
 
-## Right-Hand Pane — Detail View (`SelectionOverviewScreen`)
+## Overview (`SelectionOverviewScreen`, `CatalogMixin` in `catalog_handler.py`)
 
-Populated via the `shop_for_data_callback()` after the user selects a row in the left nav.
-The `selection_type` string returned by `ShopForDataScreen` determines which builder runs.
+Opened on top of Shop for Data when the user selects a row. The same calls serve all five kinds.
 
-### Glossary selected → `build_glossary_details()`
-
-| Action | pyegeria Call | Notes | Suggested Call | Comments |
-|---|---|---|---|---|
-| Build folder/term tree | _(none — reuses pre-fetched data)_ | Parses `self.glossary_data_extract` loaded during left-nav population; no additional API call | | |
-
-### Digital Product Catalog selected → `build_catalog_details()`
-
-| Action | pyegeria Call | Report Spec / Method | Key Parameters | Suggested Call | Comments |
-|---|---|---|---|---|---|
-| Load catalog items | `exec_report_spec()` | `format_set_name="Digital-Product-Catalog"` | `search_string=<qname>`, `filter_string=<qname>` | | |
-| Find the data set for a DigitalProduct member | `Egeria.find_tabular_data_sets()` | _(direct method, paged through `paging_support.lookup`)_ | `search_string=<membership_qname>`, `page_size=25`, `graph_query_depth=0`, `output_format="DICT"`; the first row's GUID is used | | |
-| Retrieve its sample data | `Egeria.get_tabular_data_set()` | _(direct method)_ | `tabular_data_set_guid=<guid>`, `start_from_row=0`, `max_row_count=10`, `output_format="MD"` | | |
-
-### Data Dictionary selected → `build_dictionary_details()`
-
-| Action | pyegeria Call | Report Spec / Method | Key Parameters | Suggested Call | Comments |
-|---|---|---|---|---|---|
-| Load dictionary terms | `exec_report_spec()` | `format_set_name="Data-Dictionaries"` | `search_string=<qname>`, `filter_string=<qname>` | | |
-
-### Business Domain selected → `build_domain_details()`
-
-| Action | pyegeria Call | Report Spec / Method | Key Parameters | Suggested Call | Comments |
-|---|---|---|---|---|---|
-| Load domain structure | `exec_report_spec()` | `format_set_name="BusinessCapabilities"` | `search_string=<qname>`, `filter_string=<qname>` | | |
-
-### Root Collection selected → `build_root_collection_details()`
-
-| Action | pyegeria Call | Notes | Suggested Call | Comments |
-|---|---|---|---|---|
-| Build member tree | _(none — reuses pre-fetched data)_ | Parses `self.collections` loaded during left-nav population; no additional API call | | |
-
----
-
-## Overview Screens (`SelectionOverviewScreen`, `SearchForTermScreen`)
-
-| Action | pyegeria Call | Report Spec | Comments |
+| Action | pyegeria Call | Key Parameters | Comments |
 |---|---|---|---|
-| Glossary term details | `exec_report_spec()` | `Glossary-Terms` | Also used by the term search (`ctrl+g`, `SearchForTermScreen`) |
-| Digital product details | `exec_report_spec()` | `Digital-Products-MyE` | |
-| Data dictionary details | `exec_report_spec()` | `Data-Dictionaries` | |
-| Business domain details | `exec_report_spec()` | `BusinessCapabilities` | |
-| Data specification details | `exec_report_spec()` | `Data-Specification` | |
-| Root collection details | `exec_report_spec()` | `Collections` | |
+| Read the selected item | `Egeria.get_element_by_guid()` | `graph_query_depth=0` | A glossary's table lists no GUID, so it uses `get_element_by_unique_name()` |
+| Read what is inside an item | `Egeria.get_collection_members()` | `graph_query_depth=0`, paged with `read_all` | Once for each folder, when it is first opened |
+| Find a product's data set | `Egeria.get_collection_members()` | `graph_query_depth=0` | The `TabularDataSet` or `TabularDataSetCollection` member |
+| Read its first rows | `Egeria.get_tabular_data_set()` | `start_from_row=0`, `max_row_count=10` | |
+
+The term search (`ctrl+g`, `SearchForTermScreen`) uses `exec_report_spec()` with `Glossary-Terms`.
 
 ---
 
-## Subscribe Action (`overview_callback` → r_code 211)
+## Subscribe Action (r_code 211)
 
 Triggered when the user asks to subscribe (`ctrl+u`) on the Shop for Data, overview or data view screens. The user
 fills in `CreateSubscriptionRequestScreen`, then:
@@ -88,11 +51,11 @@ fills in `CreateSubscriptionRequestScreen`, then:
 
 ---
 
-## Sample Data Action (`overview_callback` → r_code 212)
+## Sample Data Action (r_code 212)
 
 Triggered by **Sample Data** (`ctrl+l`) on the Shop for Data screen with a digital product highlighted: the data
 set is found with `Egeria.find_tabular_data_sets()` (by qualified name, then by display name if none matches) and
-its first 10 rows read with `Egeria.get_tabular_data_set()`, as for the catalog detail view above.
+its first 10 rows read with `Egeria.get_tabular_data_set()`.
 
 ---
 

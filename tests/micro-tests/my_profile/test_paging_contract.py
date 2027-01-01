@@ -232,13 +232,13 @@ class TestBookmarksGuards:
 class TestBookmarksDisplay:
     def test_members_after_a_filtered_page_are_all_listed_but_at_least(self, bm_client):
         # R1: the read reached the end (null, then empty probes) on a suspect path: every row is listed, and
-        # the words still say "at least" because Egeria didn't confirm the end
+        # the words still say "at least" (in the list's heading, not a pop-up) because Egeria didn't confirm the end
         bm_client.get_element_by_unique_name = _unique(BM_COLL)
         bm_client.get_collection_members = paged([_el("a1", name="One")], [], [_el("a2", name="Two")])
         app = BookmarksApp()
         rows = app.list_my_bookmarks()
         assert [r[2] for r in rows] == ["a1", "a2"] and rows.reached_end and not rows.complete
-        assert rows.note.startswith("Showing at least 2 bookmarks") and app.said("Showing at least 2 bookmarks")
+        assert rows.note.startswith("Showing at least 2 bookmarks") and not app.said("Showing at least")
 
     def test_unconfirmed_members_say_at_least(self, bm_client):
         bm_client.get_element_by_unique_name = _unique(BM_COLL)
@@ -634,3 +634,74 @@ def test_by_name_methods_are_null_not_end_and_gated():
                  "_async_get_notes_for_note_log", "get_attached_note_logs", "get_attached_comments",
                  "get_collection_members", "get_related_elements"):
         assert paging.paging_for(name) == {"end_policy": "suspect"}, name
+
+
+# ── A list Egeria didn't confirm: the count is in its heading; a pop-up only if the read stopped early ──────
+
+def _screens():
+    """By name: (makes the screen, the app method that reads its list, the list's heading, a row, the search input)."""
+    from CommunitiesScreen import CommunitiesScreen
+    from MyBookMarksScreen import MyBookMarksScreen
+    from MyNetworkScreen import MyNetworkScreen
+    from ProjectLinksScreen import AddProjectLinkScreen
+    from ProjectManageScreens import AddProjectMemberScreen
+    from ProjectsScreen import ProjectsScreen
+    from TeamHierarchyScreen import FindTeamScreen
+    from TeamsScreen import TeamsScreen
+    from ViewSubscriptionsScreen import ViewSubscriptionsScreen
+    row = ("Name", "a", "b", "guid")
+    return {
+        "communities": (lambda rows: CommunitiesScreen([]), "search_communities", "communities_found_heading", row,
+                        "community_search_input"),
+        "projects": (lambda rows: ProjectsScreen([]), "search_projects", "projects_found_heading", row,
+                     "project_search_input"),
+        "teams": (lambda rows: TeamsScreen([]), "search_teams", "teams_found_heading", (*row, "g"), "team_search_input"),
+        "team to link": (lambda rows: FindTeamScreen("IT", "Set Parent", set()), "search_teams", "find_team_heading",
+                         (*row, "g"), "find_team_input"),
+        "project to link": (lambda rows: AddProjectLinkScreen("p", "Alpha", {}, []), "search_projects",
+                            "link_projects_heading", row, "link_search_input"),
+        "person": (lambda rows: AddProjectMemberScreen("Alpha", set()), "search_people_for_project",
+                   "member_people_heading", row[:3], "member_search_input"),
+        "network": (lambda rows: MyNetworkScreen([]), "search_people", "people_found_heading", row[:3],
+                    "people_search_input"),
+        "my network": (lambda rows: MyNetworkScreen(rows), None, "my_network_heading", (*row, "g", "d"), None),
+        "bookmarks": (lambda rows: MyBookMarksScreen(rows), None, "my_bookmarks_heading", row[:3], None),
+        "subscriptions": (lambda rows: ViewSubscriptionsScreen(), None, "view_subsciptions_static", row, None),
+    }
+
+
+class TestUnconfirmedListHeadings:
+    @pytest.mark.parametrize("name", list(_screens()))
+    @pytest.mark.parametrize("complete, reached_end, count, pops_up", [
+        (True, True, False, False), (False, True, True, False), (False, False, True, True)])
+    async def test_the_heading_has_the_count(self, monkeypatch, name, complete, reached_end, count, pops_up):
+        from textual.app import App
+        from textual.widgets import Input, Static
+        from ViewSubscriptionsScreen import ViewSubscriptionsScreen
+        make, read, heading, row, search_input = _screens()[name]
+        rows = PagedRows([row], complete=complete, reached_end=reached_end, note="Showing at least 1")
+        monkeypatch.setattr(ViewSubscriptionsScreen, "get_my_subscriptions", lambda self: rows)
+        told = []
+
+        class Host(App):
+            """Shows the screen; the search it makes returns rows."""
+            user_GUID = "me"
+            search_communities = search_projects = search_teams = search_people = lambda self, text: rows
+            search_people_for_project = lambda self, text: rows
+
+            def notify(self, message, **kwargs):
+                """Keep each message."""
+                told.append(message)
+
+        app = Host()
+        async with app.run_test(size=(140, 45)) as pilot:
+            screen = make(rows)
+            await app.push_screen(screen)
+            if search_input:
+                told.clear()
+                screen.query_one(f"#{search_input}", Input).focus()
+                await pilot.press("n", "enter")
+            await pilot.pause()
+            assert ("(at least 1)" in str(screen.query_one(f"#{heading}", Static).render())) is count
+            # my network and the bookmarks are read by their handlers, which show the pop-up
+            assert ("Showing at least 1" in told) is (pops_up and name not in ("my network", "bookmarks"))

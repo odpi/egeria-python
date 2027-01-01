@@ -13,7 +13,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea
 
 from CommunityScreen import CommunityScreen, JOIN_ASSIGNMENT_TYPES
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from plain_text import DataTable
 from profile_utils import set_screen_heading
 
@@ -28,6 +28,10 @@ NOT_JOINING = ""
 def is_direct_membership(row) -> bool:
     """True if a my-communities row includes a link from the user's own profile."""
     return DIRECT_LINK in row[2].split("; ")
+
+
+# The heading of the communities found; count is heading_count's words
+FIND_HEADING = "Find other communities{count}: enter a search term ('*' for all) and press return"
 
 
 class CreateCommunityScreen(ModalScreen):
@@ -206,7 +210,7 @@ class CommunitiesScreen(ModalScreen):
             id="my_communities_container",
         )
         yield ScrollableContainer(
-            Static("Find other communities: enter a search term ('*' for all) and press return"),
+            Static(FIND_HEADING.format(count=""), id="communities_found_heading"),
             Input(value=self.search_string, placeholder="Search term, or * for all", id="community_search_input"),
             DataTable(id="communities_found_table", zebra_stripes=True, cursor_type="row"),
             Vertical(
@@ -255,6 +259,7 @@ class CommunitiesScreen(ModalScreen):
         for row in found:
             if row[3] not in mine:
                 table.add_row(*row, key=row[3])
+        self.query_one("#communities_found_heading", Static).update(FIND_HEADING.format(count=heading_count(found, table.row_count)))
         if table.row_count == 0:
             if is_complete(found):
                 self.notify(f"No other communities found matching {self.search_string}", timeout=5,
@@ -262,7 +267,7 @@ class CommunitiesScreen(ModalScreen):
             else:
                 self.notify(none_words("other communities", complete=False, matching=self.search_string),
                             timeout=10, severity="warning")
-        elif getattr(found, "note", None):
+        elif early_stop_note(found):
             self.notify(found.note, timeout=10, severity="warning")
 
     def _reload(self) -> None:

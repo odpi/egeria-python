@@ -30,8 +30,8 @@ if str(current_dir) not in sys.path:
     sys.path.append(str(current_dir))
 
 from pyegeria import Egeria, PyegeriaException
-from paging_support import (LookupUnconfirmed, PagedRows, async_by_unique_name, async_read_all, paged_rows,
-                            unique_refusal)
+from paging_support import (LookupUnconfirmed, PagedRows, async_by_unique_name, async_read_all, early_stop_note,
+                            paged_rows, unique_refusal)
 from FeedbackScreens import FeedbackScreen, FeedbackLogScreen
 
 FEEDBACK_LOG_OWNER = "garygeeke"
@@ -157,7 +157,7 @@ class FeedbackMixin:
         finally:
             if client:
                 client.close_session()
-        if getattr(entries, "note", None):
+        if early_stop_note(entries):
             self.notify(entries.note, timeout=10, severity="warning")
         await self.push_screen(FeedbackLogScreen(entries))
 

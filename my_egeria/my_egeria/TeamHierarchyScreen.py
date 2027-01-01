@@ -27,7 +27,7 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Header, Input, Static
 from textual.widgets.tree import TreeNode
 
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from plain_text import DataTable, Tree, styled
 from profile_utils import set_screen_heading
 from ProjectRolesScreen import ConfirmRoleActionScreen
@@ -55,6 +55,9 @@ class FindTeamScreen(ModalScreen):
     ]
 
     CSS_PATH = "my_profile.tcss"
+    # count is heading_count's words
+    HEADING = ("[b]Find the team[/b]{count}  [dim]enter part of its name ('*' for all) and press return; highlight it "
+               "and press ctrl+s or Enter[/dim]")
 
     def __init__(self, team_name: str, action: str, exclude: set[str], *args, **kwargs):
         """Store the current team's name, the action's name (the title and button text), and the GUIDs to leave
@@ -69,8 +72,7 @@ class FindTeamScreen(ModalScreen):
         yield Header(show_clock=True)
         yield Static(f"{self.action} - {self.team_name}", classes="span-3", id="find_team_title", markup=False)
         yield ScrollableContainer(
-            Static("[b]Find the team[/b]  [dim]enter part of its name ('*' for all) and press return; highlight it "
-                   "and press ctrl+s or Enter[/dim]"),
+            Static(self.HEADING.format(count=""), id="find_team_heading"),
             Input(placeholder="Search term or *", id="find_team_input"),
             DataTable(id="find_team_table", zebra_stripes=True, cursor_type="row"),
             Horizontal(
@@ -99,7 +101,10 @@ class FindTeamScreen(ModalScreen):
         for row in found:
             if row[4] not in self.exclude:
                 table.add_row(*row, key=row[4])
+        self.query_one("#find_team_heading", Static).update(self.HEADING.format(count=heading_count(found, table.row_count)))
         if table.row_count:
+            if early_stop_note(found):
+                self.notify(found.note, timeout=10, severity="warning")
             table.focus()
         else:
             self.notify(none_words("other teams", complete=is_complete(found), matching=search), timeout=10,

@@ -24,7 +24,8 @@ All source files named here are in `my_egeria/my_egeria/`.
 | `EditElementsScreens.py` | `BaseEditScreen`, `ConfirmDeleteScreen`, per-table edit screens, `EditProfileScreen` |
 | `AddCommentScreen.py`, `ShowCommentsScreen.py` | Commenting on a row; viewing and replying to comment threads |
 | `feedback_handler.py`, `FeedbackScreens.py` | `FeedbackMixin`, `FeedbackScreen`, `FeedbackLogScreen` |
-| `shop_for_data_handler.py` | `ShopForDataMixin`: catalog loading, overview trees, sampling, subscriptions |
+| `shop_for_data_handler.py` | `ShopForDataMixin`: catalog loading, sampling, subscriptions |
+| `catalog_handler.py` | `CatalogMixin`: what is inside a glossary, catalog, dictionary, business domain or root collection, and a product's sample data, for the overview |
 | `ShopForDataScreen.py`, `SelectionOverviewScreen.py`, `GenericDataViewScreen.py`, `CreateSubscriptionRequestScreen.py`, `SearchForTermScreen.py` | Shop for Data screens |
 | `ViewSubscriptionsScreen.py` | Subscriptions menu entry |
 | `tech_types_handler.py`, `TechnologyTypeScreens.py` | `TechTypesMixin` and the technology type screens |
@@ -174,7 +175,7 @@ classDiagram
 
 Egeria returns a list one page at a time. An empty page can mean the page was filtered empty rather than the end, and on some paths even a null page isn't reliably the end. `paging_support.py` (from pyegeria 6.2.42) wraps pyegeria's pager (`pyegeria.core.paging`) so the handlers follow one rule: never treat one page as the whole set, and never show a total or "none" unless Egeria confirmed the end.
 
-- **Reading a list.** `read_all(fetch, method=...)` pages `fetch(start, size)` (up to `DISPLAY_MAX_PAGES`, 20) and returns a `PageResult`. `paged_rows(rows, read, what)` wraps the rows a handler builds as `PagedRows`, a plain list that also carries `complete` and, when the end wasn't confirmed, a `note` ("Showing at least N ..."). Screens show `count_text(rows)` ("N" or "at least N") and `none_words(...)` ("No X found", or "No X found in what Egeria returned; Egeria didn't confirm there are no more").
+- **Reading a list.** `read_all(fetch, method=...)` pages `fetch(start, size)` (up to `DISPLAY_MAX_PAGES`, 20) and returns a `PageResult`. `paged_rows(rows, read, what)` wraps the rows a handler builds as `PagedRows`, a plain list that also carries `complete` and, when the end wasn't confirmed, a `note` ("Showing at least N ..."). Every list's heading carries `heading_count(rows)`, such as " (at least 3)"; the note pops up only when `early_stop_note(rows)` returns it, which is when the read stopped before Egeria's end. Screens show `count_text(rows)` ("N" or "at least N") and `none_words(...)` ("No X found", or "No X found in what Egeria returned; Egeria didn't confirm there are no more").
 - **Which reads can be confirmed.** pyegeria's pager decides per method (`TRUSTED_END_METHODS`, `GATED_TRUSTED_METHODS` in `pyegeria.core.paging`). A method in neither pages as "suspect", which is never confirmed. Of the reads My Profile makes, only My Network's `get_related_elements` can be confirmed, and only on a platform carrying odpi/egeria #9454 (Egeria 6.3.0 or later). Everything else is suspect: `find_communities`, `find_collections`, `find_actor_profiles`, `get_collection_members`, and the attached-element reads (comments, likes, ratings, note logs, blog notes). So on most screens the list carries an "at least" note, which the screen shows as a warning, and an empty list says "none found in what Egeria returned" rather than "none".
 - **Guards before a write, by qualified name.** Before creating something that must be unique (the bookmarks collection, the feedback log, a community, a community's blog), the handler asks Egeria's exact unique-name read through `by_unique_name` / `async_by_unique_name`. **found** reuses the element; **absent** (Egeria's specific not-found) lets the create go ahead; **unknown** (any other answer or error) refuses with `unique_refusal(...)` words ("Couldn't confirm whether Egeria already holds ... Nothing was created; try again later.") and writes nothing. A handler that refuses inside a write raises `LookupUnconfirmed` and reports its message as a warning.
 - **Guards before a write, by GUID.** "Is this already a member/peer?" checks (adding a bookmark, adding someone to My Network) page with `lookup(...)`, which also answers found / absent / unknown; only absent goes on to write, and unknown is refused with `refusal(...)` words.
@@ -512,43 +513,32 @@ flowchart TD
     HSO --> SFDS["push ShopForDataScreen<br/>(5 tables, loading spinners)"]
     HSO --> W["5 thread workers → exec_report_spec:<br/>• Glossaries<br/>• Digital-Product-Catalog-MyE<br/>• Data-Dictionaries<br/>• BusinessCapabilities<br/>• BasicCollections ('RootCollection')"]
     W --> WSC["on_worker_state_changed() fills tables"]
-    SFDS -- "Enter on row:<br/>[category, qname, ...]" --> CB["shop_for_data_callback"]
-    SFDS -- "ctrl+l: [212, ...]" --> CB
+    SFDS -- "Enter on row: pushed on top" --> SOS["SelectionOverviewScreen"]
+    SOS --> CAT["CatalogMixin<br/>get_catalog_item / get_catalog_members / get_catalog_sample"]
+    SFDS -- "ctrl+l: [212, ...]" --> CB["shop_for_data_callback"]
     SFDS -- "ctrl+u: [211, ...]" --> CB
-    CB -- "category" --> BUILD["build_*_details() → tree"]
-    BUILD --> SOS["SelectionOverviewScreen"]
     CB -- "212" --> SAMPLE["request_to_sample_data_source()"] --> GDV["GenericDataViewScreen"]
     CB -- "211" --> SUB["request_to_subscribe_data_source()"] --> CSRS["CreateSubscriptionRequestScreen"]
     SFDS -- "ctrl+g: [201]" --> CB
     CB -- "201" --> SFT["SearchForTermScreen"]
-    SOS -- "ctrl+u: [211, node, parent]" --> OC["overview_callback"] --> CSRS
+    SOS -- "ctrl+u: pushed on top" --> CSRS
     GDV -- "ctrl+u: [211, name, qname]" --> GDVC["generic_data_view_callback"] --> CSRS
     CSRS -- "dict" --> CSC["create_subscription_callback → _create_subscription()<br/>• create_digital_subscription(body)<br/>• link_agreement_item(sub, item)<br/>• link_subscriber(profile, sub)"]
 ```
 
-### Detail builders
-
-| Category | Data used | Tree |
-| :--- | :--- | :--- |
-| dictionary | `Data-Dictionaries` | Grouped by subject area |
-| domain | `BusinessCapabilities` | Containing members / member of |
-| catalog | `Digital-Product-Catalog` | Products. For each digital product it also finds the product's data set by qualified name with `find_tabular_data_sets(page_size=25, graph_query_depth=0, output_format="DICT")`, paged through `lookup`, and calls `get_tabular_data_set(max_row_count=10, output_format="MD")` to get sample data. |
-| glossary | Pre-fetched "Folders" | Folders |
-| collection | Pre-fetched root collections | First collection only |
-
 ### Selection overview
 
-`SelectionOverviewScreen` shows details for the selected tree node:
+`SelectionOverviewScreen(category, guid, name, qualified_name)` opens on top of Shop for Data (`OPENS` says which columns of each table hold these), so `Escape` (`200`) comes back to the same row; `q` returns `210`. It uses `CatalogMixin`, whose methods all run on background threads:
 
-| Node type | Report spec | Output format |
-| :--- | :--- | :--- |
-| glossary | `Glossary-Terms` | MD |
-| catalog | `Digital-Products-MyE` | MD, plus sample data |
-| dictionary | `Data-Dictionaries` | MD |
-| domain | `BusinessCapabilities` | DICT, shown in a text area |
-| collection | `Collections` | MD |
+| Method | Does |
+| :--- | :--- |
+| `get_catalog_item(guid, qualified_name)` | The element at the top of the tree, by GUID (`get_element_by_guid`), or by Egeria's unique-name read for a glossary, whose table lists no GUID |
+| `get_catalog_members(guid)` | What is directly inside: pages `get_collection_members(guid, graph_query_depth=0)`, which works for all five kinds. Items that open (`Collection`s and `BusinessCapability`s) come first |
+| `get_catalog_sample(item)` | The first 10 rows of a digital product's data: its `TabularDataSet` or `TabularDataSetCollection` member, read with `get_tabular_data_set`. Columns with nothing in them are left out, GUID columns come last and long values are cut short (`sample_table`). Returns `{"message": ...}` when the product publishes none, there is no data yet, or Egeria can't read it |
 
-`q` returns `210`, `Escape` returns `200` and `ctrl+u` returns `[211, node, parent]`.
+- **Tree.** Each folder is read the first time it is opened. Digital products aren't opened: what is inside them is how they are built. A `DigitalProductFamily` is, although Egeria makes it a kind of product. A folder that couldn't be read is tried again the next time it is opened.
+- **Details.** The highlighted item's properties came with the tree, so moving through it reads nothing more. A product's sample data is read once it has been highlighted for `SAMPLE_DELAY`.
+- **Subscribing.** `ctrl+u` opens `CreateSubscriptionRequestScreen` on top, so the tree is still there afterwards.
 
 ### Sampling
 
@@ -745,7 +735,7 @@ sequenceDiagram
 | `show_communities(find=False)` | Refuses (with a notice) if `user_GUID` isn't set yet; otherwise pushes `CommunitiesScreen(list_my_communities(), focus_search=find)` |
 | `open_community_row(table, row_key)` | Opens the community in a main-screen User Associations row `(type, name, description, GUID)`; warns and does nothing if the row has no GUID |
 | `list_my_communities()` | `get_my_profile(JSON)`, then reads the profile's own `assignmentScope` links and each `performsRoles` appointment's `nestedElements`, keeping only `Community` elements. Returns one `(name, assignment types, linked through, description, GUID)` row per community; "linked through" is `Your profile` and/or `Role: <name>`. `None` if Egeria can't be reached |
-| `search_communities(search_string)` | Pages `find_communities(..., starts_with=False, ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops communities the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
+| `search_communities(search_string)` | Pages `find_communities(..., starts_with=False, ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops communities the user already belongs to, and shows "at least N" in the heading, or says "none found in what Egeria returned", when the end wasn't confirmed |
 | `join_community(guid, assignment_type)` | `link_assignment_scope(guid, user_GUID, NewRelationshipRequestBody)` with `AssignmentScopeProperties`. Both screens offer only `Contributor` and `Observer` (`JOIN_ASSIGNMENT_TYPES`) |
 | `create_community(name, description, mission, assignment_type)` | Builds the qualified name with `__create_qualified_name__("Community", name)` and asks Egeria's unique-name read (`by_unique_name`) whether it exists, because Egeria answers a duplicate qualified name only with a server error. Found is a "find it below to join it" warning; an unclear answer is refused with the "Couldn't confirm ..." words. Both return `None` and create nothing. On not-found it calls `create_community(NewElementRequestBody)` with `CommunityProperties` (`mission` only when given), then, unless `assignment_type` is empty, links the user's profile exactly as `join_community` does. Returns the new GUID; a failed link is a warning and still returns the GUID, because the community exists. The form offers `Leader` (the default), `Contributor`, `Observer` and "Don't join" (`NOT_JOINING`, an empty string) |
 | `leave_community(guid)` | `detach_assignment_scope(guid, user_GUID, DeleteRelationshipRequestBody)`, using the same GUID order as `link_assignment_scope` (scope first, actor second) |
@@ -886,7 +876,7 @@ sequenceDiagram
 | `show_projects(find=False)` | Refuses (with a notice) if `user_GUID` isn't set yet; otherwise pushes `ProjectsScreen(list_my_projects(), focus_search=find)` |
 | `open_project_row(table, row_key)` | Opens the project in a main-screen Projects row `(type, name, description, GUID)`; warns and does nothing if the row has no GUID |
 | `list_my_projects()` | `get_my_profile(JSON)`, then reads the profile's own `assignmentScope` links and each `performsRoles` appointment's `nestedElements`, keeping only `Project` and subtype elements. Returns one `(name, assignment types, linked through, description, GUID)` row per project; "linked through" is `Your profile` and/or `Role: <name>`. `None` if Egeria can't be reached |
-| `search_projects(search_string)` | Pages `find_projects(..., starts_with=False, ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops projects the user already belongs to, and shows the "at least" note, or "none found in what Egeria returned", when the end wasn't confirmed |
+| `search_projects(search_string)` | Pages `find_projects(..., starts_with=False, ignore_case=True, graph_query_depth=0)` with `read_all` → `(name, description, qualified name, GUID)` rows as `PagedRows`. The screen drops projects the user already belongs to, and shows "at least N" in the heading, or says "none found in what Egeria returned", when the end wasn't confirmed |
 | `join_project(guid, assignment_type)` | `link_assignment_scope(guid, user_GUID, NewRelationshipRequestBody)` with `AssignmentScopeProperties`. Offers `Contributor`, `Observer` and `ProjectManagement` (`JOIN_ASSIGNMENT_TYPES`): a user can't make themselves a leader of someone else's project |
 | `create_project(name, description, mission, project_type, assignment_type)` | Builds the qualified name with `__create_qualified_name__(project_type, name)` and asks Egeria's unique-name read (`by_unique_name`) whether it exists. Found is a "find it below to join it" warning; an unclear answer is refused with the "Couldn't confirm ..." words. Both return `None` and create nothing. On not-found it calls `create_project(NewElementRequestBody)` with `ProjectProperties` (`mission` only when given), then, unless `assignment_type` is empty, links the user's profile. Returns the new GUID. The form offers the `Project`, `Campaign`, `Task`, `PersonalProject`, `StudyProject`, `Experiment` and `Investigation` types, and `Leader` (the default), `ProjectManager`, `Contributor`, `Observer`, `ProjectManagement` and "Don't join" (`CREATOR_ASSIGNMENT_TYPES`) |
 | `leave_project(guid)` | `detach_assignment_scope(guid, user_GUID, DeleteRelationshipRequestBody)`, using the same GUID order as `link_assignment_scope` (scope first, actor second) |
@@ -1038,8 +1028,7 @@ The app's `status_callback` then returns to the main screen.
 | `Comment-by-Element` | Comments screen |
 | `Team-Members` | Team roster |
 | `Glossaries`, `Digital-Product-Catalog-MyE`, `Data-Dictionaries`, `BusinessCapabilities`, `BasicCollections` | Shop for Data tables |
-| `Digital-Product-Catalog` | Catalog tree |
-| `Digital-Products-MyE`, `Collections`, `Glossary-Terms` | Overview details and term search |
+| `Glossary-Terms` | Term search |
 
 | Client | Used for |
 | :--- | :--- |

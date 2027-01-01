@@ -2,12 +2,12 @@
 # Copyright Contributors to the ODPi Egeria project.
 #
 # VHS tape: Technology Types, Profile & Browser
-# Narration: generate_voiceover.py scene "Technology Types, Profile & Browser" (~24s); keep this tape about that long.
-# Run from the recording folder (run_recordings.sh does): vhs scenes/scene9_tech_types_profile.tape
+# Narration: generate_voiceover.py scene "Technology Types, Profile & Browser" (~26s); keep this tape about that long.
+# Run from the recording folder (run_recordings.sh does): vhs scenes/scene11_tech_types_profile.tape
 #
 # Author: Peter Coldicott
 
-Output output/videos/scene9_tech_types_profile.mp4
+Output output/videos/scene11_tech_types_profile.mp4
 
 Set Shell "bash"
 Set FontSize 18
@@ -32,59 +32,66 @@ Sleep 7s
 Show
 
 # "Technology Types browses every kind of technology Egeria understands"
+Sleep 607ms
 Tab
-Sleep 200ms
+Sleep 165ms
 Tab
-Sleep 300ms
+Sleep 165ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
 Down
-Sleep 100ms
+Sleep 45ms
+Down
+Sleep 45ms
+Down
+Sleep 45ms
+Sleep 462ms
 Enter
-Sleep 4s
+Sleep 1.79s
 Tab
-Sleep 500ms
+Sleep 572ms
 Down
-Sleep 400ms
+Sleep 365ms
 Down
-Sleep 400ms
+Sleep 365ms
 Down
-Sleep 400ms
+Sleep 365ms
 Down
-Sleep 400ms
-Sleep 500ms
+Sleep 365ms
 # "Selecting one shows its catalog templates ... and the governance action processes"
+Sleep 829ms
 Enter
-Sleep 6s
-Screenshot output/captures/scene9_tech_type.png
-Escape
-Sleep 500ms
-Escape
-Sleep 1s
+Sleep 6.85s
+Screenshot output/captures/scene11_tech_type.png
 # "Edit Profile keeps my own details up to date"
+Sleep 1.82s
+Escape
+Sleep 370ms
+Escape
+Sleep 370ms
 Down
-Sleep 500ms
+Sleep 370ms
 Enter
-Sleep 5s
-Screenshot output/captures/scene9_edit_profile.png
+Sleep 4.01s
+Screenshot output/captures/scene11_edit_profile.png
 # "And My Profile also runs in a web browser, with serve my profile"
-Sleep 3s
+Sleep 5.36s
 
 # Off camera: quit
 Hide

@@ -794,6 +794,16 @@ class TestTeamScreen:
             await pilot.pause()
             assert app.result == result
 
+    @pytest.mark.parametrize("width", [120, 150, 172, 220])
+    @pytest.mark.parametrize("user", ["gary", "erin"])
+    async def test_the_lists_are_right_below_the_details(self, client, user, width):
+        """Also for erin, who sees the note about leaders."""
+        app = TeamHostApp(DummyApp().get_team("team"), user_GUID=user)
+        async with app.run_test(size=(width, 45)) as pilot:
+            await pilot.pause()
+            details, members = (app.screen.query_one(f"#team_{name}_container").region for name in ("details", "members"))
+            assert members.y - details.bottom <= 4 and members.height >= 8
+
     @pytest.mark.parametrize("complete, expected", [
         (True, "The team has no members. You are not a member of this team"),
         (False, "You are not in the members that could be read")])

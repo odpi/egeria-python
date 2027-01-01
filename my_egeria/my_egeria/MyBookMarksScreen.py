@@ -11,9 +11,13 @@ from textual.app import ComposeResult
 from textual.containers import ScrollableContainer, Container, Horizontal
 from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button
-from paging_support import is_complete, none_words
+from paging_support import heading_count, is_complete, none_words
 from plain_text import DataTable
 from profile_utils import set_screen_heading
+
+
+# The heading of the bookmarks; count is heading_count's words
+HEADING = "Your bookmarks{count}. Ctrl+N adds one by GUID; Ctrl+D removes the highlighted one."
 
 
 class MyBookMarksScreen(ModalScreen):
@@ -37,7 +41,7 @@ class MyBookMarksScreen(ModalScreen):
         pre-fills the GUID when adding a new bookmark."""
         super().__init__(id="bookmark_screen", *args, **kwargs)
         # Rows of (name, type, GUID)
-        self.my_bookmarks_data = list(my_bookmarks or [])
+        self.my_bookmarks_data = my_bookmarks if isinstance(my_bookmarks, list) else list(my_bookmarks or [])
         # False when Egeria didn't confirm these are all of them (see paging_support.PagedRows)
         self.my_bookmarks_complete = is_complete(my_bookmarks)
         # GUID of the row highlighted when the screen was opened, if any, used to pre-fill a new bookmark
@@ -47,7 +51,7 @@ class MyBookMarksScreen(ModalScreen):
         """Lay out the bookmarks table and an empty container for the add-bookmark inputs."""
         yield Header(show_clock=True)
         yield ScrollableContainer(
-            Static("Your bookmarks. Ctrl+N adds one by GUID; Ctrl+D removes the highlighted one."),
+            Static(HEADING.format(count=""), id="my_bookmarks_heading"),
             DataTable(id="my_bookmark_table", zebra_stripes=True, cursor_type="row"),
             id="bookmarks_table_container",
         )
@@ -67,6 +71,8 @@ class MyBookMarksScreen(ModalScreen):
         table.clear()
         for name, element_type, guid in self.my_bookmarks_data:
             table.add_row(name, element_type, guid, key=guid)
+        self.query_one("#my_bookmarks_heading", Static).update(
+            HEADING.format(count=heading_count(self.my_bookmarks_data, table.row_count)))
         if not self.my_bookmarks_data:
             if self.my_bookmarks_complete:
                 self.notify("You have no bookmarks yet - press Ctrl+N to add one", timeout=5)

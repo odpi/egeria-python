@@ -10,13 +10,15 @@ would be mostly empty on camera. Run this once before recording (the test instan
 so run it again after a reload). It creates each item through the same code the app's own screens and
 handlers use, and is safe to re-run: items that already exist are reported and left alone.
 
-Some scenes change Egeria on camera (a new to-do, joining a community, liking a post, a new project, a new
-person in the network, a subscription). --reset removes those again, so every take of a scene starts from
-the same state; run_recordings.sh runs it before each scene.
+Some scenes change Egeria on camera (a new to-do, joining a community, liking a post, a new project or team,
+a new person in the network, a subscription). --reset removes those again, so every take of a scene starts
+from the same state; each scene's tape runs it first. --study-project does the same and then creates the
+study project, for the scene where Callie leads the project she created in the scene before.
 
 Usage:
     uv run python my_egeria/my_egeria/recording/seed_demo_data.py            # seed (safe to repeat)
     uv run python my_egeria/my_egeria/recording/seed_demo_data.py --reset    # undo the on-camera changes
+    uv run python my_egeria/my_egeria/recording/seed_demo_data.py --study-project   # and create the study project
     EGERIA_USER=calliequartile EGERIA_USER_PASSWORD=secret uv run python .../seed_demo_data.py
 
 Author: Peter Coldicott
@@ -45,6 +47,7 @@ from my_egeria.bookmarks_handler import BookmarksMixin  # noqa: E402
 from my_egeria.community_handler import CommunitiesMixin  # noqa: E402
 from my_egeria.network_handler import NetworkMixin  # noqa: E402
 from my_egeria.project_handler import ProjectsMixin  # noqa: E402
+from my_egeria.team_handler import TeamsMixin  # noqa: E402
 
 USER = os.environ.get("EGERIA_USER", "calliequartile")
 PASSWORD = os.environ.get("EGERIA_USER_PASSWORD", "secret")
@@ -79,7 +82,7 @@ PEERS = [
     ("Peter Profile", "Peter", "Information analyst who curates our clinical data definitions"),
 ]
 
-# Content other Coco Pharmaceuticals people add to Callie's community and project, so she has posts to read,
+# Content other Coco Pharmaceuticals people add to Callie's community, project and team, so she has posts to read,
 # like and rate on camera. Each entry: (user, title or comment text, post text or comment type).
 COMMUNITY = "Data Science special interest group"
 COMMUNITY_POSTS = [
@@ -101,19 +104,30 @@ PROJECT_POSTS = [
      "The scope 3 factors now come from the governed sustainability glossary, so the calculators and the "
      "annual report use the same values."),
 ]
+TEAM = "Clinical Trials Team (NA)"
+TEAM_POSTS = [
+    ("tessatube", "Week 12 results are in",
+     "All the hospitals have reported. Thank you, everyone: the cohort is complete and ready for modelling."),
+]
+TEAM_COMMENTS = [
+    ("peterprofile", "The data definitions for week 12 are now in the clinical glossary.", "STANDARD_COMMENT"),
+]
 # What the scenes create on camera; the tapes type these exact names and --reset removes them by name.
 VIDEO_TODO = "Book the patient cohort review"
 VIDEO_JOINED_COMMUNITY = "Open Metadata Observability special interest group"
 VIDEO_PROJECT = "Oncology Treatment Response Study"
+VIDEO_PROJECT_ABOUT = "Model how patients respond to treatment"
+VIDEO_PROJECT_MISSION = "Build and validate the response model"
+VIDEO_TEAM = "Oncology Modelling Team"
 VIDEO_PEER = "Faith Broker"
-VIDEO_SUBSCRIPTION = "Clinical trial data products"
+VIDEO_SUBSCRIPTION = "Trial site locations"
 
 PROJECT_COMMENTS = [
     ("tessatube", "Please add the laboratory energy usage to the next calculator run.", "REQUIREMENT"),
 ]
 
 
-class SeedHost(NetworkMixin, BookmarksMixin, CommunitiesMixin, ProjectsMixin):
+class SeedHost(NetworkMixin, BookmarksMixin, CommunitiesMixin, ProjectsMixin, TeamsMixin):
     """Just enough of MyProfileApp for the handler mixins: identity, connection and notify()."""
 
     def __init__(self, user_guid: str = "", user_name: str = USER, password: str = PASSWORD):
@@ -167,8 +181,8 @@ def seed_discussion(kind: str, name: str, guid: str, posts, comments, read_posts
         add_comment(SeedHost(user_name=user))(guid, text, comment_type)
 
 
-def seed_communities_and_projects() -> None:
-    """Seed the community's and project's blog posts, comments, and the feedback on the community post."""
+def seed_discussions() -> None:
+    """Seed the community's, project's and team's blog posts and comments, and the feedback on the community post."""
     host = SeedHost()
     community_guid = find_guid(host.search_communities(COMMUNITY), COMMUNITY, "community")
     if community_guid:
@@ -190,6 +204,15 @@ def seed_communities_and_projects() -> None:
                         lambda h: h.get_project_blog_posts, lambda h: h.add_project_blog_post,
                         lambda h: h.get_project_comments,
                         lambda h: lambda g, text, ctype: h.add_project_comment(g, text, ctype))
+    # teams found are (name, kind, description, qualified name, GUID) rows, so find_guid can't read them
+    team_guid = next((row[-1] for row in host.search_teams(TEAM) or [] if row[0] == TEAM), None)
+    if team_guid:
+        seed_discussion("team", TEAM, team_guid, TEAM_POSTS, TEAM_COMMENTS,
+                        lambda h: h.get_team_blog_posts, lambda h: h.add_team_blog_post,
+                        lambda h: h.get_team_comments,
+                        lambda h: lambda g, text, ctype: h.add_element_comment(g, text, ctype))
+    else:
+        print(f"  ! team {TEAM!r} not found; its posts and comments were skipped")
 
 
 def reset_video_state(client: Egeria, user_guid: str) -> None:
@@ -225,6 +248,10 @@ def reset_video_state(client: Egeria, user_guid: str) -> None:
             client.delete_project(guid, cascade=True)
             print(f"  - project: {name}")
 
+    for row in host.search_teams(VIDEO_TEAM) or []:
+        if row[0] == VIDEO_TEAM and host.delete_team(row[-1]):
+            print(f"  - team: {VIDEO_TEAM}")
+
     for _, display_name, _, _, guid, _ in host.list_my_peers() or []:
         if display_name == VIDEO_PEER:
             host.unlink_peer(guid)
@@ -250,8 +277,11 @@ def main() -> int:
             print(f"No profile found for {USER}: {profile}")
             return 1
         user_guid = profile["elementHeader"]["guid"]
-        if "--reset" in sys.argv[1:]:
+        if {"--reset", "--study-project"} & set(sys.argv[1:]):
             reset_video_state(client, user_guid)
+            if "--study-project" in sys.argv[1:]:
+                SeedHost(user_guid).create_project(VIDEO_PROJECT, VIDEO_PROJECT_ABOUT, project_type="StudyProject",
+                                                   mission=VIDEO_PROJECT_MISSION)
             return 0
 
         # the same read as the main screen's To-Dos table; matching on the name text is enough here
@@ -287,7 +317,7 @@ def main() -> int:
             print(f"  peer: {display_name}")
             host.link_peer(match[1], nickname, description)
 
-        seed_communities_and_projects()
+        seed_discussions()
         return 0
     except PyegeriaException as e:
         print(f"Seeding stopped: {e}")

@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 #
 # VHS tape: Shop for Data & Subscriptions
-# Narration: generate_voiceover.py scene "Shop for Data & Subscriptions" (~35s); keep this tape about that long.
+# Narration: generate_voiceover.py scene "Shop for Data & Subscriptions" (~50s); keep this tape about that long.
 # Run from the recording folder (run_recordings.sh does): vhs scenes/scene5_shop_for_data.tape
 #
 # Author: Peter Coldicott
@@ -32,68 +32,108 @@ Sleep 7s
 Show
 
 # "When I need data, I go shopping. Catalogs and Shop for Data ..."
+Sleep 607ms
 Tab
-Sleep 200ms
+Sleep 165ms
 Tab
-Sleep 300ms
+Sleep 165ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
+Sleep 65ms
 Down
-Sleep 120ms
-Sleep 400ms
+Sleep 65ms
+Down
+Sleep 65ms
+Down
+Sleep 65ms
+Sleep 929ms
 Enter
-Sleep 9s
+Sleep 8.57s
 Screenshot output/captures/scene5_shop.png
-# "Control G searches the glossary terms; let's look for patient"
-Ctrl+G
-Sleep 1s
+# "Pressing Enter on a catalog shows what's inside it: families of products, and the products in each"
+Sleep 708ms
 Tab
-Type "patient"
+Sleep 115ms
+Tab
+Sleep 115ms
+Tab
+Sleep 115ms
+Sleep 562ms
+Down
+Sleep 977ms
 Enter
-Sleep 4s
-Screenshot output/captures/scene5_glossary_search.png
-Escape
-Sleep 1s
-# "Control U opens a subscription request ..."
-Tab
-Sleep 200ms
-Tab
-Sleep 200ms
-Tab
-Sleep 1s
+Sleep 1.99s
+Down
+Sleep 977ms
+Enter
+Sleep 1.79s
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+Down
+Sleep 215ms
+# "Here's the list of our locations ... and the first rows of its data"
+Sleep 7.61s
+Screenshot output/captures/scene5_product.png
+# "Control U subscribes to it, and Egeria links the subscription to the product, and to me"
+Sleep 4.05s
 Ctrl+U
-Sleep 1.5s
+Sleep 876ms
 Tab
+Sleep 269ms
 Ctrl+U
-Type@40ms "Clinical trial data products"
+Sleep 370ms
+Type@45ms "Trial site locations"
 Tab
-Type@40ms "Trial data for the oncology model"
+Type@40ms "Where our trial sites are"
 Tab
 Type "SUB-ONC-1"
-Sleep 800ms
+Sleep 728ms
 Ctrl+S
-Sleep 2.5s
-# "And my subscriptions are listed under Subscriptions in the menu"
-Up
-Sleep 600ms
+# "Back in the shop, Control G searches the glossary terms; let's look for hospital"
+Sleep 1.58s
+Escape
+Sleep 1.18s
+Ctrl+G
+Sleep 1.18s
+Tab
+Sleep 1.28s
+Type "hospital"
 Enter
-Sleep 5s
+Sleep 2.02s
+Screenshot output/captures/scene5_glossary_search.png
+# "And my subscriptions are always listed under Subscriptions in the menu"
+Sleep 202ms
+Escape
+Sleep 775ms
+Escape
+Sleep 572ms
+Up
+Sleep 471ms
+Enter
+Sleep 2.9s
 Screenshot output/captures/scene5_subscriptions.png
-Sleep 2s
+Sleep 810ms
 
 # Off camera: quit
 Hide

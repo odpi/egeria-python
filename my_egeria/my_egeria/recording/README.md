@@ -7,7 +7,7 @@ Automated video generation, slide rendering, terminal interaction recording, neu
 ## Series Architecture
 
 The repository contains two complementary video suites:
-1. **Practitioner Walkthrough (Callie Quartile - Episode 0)**: Recorded walkthrough of the `my_profile` app against a live Egeria: launch and reconnect, Change User, the main screen and My Team, to-dos, comments and bookmarks, Shop for Data and subscriptions, communities (join, like, rate, create), projects (open, create), My Network, feedback, Technology Types and Edit Profile.
+1. **Practitioner Walkthrough (Callie Quartile - Episode 0)**: Recorded walkthrough of the `my_profile` app against a live Egeria: launch and reconnect, Change User, the main screen and getting around, to-dos, comments and bookmarks, Shop for Data and subscriptions, communities (join, like, rate, create), projects (details, linked projects, create, record progress, members and roles), teams (open, hierarchy, create, members, parent team), My Network, feedback, Technology Types and Edit Profile.
 2. **Business Value Series (Episodes 1 through 7)**: 7 modular video blog episodes covering enterprise ROI and governance value propositions presented by authentic Coco Pharmaceuticals personas with unique regional accents and voices.
 
 ---
@@ -39,9 +39,9 @@ recording/
 ├── export_vault.py               # Copies the master videos (and optionally audio and slides) to pdr-vault
 ├── run_series.sh                 # Master CLI runner for the Business Value Video Series
 ├── run_recordings.sh             # Episode 0 runner: record scene tapes, narrate, assemble
-├── scenes/scene2..9_*.tape       # Episode 0 VHS scene tapes, one per narrated scene
+├── scenes/scene2..11_*.tape       # Episode 0 VHS scene tapes, one per narrated scene
 ├── tapes/episode1..7_walkthrough.tape  # Episodes 1-7 VHS tapes, written by generate_episode_tapes.py
-├── seed_demo_data.py             # Seeds Callie's demo content; --reset undoes on-camera changes
+├── seed_demo_data.py             # Seeds Callie's demo content; --reset undoes on-camera changes, --study-project also sets up scene 8
 ├── delayed_proxy.py              # Stand-in for "Egeria starting up" in the Launch scene
 ├── record_demo.py                # Headless Textual Pilot automated SVG/PNG frame capture
 ├── BUSINESS_VALUE_SERIES_SCRIPTS.md  # The Episodes 1-7 scripts, for reading
@@ -66,11 +66,11 @@ Needs the Egeria quickstart running on `https://localhost:9443` with the Coco Ph
 sample people (calliequartile, erinoverview, tessatube, ...). From the repository root:
 
 ```bash
-# 1. Once: seed Callie's to-dos, blog, journal, collection and peers, plus the community and project
-#    posts, comments and ratings the scenes open (safe to re-run)
+# 1. Once: seed Callie's to-dos, blog, journal, collection and peers, plus the community, project
+#    and team posts, comments and ratings the scenes open (safe to re-run)
 EGERIA_USER=calliequartile .venv/bin/python my_egeria/my_egeria/recording/seed_demo_data.py
 
-# 2. Record the eight terminal scenes (each tape resets the previous take's changes first)
+# 2. Record the ten terminal scenes (each tape resets the previous take's changes first)
 my_egeria/my_egeria/recording/run_recordings.sh --scenes      # or --scene 6 for one
 
 # 3. Speak the narration, merge it with each scene and assemble the episode
@@ -81,7 +81,7 @@ Other `run_recordings.sh` options:
 
 | Option | What it does |
 | :--- | :--- |
-| `--reset` | Undo the previous take's on-camera changes (to-do, joined community, project, ...) |
+| `--reset` | Undo the previous take's on-camera changes (to-do, joined community, project, team, ...) |
 | `--narrate` | Generate the voiceover and merge it with the scene videos, without assembling the episode |
 | `--audio-only` | Generate the spoken MP3 tracks only |
 | `--all` | Record every scene, then narrate and assemble the episode |

@@ -89,10 +89,19 @@ def count_text(rows: Any) -> str:
     return str(len(rows)) if is_complete(rows) else f"at least {len(rows)}"
 
 
-def heading_count(rows: Any) -> str:
-    """What to add to a list's heading when Egeria didn't confirm its end, e.g. " (at least 3)"; "" when it did."""
-    if is_complete(rows):
+def early_stop_note(rows: Any) -> str | None:
+    """The "Showing at least N ..." words for a pop-up, or None if the read got to Egeria's end: then the count in
+    the list's heading (heading_count) says enough."""
+    return None if getattr(rows, "reached_end", True) else getattr(rows, "note", None)
+
+
+def heading_count(rows: Any, shown: int | None = None) -> str:
+    """What to add to a list's heading when Egeria didn't confirm its end, e.g. " (at least 3)"; "" when it did.
+    shown is for a list that leaves out some of the rows: how many it shows ("" for none, which a message covers)."""
+    if is_complete(rows) or shown == 0:
         return ""
+    if shown is not None:
+        return f" (at least {shown})"
     return f" (at least {len(rows)})" if rows else " (none found in what Egeria returned)"
 
 

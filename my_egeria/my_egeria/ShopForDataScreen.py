@@ -17,7 +17,18 @@ from textual.events import Action
 from textual.screen import Screen
 from textual.widgets import Header, Static, Footer
 from plain_text import DataTable
+from SelectionOverviewScreen import SelectionOverviewScreen
 from profile_utils import set_screen_heading
+
+
+# Each table's category, and the columns of its rows' name, qualified name and GUID (None if it doesn't list one)
+OPENS = {
+    "glossary_table": ("Glossary", 0, 2, None),
+    "digital_product_catalog_table": ("Digital Product Catalog", 0, 2, 3),
+    "data_dictionary_table": ("Data Dictionary", 0, 2, 3),
+    "business_domain_table": ("Business Domain", 0, None, 2),
+    "root_collection_table": ("Root Collection", 0, None, 2),
+}
 
 
 class ShopForDataScreen(Screen):
@@ -92,7 +103,7 @@ class ShopForDataScreen(Screen):
         """ Compose the UI components for the ShopForDataScreen screen."""
         yield Header(show_clock=True)
         # A Static, not a TextArea: a focused TextArea swallows the screen's letter key bindings (b, q, s, ...)
-        yield Static("\nPlease click on a line to select a data source, or press Escape to go back:")
+        yield Static("\nPress Enter on a line (or click it) to see what is inside, or press Escape to go back:")
         yield ScrollableContainer(
             Static("Glossary"),
             self.glossary_table)
@@ -146,63 +157,23 @@ class ShopForDataScreen(Screen):
             self.root_collection_table.cursor_type = "row"
             self.root_collection_table.zebra_stripes = True
 
-    @on(DataTable.RowSelected, "#glossary_table")
-    def handle_glossary_table_selection(self, event: DataTable.RowSelected):
-        """A glossary row was selected: dismiss with ["glossary", qualified name, display name]."""
-        row_selected = event.row_key
-        row_values = self.glossary_table.get_row(row_selected)
-        row_display_name = row_values[0]
-        row_description = row_values[1]
-        row_qualified_name = row_values[2]
-        # self.log(f"Row selected: {row_selected}, values: {row_values}, display name: {row_display_name}, description: {row_description}, qualified name: {row_qualified_name}")
-        self.dismiss (["glossary", row_qualified_name, row_display_name])
+    @on(DataTable.RowSelected)
+    def handle_row_selected(self, event: DataTable.RowSelected) -> None:
+        """Open the overview of the selected row's item on top of this screen, so that going back comes back here."""
+        category, name_column, qualified_name_column, guid_column = OPENS[event.data_table.id]
+        row = event.data_table.get_row(event.row_key)
+        guid = row[guid_column] if guid_column is not None and len(row) > guid_column else ""
+        qualified_name = row[qualified_name_column] if qualified_name_column is not None else ""
+        if not (guid or qualified_name):   # the row that says there are none
+            self.notify("There is nothing to open here", timeout=5, severity="warning")
+            return
+        self.app.push_screen(SelectionOverviewScreen(category, guid or "", row[name_column] or "", qualified_name or ""),
+                             callback=self._overview_closed)
 
-    @on(DataTable.RowSelected, "#digital_product_catalog_table")
-    def handle_digital_product_catalog_table_selection(self, event: DataTable.RowSelected):
-        """A digital product catalog row was selected: dismiss with ["catalog", qualified name, display name, GUID]."""
-        row_selected = event.row_key
-        # self.log(f"Digital product row selected: {row_selected}, event: {event}")
-        row_values = self.query_one("#digital_product_catalog_table", DataTable).get_row(event.row_key)
-        # self.log(f"Digital product row values: {row_values}")
-        row_display_name = row_values[0]
-        row_description = row_values[1]
-        row_qualified_name = row_values[2]
-        row_guid = row_values[3] if len(row_values) > 3 else None
-        # self.log(f"Row selected: {row_selected}, values: {row_values}, display name: {row_display_name}, description: {row_description}, qualified name: {row_qualified_name}, guid: {row_guid}")
-        self.dismiss(["catalog", row_qualified_name, row_display_name, row_guid])
-
-    @on(DataTable.RowSelected, "#data_dictionary_table")
-    def handle_data_dictionary_table_selection(self, event: DataTable.RowSelected):
-        """A data dictionary row was selected: dismiss with ["dictionary", qualified name, display name]."""
-        row_selected = event.row_key
-        row_values = self.query_one("#data_dictionary_table", DataTable).get_row(event.row_key)
-        row_display_name = row_values[0]
-        row_description = row_values[1]
-        row_qualified_name = row_values[2]
-        # self.log(f"Row selected: {row_selected}, values: {row_values}, display name: {row_display_name}, description: {row_description}, qualified name: {row_qualified_name}")
-        self.dismiss (["dictionary", row_qualified_name, row_display_name])
-
-    @on(DataTable.RowSelected, "#business_domain_table")
-    def handle_business_domain_table_selection(self, event: DataTable.RowSelected):
-        """A business domain row was selected: dismiss with ["domain", name, type name]."""
-        row_selected = event.row_key
-        row_values = self.query_one("#business_domain_table", DataTable).get_row(event.row_key)
-        row_qualified_name = row_values[0]
-        row_type_name = row_values[1]
-        row_guid = row_values[2]
-        # self.log(f"Row selected: {row_selected}, values: {row_values}, qualified name: {row_qualified_name}, type name: {row_type_name}, guid: {row_guid}")
-        self.dismiss (["domain", row_qualified_name, row_type_name])
-
-    @on (DataTable.RowSelected, "#root_collection_table")
-    def handle_root_collection_table_selection(self, event: DataTable.RowSelected):
-        """A root collection row was selected: dismiss with ["collection", name, description]."""
-        row_selected = event.row_key
-        row_values = self.query_one("#root_collection_table", DataTable).get_row(event.row_key)
-        row_qualified_name = row_values[0]
-        row_description = row_values[1]
-        row_GUID = row_values[2]
-        # self.log(f"Row selected: {row_selected}, values: {row_values}, qualified name: {row_qualified_name}, description: {row_description}, GUID: {row_GUID}")
-        self.dismiss (["collection", row_qualified_name, row_description])
+    def _overview_closed(self, result: int | None) -> None:
+        """q on the overview goes on to the main screen."""
+        if result == 210:
+            self.dismiss([210])
 
     @on(DataTable.RowHighlighted)
     def handle_row_highlighted(self, event: DataTable.RowHighlighted) -> None:

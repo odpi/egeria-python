@@ -2,7 +2,7 @@
 # Copyright Contributors to the ODPi Egeria project.
 #
 # VHS tape: Working with Projects
-# Narration: generate_voiceover.py scene "Working with Projects" (~34s); keep this tape about that long.
+# Narration: generate_voiceover.py scene "Working with Projects" (~54s); keep this tape about that long.
 # Run from the recording folder (run_recordings.sh does): vhs scenes/scene7_projects.tape
 #
 # Author: Peter Coldicott
@@ -31,56 +31,125 @@ Enter
 Sleep 7s
 Show
 
-# "Work with Projects shows the projects I'm involved in, like the GHG calculators"
+# "Work with Projects lists the projects I belong to, and helps me find others to join"
+Sleep 405ms
 Tab
-Sleep 200ms
+Sleep 165ms
 Tab
-Sleep 300ms
+Sleep 165ms
 Down
-Sleep 250ms
+Sleep 165ms
 Down
-Sleep 250ms
+Sleep 165ms
 Down
-Sleep 250ms
+Sleep 165ms
+Sleep 417ms
 Enter
-Sleep 6s
-# "Opening one shows its team, its blog and notes, its resources and dependencies, and its comments"
+Sleep 2.8s
 Tab
-Sleep 500ms
+# "This is the GHG calculators project, which I manage. It opens straight away"
+Sleep 1.99s
 Enter
-Sleep 9s
+Sleep 10.49s
 Screenshot output/captures/scene7_project.png
+# "Below are its blog, its team, its resources and its comments"
+Sleep 4.66s
+Tab
+Sleep 65ms
+Tab
+Sleep 65ms
+Sleep 711ms
+Tab
+Sleep 65ms
+Tab
+Sleep 65ms
+Tab
+Sleep 65ms
+Tab
+Sleep 65ms
+Sleep 814ms
+Tab
+Sleep 45ms
+Tab
+Sleep 45ms
+Tab
+Sleep 45ms
+Tab
+Sleep 45ms
+Tab
+Sleep 45ms
+Tab
+Sleep 45ms
+Sleep 633ms
+Tab
+Sleep 65ms
+Tab
+Sleep 65ms
+Tab
+Sleep 65ms
+# "Control L shows the linked projects ... I can follow the chain as far as it goes"
+Sleep 4.36s
+Ctrl+L
+Sleep 3.2s
+Down
+Sleep 775ms
+Down
+Sleep 2.19s
+Down
+Sleep 315ms
+Down
+Sleep 315ms
+Down
+Sleep 315ms
+Down
+Sleep 315ms
+Sleep 422ms
+Up
+Sleep 85ms
+Up
+Sleep 85ms
+Up
+Sleep 85ms
+Up
+Sleep 85ms
+Sleep 431ms
+Space
+Sleep 1.28s
+Down
+Sleep 1.38s
+Screenshot output/captures/scene7_linked.png
+# "Control T creates a project ... with me as its leader"
+Sleep 1.01s
 Escape
-Sleep 1s
-# "Control T creates a project ... a study project ... with me as leader"
+Sleep 471ms
+Escape
+Sleep 876ms
 Ctrl+T
-Sleep 1s
+Sleep 977ms
 Type@40ms "Oncology Treatment Response Study"
 Tab
-Type@40ms "Model how patients respond to treatment"
+Type@30ms "Model how patients respond to treatment"
 Tab
 Enter
-Sleep 400ms
 Down
-Sleep 250ms
+Sleep 85ms
 Down
-Sleep 250ms
+Sleep 85ms
 Down
-Sleep 250ms
+Sleep 85ms
 Down
-Sleep 250ms
+Sleep 85ms
 Enter
-Sleep 300ms
 Tab
-Sleep 200ms
+Sleep 115ms
 Tab
-Type@40ms "Build and validate the response model"
-Sleep 600ms
+Sleep 115ms
+Type@30ms "Build and validate the response model"
+Sleep 1.75s
 Ctrl+S
-Sleep 4s
+Sleep 3.41s
 Screenshot output/captures/scene7_created.png
-# "Find Project helps me discover and join projects across the company"
-Sleep 3s
+Sleep 405ms
 
 # Off camera: quit
 Hide

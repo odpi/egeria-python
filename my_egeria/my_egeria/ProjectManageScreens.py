@@ -24,7 +24,7 @@ from textual.containers import ScrollableContainer, Horizontal, Vertical
 from textual.screen import ModalScreen
 from textual.widgets import Header, Static, Footer, Input, Button, Select, TextArea, Switch
 
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from plain_text import DataTable, plain_options, styled
 from profile_utils import set_screen_heading
 
@@ -367,14 +367,18 @@ class AddProjectMemberScreen(ModalScreen):
         self.assignment_types = assignment_types or MEMBER_ASSIGNMENT_TYPES
         self.area = area
 
+    def _heading(self, count: str = "") -> str:
+        """The heading of the people found; count is heading_count's words."""
+        choose = "choose their assignment type " if self.ask_assignment else ""
+        return (f"[b]Find the person[/b]{count}  [dim]enter part of their name ('*' for everyone) and press return; "
+                f"highlight them, {choose}and press ctrl+s[/dim]")
+
     def compose(self) -> ComposeResult:
         """Build the search, the people found, the assignment type and Add/Cancel buttons."""
         yield Header(show_clock=True)
         yield Static(f"{self.action} - {self.project_name}", classes="span-3", id="add_project_member_title", markup=False)
-        choose = "choose their assignment type " if self.ask_assignment else ""
         yield ScrollableContainer(
-            Static("[b]Find the person[/b]  [dim]enter part of their name ('*' for everyone) and press return; "
-                   f"highlight them, {choose}and press ctrl+s[/dim]"),
+            Static(self._heading(), id="member_people_heading"),
             Input(placeholder="Search term or *", id="member_search_input"),
             DataTable(id="member_people_table", zebra_stripes=True, cursor_type="row"),
             _field("Assignment type", Select([(t, t) for t in self.assignment_types],
@@ -406,6 +410,7 @@ class AddProjectMemberScreen(ModalScreen):
         for row in found:
             if row[2] not in self.member_guids:
                 table.add_row(*row, key=row[2])
+        self.query_one("#member_people_heading", Static).update(self._heading(heading_count(found, table.row_count)))
         if table.row_count == 0:
             if is_complete(found):
                 self.notify(f"No one matches {search_string}, apart from anyone already listed", timeout=5,
@@ -414,7 +419,7 @@ class AddProjectMemberScreen(ModalScreen):
                 self.notify(none_words("people", complete=False, matching=search_string), timeout=10,
                             severity="warning")
         else:
-            if getattr(found, "note", None):
+            if early_stop_note(found):
                 self.notify(found.note, timeout=10, severity="warning")
             table.focus()
 

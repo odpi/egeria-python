@@ -12,11 +12,16 @@ from textual.containers import Horizontal, ScrollableContainer
 from textual.screen import ModalScreen
 from textual.widgets import Button, Footer, Header, Input, Static
 
-from paging_support import is_complete, none_words
+from paging_support import early_stop_note, heading_count, is_complete, none_words
 from plain_text import DataTable, styled
 from profile_utils import set_screen_heading
 from TeamManageScreens import CreateTeamScreen
 from TeamScreen import TeamScreen
+
+
+# The heading of the teams found; count is heading_count's words
+FIND_HEADING = ("[b]Find other teams[/b]{count}  [dim]enter a search term ('*' for all) and press return; ctrl+n joins the "
+                "highlighted team as a member; Enter or ctrl+o opens it, to join in another role[/dim]")
 
 
 class ConfirmLeaveTeamScreen(ModalScreen[bool]):
@@ -112,8 +117,7 @@ class TeamsScreen(ModalScreen):
             id="my_teams_container",
         )
         yield ScrollableContainer(
-            Static("[b]Find other teams[/b]  [dim]enter a search term ('*' for all) and press return; ctrl+n joins "
-                   "the highlighted team as a member; Enter or ctrl+o opens it, to join in another role[/dim]"),
+            Static(FIND_HEADING.format(count=""), id="teams_found_heading"),
             Input(placeholder="Search term or *", id="team_search_input"),
             DataTable(id="teams_found_table", zebra_stripes=True, cursor_type="row"),
             Horizontal(
@@ -156,10 +160,11 @@ class TeamsScreen(ModalScreen):
         for row in found:
             if row[4] not in mine:
                 table.add_row(*row, key=row[4])
+        self.query_one("#teams_found_heading", Static).update(FIND_HEADING.format(count=heading_count(found, table.row_count)))
         if table.row_count == 0:
             self.notify(none_words("other teams", complete=is_complete(found), matching=self.search_string),
                         timeout=10, severity="warning")
-        elif getattr(found, "note", None):
+        elif early_stop_note(found):
             self.notify(found.note, timeout=10, severity="warning")
 
     def _reload(self) -> None:

@@ -15,7 +15,7 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 **Callouts:** Callie Quartile — Data Scientist · Clinical Trials & AI Pilot Teams
 
 **CALLIE:**
-> Hi, I'm Callie Quartile, a data scientist at Coco Pharmaceuticals. I build treatment response models for our clinical trials and AI pilot teams. A little while ago I showed you My Profile, my personal window onto Egeria. Since then it has grown: communities and projects I can join and contribute to, a network of colleagues, feedback on each other's work, and a lot of polish. So let me take you round the latest version.
+> Hi, I'm Callie Quartile, a data scientist at Coco Pharmaceuticals. I build treatment response models for our clinical trials and AI pilot teams. You may have seen My Profile before: it's my personal window onto Egeria. It has come a long way since then. I can now run a project from start to finish, work with my teams, and see how it all fits together, and every screen opens in a moment. So let me take you round the latest version.
 
 ---
 
@@ -42,15 +42,15 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 
 ---
 
-## 3. The Main Screen
+## 3. The Main Screen & Getting Around
 
 **Recording:** `scenes/scene3_main_dashboard.tape`  
-**On screen:** Main screen tour: User Associations, My Collections, Other Functions; Roles → Enter on TeamMembers::Department::4051 opens My Team (Clinical Trials Team, Tessa Tube leading); Blogs, Journal, To-Dos, User Identity, Projects; Karma Points in the header.
+**On screen:** Main screen tour: User Associations, My Collections, Other Functions, Roles, Teams, Blogs, Journal, To-Dos, User Identity, Projects. Back to Roles with Shift+Tab; Enter on TeamMembers::Department::4051 opens the Clinical Trials Team, Ctrl+L its hierarchy, Escape back to the team, Q home; Karma Points in the header.
 
-**Callouts:** Live panels from Egeria · Role to team drill-down · Karma Points
+**Callouts:** Live panels from Egeria · Tab and arrows to move, Enter to open · Escape goes back, Q goes home · Keys for each screen along the bottom · Karma Points
 
 **CALLIE:**
-> This is my home screen, and every panel comes live from Egeria. Along the top are my communities, my collections, and the menu of everything else My Profile can do. Below are the roles I've been appointed to and the teams I belong to. Pressing Enter on a team role opens My Team: here's the Clinical Trials Team, led by Tessa Tube. On the right are my blog, my journal and my to-dos, and at the bottom, my user identity and my projects. The header shows my Karma Points, which Egeria awards as I contribute.
+> This is my home screen, and every panel comes live from Egeria. Along the top are my communities, my collections, and the menu of everything else My Profile can do. Below are my roles and my teams, then my blog, my journal and my to-dos, and at the bottom, my user identity and my projects. Getting around is simple. Tab moves from panel to panel, and the arrow keys move within one. Enter opens whatever is highlighted: a community, a team, a project, or the team behind one of my roles. Escape takes me back a step, and Q brings me straight home from almost anywhere. The keys I can use are always listed along the bottom, and the header shows my Karma Points, which Egeria awards as I contribute.
 
 ---
 
@@ -69,12 +69,12 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 ## 5. Shop for Data & Subscriptions
 
 **Recording:** `scenes/scene5_shop_for_data.tape`  
-**On screen:** Other Functions → Catalogs/Shop for Data: glossaries, digital product catalogs, data dictionaries, business domains, root collections. Ctrl+G, search "patient". Ctrl+U on a digital product catalog: subscription "Clinical trial data products", Ctrl+S. Other Functions → Subscriptions.
+**On screen:** Other Functions → Catalogs/Shop for Data: glossaries, digital product catalogs, data dictionaries, business domains, root collections. Enter on Digital Products derived from Open Metadata, then on Actor, Places and Product Master Data; List of Locations shows its details and the first rows of its data. Ctrl+U: subscription "Trial site locations", Ctrl+S. Escape to the shop; Ctrl+G, search "hospital". Other Functions → Subscriptions.
 
-**Callouts:** Five catalogs in one marketplace · Ctrl+G Glossary search · Ctrl+U Subscribe / Ctrl+L Sample data · Subscriptions
+**Callouts:** Five catalogs in one marketplace · Products, with their details and sample data · Ctrl+U Subscribe · Ctrl+G Glossary search · Subscriptions
 
 **CALLIE:**
-> When I need data, I go shopping. Catalogs and Shop for Data brings together Egeria's glossaries, digital product catalogs, data dictionaries, business domains and root collections, each loading in the background. Control G searches the glossary terms; let's look for patient. When I find what I need, Control U opens a subscription request, which Egeria links to what I chose and to me as the subscriber. Where a product publishes sample data, Control L previews it first. And my subscriptions are listed under Subscriptions in the menu.
+> When I need data, I go shopping. Catalogs and Shop for Data brings together Egeria's glossaries, digital product catalogs, data dictionaries, business domains and root collections. Pressing Enter on a catalog shows what's inside it: families of products, and the products in each. Here's the list of our locations, with everything I need to know about it, and the first rows of its data, so I can see what I'd be getting. It's just what I need to map our trial sites, so Control U subscribes to it, and Egeria links the subscription to the product, and to me. Back in the shop, Control G searches the glossary terms; let's look for hospital. And my subscriptions are always listed under Subscriptions in the menu.
 
 ---
 
@@ -93,19 +93,43 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 ## 7. Working with Projects
 
 **Recording:** `scenes/scene7_projects.tape`  
-**On screen:** Work with Projects: open Implement the GHG Calculators (Erin's post, Tessa's requirement). Ctrl+T: StudyProject "Oncology Treatment Response Study", Callie as Leader, Ctrl+S; it appears in her projects. Find Project list alongside.
+**On screen:** Work with Projects: open Implement the GHG Calculators: details, Erin's post, the team, Tessa's requirement. Ctrl+L: part of Add the sustainability information supply chain, expanded with Space to the Sustainability Bootstrap Project; needed by two others. Back to the list, Ctrl+T: StudyProject "Oncology Treatment Response Study", Callie as Leader, Ctrl+S.
 
-**Callouts:** Team, blog and notes, resources and dependencies · Comments and feedback · Ctrl+T Create a project · Find and join projects
+**Callouts:** Details, blog, team, resources and comments · Ctrl+L Linked projects: hierarchy and dependencies · Ctrl+T Create a project · Find and join projects
 
 **CALLIE:**
-> Projects work the same way. Work with Projects shows the projects I'm involved in, like the GHG calculators I manage. Opening one shows its team, its blog and notes, its resources and dependencies, and its comments. Tessa has asked us to include laboratory energy use. To start something new, Control T creates a project. I'll set up a study project for the oncology treatment response model, with me as leader, and it's ready straight away. Find Project helps me discover and join projects across the company.
+> Work with Projects lists the projects I belong to, and helps me find others to join. This is the GHG calculators project, which I manage. It opens straight away, and each list fills in as Egeria answers. At the top are its details, such as its status, its dates and its mission. Below are its blog, its team, its resources and its comments, where Tessa has asked us to include laboratory energy use. Control L shows the linked projects: what this one is part of, any sub-projects, and the projects that depend on it. I can follow the chain as far as it goes, and open any of them. To start something new, Control T creates a project. Here's a study for our oncology treatment response model, with me as its leader.
 
 ---
 
-## 8. My Network & Feedback
+## 8. Leading a Project
 
-**Recording:** `scenes/scene8_network_feedback.tape`  
-**On screen:** My Network: Ctrl+O on Tessa Tube shows her contact details. Search "Faith", select Faith Broker, nickname and note, Add to Network. Ctrl+F opens the feedback form.
+**Recording:** `scenes/scene8_leading_a_project.tape`  
+**On screen:** The study project (created off camera by `seed_demo_data.py --study-project`). Ctrl+E: Active, On Track, Started today and a note; the details and the blog both show it. Ctrl+N on the members list adds Tessa Tube as Contributor. Ctrl+A, Ctrl+N: the role Model Reviewer. Ctrl+T opens Edit Project, then Escape.
+
+**Callouts:** Ctrl+E Record progress, posted to the blog · Ctrl+N Add members / Ctrl+A Project roles · Ctrl+T Edit the details · Leaders only, and always at least one
+
+**CALLIE:**
+> Because I lead this study, I can run it from right here. Control E records progress. I'll make it active, say it's on track, switch on started today, and add a note. The details change, and the same update is posted to the project's blog, so everyone can follow along. With the members list selected, Control N adds someone to the team. I'll find Tessa Tube, and add her as a contributor. Control A opens the project's roles, where I can define a role, like model reviewer, and appoint people to it. And Control T edits any of the details. Only a project's leaders can make these changes, and it always keeps at least one.
+
+---
+
+## 9. Working with Teams
+
+**Recording:** `scenes/scene9_teams.tape`  
+**On screen:** Work with Teams: open Clinical Trials Team (NA): members down to Tessa Tube (Leader), her post, Peter Profile's comment. Ctrl+L: the hierarchy from Coco Pharmaceuticals Ltd. Back to the list, Ctrl+T: Oncology Modelling Team. Open it, Ctrl+N adds Peter Profile, Ctrl+A its roles, Ctrl+L then Ctrl+T makes it part of the Salk Lab Team.
+
+**Callouts:** Members, roles, blog and comments · Ctrl+L Hierarchy, from the top of the company down · Ctrl+T Create a team and lead it · Members, named roles and parent team
+
+**CALLIE:**
+> Teams work the same way. Here's the Clinical Trials Team, led by Tessa Tube, with its members, its roles, its blog and its comments. Tessa has posted that the week twelve results are in, and anyone can post, comment or give feedback. Control L shows where the team sits, from the top of Coco Pharmaceuticals right down to us. I can find other teams and join them, or start one of my own. Control T creates the Oncology Modelling Team, and I'm its leader. So now I can add Peter Profile as a member, give the team its own named roles, and choose which team it's part of: the Salk Lab Team.
+
+---
+
+## 10. My Network & Feedback
+
+**Recording:** `scenes/scene10_network_feedback.tape`  
+**On screen:** My Network: Ctrl+O on Tessa Tube shows her contact details. Search "Faith", select Faith Broker, nickname and note, Add to Network. Ctrl+F opens the feedback form, with a comment typed in but not sent.
 
 **Callouts:** Peers with nicknames and notes · Ctrl+O Person details · Ctrl+F Feedback from any screen
 
@@ -114,9 +138,9 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 
 ---
 
-## 9. Technology Types, Profile & Browser
+## 11. Technology Types, Profile & Browser
 
-**Recording:** `scenes/scene9_tech_types_profile.tape`  
+**Recording:** `scenes/scene11_tech_types_profile.tape`  
 **On screen:** Technology Types → File System Directory: its template and the Survey Resource governance action process. Other Functions → Edit Profile.
 
 **Callouts:** Templates and governance action processes · Edit Profile · serve_my_profile in a browser
@@ -126,11 +150,11 @@ This is the readable copy of the narration in `recording/generate_voiceover.py` 
 
 ---
 
-## 10. Wrap-Up & Call to Action
+## 12. Wrap-Up & Call to Action
 
 **On screen:** Callie to camera; closing slide.
 
 **Callouts:** Launch: uv run my_profile · Browser: uv run serve_my_profile
 
 **CALLIE:**
-> That's the latest My Profile: my roles, teams, communities, projects and colleagues, my data shopping and my everyday curation, all in one place and all kept in Egeria. It's open source, in the egeria-python project. Run my profile, connect it to the Coco Pharmaceuticals demo, and try it for yourself. Thanks for watching!
+> That's the latest My Profile: my roles, teams, communities, projects and colleagues, my data shopping and my everyday curation, all in one place, all kept in Egeria, and all just a few keystrokes away. It's open source, in the egeria-python project. Run my profile, connect it to the Coco Pharmaceuticals demo, and try it for yourself. Thanks for watching!
