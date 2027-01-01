@@ -38,3 +38,4 @@ In browser mode (`serve_my_profile`) these are also read:
 - `MY_EGERIA_HOST`: host to listen on (default: `0.0.0.0`)
 - `MY_PROFILE_PORT`: port to listen on (default: `8020`)
 - `MY_PROFILE_PUBLIC_URL` or `MY_EGERIA_PUBLIC_URL` (optional): the public URL when the app is published behind a reverse proxy
+- `MY_EGERIA_HANDOVER_URL` (optional): where a portal redeems the one-time ticket in `?handover=<ticket>`, so that the app opens as the person picked there. Without it, every visitor starts as `EGERIA_USER`
