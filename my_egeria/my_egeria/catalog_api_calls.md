@@ -31,7 +31,7 @@ Opened on top of Shop for Data when the user selects a row. The same calls serve
 |---|---|---|---|
 | Read the selected item | `Egeria.get_element_by_guid()` | `graph_query_depth=0` | A glossary's table lists no GUID, so it uses `get_element_by_unique_name()` |
 | Read what is inside an item | `Egeria.get_collection_members()` | `graph_query_depth=0`, paged with `read_all` | Once for each folder, when it is first opened |
-| Find a product's data set | `Egeria.get_collection_members()` | `graph_query_depth=0` | The `TabularDataSet` or `TabularDataSetCollection` member |
+| Find a product's data set | `Egeria.get_collection_members()` | `graph_query_depth=0`, paged with `lookup` | Stops at the first `TabularDataSet` or `TabularDataSetCollection` member; "doesn't publish sample data" only at a confirmed end |
 | Read its first rows | `Egeria.get_tabular_data_set()` | `start_from_row=0`, `max_row_count=10` | |
 
 The term search (`ctrl+g`, `SearchForTermScreen`) uses `exec_report_spec()` with `Glossary-Terms`.

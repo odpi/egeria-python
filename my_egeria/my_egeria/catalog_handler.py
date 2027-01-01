@@ -15,7 +15,8 @@ from typing import Any
 
 from pyegeria import Egeria, PyegeriaException
 
-from paging_support import PagedRows, by_unique_name, early_stop_note, paged_rows, read_all, unique_refusal
+from paging_support import (PagedRows, by_unique_name, early_stop_note, lookup, none_words, paged_rows, read_all,
+                            unique_refusal)
 
 # Rows of sample data to show, and how much of a long value
 SAMPLE_ROWS = 10
@@ -40,6 +41,11 @@ def catalog_item(element: dict) -> dict:
     return {"guid": header.get("guid") or "", "type": type_name,
             "name": properties.get("displayName") or properties.get("qualifiedName") or type_name,
             "properties": properties, "opens": bool(types & OPENED_TYPES) and not sampled, "sampled": sampled}
+
+
+def member_item(element: dict) -> dict:
+    """A member of a collection, as catalog_item returns it."""
+    return catalog_item(element.get("relatedElement") or element)
 
 
 def sample_table(report: Any) -> dict:
@@ -94,8 +100,9 @@ class CatalogMixin:
         return catalog_item(element)
 
     def get_catalog_members(self, guid: str) -> list[dict] | None:
-        """What is directly inside an element: the items that open first, then the rest, each in name order; None,
-        after telling the user, if they couldn't be read."""
+        """What is directly inside an element: the items that open first, then the rest, each in name order, as
+        PagedRows, so the tree can say if there may be more; None, after telling the user, if they couldn't be
+        read."""
         client = None
         try:
             client = self._catalog_client()
@@ -112,11 +119,11 @@ class CatalogMixin:
         finally:
             if client:
                 client.close_session()
-        items = [catalog_item(element.get("relatedElement") or element) for element in read.items
-                 if isinstance(element, dict)]
+        items = [member_item(element) for element in read.items if isinstance(element, dict)]
         items.sort(key=lambda item: (not item["opens"], item["name"].lower()))
         members: PagedRows = paged_rows(items, read, "items")
-        if early_stop_note(members):
+        # With none read, the tree says so itself
+        if members and early_stop_note(members):
             self.notify(members.note, timeout=10, severity="warning")
         return members
 
@@ -126,16 +133,21 @@ class CatalogMixin:
         client = None
         try:
             client = self._catalog_client()
-            data_sets = [item]
+            data_set = item
             if item["type"] not in DATA_SET_TYPES:
-                members = client.get_collection_members(item["guid"], output_format="JSON", graph_query_depth=0,
-                                                        start_from=0, page_size=100)
-                data_sets = [member for member in
-                             (catalog_item(e.get("relatedElement") or e) for e in members if isinstance(e, dict))
-                             if member["type"] in DATA_SET_TYPES] if isinstance(members, list) else []
-            if not data_sets:
-                return {"message": "This product doesn't publish sample data"}
-            table = sample_table(client.get_tabular_data_set(data_sets[0]["guid"], start_from_row=0,
+                def fetch(start: int, size: int):
+                    """Read one page of the product's members."""
+                    return client.get_collection_members(item["guid"], output_format="JSON", graph_query_depth=0,
+                                                         start_from=start, page_size=size)
+
+                # Stops at the first data set, so most products need one page
+                found = lookup(fetch, lambda e: isinstance(e, dict) and member_item(e)["type"] in DATA_SET_TYPES,
+                               method="get_collection_members", client=client)
+                if not found.found:
+                    return {"message": "This product doesn't publish sample data" if found.read.complete
+                            else none_words("sample data", complete=False)}
+                data_set = member_item(found.matches[0])
+            table = sample_table(client.get_tabular_data_set(data_set["guid"], start_from_row=0,
                                                              max_row_count=SAMPLE_ROWS))
         except PyegeriaException:
             return {"message": "The sample data couldn't be read: Egeria couldn't get it from where the data is kept"}

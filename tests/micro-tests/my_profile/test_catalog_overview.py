@@ -16,11 +16,14 @@ from textual.app import App
 from textual.widgets import Static
 
 import catalog_handler
+import paging_support
 from catalog_handler import SAMPLE_WIDTH, CatalogMixin, catalog_item, sample_table
 from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
 from plain_text import DataTable, Tree
 from pyegeria import PyegeriaException
+from pyegeria.core import paging
 from pyegeria.core._globals import NO_ELEMENTS_FOUND
+from pyegeria.core.paging import PageResult
 from SelectionOverviewScreen import SelectionOverviewScreen
 from ShopForDataScreen import OPENS, ShopForDataScreen
 
@@ -52,17 +55,23 @@ def client(monkeypatch):
     fake.get_element_by_guid.side_effect = lambda guid, **kwargs: CATALOG
     fake.get_element_by_unique_name.side_effect = lambda name, *args, **kwargs: CATALOG
 
-    def members(guid, start_from=0, **kwargs):
-        """One page, then the end."""
+    def members(guid, start_from=0, page_size=100, **kwargs):
+        """A page of what is in the element, then the end."""
         found = fake.inside.get(guid, [])
         if isinstance(found, Exception):
             raise found
-        return found if start_from == 0 and found else NO_ELEMENTS_FOUND
+        return found[start_from:start_from + page_size] or NO_ELEMENTS_FOUND
 
     fake.get_collection_members.side_effect = members
     fake.get_tabular_data_set.side_effect = lambda *args, **kwargs: REPORT
     monkeypatch.setattr(catalog_handler, "Egeria", MagicMock(return_value=fake))
     return fake
+
+
+def confirmed(monkeypatch):
+    """Make Egeria's end one that can be trusted."""
+    monkeypatch.setattr(paging_support, "paging_for", lambda method, client=None: {"end_policy": "trusted"})
+    monkeypatch.setattr(paging, "paging_for", lambda method, client=None: {"end_policy": "trusted"})
 
 
 class Reader(CatalogMixin):
@@ -115,8 +124,33 @@ class TestCatalogReads:
         Reader().get_catalog_sample(catalog_item(element("own", "TabularDataSet")))
         assert client.get_tabular_data_set.call_args.args == ("own",)
 
+    def test_a_data_set_past_the_first_page_is_found(self, client):
+        parts = [element(f"s{i}", "SolutionComponent") for i in range(150)]
+        client.inside["prod"] = [*parts, DATA_SET]
+        assert Reader().get_catalog_sample(catalog_item(PRODUCT))["count"] == 39
+        # and the read goes no further than the page it is on
+        client.inside["prod"] = [DATA_SET, *parts]
+        client.get_collection_members.reset_mock()
+        Reader().get_catalog_sample(catalog_item(PRODUCT))
+        assert client.get_collection_members.call_count == 1
+
+    def test_no_sample_is_only_certain_at_a_confirmed_end(self, client, monkeypatch):
+        client.inside["prod"] = []
+        product = catalog_item(PRODUCT)
+        assert "No sample data found in what Egeria returned" in Reader().get_catalog_sample(product)["message"]
+        confirmed(monkeypatch)
+        assert Reader().get_catalog_sample(product)["message"] == "This product doesn't publish sample data"
+
+    def test_a_read_that_stops_early_with_no_rows_has_no_pop_up(self, client, monkeypatch):
+        reader = Reader()
+        for rows, told in (([], 0), ([TERM], 1)):
+            stopped = PageResult(items=rows, end="capped", note="stopped", pages_read=1, positions_read=100,
+                                 end_reason="max_pages")
+            monkeypatch.setattr(catalog_handler, "read_all", lambda *args, **kwargs: stopped)
+            assert len(reader.get_catalog_members("cat")) == len(rows) and len(reader.told) == told
+
     @pytest.mark.parametrize("inside, report, says", [
-        ([], REPORT, "doesn't publish"), ([DATA_SET], {"recordCount": 0}, "no data in it yet"),
+        ([], REPORT, "No sample data found"), ([DATA_SET], {"recordCount": 0}, "no data in it yet"),
         ([DATA_SET], PyegeriaException(context={"reason": "no database"}), "couldn't be read")])
     def test_why_there_is_no_sample(self, client, inside, report, says):
         client.inside["prod"] = inside
@@ -169,11 +203,11 @@ class TestSelectionOverviewScreen:
             tree, text = screen.query_one("#catalog_tree", Tree), screen.query_one("#catalog_item_text", Static)
             assert str(screen.query_one("#catalog_overview_title", Static).render()) == "Coco [catalog]"
             assert "All of [it]" in str(text.render()) and app.focused is tree
-            assert shown(tree) == ["Coco [catalog]  Digital Product Catalog", "Sites  Digital Product Family",
+            assert shown(tree) == ["Coco [catalog] (at least 3)  Digital Product Catalog", "Sites  Digital Product Family",
                                    "Height  Glossary Term", "Locations  Digital Product"]
             await pilot.press("down", "enter")
             await pilot.pause()
-            assert shown(tree)[2] == "Locations  Digital Product"
+            assert shown(tree)[1:3] == ["Sites (at least 1)  Digital Product Family", "Locations  Digital Product"]
             await pilot.press("down")
             await pilot.pause(0.5)
             await pilot.pause()
@@ -213,7 +247,20 @@ class TestSelectionOverviewScreen:
             client.inside["fam"] = []
             await pilot.press("enter", "enter")
             await pilot.pause()
-            assert "Nothing inside" in shown(tree) and "It could not be read" not in shown(tree)
+            assert any(label.startswith("No items found in what Egeria returned") for label in shown(tree))
+            assert "It could not be read" not in shown(tree) and "Nothing inside" not in shown(tree)
+
+    async def test_a_confirmed_end_is_said_plainly(self, client, monkeypatch):
+        confirmed(monkeypatch)
+        client.inside["fam"] = []
+        app = HostApp()
+        async with app.run_test(size=(150, 45)) as pilot:
+            screen = await app.open(pilot)
+            await pilot.press("down", "enter")
+            await pilot.pause()
+            labels = shown(screen.query_one("#catalog_tree", Tree))
+            assert labels[:3] == ["Coco [catalog]  Digital Product Catalog", "Sites  Digital Product Family",
+                                  "Nothing inside"]
 
     async def test_subscribing_to_the_highlighted_item_comes_back_here(self, client):
         app = HostApp()
