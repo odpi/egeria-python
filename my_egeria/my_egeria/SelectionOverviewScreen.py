@@ -22,6 +22,7 @@ from textual.widgets.tree import TreeNode
 
 from background_lists import BackgroundLists, read_on_daemon_thread
 from CreateSubscriptionRequestScreen import CreateSubscriptionRequestScreen
+from paging_support import heading_count, is_complete, none_words
 from plain_text import DataTable, Tree, styled
 from profile_utils import set_screen_heading
 
@@ -150,9 +151,10 @@ class SelectionOverviewScreen(BackgroundLists, ModalScreen):
             tree.focus()
 
     @staticmethod
-    def _label(item: dict) -> Text:
-        """An item's name and kind for the tree."""
-        return Text.assemble(item["name"], (f"  {type_words(item['type'])}", "dim"))
+    def _label(item: dict, count: str = "") -> Text:
+        """An item's name and kind for the tree, and how many are inside if Egeria may have more: before the kind,
+        which the tree may be too narrow to show."""
+        return Text.assemble(item["name"], (f"{count}  {type_words(item['type'])}", "dim"))
 
     # --- the tree ---------------------------------------------------------------
 
@@ -179,8 +181,11 @@ class SelectionOverviewScreen(BackgroundLists, ModalScreen):
                     node.add(self._label(item), data=dict(item))
                 else:
                     node.add_leaf(self._label(item), data=dict(item))
-            if items is not None and not items:
-                node.add_leaf(Text("Nothing inside", "dim"))
+            if items:
+                node.set_label(self._label(node.data, heading_count(items)))
+            elif items is not None:
+                node.add_leaf(Text("Nothing inside" if is_complete(items) else none_words("items", complete=False),
+                                   "dim"))
 
         self.run_worker(load(), group="inside")
 

@@ -536,8 +536,8 @@ flowchart TD
 | `get_catalog_members(guid)` | What is directly inside: pages `get_collection_members(guid, graph_query_depth=0)`, which works for all five kinds. Items that open (`Collection`s and `BusinessCapability`s) come first |
 | `get_catalog_sample(item)` | The first 10 rows of a digital product's data: its `TabularDataSet` or `TabularDataSetCollection` member, read with `get_tabular_data_set`. Columns with nothing in them are left out, GUID columns come last and long values are cut short (`sample_table`). Returns `{"message": ...}` when the product publishes none, there is no data yet, or Egeria can't read it |
 
-- **Tree.** Each folder is read the first time it is opened. Digital products aren't opened: what is inside them is how they are built. A `DigitalProductFamily` is, although Egeria makes it a kind of product. A folder that couldn't be read is tried again the next time it is opened.
-- **Details.** The highlighted item's properties came with the tree, so moving through it reads nothing more. A product's sample data is read once it has been highlighted for `SAMPLE_DELAY`.
+- **Tree.** Each folder is read the first time it is opened. Digital products aren't opened: what is inside them is how they are built. A `DigitalProductFamily` is, although Egeria makes it a kind of product. A folder that couldn't be read is tried again the next time it is opened. Egeria doesn't confirm the end of a collection's members, so an open folder's label says "(at least N)", and an empty one says none were found in what Egeria returned; "Nothing inside" is only for a confirmed end.
+- **Details.** The highlighted item's properties came with the tree, so moving through it reads nothing more. A product's sample data is read once it has been highlighted for `SAMPLE_DELAY`. `get_catalog_sample` pages through the product's members until it finds a data set (`lookup`).
 - **Subscribing.** `ctrl+u` opens `CreateSubscriptionRequestScreen` on top, so the tree is still there afterwards.
 
 ### Sampling
